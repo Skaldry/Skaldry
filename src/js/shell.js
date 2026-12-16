@@ -1,0 +1,769 @@
+// The frame around every view: rendering, navigation, header, menus, footer, and deleting.
+'use strict';
+
+const openRecord = id => {
+  view = 'Write';
+  uiState.Write = id;
+  render();
+};
+function goToRecord(x) {
+  if (x.type === 'scene' || x.type === 'chapter') return openRecord(x.id);
+  // Acts and books have no page of their own; show them where they live.
+  if (x.type === 'act' || x.type === 'book') {
+    if (x.type === 'book') return setCurrentBook(x.id);
+    view = 'Write';
+    return render();
+  }
+  if (x.type === 'event') {
+    view = 'Timeline';
+    uiState.ev = x.id;
+    return render();
+  }
+  view = VIEWS[x.type];
+  uiState[view] = x.id;
+  render();
+}
+function route() {
+  const x = records[location.hash.slice(1)];
+  if (x && !x.trashed && LABEL[x.type]) goToRecord(x);
+}
+let openMenu = null;
+const saveNow = () => {
+  writeAllRecords();
+  setStatus('All changes saved');
+};
+function menubar() {
+  const M = menus();
+  return h(
+    'div',
+    {
+      className: 'menubar',
+      role: 'menubar'
+    },
+    Object.keys(M).map(n =>
+      h(
+        'div',
+        {
+          className: 'menu-item'
+        },
+        h(
+          'button',
+          {
+            className: openMenu === n ? 'on' : '',
+            'aria-haspopup': 'menu',
+            'aria-expanded': String(openMenu === n),
+            onmousedown: e => e.preventDefault(),
+            onclick: () => {
+              openMenu = openMenu === n ? null : n;
+              drawHeader();
+            },
+            onmouseenter: () => {
+              if (openMenu && openMenu !== n) {
+                openMenu = n;
+                drawHeader();
+              }
+            }
+          },
+          n
+        ),
+        openMenu === n
+          ? h(
+              'div',
+              {
+                className: 'menu-list',
+                role: 'menu',
+                onmousedown: e => {
+                  if (e.target.closest('button')) e.preventDefault();
+                }
+              },
+              M[n].filter(Boolean).map(record =>
+                record === '-'
+                  ? h('hr')
+                  : record instanceof Node
+                    ? record
+                    : h(
+                        'button',
+                        {
+                          role: 'menuitem',
+                          disabled: !!record[3],
+                          title: record[3] ? 'Click into your writing first' : '',
+                          onclick: () => {
+                            openMenu = null;
+                            drawHeader();
+                            record[2]();
+                          }
+                        },
+                        h('span', {}, record[0]),
+                        h('kbd', {}, record[1])
+                      )
+              )
+            )
+          : null
+      )
+    )
+  );
+}
+let liveCountTimer = null;
+const sideOpen = () => !prefs.rhide;
+function setSide(v) {
+  setPref('rhide', !v);
+  render();
+}
+let lastView = null,
+  backTo = null;
+function goBack() {
+  view = backTo && !MENU_SCREENS.has(backTo) ? backTo : 'Write';
+  render();
+}
+let renderedKey = '';
+function render() {
+  if (view !== lastView) {
+    noteSheetHistory(lastView, view);
+    if (MENU_SCREENS.has(view) && !MENU_SCREENS.has(lastView)) backTo = lastView;
+    lastView = view;
+  }
+  searchInput.value = uiState.q || '';
+  if (ready && !uiState.routed) {
+    uiState.routed = 1;
+    route();
+  }
+  const hd = $('header'),
+    main = $('main');
+  // Keep the sidebar's scroll while the view stays the same, and the page's scroll while the record does.
+  const here = view + '|' + (view === 'Write' ? uiState.Write : uiState[view] || ''),
+    sameView = view === renderedKey.split('|')[0],
+    sameRecord = here === renderedKey,
+    scroll = [...main.querySelectorAll('nav,section,aside')].map(e =>
+      (e.tagName === 'NAV' ? sameView : sameRecord) ? [e.scrollTop, e.scrollLeft] : null
+    );
+  renderedKey = here;
+  drawHeader();
+  main.replaceChildren();
+  main.className = '';
+  if (!ready) return;
+  const SCREENS = {
+    Write: writeView,
+    Board: boardView,
+    Outline: outlineView,
+    Build: buildView,
+    Search: searchView,
+    Timeline: timelineView,
+    Trash: trashView,
+    Pages: pageView,
+    Templates: templatesView,
+    Help: helpView,
+    Themes: themesView,
+    Stats: statsView
+  };
+  const drawView = name => SCREENS[name] || recordView;
+  if (MENU_SCREENS.has(view)) {
+    // The work stays visible underneath; the menu screen opens in a modal over it.
+    const screen = view;
+    view = backTo && !MENU_SCREENS.has(backTo) ? backTo : 'Write';
+    drawView(view)(main);
+    view = screen;
+    drawSheet(body => drawView(screen)(body));
+  } else {
+    document.querySelectorAll('.sheet-scrim').forEach(el => el.remove());
+    drawView(view)(main);
+  }
+  animateView();
+  decorateView();
+  main.querySelectorAll('nav,section,aside').forEach((e, i) => {
+    if (scroll[i]) [e.scrollTop, e.scrollLeft] = scroll[i];
+  });
+}
+function drawFooter() {
+  recordWritingHistory();
+  const scene = records[uiState.Write],
+    p = [
+      h(
+        'span',
+        {
+          id: 'st',
+          role: 'status'
+        },
+        status
+      )
+    ];
+  if (ready) {
+    if (view === 'Write' && scene && !scene.trashed) {
+      if (scene.type === 'scene')
+        p.push(
+          h('span', {}, 'Scene ', h('strong', {}, formatNumber(words(scene.text)))),
+          h('span', {}, 'Chapter ', h('strong', {}, formatNumber(chapterWords(scene.parent))))
+        );
+      else p.push(h('span', {}, 'Chapter ', h('strong', {}, formatNumber(chapterWords(scene.id)))));
+    }
+    const t = total();
+    let d = {};
+    try {
+      d = JSON.parse(localStorage.getItem('skaldry-day')) || {};
+    } catch (e) {}
+    if (d.d !== today()) {
+      d = {
+        d: today(),
+        b: t
+      };
+      try {
+        localStorage.setItem('skaldry-day', JSON.stringify(d));
+      } catch (e) {}
+    }
+    p.push(
+      h(
+        'button',
+        { className: 'fgoal', title: 'Writing statistics', onclick: () => ((view = 'Stats'), render()) },
+        'Novel ',
+        h('strong', {}, formatNumber(t))
+      ),
+      h(
+        'button',
+        {
+          className: 'fgoal',
+          title: 'Set your daily word goal',
+          onclick: openGoal
+        },
+        'Today ',
+        h('strong', {}, formatNumber(Math.max(0, t - d.b))),
+        prefs.goal ? ' of ' + formatNumber(prefs.goal) : ', set a goal'
+      )
+    );
+  }
+  footer.replaceChildren(
+    ...[
+      ...p,
+      h('span', {
+        className: 'fsp'
+      })
+    ].filter(Boolean)
+  );
+}
+function liveCounts() {
+  clearTimeout(liveCountTimer);
+  liveCountTimer = setTimeout(() => {
+    document.querySelectorAll('nav [data-id]').forEach(b => {
+      const x = records[b.dataset.id],
+        w = b.querySelector('.item-count');
+      if (x && w) w.textContent = formatNumber(x.type === 'chapter' ? chapterWords(x.id) : words(x.text));
+    });
+    const t = $('#novelwc');
+    if (t) t.textContent = formatNumber(total()) + ' words';
+    drawFooter();
+  }, 250);
+}
+function refToggle() {
+  if (records[uiState.ref]) {
+    uiState.ref = '';
+    render();
+  } else
+    pickEntry('Show in the reference panel', x => {
+      uiState.ref = x.id;
+      view = 'Write';
+      render();
+    });
+}
+function showKeys() {
+  const K = [
+    ['Ctrl+N', 'New scene in this chapter'],
+    ['Ctrl+Shift+N', 'New chapter'],
+    ['Ctrl+Shift+O', 'Open in a new window'],
+    ['Ctrl+1 to Ctrl+9', 'Go to a view'],
+    ['Ctrl+[ and Ctrl+]', 'Hide or show the sidebars'],
+    ['\u2191 \u2193, Home, End', 'Move through sidebars and the Outline'],
+    ['F2', 'Rename the selected item'],
+    ['Tab', 'Next column or card title on the Board'],
+    ['Ctrl+S', 'Save now'],
+    ['Ctrl+F', 'Find in this page'],
+    ['Ctrl+K', 'Search the whole project'],
+    ['Ctrl+H', 'Find and replace'],
+    ['Ctrl+B, Ctrl+I', 'Bold, italic'],
+    ['Ctrl+Z, Ctrl+Y', 'Undo, redo'],
+    ['Ctrl+,', 'Settings'],
+    ['@', 'Link to an entry while writing'],
+    ['F10 or Alt', 'Open the menus, then use the arrow keys'],
+    ['Tab', 'Change the filter while searching'],
+    ['Esc', 'Close a menu or window, leave focus mode, or go back'],
+    ['Up, Down', 'Move between scenes at the edge of a scene on a chapter page']
+  ];
+  openDialog('Keyboard shortcuts', [
+    ...K.map(([k, d]) =>
+      h(
+        'div',
+        {
+          className: 'krow'
+        },
+        h('span', {}, d),
+        h('kbd', {}, k)
+      )
+    ),
+    doneBtn()
+  ]);
+}
+function showAbout() {
+  openDialog('About Skaldry', [
+    h('img', {
+      className: 'aboutlogo',
+      src: 'img/logo.png',
+      alt: ''
+    }),
+    h(
+      'p',
+      {},
+      'Skaldry is a writing app for novelists. It keeps your draft and your planning in one place: scenes and chapters, a board and an outline, a timeline, and a Codex of your characters, plots, locations, World Notes and what each character knows.'
+    ),
+    h(
+      'p',
+      {},
+      'Your book lives in a folder on your computer as plain Markdown files, one per scene, character and note. You can open them in any text editor, keep them in a synced folder, or track them with Git.'
+    ),
+    h(
+      'p',
+      {},
+      'The name comes from the skalds, the poets of the Viking Age who composed and kept their people\u2019s stories.'
+    ),
+    h(
+      'p',
+      {
+        className: 'muted'
+      },
+      'Version ' + SKALDRY_VERSION + '. Free and open source under the MIT License.'
+    ),
+    doneBtn()
+  ]);
+}
+let altArm = false;
+function focusItem(n) {
+  const its = [...document.querySelectorAll('.menu-list>button:not(:disabled)')];
+  if (its.length) its[((n % its.length) + its.length) % its.length].focus();
+}
+function openInNewWindow(x) {
+  if (store.openWindow('#' + x.id)) return;
+  goToRecord(x);
+}
+function drawHeader() {
+  $('header').replaceChildren(
+    h(
+      'div',
+      {
+        className: 'hrow'
+      },
+      h('button', {
+        className: 'brand',
+        title: 'About Skaldry',
+        'aria-label': 'About Skaldry',
+        onclick: () => showAbout()
+      }),
+      menubar(),
+      h(
+        'div',
+        {
+          className: 'ptitle',
+          title: ready && store.where ? store.where() : ''
+        },
+        ready ? store.title() : 'Skaldry'
+      ),
+      h(
+        'div',
+        {
+          className: 'end'
+        },
+        searchBox
+      )
+    )
+  );
+  drawFooter();
+}
+function menus() {
+  const off = !canFormat(),
+    P2 = store.projects !== false;
+  return {
+    File: [
+      ...(P2
+        ? [['New project\u2026', '', newProject], ['Switch project\u2026', 'Ctrl+O', switchProject], '-']
+        : []),
+      ['Save', 'Ctrl+S', saveNow],
+      '-',
+      ['Import draft\u2026', '', () => $('#imp').click()],
+      [
+        'Export manuscript\u2026',
+        '',
+        () => {
+          view = 'Build';
+          render();
+        }
+      ],
+      '-',
+      [
+        'Trash',
+        '',
+        () => {
+          view = 'Trash';
+          render();
+        }
+      ],
+      '-',
+      ['Settings\u2026', 'Ctrl+,', () => openSettings()]
+    ],
+    Edit: [
+      ['Undo', 'Ctrl+Z', () => document.execCommand('undo')],
+      ['Redo', 'Ctrl+Y', () => document.execCommand('redo')],
+      '-',
+      ['Find in this page', 'Ctrl+F', openFind],
+      [
+        'Search project',
+        'Ctrl+K',
+        () => {
+          searchInput.focus();
+          searchInput.select();
+        }
+      ],
+      [
+        'Find and replace',
+        'Ctrl+H',
+        () => {
+          view = 'Search';
+          render();
+        }
+      ],
+      ['Name generator\u2026', '', openNameGenerator],
+      ['Templates\u2026', '', () => ((view = 'Templates'), render())],
+      '-',
+      ['Link to entry\u2026', '@', insertLink, off],
+      ['Insert image\u2026', '', insertImageMenu, !canInsertImage()],
+      '-',
+      [
+        'Add comment',
+        'Ctrl+Alt+M',
+        () => addComment(),
+        !(view === 'Write' && records[uiState.Write] && records[uiState.Write].type === 'scene')
+      ],
+      [
+        'Insert footnote',
+        'Ctrl+Alt+F',
+        () => {
+          const editorEl = document.querySelector('.prose[data-sid]');
+          if (editorEl) insertFootnote(editorEl);
+        },
+        !(view === 'Write' && records[uiState.Write] && records[uiState.Write].type === 'scene')
+      ]
+    ],
+    View: [
+      ['Show rail labels', prefs.rail ? '\u2713' : '', () => (setPref('rail', !prefs.rail), render())],
+      ['Writing statistics', '', () => ((view = 'Stats'), render())],
+      ['Formatting toolbar', prefs.tb ? '\u2713' : '', () => (setPref('tb', !prefs.tb), render())],
+      [
+        'Open in new window',
+        'Ctrl+Shift+O',
+        () => {
+          const r = currentRecord();
+          r ? openInNewWindow(r) : toast('Open a scene or record first');
+        }
+      ],
+      '-',
+      [
+        'Page view',
+        '',
+        () => {
+          view = 'Pages';
+          render();
+        }
+      ],
+      ['Focus mode', 'Esc exits', () => document.body.classList.add('focus')],
+      '-',
+      ['Left sidebar', 'Ctrl+[', () => togglePane('l')],
+      ['Right panel', 'Ctrl+]', () => togglePane('r')],
+      ['Reference panel', records[uiState.ref] ? '\u2713' : '', refToggle],
+      [
+        'Split view',
+        uiState.split ? '\u2713' : '',
+        () => {
+          if (view !== 'Write' || !records[uiState.Write] || records[uiState.Write].type !== 'scene')
+            return toast('Open a scene first');
+          toggleSplit();
+        }
+      ],
+      '-',
+      ['Zoom in', 'Ctrl+=', () => uiZoom(1)],
+      ['Zoom out', 'Ctrl+-', () => uiZoom(-1)],
+      ['Actual size', 'Ctrl+0', () => uiZoom(0)],
+      '-',
+      ['Theme\u2026', '', () => openSettings('Appearance')]
+    ],
+    Format: [
+      ['Bold', 'Ctrl+B', () => applyFormat('bold'), off],
+      ['Italic', 'Ctrl+I', () => applyFormat('italic'), off],
+      ['Underline', 'Ctrl+U', () => applyFormat('underline'), off],
+      ['Strikethrough', '', () => applyFormat('strikeThrough'), off],
+      '-',
+      ['Heading 1', '', () => applyFormat('formatBlock', 'h2'), off],
+      ['Heading 2', '', () => applyFormat('formatBlock', 'h3'), off],
+      ['Normal text', '', () => applyFormat('formatBlock', 'div'), off],
+      '-',
+      ['Align left', 'Ctrl+L', () => applyFormat('justifyLeft'), off],
+      ['Align center', 'Ctrl+E', () => applyFormat('justifyCenter'), off],
+      ['Align right', 'Ctrl+R', () => applyFormat('justifyRight'), off],
+      ['Justify', 'Ctrl+J', () => applyFormat('justifyFull'), off],
+      '-',
+      ['Bulleted list', '', () => applyFormat('insertUnorderedList'), off],
+      ['Numbered list', '', () => applyFormat('insertOrderedList'), off],
+      '-',
+      ['Clear formatting', '', clearFormatting, off]
+    ],
+    Help: [
+      [
+        'Features',
+        '',
+        () => {
+          uiState.helpTab = 'Features';
+          view = 'Help';
+          render();
+        }
+      ],
+      [
+        'Walkthroughs',
+        '',
+        () => {
+          uiState.helpTab = 'Walkthroughs';
+          view = 'Help';
+          render();
+        }
+      ],
+      ['Keyboard shortcuts', '', showKeys],
+      '-',
+      ...(store.kind === 'folder' ? [['Show project folder', '', () => store.reveal()]] : []),
+      ['About Skaldry', '', showAbout]
+    ]
+  };
+}
+let animKey = '';
+function animateView() {
+  const key = view + '|' + (view === 'Write' ? uiState.Write : uiState[view] || '');
+  if (key === animKey) return;
+  const vchg = animKey.split('|')[0] !== view;
+  animKey = key;
+  document.querySelectorAll(vchg ? 'main>*' : 'main>section').forEach(el => {
+    el.classList.remove('enter');
+    void el.offsetWidth;
+    el.classList.add('enter');
+  });
+}
+function recordFrom(el) {
+  if (!el || !el.closest) return null;
+  if (el.closest('input,textarea,select,[contenteditable="true"]')) return null;
+  const ok = x => (x && !x.trashed && LABEL[x.type] ? x : null);
+  const c = el.closest('.card');
+  if (c) {
+    const i = c.querySelector('[data-sid]');
+    return ok(i && records[i.dataset.sid]);
+  }
+  const d = el.closest('[data-id]');
+  return ok(d && records[d.dataset.id]);
+}
+function currentRecord() {
+  const p = id => (records[id] && !records[id].trashed && LABEL[records[id].type] ? records[id] : null);
+  if (view === 'Write') return p(uiState.Write);
+  if (view === 'Outline') return p(uiState.osel);
+  if (view === 'Timeline') return p(uiState.ev);
+  if (['Characters', 'Plots', 'Locations', 'World Notes', 'Knowledge'].includes(view))
+    return p(uiState[view]);
+  return null;
+}
+function deleteRecord(x) {
+  if (x.type === 'place') {
+    recordsOf('place')
+      .filter(p => p.parent === x.id)
+      .forEach(p => setField(p.id, 'parent', x.parent || ''));
+    scenes()
+      .filter(s => s.loc === x.id)
+      .forEach(s => setField(s.id, 'loc', x.parent || ''));
+  }
+  for (const k of Object.keys(uiState)) if (uiState[k] === x.id) uiState[k] = null;
+  trashRecord(x.id);
+  render();
+}
+
+// A chapter that still has scenes: choose where its scenes go, then delete.
+function confirmChapterDelete(x) {
+  const ss = recordsOf('scene').filter(s => s.parent === x.id),
+    others = bookChapters().filter(c => c.id !== x.id);
+  const where = h(
+    'select',
+    {
+      ariaLabel: 'What happens to its scenes'
+    },
+    others.map(c =>
+      h(
+        'option',
+        {
+          value: c.id
+        },
+        'Move them to \u201c' + c.name + '\u201d'
+      )
+    ),
+    h(
+      'option',
+      {
+        value: ''
+      },
+      'Move them to the Trash with the chapter'
+    )
+  );
+  openDialog('Delete \u201c' + x.name + '\u201d?', [
+    h('p', {}, 'This chapter has ' + ss.length + (ss.length === 1 ? ' scene.' : ' scenes.')),
+    h('label', {}, 'Its scenes', where),
+    h(
+      'div',
+      {
+        className: 'dact'
+      },
+      makeButton('Cancel', () => {
+        closeDialog();
+        render();
+      }),
+      ' ',
+      h(
+        'button',
+        {
+          className: 'danger-btn',
+          onclick: () => {
+            const to = where.value;
+            closeDialog();
+            if (to) {
+              const last = recordsOf('scene')
+                .filter(s => s.parent === to)
+                .pop();
+              let o = last ? last.order + 1 : Date.now();
+              ss.forEach(s => {
+                setField(s.id, 'parent', to);
+                setField(s.id, 'order', o++);
+              });
+              deleteRecord(x);
+              return;
+            }
+            // Chapter and scenes go to the Trash together, with one Undo.
+            const ids = [...ss.map(s => s.id), x.id];
+            ids.forEach(id => {
+              records[id].trashed = Date.now();
+              saveRecord(id);
+            });
+            for (const k of Object.keys(uiState)) if (ids.includes(uiState[k])) uiState[k] = null;
+            toast(
+              x.name + ' and ' + ss.length + (ss.length === 1 ? ' scene' : ' scenes') + ' moved to Trash',
+              'Undo',
+              () => ids.forEach(id => records[id] && restore(records[id]))
+            );
+            render();
+          }
+        },
+        'Delete'
+      )
+    )
+  ]);
+  const b = document.querySelector('.dialog .danger-btn');
+  if (b) b.focus();
+}
+function confirmDelete(x) {
+  if (!x) return;
+  if (x.type === 'chapter' && recordsOf('scene').some(s => s.parent === x.id)) return confirmChapterDelete(x);
+  if (x.type === 'book' && recordsOf('chapter').some(c => c.book === x.id))
+    return toast('Move or delete the chapters in \u201c' + x.name + '\u201d first');
+  openDialog('Delete \u201c' + x.name + '\u201d?', [
+    h(
+      'p',
+      {},
+      'This ' +
+        (LABEL[x.type] || 'item').toLowerCase() +
+        ' moves to the Trash, where you can restore it from File > Trash.'
+    ),
+    h(
+      'div',
+      {
+        className: 'dact'
+      },
+      makeButton('Cancel', () => {
+        closeDialog();
+        render();
+      }),
+      ' ',
+      h(
+        'button',
+        {
+          className: 'danger-btn',
+          onclick: () => {
+            closeDialog();
+            deleteRecord(x);
+          }
+        },
+        'Delete'
+      )
+    )
+  ]);
+  const b = document.querySelector('.dialog .danger-btn');
+  if (b) b.focus();
+}
+let contextMenu = null;
+const closeContextMenu = () => {
+  if (contextMenu) {
+    contextMenu.remove();
+    contextMenu = null;
+  }
+};
+function decorateView() {
+  const m = $('main');
+  drawRail();
+  decorateNav();
+  decoratePanes();
+  paintPlotColors();
+  paintKeywordDots();
+  m.querySelectorAll('nav [data-id]').forEach(b => {
+    const x = records[b.dataset.id];
+    if (x && x.type === 'scene' && x.status && !b.querySelector('.status-dot')) b.prepend(statusDot(x));
+  });
+  m.querySelectorAll('.card .card-title').forEach(r => {
+    const i = r.querySelector('[data-sid]'),
+      x = i && records[i.dataset.sid];
+    if (x && x.status && !r.querySelector('.status-dot')) r.prepend(statusDot(x));
+  });
+  m.querySelectorAll('.outline-row[data-id]').forEach(r => {
+    const x = records[r.dataset.id];
+    if (!x) return;
+    const nm = r.querySelector('.outline-name');
+    if (x.type === 'scene' && x.status && nm && !r.querySelector('.status-dot')) nm.before(statusDot(x));
+    const mt = r.querySelector('.outline-meta');
+    if (x.target && mt && !r.querySelector('.progress')) mt.before(progress(x, true));
+  });
+  const scene = records[uiState.Write];
+  if (view === 'Write' && scene && !scene.trashed && scene.type === 'scene') {
+    const tr = m.querySelector('section .page-tools .tools-end');
+    if (tr && !tr.querySelector('.split-button')) {
+      const b = iconBtn(
+        SPLIT_VIEW_ICON,
+        uiState.split ? 'Close split view' : 'Show another scene beside this one',
+        toggleSplit,
+        !!uiState.split
+      );
+      b.classList.add('split-button');
+      tr.prepend(b);
+    }
+    const fb = m.querySelector('section .fmtbar');
+    if (fb && !fb.querySelector('.comment-button'))
+      fb.append(
+        h(
+          'button',
+          {
+            className: 'format-button comment-button',
+            title: 'Comment on the selected text (Ctrl+Alt+M)',
+            onmousedown: e => e.preventDefault(),
+            onclick: () => addComment()
+          },
+          'Comment'
+        )
+      );
+    if (uiState.split) {
+      const main = m.querySelector('section');
+      if (main && !m.querySelector('section.split')) splitPane(main);
+    }
+  }
+  paintCommentHL();
+  if (uiState.find) drawFind();
+}

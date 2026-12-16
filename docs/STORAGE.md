@@ -1,0 +1,91 @@
+# How Skaldry stores a project
+
+Everything lives in the project folder you open. Skaldry reads the whole folder when it opens a project and writes one file each time you change something, about a second after you stop typing.
+
+## Files
+
+Every scene, chapter and record is a Markdown file that starts with a header block:
+
+```
+---
+id: "s3f9a2c71b04d"
+type: "scene"
+cast: ["c81b2e09a7f31"]
+fmt2: 1
+name: "Harbor"
+order: 2
+parent: "c5e0d4b6f19a2"
+pov: "c81b2e09a7f31"
+synopsis: "Era arrives and is followed."
+---
+Era stepped off the ferry. **Nobody** was waiting.
+```
+
+Each header line is `key: value`, where the value is written as JSON. JSON values are also valid YAML, so tools such as Obsidian can read the header.
+
+| Key | Meaning |
+| --- | --- |
+| `id` | Permanent identifier; links and tags point to it, so never change it |
+| `type` | `chapter`, `scene`, `char`, `plot`, `place`, `note`, `fact` or `event` |
+| `name` | The title shown in Skaldry |
+| `order` | Sorting position; only the relative order matters |
+| `parent` | For scenes, the chapter's `id`; for locations, the parent location's `id` |
+| `synopsis` | The summary shown on cards |
+| `cast`, `plots`, `pov`, `loc` | A scene's characters, plots, point-of-view character and location, as ids |
+| `aliases`, `photo` | A character's other names and the id of their photo in `assets/` |
+| `trashed` | Present when the item is in the Trash, holding the time it was deleted |
+| `fmt2`, `fmt3` | Mark text written in the current formatting style |
+| `status` | A scene's status: `draft`, `revised` or `final` |
+| `target` | A word target for a scene or chapter |
+| `comments` | A scene's comments: quote, text, date, and whether resolved. Never exported |
+| `povOwn` | `true` when a scene chose its own point of view instead of following its chapter |
+| `cat` | The category a character, plot, location, world note or fact is filed under |
+| `parent` | For locations, plots and world notes, the record it sits inside (a sub-plot's parent plot, for example) |
+| `aliases` | Other names a character or world note goes by |
+| `color` | A plot's color, as a hex code |
+| `fields` | Values of custom fields, keyed by field id |
+| `book`, `act` | For chapters, the book (in a series) and act they belong to |
+
+## Text formatting
+
+| You see | Stored as |
+| --- | --- |
+| *italic* | `*italic*` |
+| **bold** | `**bold**` |
+| ***both*** | `***both***` |
+| Underline | `++underline++` |
+| Strikethrough | `~~strikethrough~~` |
+| Centered, right or justified paragraph | `<p align="center">…</p>` around the line |
+| Bulleted or numbered list | `- item` or `1. item` lines |
+| A literal `*`, `++`, `~~`, or a line that starts like a heading, list or alignment | Escaped with a backslash, such as `\*` or `\- not a list` |
+| A heading | `## Heading` on its own line |
+| A link to an entry | `[[Name]]` |
+| An image | `![](asset:<id>)` on its own line |
+
+## Where files go
+
+| Item | Location |
+| --- | --- |
+| Chapter | `manuscript/NN Name/_chapter.md`, where `NN` is its position |
+| Scene | `manuscript/NN Chapter/NN Name.md`, numbered within its chapter |
+| Character, plot, location, note, fact, event | `characters/`, `plots/`, `locations/`, `notes/`, `facts/`, `timeline/` |
+| Deleted item | `trash/` until restored or deleted for good |
+| Image | `assets/<id>.<ext>` |
+| Scene versions | `.skaldry/versions/<scene id>/<time>.md`, the 30 most recent |
+| Settings, templates, calendar, export options | `skaldry.json` |
+
+When you rename or reorder something, Skaldry moves and renumbers the affected files. Two items with the same name in one folder get a short id added to the second file name.
+
+## Editing outside Skaldry
+
+Edit files in another program only while Skaldry is closed, or Skaldry may overwrite the change. A Markdown file you add to `characters/`, `plots/`, `locations/`, `notes/` or `facts/` without a header block is picked up as a new entry the next time Skaldry opens the project, named after the file.
+
+## Books, acts and project settings
+
+Books and acts are records of their own, saved in `books/` and `acts/`. Project settings (whether acts and series are on, the book on screen, and custom field definitions) are saved in `skaldry.json`. Chapters record their book and act in their header, so switching acts or series off and on again never loses an assignment.
+
+## Research, keywords, footnotes and statistics
+
+Research items are records in `research/`. A file you add is copied into `assets/` and the record keeps its `asset`, `mime` and `fileName`; a web link keeps its `url`. Any record may have `tags` (its keywords) and `footnotes` (each footnote's wording by id, matching `[^id]` markers in the text).
+
+`skaldry.json` also keeps keyword colors (`keywords`), saved searches (`collections`), export presets (`exportPresets`) and daily word totals (`history`, by date), which writing statistics compares day to day.

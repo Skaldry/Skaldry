@@ -1,0 +1,241 @@
+// Comments on scenes, kept out of exports.
+'use strict';
+
+const openComments = s => (s.comments || []).filter(c => !c.done);
+function addComment(sid) {
+  const scene = records[sid || uiState.Write];
+  if (view !== 'Write' || !scene || scene.type !== 'scene') {
+    toast('Open a scene to add a comment');
+    return;
+  }
+  const sl = getSelection(),
+    ed = document.querySelector('.prose[data-sid="' + scene.id + '"]');
+  let q = '';
+  if (sl && sl.rangeCount && !sl.isCollapsed && ed && ed.contains(sl.anchorNode))
+    q = sl.toString().trim().replace(/\s+/g, ' ').slice(0, 300);
+  const c = {
+    id: 'c' + Date.now().toString(36),
+    q,
+    text: '',
+    t: Date.now(),
+    done: false
+  };
+  setField(scene.id, 'comments', [...(scene.comments || []), c]);
+  if (scene.id !== uiState.Write) {
+    toast('Comment added to \u201c' + scene.name + '\u201d. Open the scene to read it.');
+    return;
+  }
+  uiState.cfocus = c.id;
+  if (!sideOpen()) setSide(true);
+  render();
+}
+function updComment(sid, cid, patch) {
+  setField(
+    sid,
+    'comments',
+    (records[sid].comments || []).map(c =>
+      c.id === cid
+        ? {
+            ...c,
+            ...patch
+          }
+        : c
+    )
+  );
+}
+function jumpTo(sid, q) {
+  const ed = document.querySelector('.prose[data-sid="' + sid + '"]');
+  if (!ed || !q) return;
+  const r = findRanges([ed], q)[0];
+  if (!r) {
+    toast('That passage is no longer in the scene');
+    return;
+  }
+  ed.focus();
+  const s = getSelection();
+  s.removeAllRanges();
+  s.addRange(r);
+  const el = r.startContainer.parentElement;
+  if (el && el.scrollIntoView)
+    el.scrollIntoView({
+      block: 'center',
+      behavior: 'smooth'
+    });
+}
+function commentsPanel(scene) {
+  const list = scene.comments || [],
+    open = list.filter(c => !c.done),
+    done = list.filter(c => c.done),
+    show = uiState.cdone === scene.id;
+  const card = c => {
+    const ta = h('textarea', {
+      className: 'sum',
+      rows: 2,
+      value: c.text,
+      placeholder: 'Write a comment',
+      ariaLabel: 'Comment',
+      oninput: e => {
+        updComment(scene.id, c.id, {
+          text: e.target.value
+        });
+        autoGrow(e.target);
+      }
+    });
+    if (uiState.cfocus === c.id) {
+      uiState.cfocus = null;
+      requestAnimationFrame(() => ta.focus());
+    }
+    return h(
+      'div',
+      {
+        className: 'comment' + (c.done ? ' done' : '')
+      },
+      c.q
+        ? h(
+            'button',
+            {
+              className: 'comment-quote',
+              title: 'Show this passage',
+              onclick: () => jumpTo(scene.id, c.q)
+            },
+            '\u201c' + (c.q.length > 90 ? c.q.slice(0, 90) + '\u2026' : c.q) + '\u201d'
+          )
+        : h(
+            'small',
+            {
+              className: 'muted'
+            },
+            'On the whole scene'
+          ),
+      ta,
+      h(
+        'div',
+        {
+          className: 'comment-actions'
+        },
+        h(
+          'small',
+          {
+            className: 'muted'
+          },
+          new Date(c.t).toLocaleDateString()
+        ),
+        h(
+          'span',
+          {
+            className: 'tools-end'
+          },
+          makeButton(c.done ? 'Reopen' : 'Resolve', () => {
+            updComment(scene.id, c.id, {
+              done: !c.done
+            });
+            render();
+          }),
+          makeButton('Delete', () => {
+            setField(
+              scene.id,
+              'comments',
+              (records[scene.id].comments || []).filter(x => x.id !== c.id)
+            );
+            render();
+          })
+        )
+      )
+    );
+  };
+  return h(
+    'div',
+    {
+      className: 'comments'
+    },
+    h(
+      'h3',
+      {
+        className: 'sec'
+      },
+      'Comments',
+      open.length
+        ? h(
+            'small',
+            {
+              className: 'cnt'
+            },
+            ' ' + open.length
+          )
+        : null
+    ),
+    h(
+      'button',
+      {
+        className: 'newb',
+        onmousedown: e => e.preventDefault(),
+        onclick: () => addComment(),
+        title: 'Select text in the scene first to comment on it (Ctrl+Alt+M)'
+      },
+      'Add comment'
+    ),
+    open.map(card),
+    done.length
+      ? h(
+          'button',
+          {
+            className: 'linkish',
+            onclick: () => {
+              uiState.cdone = show ? null : scene.id;
+              render();
+            }
+          },
+          (show ? 'Hide ' : 'Show ') + done.length + ' resolved'
+        )
+      : null,
+    show ? done.map(card) : null
+  );
+}
+// Highlights each open comment's passage, and remembers where they are for the hover card.
+let commentPassages = [];
+function paintCommentHL() {
+  const scene = records[uiState.Write];
+  commentPassages = [];
+  if (view !== 'Write' || !scene || scene.type !== 'scene') {
+    setHL('comment', null);
+    return;
+  }
+  const editorEl = document.querySelector('.prose[data-sid="' + scene.id + '"]');
+  if (!editorEl) return setHL('comment', null);
+  for (const comment of openComments(scene)) {
+    const range = findRanges([editorEl], comment.q)[0];
+    if (range) commentPassages.push({ range, comment });
+  }
+  setHL(
+    'comment',
+    commentPassages.map(p => p.range)
+  );
+}
+
+// Hovering a highlighted passage shows its comment.
+let commentCard = null;
+function showCommentCard(e) {
+  const hit = commentPassages.find(({ range }) =>
+    [...range.getClientRects()].some(
+      r => e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom
+    )
+  );
+  if (!hit) {
+    if (commentCard) commentCard.remove();
+    commentCard = null;
+    return;
+  }
+  if (commentCard && commentCard.dataset.id === hit.comment.id) return;
+  if (commentCard) commentCard.remove();
+  commentCard = h(
+    'div',
+    { className: 'comment-card', role: 'tooltip', 'data-id': hit.comment.id },
+    h('p', {}, hit.comment.text || 'No comment text yet.'),
+    h('small', { className: 'muted' }, new Date(hit.comment.t).toLocaleDateString())
+  );
+  document.body.append(commentCard);
+  const r = hit.range.getBoundingClientRect(),
+    w = commentCard.offsetWidth || 260;
+  commentCard.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.left)) + 'px';
+  commentCard.style.top = r.bottom + 8 + 'px';
+}

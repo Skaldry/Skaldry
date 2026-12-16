@@ -1,0 +1,22 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "What Skaldry's windows may do: read and write the project folder, show file dialogs, open new windows, reveal files, and open web links you added.",
+  "windows": [
+    "*"
+  ],
+  "permissions": [
+    "core:default",
+    "core:webview:allow-create-webview-window",
+    "fs:read-all",
+    "fs:write-all",
+    "fs:scope-home-recursive",
+    "fs:scope-document-recursive",
+    "dialog:allow-open",
+    "dialog:allow-save",
+    "dialog:allow-ask",
+    "dialog:allow-message",
+    "opener:allow-reveal-item-in-dir",
+    "opener:default"
+  ]
+}

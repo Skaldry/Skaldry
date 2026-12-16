@@ -1,0 +1,126 @@
+// Research: PDFs, images, audio, video and web links kept with the project, each with its own notes.
+// Files are copied into the project's assets folder; links store their address. Any research item can
+// sit beside a scene in split view.
+'use strict';
+
+const RESEARCH_FILE_TYPES = 'image/*,application/pdf,audio/*,video/*';
+
+function researchKind(record) {
+  if (record.kind === 'link') return 'link';
+  const mime = record.mime || '';
+  if (mime.startsWith('image/')) return 'image';
+  if (mime === 'application/pdf') return 'pdf';
+  if (mime.startsWith('audio/')) return 'audio';
+  if (mime.startsWith('video/')) return 'video';
+  return 'file';
+}
+
+function openExternalLink(url) {
+  if (!/^https?:\/\//i.test(url))
+    return toast('Only web addresses starting with http or https can be opened');
+  if (tauri && tauri.opener && tauri.opener.openUrl) tauri.opener.openUrl(url);
+  else window.open(url, '_blank', 'noopener');
+}
+
+function revealResearchFile(record) {
+  const path = store.assetPath && store.assetPath(record.asset);
+  if (path && tauri && tauri.opener && tauri.opener.revealItemInDir) tauri.opener.revealItemInDir(path);
+  else toast('Showing files in their folder works in the desktop app');
+}
+
+// The file or link at the top of a research item's page.
+function researchPreview(record) {
+  const kind = researchKind(record),
+    src = record.asset ? store.assetUrl(record.asset) : '';
+  let view;
+  if (kind === 'link')
+    view = h(
+      'div',
+      { className: 'research-link' },
+      h('span', { className: 'research-url' }, record.url || 'No address'),
+      makeButton('Open in browser', () => openExternalLink(record.url || ''), 'on')
+    );
+  else if (!src)
+    view = h('p', { className: 'muted' }, 'This file is missing from the project\u2019s assets folder.');
+  else if (kind === 'image') view = h('img', { className: 'research-image', src, alt: record.name });
+  else if (kind === 'pdf') view = h('iframe', { className: 'research-pdf', src, title: record.name });
+  else if (kind === 'audio') view = h('audio', { controls: true, src, className: 'research-media' });
+  else if (kind === 'video') view = h('video', { controls: true, src, className: 'research-media' });
+  else view = h('p', {}, record.fileName || record.name);
+  return h(
+    'div',
+    { className: 'research-preview research-' + kind },
+    view,
+    kind !== 'link' && record.asset
+      ? h(
+          'div',
+          { className: 'research-actions' },
+          h('small', { className: 'muted' }, record.fileName || ''),
+          makeButton('Show in folder', () => revealResearchFile(record), 'linkish')
+        )
+      : null
+  );
+}
+
+async function addResearchFiles(choose) {
+  const input = h('input', { type: 'file', accept: RESEARCH_FILE_TYPES, multiple: true });
+  input.onchange = async () => {
+    let last = null;
+    for (const file of [...(input.files || [])]) {
+      try {
+        const { id } = await store.putAsset(file);
+        last = createRecord('research', {
+          name: file.name.replace(/\.[^.]+$/, ''),
+          kind: 'file',
+          asset: id,
+          mime: file.type,
+          fileName: file.name,
+          cat: uiState.researchCategory || ''
+        });
+      } catch (e) {
+        toast('Could not add ' + file.name + ': ' + (e.message || e));
+      }
+    }
+    if (last) choose(last);
+  };
+  input.click();
+}
+
+function addResearchLink(choose) {
+  const url = h('input', { type: 'url', placeholder: 'https://', ariaLabel: 'Web address' }),
+    name = h('input', { placeholder: 'Title (optional)', ariaLabel: 'Title' });
+  const add = () => {
+    const address = url.value.trim();
+    if (!/^https?:\/\/\S+$/i.test(address))
+      return toast('Enter a web address starting with http:// or https://');
+    let title = name.value.trim();
+    if (!title) {
+      try {
+        title = new URL(address).hostname.replace(/^www\./, '');
+      } catch (e) {
+        title = address;
+      }
+    }
+    closeDialog();
+    choose(createRecord('research', { name: title, kind: 'link', url: address }));
+  };
+  url.onkeydown = name.onkeydown = e => {
+    if (e.key === 'Enter') add();
+  };
+  openDialog('Add a web link', [
+    h('label', {}, 'Address', url),
+    h('label', {}, 'Title', name),
+    h('div', { className: 'dact' }, makeButton('Cancel', closeDialog), makeButton('Add link', add, 'on'))
+  ]);
+  requestAnimationFrame(() => url.focus());
+}
+
+// The Research sidebar's two add buttons, in place of a single "New" button.
+function researchAddButtons(choose) {
+  return h(
+    'div',
+    { className: 'research-add' },
+    makeButton('Add files\u2026', () => addResearchFiles(choose), 'newb'),
+    makeButton('Add link\u2026', () => addResearchLink(choose), 'newb')
+  );
+}

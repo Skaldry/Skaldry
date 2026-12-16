@@ -1,0 +1,340 @@
+// The Board view.
+'use strict';
+
+function boardView(main) {
+  const mt = group === 'Plots' ? 'plot' : group === 'Characters' ? 'char' : null,
+    byPlot = !!mt,
+    key = group === 'Chapters' ? 'parent' : 'loc';
+  const cols =
+    group === 'Chapters'
+      ? bookChapters().map(c => [c.id, c.name])
+      : byPlot
+        ? [
+            ['', mt === 'plot' ? 'No plot' : 'No characters'],
+            ...(mt === 'plot' ? treeOf('plot').map(([p]) => p) : recordsOf(mt)).map(p => [p.id, p.name])
+          ]
+        : placeOpts();
+  const inCol = (s, v) =>
+    byPlot
+      ? v
+        ? sceneHas(s, mt, v)
+        : !(s[linkField(mt)] || []).some(p => records[p] && !records[p].trashed)
+      : (s[key] || '') === v;
+  const put = (data, v, before) => {
+    const [id, from] = data.split('|');
+    if (!records[id] || records[id].type !== 'scene') return;
+    if (byPlot) {
+      if (from !== v) {
+        if (from && !boardCopy) linkRecords(id, mt, from, false);
+        if (v) linkRecords(id, mt, v, true);
+      }
+    } else {
+      setField(id, key, v);
+      if (before && group === 'Chapters' && before !== id) setField(id, 'order', records[before].order - 0.5);
+    }
+    render();
+  };
+  const GT = {
+      Chapters: 'chapter',
+      Plots: 'plot',
+      Characters: 'char',
+      Locations: 'place'
+    },
+    addScene = v => {
+      const cs = bookChapters(),
+        parent =
+          group === 'Chapters'
+            ? v
+            : cs.length
+              ? cs[cs.length - 1].id
+              : createRecord('chapter', {
+                  name: 'Chapter 1'
+                });
+      uiState.fresh = createRecord('scene', {
+        parent,
+        cast: [],
+        name: 'New scene',
+        ...(mt === 'plot'
+          ? {
+              plots: v ? [v] : []
+            }
+          : mt === 'char'
+            ? {
+                cast: v ? [v] : []
+              }
+            : group === 'Locations'
+              ? {
+                  loc: v
+                }
+              : {})
+      });
+      render();
+    };
+  const drop = (el, fn) => {
+    el.ondragover = e => e.preventDefault();
+    el.ondrop = e => {
+      e.preventDefault();
+      e.stopPropagation();
+      fn(e.dataTransfer.getData('text'));
+    };
+    return el;
+  };
+  main.append(
+    h(
+      'section',
+      {},
+      h('div', { className: 'toolbar-slot' }),
+      h(
+        'div',
+        {
+          className: 'board'
+        },
+        cols.map(([v, n]) =>
+          drop(
+            h(
+              'div',
+              {
+                className: 'col',
+                ...(records[v]
+                  ? {
+                      'data-id': v
+                    }
+                  : {})
+              },
+              records[v]
+                ? [
+                    h(
+                      'div',
+                      {
+                        className: 'column-header'
+                      },
+                      h('input', {
+                        className: 'ch',
+                        'data-sid': v,
+                        value: records[v].name,
+                        ariaLabel: 'Name',
+                        oninput: e => setField(v, 'name', e.target.value)
+                      }),
+                      moreMenu([
+                        [
+                          'Delete ' + LABEL[records[v].type].toLowerCase() + '\u2026',
+                          () => confirmDelete(records[v])
+                        ]
+                      ])
+                    ),
+                    records[v].type === 'plot' && parentOf(records[v])
+                      ? h(
+                          'small',
+                          {
+                            className: 'subplot-label'
+                          },
+                          'Sub-plot of ' + parentOf(records[v]).name
+                        )
+                      : null,
+                    /^(chapter|plot)$/.test(records[v].type) ? summaryField(records[v]) : null
+                  ]
+                : h('h3', {}, n),
+              h(
+                'small',
+                {
+                  className: 'word-total'
+                },
+                formatNumber(
+                  bookScenes()
+                    .filter(s => inCol(s, v))
+                    .reduce((t, s) => t + words(s.text), 0)
+                ) + ' words'
+              ),
+              bookScenes()
+                .filter(s => inCol(s, v) && sceneMatchesFilters(s))
+                .map(s =>
+                  drop(
+                    h(
+                      'div',
+                      {
+                        className: 'card',
+                        draggable: true,
+                        ondragstart: e => e.dataTransfer.setData('text', s.id + '|' + v)
+                      },
+                      h(
+                        'div',
+                        {
+                          className: 'row card-title'
+                        },
+                        h('input', {
+                          'data-sid': s.id,
+                          value: s.name,
+                          ariaLabel: 'Scene title',
+                          oninput: e => setField(s.id, 'name', e.target.value)
+                        }),
+                        s.pov && records[s.pov] ? miniAvatar(records[s.pov]) : null,
+                        makeButton('Open', () => openRecord(s.id))
+                      ),
+                      summaryField(s),
+                      h(
+                        'small',
+                        {
+                          className: 'word-total'
+                        },
+                        formatNumber(words(s.text)) + ' words'
+                      ),
+                      cols.length > 1
+                        ? moreMenu(
+                            cols
+                              .filter(([c]) => c !== v)
+                              .map(([c, n]) => ['Move to ' + n.trim(), () => put(s.id + '|' + v, c)])
+                          )
+                        : null
+                    ),
+                    id => put(id, v, s.id)
+                  )
+                ),
+              makeButton('New scene', () => addScene(v))
+            ),
+            id => put(id, v)
+          )
+        ),
+        h(
+          'div',
+          {
+            className: 'col'
+          },
+          makeButton(
+            'New ' +
+              {
+                chapter: 'chapter',
+                plot: 'plot',
+                place: 'location',
+                char: 'character'
+              }[GT[group]],
+            () => {
+              uiState.fresh = createRecord(GT[group], {});
+              render();
+            }
+          )
+        )
+      )
+    )
+  );
+  requestAnimationFrame(() => main.querySelectorAll('textarea.sum').forEach(autoGrow));
+  // Filters sit under the bar; the grid layout replaces the columns.
+  const boardSection = main.querySelector('section');
+  boardSection.querySelector('.toolbar-slot').replaceWith(boardToolbar());
+  if (uiState.boardLayout === 'grid') boardSection.querySelector('.board').replaceWith(plotGrid(main));
+  wireBoardDragOptions(main);
+  const f = uiState.fresh;
+  uiState.fresh = null;
+  if (f) {
+    const el = main.querySelector('[data-sid="' + f + '"]');
+    if (el) {
+      el.focus();
+      el.select();
+    }
+  }
+}
+function wireBoardDrag(main) {
+  let ghost = null,
+    dragId = null,
+    dragH = 60;
+  const sid = c => {
+      const i = c.querySelector('[data-sid]');
+      return i && i.dataset.sid;
+    },
+    drops = new Map();
+  const clear = () => {
+    if (ghost) ghost.remove();
+    ghost = null;
+  };
+  main.querySelectorAll('.card').forEach(c => {
+    drops.set(c, c.ondrop);
+    c.ondrop = null;
+    c.addEventListener('dragstart', () => {
+      dragId = sid(c);
+      dragH = c.offsetHeight || 60;
+      setTimeout(() => c.classList.add('dragging'));
+    });
+    c.addEventListener('dragend', () => {
+      c.classList.remove('dragging');
+      dragId = null;
+      clear();
+    });
+  });
+  main.querySelectorAll('.col').forEach(col => {
+    if (!col.querySelector('.word-total')) return;
+    const orig = col.ondrop;
+    col.addEventListener('dragover', e => {
+      if (!dragId) return;
+      e.preventDefault();
+      if (e.target.closest && e.target.closest('.ghost')) return;
+      const cards = [...col.querySelectorAll('.card')].filter(c => sid(c) !== dragId);
+      let before = null;
+      if (group === 'Chapters') {
+        const over = e.target.closest && e.target.closest('.card'),
+          k = cards.indexOf(over);
+        if (k >= 0) {
+          const r = over.getBoundingClientRect();
+          before = e.clientY < r.top + r.height / 2 ? over : cards[k + 1] || null;
+        } else
+          before =
+            cards.find(c => {
+              const r = c.getBoundingClientRect();
+              return e.clientY < r.top + r.height / 2;
+            }) || null;
+      } else {
+        const order = bookScenes().map(s => s.id),
+          di = order.indexOf(dragId);
+        before = cards.find(c => order.indexOf(sid(c)) > di) || null;
+      }
+      if (!ghost) {
+        ghost = h('div', {
+          className: 'ghost',
+          'aria-hidden': 'true'
+        });
+        ghost.style.height = dragH + 'px';
+      }
+      const anchor = before || col.querySelector(':scope>button');
+      if (ghost.parentNode !== col || ghost.nextSibling !== anchor) col.insertBefore(ghost, anchor);
+    });
+    col.ondrop = e => {
+      const nxt = ghost && ghost.parentNode === col ? ghost.nextElementSibling : null;
+      clear();
+      if (nxt && nxt.classList.contains('card') && drops.get(nxt)) return drops.get(nxt)(e);
+      if (orig) orig(e);
+    };
+  });
+  main.addEventListener('dragleave', e => {
+    if (ghost && !main.contains(e.relatedTarget)) clear();
+  });
+}
+let boardCopy = false;
+function wireBoardDragOptions(main) {
+  main.querySelectorAll('.card').forEach(c =>
+    c.addEventListener('mousedown', e => {
+      c.draggable = !(e.target.closest && e.target.closest('input,textarea,select'));
+    })
+  );
+  main.querySelectorAll('.col').forEach(col => {
+    col.addEventListener(
+      'dragover',
+      e => {
+        boardCopy = e.ctrlKey || e.altKey || e.metaKey;
+        try {
+          e.dataTransfer.dropEffect =
+            boardCopy && group !== 'Chapters' && group !== 'Locations' ? 'copy' : 'move';
+        } catch (x) {}
+      },
+      true
+    );
+    col.addEventListener(
+      'drop',
+      e => {
+        boardCopy = e.ctrlKey || e.altKey || e.metaKey;
+        setTimeout(() => {
+          boardCopy = false;
+        });
+      },
+      true
+    );
+  });
+  wireBoardDrag(main);
+}

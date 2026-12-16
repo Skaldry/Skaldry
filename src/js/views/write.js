@@ -1,0 +1,855 @@
+// The Write view: scenes, chapter pages, status, targets, point of view and split view.
+'use strict';
+
+function historyPanel(scene) {
+  const box = h(
+    'div',
+    {
+      className: 'hist'
+    },
+    h('h3', {}, 'Version history'),
+    h(
+      'small',
+      {},
+      versionsAvailable ? 'Loading' : 'History needs your saved project and is unavailable in offline mode.'
+    )
+  );
+  if (versionsAvailable)
+    loadVersions(scene.id)
+      .then(l =>
+        box.replaceChildren(
+          h('h3', {}, 'Version history'),
+          ...l.map(v =>
+            h(
+              'div',
+              {
+                className: 'row'
+              },
+              h(
+                'div',
+                {},
+                h(
+                  'small',
+                  {},
+                  new Date(v.t).toLocaleString() + ', ' + v.w + ' words' + (v.label ? ', ' + v.label : '')
+                ),
+                h('p', {}, plainText(v.text).slice(0, 140))
+              ),
+              makeButton('Preview', () => {
+                const d = h('div', {
+                  className: 'refdoc vprev'
+                });
+                d.innerHTML = markdownToHtml(v.fmt3 ? v.text : escape3(v.fmt2 ? v.text : legacyText(v.text)));
+                openDialog('Version from ' + new Date(v.t).toLocaleString(), [d, doneBtn()], true);
+              }),
+              ' ',
+              danger('Restore', () => {
+                saveVersion(scene.id, records[scene.id].text, 'Before restore');
+                setField(scene.id, 'text', v.fmt3 ? v.text : escape3(v.fmt2 ? v.text : legacyText(v.text)));
+                uiState.hist = null;
+                render();
+              })
+            )
+          ),
+          ...(l.length ? [] : [h('small', {}, 'No earlier versions yet. They are saved as you write.')]),
+          h(
+            'div',
+            {},
+            makeButton('Close', () => {
+              uiState.hist = null;
+              render();
+            })
+          )
+        )
+      )
+      .catch(() => box.replaceChildren(h('small', {}, 'Could not load history.')));
+  return box;
+}
+function newScene() {
+  const c = records[uiState.Write],
+    cs = bookChapters(),
+    parent =
+      c && !c.trashed
+        ? c.type === 'chapter'
+          ? c.id
+          : c.parent
+        : cs.length
+          ? cs[cs.length - 1].id
+          : createRecord('chapter', {
+              name: 'Chapter 1'
+            });
+  openRecord(
+    createRecord('scene', {
+      parent,
+      cast: []
+    })
+  );
+}
+function flowKey(e, tas, i) {
+  const t = e.currentTarget || e.target,
+    g = textEdges(t);
+  if (e.key === 'ArrowDown' && g.end && tas[i + 1]) {
+    e.preventDefault();
+    caret(tas[i + 1], false);
+  }
+  if (e.key === 'ArrowUp' && g.start && tas[i - 1]) {
+    e.preventDefault();
+    caret(tas[i - 1], true);
+  }
+}
+function chapterFlow(c, page) {
+  const list = recordsOf('scene').filter(s => s.parent === c.id),
+    tas = [],
+    count = h('small'),
+    upd = () => {
+      count.textContent = list.reduce((n, s) => n + words(records[s.id].text), 0) + ' words in this chapter';
+    };
+  list.forEach((s, i) => {
+    const t = editor(s.id, s.text, 'Continue writing', () => {
+      upd();
+      liveCounts();
+    });
+    t.classList.add('flow');
+    t.setAttribute('aria-label', s.name);
+    t.onkeydown = e => {
+      formatShortcuts(e);
+      flowKey(e, tas, i);
+    };
+    tas.push(t);
+    page.append(
+      h(
+        'div',
+        {
+          className: 'sdiv'
+        },
+        makeButton(s.name, () => openRecord(s.id))
+      ),
+      t
+    );
+  });
+  page.append(
+    h(
+      'div',
+      {},
+      makeButton('New scene', () => {
+        uiState.fresh = createRecord('scene', {
+          parent: c.id,
+          cast: []
+        });
+        render();
+      })
+    ),
+    count
+  );
+  upd();
+  requestAnimationFrame(() => {
+    tas.forEach(autoGrow);
+    const f = uiState.fresh && page.querySelector('[data-sid="' + uiState.fresh + '"]');
+    if (f) {
+      uiState.fresh = null;
+      f.focus();
+    }
+  });
+}
+function writeView(main) {
+  main.className = 'w';
+  const s0 = records[uiState.Write],
+    scene = s0 && !s0.trashed ? s0 : null;
+  const nav = h(
+    'nav',
+    {},
+    h(
+      'div',
+      {
+        className: 'tot'
+      },
+      h('small', {}, seriesOn() && currentBook() ? currentBook().name : 'Novel'),
+      h(
+        'strong',
+        {
+          id: 'novelwc'
+        },
+        formatNumber(seriesOn() ? bookWords() : total()) + ' words'
+      )
+    ),
+    makeButton('New chapter', () => openRecord(createRecord('chapter')), 'newb'),
+    actsOn() ? makeButton('New act', () => (addAct(), render()), 'newb') : null,
+    bookChapters().map((c, i, list) => [
+      actHeading(list, i),
+      h(
+        'div',
+        {
+          className: 'nav-row'
+        },
+        navItem(c, '', uiState.Write === c.id, () => openRecord(c.id), chapterWords(c.id)),
+        h(
+          'button',
+          {
+            className: 'group-add',
+            title: 'New scene in ' + c.name,
+            'aria-label': 'New scene in ' + c.name,
+            onclick: () =>
+              openRecord(
+                createRecord('scene', {
+                  parent: c.id,
+                  cast: []
+                })
+              )
+          },
+          '+'
+        )
+      ),
+      recordsOf('scene')
+        .filter(s => s.parent === c.id)
+        .map(s => navItem(s, '\u2003', uiState.Write === s.id, () => openRecord(s.id), words(s.text)))
+    ])
+  );
+  // A series shows one book at a time; acts with no chapters yet still get a heading.
+  nav.prepend(bookPicker());
+  nav.append(...emptyActs().map(a => actRow(a)));
+  nav.querySelectorAll('[data-id]').forEach(b => {
+    const x = records[b.dataset.id];
+    if (!x) return;
+    b.draggable = true;
+    b.ondragstart = e => e.dataTransfer.setData('text', 'w|' + x.id);
+    b.ondragover = e => e.preventDefault();
+    b.ondrop = e => {
+      e.preventDefault();
+      const d = e.dataTransfer.getData('text');
+      if (!d.startsWith('w|')) return;
+      const y = records[d.slice(2)];
+      if (!y || y.id === x.id) return;
+      if (y.type === 'scene') {
+        if (x.type === 'scene') {
+          setField(y.id, 'parent', x.parent);
+          setField(y.id, 'order', x.order - 0.5);
+        } else {
+          const last = recordsOf('scene')
+            .filter(s => s.parent === x.id)
+            .pop();
+          setField(y.id, 'parent', x.id);
+          setField(y.id, 'order', last ? last.order + 1 : Date.now());
+        }
+      } else if (y.type === 'chapter' && x.type === 'chapter') setField(y.id, 'order', x.order - 0.5);
+      else return;
+      render();
+    };
+  });
+  const page = h('div', {
+      className: 'page'
+    }),
+    side = h('aside'),
+    so = sideOpen(),
+    isScene = scene && scene.type === 'scene';
+  main.append(nav, h('section', {}, page), side);
+  side.classList.toggle('hide', !so || !isScene);
+  page.append(
+    h(
+      'div',
+      {
+        className: 'page-tools'
+      },
+      scene ? formatToolbar() : h('span'),
+      h(
+        'div',
+        {
+          className: 'tools-end'
+        },
+        isScene
+          ? iconBtn(
+              ICONS.ref,
+              records[uiState.ref] ? 'Close the reference panel' : 'Open an entry beside your writing',
+              refToggle,
+              !!records[uiState.ref]
+            )
+          : null,
+        isScene
+          ? iconBtn(ICONS.panel, so ? 'Hide the side panel' : 'Show the side panel', () => setSide(!so), so)
+          : null
+      )
+    )
+  );
+  if (!scene) {
+    page.append(
+      bookChapters().length
+        ? emptyState(
+            'Pick a scene',
+            'New scene',
+            null,
+            'Choose a chapter or scene from the list, or click + to add a scene to the last chapter.',
+            newScene
+          )
+        : emptyState('Start your book', 'New chapter', () => openRecord(createRecord('chapter')))
+    );
+    return;
+  }
+  const name = h('input', {
+      className: 'title',
+      value: scene.name,
+      ariaLabel: 'Title',
+      oninput: e => rename(scene.id, e.target.value)
+    }),
+    order = [
+      ['Move up', () => move(records[scene.id], -1)],
+      ['Move down', () => move(records[scene.id], 1)]
+    ];
+  if (!isScene) {
+    const n = bookChapters().indexOf(scene) + 1,
+      ss = recordsOf('scene').filter(s => s.parent === scene.id),
+      mx = Math.max(1, ...ss.map(s => words(s.text)));
+    page.append(
+      h(
+        'div',
+        {
+          className: 'record-header compact'
+        },
+        moreMenu([
+          ...order,
+          ['Word target\u2026', () => wordTargetDialog(scene)],
+          ['Delete chapter\u2026', () => confirmDelete(scene)]
+        ]),
+        h(
+          'small',
+          {
+            className: 'kind'
+          },
+          'Chapter ' + n
+        ),
+        name,
+        subtitleSummary(scene),
+        h(
+          'div',
+          {
+            className: 'stats'
+          },
+          statItem(formatNumber(chapterWords(scene.id)), 'words'),
+          statItem(ss.length, ss.length === 1 ? 'scene' : 'scenes'),
+          chapterPovPick(scene),
+          chapterPlacement(scene),
+          scene.target ? progress(scene) : null
+        ),
+        ss.length > 1
+          ? h(
+              'div',
+              {
+                className: 'bars short'
+              },
+              ss.map(s => {
+                const b = h('button', {
+                  className: 'bar2 on',
+                  title: s.name + ', ' + formatNumber(words(s.text)) + ' words',
+                  ariaLabel: 'Open ' + s.name,
+                  onclick: () => openRecord(s.id)
+                });
+                b.style.height = Math.max(6, Math.round((words(s.text) / mx) * 44)) + 'px';
+                return b;
+              })
+            )
+          : null
+      )
+    );
+    chapterFlow(scene, page);
+    requestAnimationFrame(() => main.querySelectorAll('textarea.sum').forEach(autoGrow));
+    return;
+  }
+  const ch = records[scene.parent];
+  page.append(
+    h(
+      'div',
+      {
+        className: 'record-header compact'
+      },
+      moreMenu([
+        ...order,
+        ['Word target\u2026', () => wordTargetDialog(scene)],
+        ['Delete scene\u2026', () => confirmDelete(scene)]
+      ]),
+      ch
+        ? h(
+            'button',
+            {
+              className: 'breadcrumb',
+              title: 'Open this chapter',
+              onclick: () => openRecord(ch.id)
+            },
+            'Chapter ' + (bookChapters().indexOf(ch) + 1) + ': ' + ch.name
+          )
+        : null,
+      name,
+      subtitleSummary(scene)
+    )
+  );
+  const count = h('small', {}, formatNumber(words(scene.text)) + ' words'),
+    ed = editor(scene.id, scene.text, 'Start writing', v => {
+      count.textContent = formatNumber(words(v)) + ' words';
+      liveCounts();
+    });
+  ed.onkeydown = formatShortcuts;
+  page.append(ed, count);
+  if (uiState.hist === scene.id) page.append(historyPanel(scene));
+  const r = records[uiState.ref];
+  if (r && !r.trashed)
+    main.insertBefore(
+      h(
+        'aside',
+        {
+          className: 'ref'
+        },
+        h(
+          'small',
+          {
+            className: 'kind'
+          },
+          LABEL[r.type]
+        ),
+        h('h3', {}, r.name),
+        (() => {
+          const d = h('div', {
+            className: 'refdoc'
+          });
+          d.innerHTML = markdownToHtml(r.text || '');
+          return d;
+        })(),
+        r.type === 'char' ? knowledge(r.id, scene.id) : null,
+        h(
+          'div',
+          {},
+          makeButton('Open', () => goToRecord(r)),
+          ' ',
+          makeButton('Close', () => {
+            uiState.ref = '';
+            render();
+          })
+        )
+      ),
+      side
+    );
+  const chipList = (t, label) => {
+    const k = linkField(t),
+      mem = (scene[k] || []).filter(id => records[id] && !records[id].trashed),
+      rest = recordsOf(t).filter(x => !mem.includes(x.id));
+    return h(
+      'div',
+      {},
+      h(
+        'h3',
+        {
+          className: 'sec'
+        },
+        label
+      ),
+      h(
+        'div',
+        {
+          className: 'chips left'
+        },
+        mem.map(id =>
+          h(
+            'span',
+            {
+              className: 'chip'
+            },
+            h(
+              'button',
+              {
+                className: 'cn',
+                onclick: () => goToRecord(records[id])
+              },
+              records[id].name
+            ),
+            h(
+              'button',
+              {
+                ariaLabel: 'Remove ' + records[id].name,
+                onclick: () => {
+                  linkRecords(scene.id, t, id, false);
+                  render();
+                }
+              },
+              '\u00d7'
+            )
+          )
+        ),
+        rest.length
+          ? h(
+              'select',
+              {
+                className: 'chip add',
+                ariaLabel: 'Add ' + label.toLowerCase(),
+                onchange: e => {
+                  if (e.target.value) {
+                    linkRecords(scene.id, t, e.target.value, true);
+                    render();
+                  }
+                }
+              },
+              h(
+                'option',
+                {
+                  value: ''
+                },
+                '+ Add'
+              ),
+              rest.map(x =>
+                h(
+                  'option',
+                  {
+                    value: x.id
+                  },
+                  x.name
+                )
+              )
+            )
+          : null
+      )
+    );
+  };
+  // The panel is grouped into sections you can fold away; each remembers how you left it.
+  side.append(
+    ...[
+      panelSection('scene', 'Scene', [
+        selectField(
+          'Chapter',
+          scene.parent,
+          bookChapters().map(c => [c.id, c.name]),
+          v => {
+            setField(scene.id, 'parent', v);
+            render();
+          }
+        ),
+        scenePovPick(scene),
+        sceneStatusPick(scene),
+        selectField('Location', scene.loc, placeOpts(), v => setField(scene.id, 'loc', v)),
+        scene.target ? progress(scene) : null
+      ]),
+      panelSection('cast', 'Characters and plots', [
+        chipList('char', 'Characters'),
+        chipList('plot', 'Plots')
+      ]),
+      panelSection('keywords', 'Keywords', keywordField(scene)),
+      panelSection('comments', 'Comments', commentsPanel(scene)),
+      records[scene.pov]
+        ? panelSection('knowledge', 'Knowledge', knowledge(scene.pov, scene.id), false)
+        : null,
+      panelSection('events', 'Story events', sceneEvents(scene), false),
+      panelSection('fields', 'Fields', customFieldsSection(scene)),
+      panelSection(
+        'history',
+        'History',
+        makeButton('Version history', () => {
+          uiState.hist = scene.id;
+          render();
+        }),
+        false
+      )
+    ].filter(Boolean)
+  );
+  requestAnimationFrame(() => main.querySelectorAll('textarea.sum').forEach(autoGrow));
+}
+function chapterPovPick(c) {
+  const ss = recordsOf('scene').filter(s => s.parent === c.id),
+    own = ss.filter(s => ownPov(s) && s.pov !== (c.pov || '')).length;
+  return h(
+    'div',
+    {
+      className: 'cpov'
+    },
+    selectField(
+      'Point of view',
+      c.pov || '',
+      [['', 'None'], ...recordsOf('char').map(x => [x.id, x.name])],
+      v => {
+        setField(c.id, 'pov', v);
+        recordsOf('scene')
+          .filter(s => s.parent === c.id && !ownPov(s))
+          .forEach(followPov);
+        render();
+      }
+    ),
+    own
+      ? h(
+          'small',
+          {
+            className: 'muted'
+          },
+          own + (own === 1 ? ' scene uses its own point of view' : ' scenes use their own point of view')
+        )
+      : null
+  );
+}
+function scenePovPick(scene) {
+  const c = records[scene.parent],
+    cp = c && c.pov && records[c.pov] ? c.pov : '',
+    own = ownPov(scene);
+  return selectField(
+    'Point of view',
+    !own && cp ? '@ch' : scene.pov || '',
+    [
+      ...(cp ? [['@ch', 'Same as chapter (' + records[cp].name + ')']] : []),
+      ['', 'None'],
+      ...recordsOf('char').map(x => [x.id, x.name])
+    ],
+    v => {
+      if (v === '@ch') followPov(scene);
+      else {
+        records[scene.id].povOwn = true;
+        setField(scene.id, 'pov', v);
+        if (v) linkRecords(scene.id, 'char', v, true);
+      }
+      render();
+    }
+  );
+}
+const STATUS = [
+  ['', 'No status'],
+  ['draft', 'Draft'],
+  ['revised', 'Revised'],
+  ['final', 'Final']
+];
+const statusDot = s =>
+  s && s.status && s.status !== ''
+    ? h('span', {
+        className: 'status-dot st-' + s.status,
+        title: 'Status: ' + STATUS.find(x => x[0] === s.status)[1],
+        role: 'img',
+        'aria-label': 'Status: ' + STATUS.find(x => x[0] === s.status)[1]
+      })
+    : null;
+const sceneStatusPick = scene =>
+  selectField('Status', scene.status || '', STATUS, v => {
+    setField(scene.id, 'status', v);
+    render();
+  });
+function progress(x, compact) {
+  const t = +x.target || 0;
+  if (!t) return null;
+  const w = wordsOf(x),
+    p = Math.min(100, Math.round((w / t) * 100)),
+    bar = h(
+      'span',
+      {
+        className: 'progress-bar' + (w >= t ? ' done' : ''),
+        role: 'progressbar',
+        'aria-valuemin': '0',
+        'aria-valuemax': String(t),
+        'aria-valuenow': String(w),
+        title: formatNumber(w) + ' of ' + formatNumber(t) + ' words'
+      },
+      h('span', {})
+    );
+  bar.firstChild.style.width = p + '%';
+  return h(
+    'span',
+    {
+      className: 'progress' + (compact ? ' sm' : '')
+    },
+    bar,
+    compact ? null : h('small', {}, formatNumber(w) + ' of ' + formatNumber(t) + ' words, ' + p + '%')
+  );
+}
+function targetField(x) {
+  return h(
+    'div',
+    {
+      className: 'target-field'
+    },
+    h(
+      'label',
+      {},
+      'Word target',
+      h('input', {
+        type: 'number',
+        min: '0',
+        step: '100',
+        value: x.target || '',
+        placeholder: 'None',
+        onchange: e => {
+          setField(x.id, 'target', Math.max(0, Math.round(+e.target.value || 0)));
+          render();
+        }
+      })
+    ),
+    progress(x)
+  );
+}
+const SPLIT_VIEW_ICON =
+  '<svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2.5" y="3.5" width="15" height="13" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 3.5v13" stroke="currentColor" stroke-width="1.5"/></svg>';
+function toggleSplit() {
+  uiState.split = uiState.split ? null : 'pick';
+  render();
+}
+// The split panel can show the book's outline instead of a record.
+const SPLIT_OUTLINE = '@outline';
+
+// A compact outline for the split panel: chapters, then scenes with status and summary.
+// Clicking a scene opens it in the main editor; the scene being written is highlighted.
+function splitOutline(current) {
+  return h(
+    'div',
+    { className: 'split-outline' },
+    bookChapters().map((chapter, i) =>
+      h(
+        'div',
+        { className: 'split-outline-chapter' },
+        h('h4', {}, i + 1 + '. ' + chapter.name),
+        recordsOf('scene')
+          .filter(s => s.parent === chapter.id)
+          .map(s =>
+            h(
+              'div',
+              { className: 'split-outline-scene' + (s.id === current.id ? ' current' : '') },
+              statusDot(s),
+              h(
+                'div',
+                {},
+                h(
+                  'button',
+                  { className: 'outline-link', title: 'Open ' + s.name, onclick: () => openRecord(s.id) },
+                  s.name
+                ),
+                s.synopsis ? h('p', { className: 'muted' }, s.synopsis) : null
+              )
+            )
+          )
+      )
+    )
+  );
+}
+
+function splitPane(main) {
+  const scene = records[uiState.Write];
+  if (records[uiState.split] && (records[uiState.split].trashed || uiState.split === scene.id))
+    uiState.split = 'pick';
+  const s2 = records[uiState.split],
+    opt = x =>
+      h(
+        'option',
+        {
+          value: x.id
+        },
+        x.name
+      ),
+    group = (label, list) =>
+      list.length
+        ? h(
+            'optgroup',
+            {
+              label
+            },
+            list.map(opt)
+          )
+        : null;
+  const sel = h(
+    'select',
+    {
+      ariaLabel: 'Record to show beside this scene',
+      onchange: e => {
+        uiState.split = e.target.value || 'pick';
+        render();
+      }
+    },
+    h(
+      'option',
+      {
+        value: ''
+      },
+      'Choose what to show\u2026'
+    ),
+    h('option', { value: SPLIT_OUTLINE }, 'Outline of the book'),
+    bookChapters().map(c =>
+      group(
+        c.name,
+        recordsOf('scene').filter(s => s.parent === c.id && s.id !== scene.id)
+      )
+    ),
+    group('Characters', recordsOf('char')),
+    group(
+      'Plots',
+      treeOf('plot').map(([x]) => x)
+    ),
+    group(
+      'Locations',
+      treeOf('place').map(([x]) => x)
+    ),
+    group(
+      'World Notes',
+      treeOf('note').map(([x]) => x)
+    ),
+    group('Knowledge', recordsOf('fact')),
+    group('Timeline events', recordsOf('event')),
+    group('Research', recordsOf('research'))
+  );
+  sel.value = uiState.split === SPLIT_OUTLINE ? SPLIT_OUTLINE : s2 ? s2.id : '';
+  const page = h(
+    'div',
+    {
+      className: 'page'
+    },
+    h(
+      'div',
+      {
+        className: 'page-tools'
+      },
+      sel,
+      h(
+        'div',
+        {
+          className: 'tools-end'
+        },
+        s2 ? makeButton('Open', () => goToRecord(s2)) : null,
+        iconText('\u00d7', 'Close split view', toggleSplit)
+      )
+    )
+  );
+  if (uiState.split === SPLIT_OUTLINE) page.append(splitOutline(scene));
+  // Research items show their file or link above their notes.
+  if (s2 && s2.type === 'research') page.append(researchPreview(s2));
+  if (s2) {
+    const isScene = s2.type === 'scene',
+      count = isScene ? h('small', {}, formatNumber(words(s2.text)) + ' words') : null,
+      ed = editor(s2.id, s2.text, 'Start writing', v => {
+        if (count) count.textContent = formatNumber(words(v)) + ' words';
+        liveCounts();
+      });
+    if (!isScene) {
+      ed.classList.add('doc');
+      if (s2.type !== 'event') ed.dataset.images = '1';
+    }
+    page.append(
+      h(
+        'small',
+        {
+          className: 'kind'
+        },
+        LABEL[s2.type]
+      ),
+      h(
+        'h2',
+        {
+          className: 'title split-title'
+        },
+        s2.name
+      ),
+      isScene ? null : formatToolbar(),
+      ed,
+      count
+    );
+  } else if (uiState.split !== SPLIT_OUTLINE)
+    page.append(
+      emptyState(
+        'Pick something to show',
+        '',
+        null,
+        'Choose a scene, character, plot, location, note or fact to keep open beside this scene.'
+      )
+    );
+  const sec = h(
+    'section',
+    {
+      className: 'split'
+    },
+    page
+  );
+  main.after(sec);
+  main.parentElement.classList.add('splitting');
+}

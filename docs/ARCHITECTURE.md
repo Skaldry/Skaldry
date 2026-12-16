@@ -1,0 +1,70 @@
+# How Skaldry's code is organized
+
+Skaldry is a desktop app built with [Tauri](https://v2.tauri.app). The window shows a web page, `src/index.html`, and everything you see is plain JavaScript and CSS. There is no framework and no build step: edit a file, reload the window, and the change is there.
+
+## Loading order
+
+`src/index.html` loads the scripts in this order. They are classic scripts that share one global scope, not ES modules, so a function defined in one file can be called from any other.
+
+Every file except `src/js/main.js` only defines functions and constants. `main.js` loads last and does the startup work: it builds the page, registers keyboard shortcuts, and opens the project. Because of that, the order of the other files only matters for constants that are computed from other constants when the page loads.
+
+## Files
+
+| File | What it does |
+| --- | --- |
+| `src/store.js` | Reads and writes the project folder through Tauri (`FolderStore`). In an ordinary browser it saves to browser storage instead (`BrowserStore`), which is only for development. |
+| `js/core.js` | Shared state (see below) and small helpers: `h()` to create elements, `recordsOf()`, word counts. |
+| `js/data.js` | Creating, changing and trashing records, saving them, version history, and upgrading old project data. |
+| `js/format.js` | The text format stored in files, converting it to and from the editor, the editor itself, and the formatting toolbar. |
+| `js/links.js` | `[[Name]]` links between entries, the `@` picker, and renaming linked names. |
+| `js/ui.js` | Shared interface pieces: buttons, select fields, dialogs, toasts, the `⋯` menu. |
+| `js/settings.js` | Preferences, built-in themes, the Settings window, and window zoom. Each built-in theme is defined by three colors (background, accent, text); `deriveBuiltInThemes()` in `features/custom-themes.js` works out the other nine at startup with the same rules custom themes use. |
+| `js/shell.js` | The frame around every view: `render()`, navigation, the header and menus, the footer, and deleting records. |
+| `js/views/*.js` | One file per screen: `write.js`, `board.js`, `outline.js`, `timeline.js`, `codex.js` (character, plot, location and knowledge pages), `world-notes.js`, `search.js`, `page-view.js`, `templates.js`, `help.js`. |
+| `js/features/*.js` | Features used across screens: comments, find in page, the navigation rail, resizable sidebars, sidebar trees (collapsing, renaming, drag and drop), categories, sorting, and custom themes, project structure (acts and series), plot colors, board filters, the plot grid, custom fields, outline export, the modal for menu screens, the selection toolbar, collapsible panel sections, manuscript or story order, keyboard navigation, research, keywords and collections, footnotes, export formatting, the name generator, and writing statistics. |
+| `js/export.js` | Word, EPUB and Markdown export, and importing drafts. |
+| `js/images.js` | Images in documents and character photos. |
+| `js/projects.js` | Creating, opening and switching projects, and the welcome screen. |
+| `js/main.js` | Startup. |
+
+## Shared state
+
+A handful of globals hold everything; their meaning is written next to them in `core.js`.
+
+- `records`: every record in the project, by id. A record is a plain object with at least `id`, `type`, `name`, `order` and usually `text`. Types are `chapter`, `scene`, `char`, `plot`, `place`, `note`, `fact` and `event`, plus single settings records such as `templates` and `build` (export options).
+- `uiState`: what the interface is showing, such as the open record in each view and which groups are collapsed. It is not saved.
+- `prefs`: preferences saved on this computer, such as the theme, sidebar widths and sort orders.
+- `view`: the screen on display, named as in the rail (`'Write'`, `'Characters'`, and so on).
+
+In a series, `scenes()` lists every scene across all books in reading order (used by knowledge and mention graphs), while `bookChapters()` and `bookScenes()` list only the book on screen (used by Write, the Board, the Outline, Page view and Export).
+
+Some field names inside records and preferences are short (`prefs.lw` is the left sidebar width, `uiState.osel` the record selected in the Outline). They are part of saved data, so renaming them would break existing projects and settings; where they are used, a nearby comment or the surrounding code says what they hold.
+
+## Changing data
+
+Change records through the helpers in `data.js` rather than assigning fields directly:
+
+- `createRecord(type, fields)` makes a record and returns its id.
+- `setField(id, key, value)` changes one field and schedules a save.
+- `trashRecord(id)` moves a record to the Trash with an Undo option.
+- `linkRecords(sceneId, type, id, on)` adds or removes a character or plot on a scene.
+
+Saving is debounced: `saveRecord(id)` marks a record as changed, and it is written to its Markdown file shortly after. Moving a record (its order, parent or category) does not count as editing it, so "Recently edited" sorting reflects writing.
+
+## Drawing the interface
+
+`render()` in `shell.js` clears the main area and calls the current view's function, such as `writeView(main)`. Views build their content with `h()`. After a view draws, `decorateView()` adds the pieces shared by every screen: the rail, sidebar trees, resize handles, status dots and highlights.
+
+Typing in an editor does not re-render; it updates the record and the word counts in place. Most other actions call `render()`.
+
+## Naming
+
+- Functions and variables use descriptive camelCase names. Constants that never change are in `UPPER_CASE`.
+- `h()` and `$()` are kept short on purpose: they appear on most lines, and the names follow common conventions (`h` for "hyperscript", `$` for a DOM lookup).
+- Short local names are used only for short-lived values: `e` for an event, `i` for an index, `x` for the record being handled in a callback.
+- CSS classes are hyphenated words that say what the element is, such as `.outline-row` or `.collapse-tab`.
+
+## Tests
+
+- `npm test` boots the app in a simulated browser (jsdom) with a fake file system and checks behavior: saving and loading, formatting, deleting, exports, sorting, themes and more. It does not check layout or appearance.
+- `npm run test:visual` takes screenshots of every main screen in a light and a dark theme with a real Chrome or Chromium and compares them pixel for pixel with a baseline saved on your computer. See [CONTRIBUTING.md](../CONTRIBUTING.md).
