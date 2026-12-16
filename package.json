@@ -1,0 +1,29 @@
+{
+  "name": "skaldry",
+  "version": "0.1.0",
+  "private": true,
+  "description": "A novel-writing app that keeps your book as plain Markdown files.",
+  "license": "MIT",
+  "homepage": "https://github.com/skaldry/skaldry",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/skaldry/skaldry.git"
+  },
+  "bugs": {
+    "url": "https://github.com/skaldry/skaldry/issues"
+  },
+  "scripts": {
+    "dev": "tauri dev",
+    "build": "tauri build",
+    "icons": "tauri icon icon-source.png",
+    "tauri": "tauri",
+    "test": "node tests/run.js",
+    "test:visual": "node tests/visual.js"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.13.1",
+    "jsdom": "^24.1.0",
+    "jszip": "^3.10.1",
+    "puppeteer-core": "^23.11.1"
+  }
+}

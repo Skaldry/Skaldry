@@ -1,21 +1,234 @@
 # Skaldry
 
-Skaldry is an open source writing app for novelists who want their planning, plotting, world building, and drafting in one place. You draft scene by scene and arrange the book on a
-card-based board or in an outline tree. Characters, locations, plots, world building notes, and key pieces of character's knowledge link to the scenes they appear in. 
+Skaldry is a free, open-source desktop app for writing novels. You draft scenes, plan your plot, and keep track of your characters and world in one place, and every word is saved as plain Markdown files in a folder you choose.
 
-Local storage, able to be used offline, and NO AI FUNCTIONS.
+It runs on Windows, macOS and Linux, works entirely offline, and has no accounts, subscriptions or tracking.
 
-A timeline tracks when events happen. Each plot contains a chronilogical graph for each scenes, and similarly, each mention of a character or scene with their POV is tracked so you
-can understand the flow and content of your story at a glance.
+![Writing a scene in Skaldry](docs/images/write.png)
 
-When the draft is ready, Skaldry exports a standard manuscript for agents, or a print interior and an EPUB for self-publishing. Everything is saved as Markdown files on your own
-computer, so the book stays readable without the app.
+## Contents
 
-Characters, locations, plots and world notes can be configured to use custom templates for new records, saving you from irritating repetition.
+- [Features](#features)
+- [Install](#install)
+- [Getting started](#getting-started)
+- [Your project folder](#your-project-folder)
+- [Keyboard shortcuts](#keyboard-shortcuts)
+- [Privacy](#privacy)
+- [Build from source](#build-from-source)
+- [Development](#development)
+- [Making a release](#making-a-release)
+- [Roadmap](#roadmap)
+- [Contributing](#contributing)
+- [License and acknowledgments](#license-and-acknowledgments)
 
-A completely unique feature is the ability to track key pieces of information, along with when/if each character learns them. This was born out of a struggle with keeping character's
-current state consistent in a sci-fi story with multiple converging timelines.
+## Features
 
-Inspiration was taken from a handful of existing products to built a true one-stop-shop for your novel!
+### Writing
 
-Named after the skalds, the court poets of the Viking Age. Free and MIT-licensed.
+- Write one scene at a time, or open a chapter to read and edit all its scenes as one continuous page.
+- Format with bold, italic, underline, strikethrough, headings, alignment and lists. Select text to get a small formatting toolbar, or turn on the full toolbar from the View menu.
+- Give scenes a status (Draft, Revised or Final) and set word targets for scenes and chapters from their ⋯ menu.
+- Leave comments on passages. Hover a highlighted passage to read its comment. Comments never appear in exports.
+- Find and replace within a page, and search the whole project.
+- Split view shows a second record, or an outline of the book, beside the one you are writing, and you can open any record in its own window for a second monitor.
+- Add footnotes with Format > Insert footnote (Ctrl+Alt+F). They export as real footnotes in Word.
+- Focus mode hides everything but the page.
+- Every scene keeps its last 30 versions, and deleted items wait in the Trash until you empty it.
+
+### Planning
+
+- **Board:** scenes as cards in columns, grouped by chapter, plot, character or location. Drag cards to move them.
+- **Plot grid:** plots as rows and scenes as columns, in manuscript order or story order. Click a cell to add or remove a plot from a scene.
+- **Filters:** show only the scenes with certain characters, plots or locations.
+- **Outline:** a table of every scene, grouped by chapter, point of view, status, location or plot, and sortable by any column. A tree view is also available.
+- **Timeline:** story events on a calendar of your own design, linked to the scenes they happen in, viewed in story time or manuscript order.
+- **Plot colors:** each plot has a color that marks its scenes across the Board, Outline and grid.
+- **Keywords:** colored tags on scenes and records, shown as dots, usable as Board filters, and found by search. Save any search as a collection to run it again.
+- **Writing statistics:** words written each day, your streak and averages, with a 30-day chart.
+
+![The plot grid](docs/images/plot-grid.png)
+
+### The Codex
+
+The Codex holds what you know about your story world:
+
+- **Characters**, with photos, aliases, and a strip showing which scenes they appear in.
+- **Plots and sub-plots.**
+- **Locations**, nested as deeply as you like (a market inside a district inside a city).
+- **World Notes** for history, culture, technology and anything else.
+- **Knowledge**: facts and who learns them when, so you can check what a character knows in any scene.
+
+**Research** keeps PDFs, images, audio, video and web links with your book, each with its own notes, and any of them can sit beside your writing in split view.
+
+Type `@` while writing to link a name to its Codex entry. A name generator (Edit > Name generator) suggests character names in several styles. Group entries into categories, give each category its own template, and add custom fields (text, numbers, yes or no, or a choice from a list) to any kind of record.
+
+![A character page in a dark theme](docs/images/codex-dark.png)
+
+### Structure
+
+- **Acts:** group chapters into acts. Turn this on at any time; your chapters go into Act 1 and nothing moves.
+- **Series:** grow a standalone into a series without losing work. Everything written so far becomes Book 1, and the Codex and timeline are shared across every book.
+
+### Finishing
+
+- **Manuscript:** a Word file in standard manuscript format for agents and publishers.
+- **Book:** a 6 × 9 inch print interior in Word and an EPUB ebook for self-publishing.
+- **Outline:** a chapter-by-chapter synopsis in Word or Markdown, useful for planning or a query package.
+- **Page view:** preview the book as printed pages.
+- **Formatting:** choose a chapter heading style, and for the book interior a font, size, line spacing and page size. Save your choices as presets.
+
+### Look and feel
+
+Ten built-in themes, light and dark, plus your own themes from three colors. Sidebars resize and collapse, and most actions have a keyboard shortcut.
+
+## Install
+
+Download the installer for your system from the [Releases](https://github.com/skaldry/skaldry/releases) page:
+
+| System | File |
+| :-- | :-- |
+| Windows | `.msi` or `-setup.exe` |
+| macOS (Apple silicon) | `aarch64.dmg` |
+| macOS (Intel) | `x64.dmg` |
+| Linux | `.AppImage`, `.deb` or `.rpm` |
+
+The installers are not yet code-signed, so your system will warn you the first time:
+
+- **Windows:** choose **More info**, then **Run anyway**.
+- **macOS:** right-click the app, choose **Open**, then confirm. If macOS says the app is damaged, open Terminal and run `xattr -cr /Applications/Skaldry.app`.
+- **Linux:** make the AppImage executable (`chmod +x Skaldry*.AppImage`) and run it, or install the `.deb` or `.rpm` with your package manager.
+
+## Getting started
+
+1. Open Skaldry and choose **New project**. Give it a name, then choose where to keep it. Skaldry makes a folder with that name, and that folder is your book.
+2. Click **New chapter**, then the **+** beside it to add a scene, and start writing.
+3. Add characters, plots and locations from the rail on the left. Open **Help** from the menu bar for a feature list and step-by-step walkthroughs.
+
+Saving is automatic. You can also open an existing project folder, or switch between recent projects from the **File** menu.
+
+## Your project folder
+
+Everything lives in ordinary files you can read, copy and back up with any tool:
+
+```
+My Novel/
+├── skaldry.json          project settings and templates
+├── manuscript/
+│   └── 01 Landfall/
+│       ├── _chapter.md   the chapter's summary and details
+│       └── 01 Ferry crossing.md
+├── characters/  plots/  locations/  notes/  facts/  timeline/
+├── books/  acts/          only for series and acts
+├── research/              research items and their notes
+├── assets/                images and research files
+├── trash/                 deleted items
+└── .skaldry/versions/     earlier versions of each scene
+```
+
+Each scene and record is a Markdown file with a short header of details. [docs/STORAGE.md](docs/STORAGE.md) describes the format in full.
+
+**Keeping it safe:** put the folder inside OneDrive, Dropbox, iCloud Drive or Google Drive to back it up and sync it between computers, or track it with Git. Avoid editing the same project on two computers at once; whichever saves last wins.
+
+## Keyboard shortcuts
+
+On macOS, use Cmd in place of Ctrl.
+
+| Keys | Action |
+| :-- | :-- |
+| Ctrl+N | New scene in the current chapter |
+| Ctrl+Shift+N | New chapter |
+| Ctrl+1 to Ctrl+9 | Go to a view |
+| Ctrl+F | Find in this page |
+| Ctrl+H | Find and replace |
+| Ctrl+K | Search the whole project |
+| Ctrl+B, Ctrl+I, Ctrl+U | Bold, italic, underline |
+| Ctrl+Z, Ctrl+Y | Undo, redo |
+| Ctrl+S | Save now |
+| Ctrl+[ and Ctrl+] | Hide or show the sidebars |
+| Ctrl+Shift+O | Open in a new window |
+| Ctrl+Alt+F | Insert a footnote |
+| Ctrl+Alt+M | Comment on the selected text |
+| Ctrl+, | Settings |
+| @ | Link to a Codex entry while writing |
+| ↑ ↓, Home, End | Move through sidebars and the Outline |
+| F2 | Rename the selected item |
+| Tab | Next column or card title on the Board |
+| F10 or Alt | Open the menus, then use the arrow keys |
+| Esc | Close a menu or window, or leave focus mode |
+
+The full list is in **Help > Keyboard shortcuts**.
+
+## Privacy
+
+Skaldry never connects to the internet. It has no accounts, analytics, telemetry or update checks, and your writing never leaves your computer unless you move it yourself. The only time it opens anything online is when you click a link that you added.
+
+## Build from source
+
+You need:
+
+- [Node.js](https://nodejs.org) (the LTS version)
+- [Rust](https://rustup.rs)
+- The system libraries in Tauri's [prerequisites guide](https://v2.tauri.app/start/prerequisites/) for your system
+
+Then:
+
+```sh
+git clone https://github.com/skaldry/skaldry.git
+cd skaldry
+npm install
+npm run dev     # opens Skaldry in a development window
+npm run build   # builds an installer for your system into src-tauri/target/release/bundle
+```
+
+## Development
+
+Skaldry is built with [Tauri 2](https://v2.tauri.app) and plain JavaScript, HTML and CSS. There is no framework and no build step for the interface: edit a file in `src/`, reload the window, and the change is there.
+
+```sh
+npm test               # behavior tests in a simulated browser
+npm run test:visual    # screenshot comparison with a real Chrome or Chromium (set CHROME_PATH)
+```
+
+| Path | Contents |
+| :-- | :-- |
+| `src/index.html` | The page that loads the app |
+| `src/js/` | The interface: shared code, one file per screen in `views/`, and shared features in `features/` |
+| `src/store.js` | Reading and writing the project folder |
+| `src/app.css` | All styles |
+| `src-tauri/` | The desktop shell (Rust) and app configuration |
+| `tests/` | Automated tests |
+| `docs/` | How the code is organized and how projects are stored |
+
+[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) explains how the code fits together and its naming conventions.
+
+## Making a release
+
+1. Set the new version number in all three of `package.json`, `src-tauri/tauri.conf.json` and `src-tauri/Cargo.toml`.
+2. Commit and push.
+3. On GitHub, open **Actions > Release > Run workflow**. It builds installers for Windows, macOS and Linux, which takes about 15 to 30 minutes, and creates a draft release named after the version.
+4. Download and test the installers from the draft, then publish it.
+
+## Roadmap
+
+Planned:
+
+- **Automatic backups:** scheduled copies of a project to a folder of your choice.
+- **Contributors with permission levels:** invite others to a project with defined roles, such as editor, commenter or reader. Because projects are plain local folders, this needs a way to share and enforce roles beyond the files themselves, so it is a larger piece of work.
+- **Scrivener import:** bring an existing Scrivener project into Skaldry.
+
+Ideas and bug reports are welcome in [Issues](https://github.com/skaldry/skaldry/issues).
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for setup, testing and code conventions. If you change what is saved in a project file, make sure older projects still open.
+
+## License and acknowledgments
+
+Skaldry is released under the [MIT License](LICENSE).
+
+It is built with [Tauri](https://tauri.app) and includes:
+
+- [JSZip](https://stuk.github.io/jszip/), for Word and EPUB files (MIT)
+- [Literata](https://github.com/googlefonts/literata), [EB Garamond](https://github.com/octaviopardo/EBGaramond12), [Courier Prime](https://quoteunquoteapps.com/courierprime/) and [Ubuntu](https://design.ubuntu.com/font) fonts (SIL Open Font License and Ubuntu Font Licence)
+
+Their licenses are in the [third_party](third_party) folder.
