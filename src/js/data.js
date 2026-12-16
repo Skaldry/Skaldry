@@ -2,7 +2,7 @@
 'use strict';
 
 // Changes that only move a record around; they do not count as editing it.
-const ORG_KEYS = new Set(['order', 'parent', 'cat']);
+const ORG_KEYS = new Set(['order', 'parent', 'cat', 'folder']);
 function saveRecord(id, quiet) {
   if (records[id]) {
     records[id].rev = Date.now().toString(36) + DEVICE_ID;
@@ -44,6 +44,8 @@ function createRecord(type, extra = {}) {
     fmt3: 1,
     ...extra
   };
+  if (extra.cat) rememberCategory(type, extra.cat);
+  if (extra.cat && extra.folder) rememberFolder(type, extra.cat, extra.folder);
   if (type === 'plot' && !('color' in extra)) records[id].color = nextPlotColor();
   // A new chapter joins the book on screen and, with acts on, the last act of that book.
   if (type === 'chapter') {
@@ -65,6 +67,15 @@ function createRecord(type, extra = {}) {
   return id;
 }
 function setField(id, key, val) {
+  if (key === 'cat' && records[id]) {
+    rememberCategory(records[id].type, val);
+    // A folder belongs to one category, so changing category takes the entry out of its folder.
+    if ((records[id].cat || '') !== (val || '') && records[id].folder) {
+      records[id].folder = '';
+      saveRecord(id, true);
+    }
+  }
+  if (key === 'folder' && records[id] && val) rememberFolder(records[id].type, records[id].cat, val);
   if (records[id]) {
     records[id][key] = val;
     saveRecord(id, ORG_KEYS.has(key));
@@ -127,6 +138,18 @@ const checklistItems = (label, t, scene) =>
     recordsOf(t).length ? null : h('p', {}, 'Add them in the ' + label + ' tab.')
   );
 function upgradeRecords() {
+  // Categories in use become saved categories, so they stay when their last record moves out.
+  for (const type of SECTION_TYPES) {
+    const used = [
+      ...new Set(
+        recordsOf(type)
+          .map(x => x.cat)
+          .filter(Boolean)
+      )
+    ];
+    if (used.some(cat => !definedCategories(type).includes(cat)))
+      defineCategories(type, [...new Set([...definedCategories(type), ...used])]);
+  }
   for (const c of Object.values(records))
     if (c.type === 'char' && (c.role || c.want)) {
       c.text = [

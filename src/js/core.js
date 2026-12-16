@@ -131,7 +131,8 @@ const NESTED = {
   note: 1
 };
 // Record types filed into categories in their sidebar. Locations and plots organize by nesting instead.
-const SECTION_TYPES = new Set(['char', 'note', 'fact', 'research']);
+// Record types that can be filed into categories (folders) in their sidebar.
+const SECTION_TYPES = new Set(['char', 'plot', 'place', 'note', 'fact', 'research']);
 // Record types that can be dragged in their sidebar: to a category, or into another record.
 const DRAG_TYPES = new Set(['char', 'plot', 'place', 'note', 'fact']);
 function parentOf(x) {

@@ -267,6 +267,7 @@ function showKeys() {
     ['Ctrl+N', 'New scene in this chapter'],
     ['Ctrl+Shift+N', 'New chapter'],
     ['Ctrl+Shift+O', 'Open in a new window'],
+    ['Ctrl+\\', 'Split view on or off'],
     ['Ctrl+1 to Ctrl+9', 'Go to a view'],
     ['Ctrl+[ and Ctrl+]', 'Hide or show the sidebars'],
     ['\u2191 \u2193, Home, End', 'Move through sidebars and the Outline'],
@@ -541,7 +542,7 @@ function animateView() {
   if (key === animKey) return;
   const vchg = animKey.split('|')[0] !== view;
   animKey = key;
-  document.querySelectorAll(vchg ? 'main>*' : 'main>section').forEach(el => {
+  document.querySelectorAll(vchg ? 'main>*' : 'main>section, main>.text-pane>section').forEach(el => {
     el.classList.remove('enter');
     void el.offsetWidth;
     el.classList.add('enter');
@@ -713,6 +714,7 @@ function decorateView() {
   drawRail();
   decorateNav();
   decoratePanes();
+  liftPaneHeaders(m);
   paintPlotColors();
   paintKeywordDots();
   m.querySelectorAll('nav [data-id]').forEach(b => {
@@ -734,18 +736,21 @@ function decorateView() {
   });
   const scene = records[uiState.Write];
   if (view === 'Write' && scene && !scene.trashed && scene.type === 'scene') {
-    const tr = m.querySelector('section .page-tools .tools-end');
+    const tr = m.querySelector('.page-tools .tools-end');
     if (tr && !tr.querySelector('.split-button')) {
       const b = iconBtn(
         SPLIT_VIEW_ICON,
-        uiState.split ? 'Close split view' : 'Show another scene beside this one',
+        (uiState.split ? 'Close split view' : 'Show a scene, entry or the outline beside this one') +
+          ' (Ctrl+\\)',
         toggleSplit,
         !!uiState.split
       );
+      // Labeled, so split view is easy to find without the menu.
       b.classList.add('split-button');
+      b.append(h('span', { className: 'split-label' }, uiState.split ? 'Close split' : 'Split'));
       tr.prepend(b);
     }
-    const fb = m.querySelector('section .fmtbar');
+    const fb = m.querySelector('.fmtbar');
     if (fb && !fb.querySelector('.comment-button'))
       fb.append(
         h(

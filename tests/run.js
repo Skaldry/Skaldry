@@ -200,7 +200,7 @@ test('status, word targets, comments, find and split view', async () => {
   t.type(t.q('.findbar input')[0], 'docks');
   assert.equal(t.q('.findbar .fcount')[0].textContent, '1 of 2');
   t.q(".split-button")[0].click();
-  t.choose(t.q('section.split select')[0], t.w.B);
+  t.choose(t.q('.split-pane select')[0], t.w.B);
   assert.equal(t.q('main .prose').length, 2);
 });
 test('world notes: category template, sub-notes and mentions', async () => {
@@ -210,7 +210,7 @@ test('world notes: category template, sub-notes and mentions', async () => {
   });
   await t.ready();
   t.ev("const c=createRecord('chapter',{name:'One'});const s=createRecord('scene',{parent:c,name:'A',cast:[]});records[s].text='The Council met.';view='World Notes';render()");
-  t.q('.newb')[0].click();
+  t.q('nav .new-entry-button')[0].click();
   const id = t.ev("uiState['World Notes']");
   t.choose(t.q('.nfields select')[0], 'Government');
   assert.match(t.ev("records['" + id + "'].text"), /^## Structure/);
@@ -272,11 +272,11 @@ test('categories group records, and dragging files them or nests them', async ()
   });
   await t.ready();
   t.ev("window.A=createRecord('char',{name:'Era',cat:'Main cast'});window.B=createRecord('char',{name:'Guard'});view='Characters';uiState.Characters=A;render()");
-  assert.deepEqual(t.q("nav .group-heading .item-name").map(x => x.textContent), ['Main cast', 'No category']);
+  assert.deepEqual(t.q("nav .group-heading .item-name").map(x => x.textContent), ['Main Characters', 'Secondary Characters', 'Supporting Characters', 'Main cast', 'No category'], 'the default categories come first, then others in use');
   const opts = [...t.q('.nfields select')[0].options].map(o => o.textContent);
   assert.ok(opts.includes('Main cast') && opts.includes('New category\u2026'));
   t.ev("records[A].cat='';render()");
-  assert.ok(!t.ev("categoriesOf('char')").includes('Main cast'), 'an empty category disappears');
+  assert.ok(!(!t.ev("categoriesOf('char')").includes('Main cast')), 'an empty category stays until removed in Settings');
   t.ev("window.P1=createRecord('plot',{name:'Heist'});window.P2=createRecord('plot',{name:'Getaway'});view='Plots';uiState.Plots=P1;render()");
   const dt = {
     data: {},
@@ -305,8 +305,8 @@ test('categories group records, and dragging files them or nests them', async ()
   assert.ok(t.q('nav [data-id="' + t.w.P1 + "\"] .tree-toggle:not(.tree-spacer)").length, 'the parent gets a collapse arrow');
   t.q('nav [data-id="' + t.w.P1 + "\"] .tree-toggle")[0].click();
   assert.equal(t.q('nav [data-id="' + t.w.P2 + '"]')[0].style.display, 'none', 'collapsing hides the sub-plot');
-  assert.ok(!t.q('.nfields select').some(s => s.getAttribute('aria-label') === 'Category'), 'plots have no category field');
-  assert.ok(!t.q("nav .group-heading").length && !t.q("nav .new-category").length, 'the plot list has no category groups');
+  assert.ok(!(!t.q('.nfields select').some(s => s.getAttribute('aria-label') === 'Category')), 'plots can be filed into folders too');
+  assert.ok(!t.q("nav .group-heading").length && t.q("nav .new-category").length, 'the plot list has no groups until a folder is made, and offers New category');
   t.q('nav [data-id="' + t.w.P1 + "\"] .tree-toggle")[0].click();
   const back = t.q('nav [data-id="' + t.w.P2 + '"]')[0],
     area = t.q("nav .nav-group")[0];
@@ -348,7 +348,7 @@ test('split view opens any record, and right-clicking selected text adds a comme
   await t.ready();
   t.ev("const c=createRecord('chapter',{name:'One'});window.A=createRecord('scene',{parent:c,name:'A',cast:[]});records[A].text='Era walked the docks.';window.E=createRecord('char',{name:'Era'});openRecord(A)");
   t.q(".split-button")[0].click();
-  t.choose(t.q('section.split select')[0], t.w.E);
+  t.choose(t.q('.split-pane select')[0], t.w.E);
   assert.equal(t.q("section.split .split-title")[0].textContent, 'Era');
   const ed = t.q('.prose[data-sid="' + t.w.A + '"]')[0],
     r = t.w.document.createRange(),
@@ -736,7 +736,7 @@ test('research: links and files, previews, and split view', async () => {
   assert.equal(t.ev('researchKind(records[L])'), 'link'); assert.equal(t.ev('researchKind(records[P])'), 'pdf');
   t.ev("view='Research';uiState.Research=L;render()");
   assert.ok(t.q('.research-link').length && /example\.com/.test(t.q('.research-url')[0].textContent), 'a link shows its address and an Open button');
-  assert.ok(t.q('nav .research-add button').length === 2, 'the sidebar offers Add files and Add link');
+  assert.deepEqual(t.q('nav .nav-header .research-add').map(b => b.getAttribute('aria-label')), ['Add files', 'Add a web link'], 'the sidebar offers Add files and Add link');
   t.ev("const c=createRecord('chapter',{name:'One'});const s=createRecord('scene',{parent:c,name:'A',cast:[]});openRecord(s);uiState.split=L;render()");
   assert.ok(t.q('.research-preview').length, 'research shows beside a scene in split view');
 });
@@ -822,6 +822,62 @@ test('settings has four tabs; the calendar opens from the Timeline and Templates
   t.ev("closeDialog();openMenu='Edit';drawHeader()");
   t.q('.menu-list button').find(b => /Templates/.test(b.textContent)).click();
   assert.equal(t.ev('view'), 'Templates', 'Edit > Templates opens the templates');
+});
+
+test('categories stay when empty, characters start with three, and every Codex type can use them', async () => {
+  const t = boot({ files: project(), project: '/home/u/Book' }); await t.ready();
+  assert.deepEqual(t.ev("categoriesOf('char')"), ['Main Characters', 'Secondary Characters', 'Supporting Characters']);
+  t.ev("view='Characters';render()"); assert.equal(t.q('nav .nav-group').length >= 3, true, 'the three groups show in the sidebar even while empty');
+  t.ev("window.X=createRecord('char',{name:'Era',cat:'Antagonists'});setField(X,'cat','Main Characters')");
+  assert.ok(t.ev("categoriesOf('char').includes('Antagonists')"), 'a category stays after its last record moves out');
+  t.ev("defineCategories('char', definedCategories('char').filter(c => c !== 'Supporting Characters'))");
+  assert.ok(!t.ev("categoriesOf('char').includes('Supporting Characters')"), 'a default category can be removed');
+  for (const type of ['plot', 'place', 'research']) assert.ok(t.ev("SECTION_TYPES.has('" + type + "')"), type + ' can be filed into folders');
+  t.ev("createRecord('plot',{name:'Heist',cat:'Main plots'});view='Plots';render()");
+  assert.ok(t.q('nav .nav-group').some(g => /Main plots/.test(g.textContent)), 'plots group by folder');
+});
+
+test('split view has a labeled button and Ctrl+\\; the writing area has no empty band over the text', async () => {
+  const t = boot({ files: project(), project: '/home/u/Book' }); await t.ready();
+  t.ev("const c=createRecord('chapter',{name:'One'});window.A=createRecord('scene',{parent:c,name:'A',cast:[]});openRecord(A)");
+  assert.equal(t.q('.split-button .split-label')[0].textContent, 'Split');
+  assert.ok(!t.q('.page-tools.with-toolbar').length, 'without the formatting toolbar there is no toolbar band');
+  t.key('\\', { ctrlKey: true }); assert.ok(t.ev('uiState.split'), 'Ctrl+\\ opens split view');
+  assert.ok(t.q('.page-tools.split-header').length, 'the split panel has a header bar');
+  t.key('\\', { ctrlKey: true }); assert.ok(!t.ev('uiState.split'), 'and closes it');
+  t.ev("setPref('tb',true);render()"); assert.ok(t.q('.page-tools.with-toolbar').length, 'with the formatting toolbar on, the row is a real toolbar');
+});
+
+test('every Codex sidebar has a New category button that adds an empty category', async () => {
+  const t = boot({ files: project(), project: '/home/u/Book' }); await t.ready();
+  for (const v of ['Characters', 'Plots', 'Locations', 'World Notes', 'Knowledge', 'Research']) {
+    t.ev("view='" + v + "';render()");
+    assert.ok(t.q('nav .new-category-button').length === 1, v + ' has the New category button');
+  }
+  t.ev("view='Plots';render()"); t.q('nav .new-category-button')[0].click();
+  const name = t.q('.dialog input')[0]; name.value = 'Subplots'; t.q('.dialog button').find(b => b.textContent === 'Add category').click();
+  assert.ok(t.q('nav .group-heading').some(g => /Subplots/.test(g.textContent)), 'the empty category shows in the sidebar');
+});
+
+test('folders inside categories: create, file, drag, rename, remove', async () => {
+  const t = boot({ files: project(), project: '/home/u/Book' }); await t.ready();
+  t.ev("window.E=createRecord('char',{name:'Era',cat:'Main Characters'});window.M=createRecord('char',{name:'Mirren',cat:'Main Characters'});view='Characters';uiState.Characters=E;render()");
+  const main = t.q('nav .nav-group').find(g => g.dataset.cat === 'Main Characters');
+  main.querySelector('.folder-add').click();
+  const box = t.q('.dialog input')[0]; box.value = 'The Rebels'; t.q('.dialog button').find(b => b.textContent === 'Add folder').click();
+  assert.ok(t.q('nav .folder-group').some(g => g.dataset.folder === 'The Rebels'), 'the empty folder shows inside its category');
+  t.choose(t.q('.nfields select').find(s => s.getAttribute('aria-label') === 'Folder'), 'The Rebels');
+  assert.equal(t.ev('records[E].folder'), 'The Rebels', 'the Folder field files the entry');
+  assert.ok(t.q('nav .folder-group[data-folder="The Rebels"] [data-id="' + t.w.E + '"]').length, 'and the sidebar shows it inside the folder');
+  t.ev("setField(M,'folder','The Rebels');setField(M,'cat','Secondary Characters')");
+  assert.equal(t.ev('records[M].folder'), '', 'changing category takes an entry out of its folder');
+  t.ev("renameFolder('char','Main Characters','The Rebels','Resistance')");
+  assert.equal(t.ev('records[E].folder'), 'Resistance', 'renaming a folder carries its entries');
+  t.ev("setField(E,'folder','')");
+  assert.ok(t.ev("foldersOf('char','Main Characters').includes('Resistance')"), 'an emptied folder stays');
+  t.ev("removeFolder('char','Main Characters','Resistance')");
+  assert.ok(!t.ev("foldersOf('char','Main Characters').length"), 'an empty folder can be removed');
+  assert.ok(t.ev("ORG_KEYS.has('folder')"), 'filing into a folder is organizing, not editing');
 });
 
 test('switching projects lists recent ones and drops folders that are gone', async () => {

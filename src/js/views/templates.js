@@ -66,7 +66,7 @@ function templatesView(main) {
     h(
       'p',
       {},
-      'Every new entry of this type starts as a copy of this document. World Notes can have a template for each category. Edits apply to entries created from now on.'
+      'Every new entry of this type starts as a copy of this document, and each category can have its own template. Edits apply to entries created from now on.'
     ),
     h(
       'div',

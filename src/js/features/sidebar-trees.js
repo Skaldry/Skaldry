@@ -117,7 +117,8 @@ function dropSpot(e, x) {
     };
   }
   if (y && y.id === x.id) return null;
-  const g = e.target.closest && e.target.closest('.nav-group');
+  // A folder inside a category is the more specific target, so it wins over its category.
+  const g = e.target.closest && e.target.closest('.folder-group, .nav-group');
   return g
     ? {
         el: g,
@@ -130,14 +131,20 @@ function applyDrop(dragged, spot, group) {
   if (spot.mode === 'inside') setField(dragged.id, 'parent', spot.y.id);
   else if (spot.mode === 'group') {
     if (parentOf(dragged)) setField(dragged.id, 'parent', '');
-    if (SECTION_TYPES.has(type)) setField(dragged.id, 'cat', group.dataset.cat || '');
+    if (SECTION_TYPES.has(type)) {
+      setField(dragged.id, 'cat', group.dataset.cat || '');
+      setField(dragged.id, 'folder', group.dataset.folder || '');
+    }
   } else {
     // Beside another record: same parent and category as it, placed just above or below it.
     adoptVisibleOrder(type);
     const target = records[spot.y.id],
       parentId = parentOf(target) ? target.parent : '';
     setField(dragged.id, 'parent', parentId);
-    if (SECTION_TYPES.has(type) && !parentId) setField(dragged.id, 'cat', target.cat || '');
+    if (SECTION_TYPES.has(type) && !parentId) {
+      setField(dragged.id, 'cat', target.cat || '');
+      setField(dragged.id, 'folder', target.folder || '');
+    }
     const siblings = recordsOf(type)
       .filter(
         other =>

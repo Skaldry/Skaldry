@@ -45,6 +45,7 @@ Each header line is `key: value`, where the value is written as JSON. JSON value
 | `color` | A plot's color, as a hex code |
 | `fields` | Values of custom fields, keyed by field id |
 | `book`, `act` | For chapters, the book (in a series) and act they belong to |
+| `cat`, `folder` | A Codex entry's category, and the folder within that category |
 
 ## Text formatting
 
@@ -89,3 +90,5 @@ Books and acts are records of their own, saved in `books/` and `acts/`. Project 
 Research items are records in `research/`. A file you add is copied into `assets/` and the record keeps its `asset`, `mime` and `fileName`; a web link keeps its `url`. Any record may have `tags` (its keywords) and `footnotes` (each footnote's wording by id, matching `[^id]` markers in the text).
 
 `skaldry.json` also keeps keyword colors (`keywords`), saved searches (`collections`), export presets (`exportPresets`) and daily word totals (`history`, by date), which writing statistics compares day to day.
+
+Categories and the folders inside them are also saved in `skaldry.json` (`categories` and `folders`), so they stay while empty.

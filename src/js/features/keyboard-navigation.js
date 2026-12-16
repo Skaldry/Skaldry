@@ -58,6 +58,7 @@ document.addEventListener('keydown', e => {
 });
 
 // Ctrl+N: new scene in the current chapter. Ctrl+Shift+N: new chapter. Ctrl+Shift+O: open in a new window.
+// Ctrl+\: split view on or off.
 document.addEventListener(
   'keydown',
   e => {
@@ -75,6 +76,11 @@ document.addEventListener(
       const parent = chapter ? chapter.id : createRecord('chapter');
       view = 'Write';
       openRecord(createRecord('scene', { parent, cast: [] }));
+    } else if (e.key === '\\' && !e.shiftKey) {
+      // Ctrl+\ turns split view on or off, as in most editors.
+      e.preventDefault();
+      const here = records[uiState.Write];
+      if (view === 'Write' && here && here.type === 'scene') toggleSplit();
     } else if (key === 'o' && e.shiftKey) {
       e.preventDefault();
       const r = currentRecord();

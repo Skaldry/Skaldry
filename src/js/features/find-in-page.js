@@ -79,9 +79,9 @@ function runFind(step) {
 }
 function drawFind() {
   const old = document.querySelector('.findbar');
-  if (old) old.remove();
+  if (old) removePaneBar(old);
   if (!uiState.find) return;
-  const host = document.querySelector('main>section');
+  const host = document.querySelector('main section');
   if (!host) return;
   const inp = h('input', {
     type: 'search',
@@ -123,4 +123,5 @@ function drawFind() {
     )
   );
   runFind();
+  liftPaneHeaders($('main'));
 }

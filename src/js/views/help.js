@@ -34,7 +34,7 @@ const HELP_FEATURES = [
     'The Codex',
     [
       'The Codex holds your characters, plots, locations, World Notes and knowledge. Each has its own page and document, and the Codex section of the rail opens them.',
-      'File characters, World Notes and knowledge into categories, and drag a record onto a category to move it there.',
+      'File any Codex entry into categories with the button at the top of its sidebar, add folders inside a category, and drag an entry onto a category or folder to move it there.',
       'Locations, plots and World Notes nest: drag one onto the middle of another of the same kind to put it inside, or onto empty space in the list to bring it back to the top. Collapse any record with children using its arrow.',
       'Drag a record onto the top or bottom edge of another to place it above or below. The sort button above each list sorts by name, date created or date edited; your own drag order stays saved until you choose Clear sort order.',
       'Type @ in any document to link to another entry, and see which pages link back.',
@@ -92,8 +92,8 @@ const HELP_WALKS = [
     [
       'Open Characters and click New character. Write in the page below the name, which starts from your character template.',
       'Choose a category from the Category field, or New category to make one.',
-      'In World Notes, pick a category such as Government to start from that category\u2019s headings.',
-      'Drag records between categories in the sidebar, drag a location onto another to put it inside, and double-click a name to rename it.'
+      'Pick a category, such as Government in World Notes, to start from that category\u2019s headings.',
+      'Drag entries between categories and folders in the sidebar, drag a location onto another to put it inside, and double-click a name to rename it.'
     ]
   ],
   [

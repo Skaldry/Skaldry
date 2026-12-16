@@ -214,14 +214,8 @@ function recordView(main) {
       uiState[view] = id;
       render();
     };
-  const nav = h(
-    'nav',
-    {},
-    type === 'research'
-      ? researchAddButtons(choose)
-      : makeButton('New ' + lab.toLowerCase(), () => choose(createRecord(type)), 'newb'),
-    sectionNav(type, record, choose)
-  );
+  const nav = h('nav', {}, sidebarHeader(type, choose), sectionNav(type, record, choose));
+  gatherHeaderButtons(nav);
   const page = h('div', {
     className: 'page'
   });

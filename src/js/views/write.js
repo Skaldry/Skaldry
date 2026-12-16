@@ -247,7 +247,9 @@ function writeView(main) {
     h(
       'div',
       {
-        className: 'page-tools'
+        // With the formatting toolbar off, only a small floating button group remains, so no empty
+        // band sits over the text; with it on, the row is a solid toolbar.
+        className: 'page-tools' + (scene && prefs.tb ? ' with-toolbar' : '')
       },
       scene ? formatToolbar() : h('span'),
       h(
@@ -788,7 +790,7 @@ function splitPane(main) {
     h(
       'div',
       {
-        className: 'page-tools'
+        className: 'page-tools split-header'
       },
       sel,
       h(
@@ -850,6 +852,9 @@ function splitPane(main) {
     },
     page
   );
-  main.after(sec);
-  main.parentElement.classList.add('splitting');
+  // The writing section may already sit in a text pane (see pane-headers.js); place the split beside that.
+  const anchor = main.parentElement.classList.contains('text-pane') ? main.parentElement : main;
+  anchor.after(sec);
+  anchor.parentElement.classList.add('splitting');
+  liftPaneHeaders($('main'));
 }

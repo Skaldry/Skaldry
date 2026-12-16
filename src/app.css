@@ -2560,11 +2560,13 @@ nav button,
   min-width: 64px;
   text-align: right;
 }
-main.splitting > section {
+main.splitting > section,
+main.splitting > .text-pane {
   flex: 1 1 0;
   min-width: 0;
 }
-main.splitting > section.split {
+main.splitting > section.split,
+main.splitting > .text-pane.split-pane {
   border-left: 1px solid var(--ln);
   animation: qin 0.2s ease-out;
 }
@@ -4362,4 +4364,211 @@ sup.footnote-ref {
 .view-toolbar small,
 .view-toolbar .muted {
   font-size: 13.5px;
+}
+
+/* ===== Writing area: bars sit above the text, never over it ===== */
+/* liftPaneHeaders() puts each writing section in a text pane (named so it does not clash with split view's .pane): a header row on top, the scrolling text below. */
+.text-pane {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.text-pane > section {
+  flex: 1;
+  min-height: 0;
+}
+.pane-header {
+  flex: none;
+  border-bottom: 1px solid var(--ln);
+  background: var(--pg);
+}
+.pane-header .page-tools,
+.pane-header .findbar {
+  position: static;
+  max-width: none;
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 12px;
+  background: none;
+  border: 0;
+}
+.pane-header .page-tools > .tools-end {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+.split-button {
+  width: auto !important;
+  padding: 0 8px 0 6px !important;
+  gap: 5px;
+  display: inline-flex;
+  align-items: center;
+}
+.split-label {
+  font-size: 12.5px;
+}
+/* A long toolbar wraps instead of pushing the Split and panel buttons out of view. */
+.pane-header .page-tools {
+  flex-wrap: wrap;
+  row-gap: 4px;
+}
+
+/* The New category button sits just left of the sort button at the top of Codex sidebars. */
+nav .new-category-button {
+  position: absolute;
+  top: 12px;
+  right: 42px;
+  z-index: 3;
+  padding: 5px 6px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  line-height: 0;
+  color: var(--mut);
+}
+nav .new-category-button:hover {
+  background: var(--hov);
+  color: var(--ink);
+}
+nav .new-category-button svg {
+  width: 17px;
+  height: 17px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+/* Sidebar buttons are full width by default; the New category button is a small icon button. */
+nav button.new-category-button {
+  width: 30px;
+  height: 28px;
+  min-width: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+nav button.new-category-button svg {
+  display: block;
+  flex: none;
+}
+
+/* ===== Folders inside categories ===== */
+.folder-group {
+  margin-left: 14px;
+}
+.folder-row .folder-heading {
+  font-weight: 500;
+  font-size: 13px;
+}
+nav button.group-add.folder-add {
+  width: 26px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+}
+nav button.group-add.folder-add svg {
+  width: 15px;
+  height: 15px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.folder-group.drop-target {
+  outline: 2px dashed var(--acc);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+/* ===== Codex sidebar header: the view's name, then icon buttons ===== */
+.nav-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 2px 2px 10px 10px;
+}
+.nav-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--mut);
+}
+.nav-header-buttons {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+nav .nav-header-buttons > .new-category-button,
+nav .nav-header-buttons > .sort-menu {
+  position: relative;
+  top: auto;
+  right: auto;
+}
+nav button.nav-icon-button {
+  width: 30px;
+  height: 28px;
+  min-width: 0;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--mut);
+}
+nav button.nav-icon-button:hover {
+  background: var(--hov);
+  color: var(--ink);
+}
+nav button.nav-icon-button svg {
+  width: 17px;
+  height: 17px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+nav .badge-knockout {
+  fill: var(--side);
+  stroke: none;
+}
+nav button.nav-icon-button:hover .badge-knockout {
+  fill: var(--hov);
+}
+
+/* ===== Counts sit right after the name, not against the far edge ===== */
+nav .item-name {
+  flex: 0 1 auto;
+}
+.group-heading .item-count {
+  margin-left: 0;
+}
+nav .item-count {
+  flex: none;
+  margin-left: 2px;
+  margin-right: auto;
+}
+
+/* The + buttons line up with the row they belong to. */
+nav .nav-row > .group-add {
+  align-self: center;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 26px;
+  line-height: 1;
+}
+/* The book's word total sits beside its label, like the other counts. */
+nav .tot {
+  justify-content: flex-start;
+  gap: 8px;
 }

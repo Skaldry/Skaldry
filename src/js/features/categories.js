@@ -3,16 +3,32 @@
 // world notes also always offer the built-in categories.
 'use strict';
 
-// Categories offered for a type: the ones you defined in Settings, the ones in use, and for
-// World Notes the built-in ones.
+// Categories a type starts with. They are ordinary categories: rename or remove them in Settings.
+const DEFAULT_CATEGORIES = {
+  char: ['Main Characters', 'Secondary Characters', 'Supporting Characters'],
+  note: NOTE_CATEGORIES
+};
+
+// The project's saved categories for a type, or the defaults if none have been saved yet.
+// Saved categories stay until you remove them, even while nothing is filed in them.
+function definedCategories(type) {
+  const saved = (projectSettings().categories || {})[type];
+  return saved || DEFAULT_CATEGORIES[type] || [];
+}
+
+// Adds a category to the saved list when a record is filed in it, so it outlives its records.
+function rememberCategory(type, cat) {
+  if (cat && SECTION_TYPES.has(type) && !definedCategories(type).includes(cat))
+    defineCategories(type, [...definedCategories(type), cat]);
+}
+
+// Categories offered for a type: the saved ones in their order, then any others in use.
 function categoriesOf(type) {
-  const used = recordsOf(type)
+  const defined = definedCategories(type),
+    used = recordsOf(type)
       .map(x => x.cat)
-      .filter(Boolean),
-    defined = (projectSettings().categories || {})[type] || [];
-  return [...new Set([...(type === 'note' ? NOTE_CATEGORIES : []), ...defined, ...used])].sort((a, b) =>
-    a.localeCompare(b)
-  );
+      .filter(x => x && !defined.includes(x));
+  return [...defined, ...[...new Set(used)].sort((a, b) => a.localeCompare(b))];
 }
 
 // The template a new record in a category starts from: the category's own template if you made one,
@@ -40,8 +56,11 @@ function applyCategory(record, v) {
 // Settings > Organize > Categories: add, rename and remove categories, and open each one's template.
 const CATEGORY_TYPES = [
   ['char', 'Characters'],
+  ['plot', 'Plots'],
+  ['place', 'Locations'],
   ['note', 'World Notes'],
-  ['fact', 'Knowledge']
+  ['fact', 'Knowledge'],
+  ['research', 'Research']
 ];
 function defineCategories(type, list) {
   const p = projectSettings();
@@ -53,7 +72,7 @@ function categoriesTab(paint) {
   const type = uiState.categoryType,
     list = categoriesOf(type),
     count = cat => recordsOf(type).filter(x => x.cat === cat).length,
-    defined = () => (projectSettings().categories || {})[type] || [];
+    defined = () => definedCategories(type);
   const rename = (from, to) => {
     to = to.trim();
     if (!to || to === from) return;
@@ -74,7 +93,7 @@ function categoriesTab(paint) {
     h(
       'p',
       {},
-      'Categories group records in their sidebar. Each can have its own template, so new records in it start with the right headings.'
+      'Categories group entries in their sidebar. Each can have its own template, so new entries in it start with the right headings.'
     ),
     selectField('Categories for', type, CATEGORY_TYPES, v => {
       uiState.categoryType = v;
@@ -131,11 +150,13 @@ function categoriesTab(paint) {
         paint();
       })
     ),
-    h('small', {}, 'A category you add here stays until you remove it, even while nothing is filed in it.')
+    h('small', {}, 'A category stays until you remove it here, even while it is empty.')
   ];
 }
 
 function newSectionDialog(type, record, choose) {
+  // With no entry open there is nothing to move, so this is simply a new, empty category.
+  if (!record) return newCategoryDialog(type);
   const name = h('input', {
     placeholder: 'Category name',
     ariaLabel: 'Category name'
@@ -161,9 +182,7 @@ function newSectionDialog(type, record, choose) {
       {},
       record
         ? '\u201c' + record.name + '\u201d moves into the new category.'
-        : 'A new ' +
-            LABEL[type].toLowerCase() +
-            ' starts it off, since a category shows while it has something in it.'
+        : 'A new ' + LABEL[type].toLowerCase() + ' starts it off.'
     ),
     name,
     h(
@@ -182,11 +201,12 @@ function newSectionDialog(type, record, choose) {
   requestAnimationFrame(() => name.focus());
 }
 
-// The sidebar list: grouped by category once any category is in use, nested records under their parent.
+// The sidebar list: grouped by category once the type has any, with nested records under their parent.
 function sectionNav(type, record, choose) {
   const tops = recordsOf(type).filter(x => !parentOf(x)),
     cats = [...new Set(tops.map(x => x.cat || ''))],
-    named = cats.filter(Boolean).sort((a, b) => a.localeCompare(b)),
+    // Every saved category shows, even an empty one, so you can file records into it.
+    named = categoriesOf(type),
     rows = list =>
       sortRecs(type, list)
         .flatMap(x => [[x, 0], ...navTree(type, x.id, 1)])
@@ -204,14 +224,11 @@ function sectionNav(type, record, choose) {
         rows(tops)
       )
     ];
-  const newCat = makeButton(
-    'New category\u2026',
-    () => newSectionDialog(type, record, choose),
-    'linkish new-category'
-  );
+  const newCat = makeButton('New category\u2026', () => newCategoryDialog(type), 'linkish new-category');
   if (!named.length)
     return [
       sortMenu(type),
+      newCategoryButton(type),
       h(
         'div',
         {
@@ -225,6 +242,7 @@ function sectionNav(type, record, choose) {
   uiState.gcol = uiState.gcol || {};
   return [
     sortMenu(type),
+    newCategoryButton(type),
     [...named, ...(cats.includes('') ? [''] : [])].map(c => {
       const key = type + ':' + c,
         open = !uiState.gcol[key],
@@ -284,9 +302,10 @@ function sectionNav(type, record, choose) {
               onclick: () => choose(createRecord(type, newRecordIn(type, c)))
             },
             '+'
-          )
+          ),
+          c ? folderButton(type, c) : null
         ),
-        open ? rows(list) : null
+        open ? categoryContents(type, c, list, rows, choose) : null
       );
     }),
     newCat
@@ -357,6 +376,7 @@ function recordFields(record, choose) {
             )
           )
         : h('label', {}, 'Category', cat),
+    folderField(record),
     NESTED[type]
       ? selectField(
           type === 'place' ? 'Inside' : 'Part of',
@@ -374,4 +394,39 @@ function recordFields(record, choose) {
         )
       : null
   );
+}
+
+// Adds an empty category to a type's sidebar. Entries can then be dragged in or filed with the Category field.
+function newCategoryDialog(type) {
+  const name = h('input', { placeholder: 'Category name', ariaLabel: 'Category name' });
+  const add = () => {
+    const category = name.value.trim();
+    if (!category) return;
+    if (categoriesOf(type).includes(category))
+      return toast('There is already a category called \u201c' + category + '\u201d');
+    defineCategories(type, [...definedCategories(type), category]);
+    closeDialog();
+    render();
+  };
+  name.onkeydown = e => {
+    if (e.key === 'Enter') add();
+  };
+  openDialog('New category', [
+    name,
+    h('div', { className: 'dact' }, makeButton('Cancel', closeDialog), makeButton('Add category', add, 'on'))
+  ]);
+  requestAnimationFrame(() => name.focus());
+}
+
+// The New category button at the top of a Codex sidebar, beside the sort button.
+function newCategoryButton(type) {
+  const b = h('button', {
+    className: 'new-category-button',
+    title: 'New category',
+    'aria-label': 'New category',
+    onclick: () => newCategoryDialog(type)
+  });
+  b.innerHTML =
+    '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3 3 6.5 10 10l7-3.5z"/><path d="m3 10 7 3.5 7-3.5"/><path d="M15 13v4M13 15h4"/></svg>';
+  return b;
 }

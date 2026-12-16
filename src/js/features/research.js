@@ -114,13 +114,3 @@ function addResearchLink(choose) {
   ]);
   requestAnimationFrame(() => url.focus());
 }
-
-// The Research sidebar's two add buttons, in place of a single "New" button.
-function researchAddButtons(choose) {
-  return h(
-    'div',
-    { className: 'research-add' },
-    makeButton('Add files\u2026', () => addResearchFiles(choose), 'newb'),
-    makeButton('Add link\u2026', () => addResearchLink(choose), 'newb')
-  );
-}
