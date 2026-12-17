@@ -20,7 +20,7 @@ const FOLDER = {
   research: 'research'
 };
 const TYPE_OF = Object.fromEntries(Object.entries(FOLDER).map(([k, v]) => [v, k]));
-const VERSIONS_KEPT = 30; // versions kept per scene
+const VERSIONS_KEPT = 30; // versions kept per scene or record
 
 // The app was called Quire before. Carry its saved settings over once.
 try {

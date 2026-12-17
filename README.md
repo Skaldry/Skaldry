@@ -44,7 +44,7 @@ It runs on Windows, macOS and Linux, works entirely offline, and has no accounts
 - **Timeline:** story events on a calendar of your own design, linked to the scenes they happen in, viewed in story time or manuscript order.
 - **Plot colors:** each plot has a color that marks its scenes across the Board, Outline and grid.
 - **Keywords:** colored tags on scenes and records, shown as dots, usable as Board filters, and found by search. Save any search as a collection to run it again.
-- **Writing statistics:** words written each day, your streak and averages, with a 30-day chart.
+- **Writing statistics:** words written today and this session, your streak and averages, history by day, week or month, and progress toward every scene and chapter target. Daily totals are kept in the project, so they follow it to another computer.
 
 ![The plot grid](docs/images/plot-grid.png)
 

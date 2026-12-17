@@ -787,7 +787,43 @@ test('name generator and writing statistics', async () => {
   t.ev("const d=new Date();d.setDate(d.getDate()-1);projectSettings().history={[d.toLocaleDateString('en-CA')]:100};const c=createRecord('chapter',{name:'One'});const s=createRecord('scene',{parent:c,name:'A',cast:[]});records[s].text='one two three four five';recordWritingHistory()");
   assert.equal(t.ev('wordsPerDay(1)[0].words'), 0, 'today: total fell below yesterday, so nothing counted as written');
   t.ev("projectSettings().history[new Date().toLocaleDateString('en-CA')]=160"); assert.equal(t.ev('wordsPerDay(1)[0].words'), 60);
-  t.ev("view='Stats';render()"); assert.ok(t.q('.stat-tile').length === 6 && t.q('.stats-chart rect').length === 30, 'statistics show tiles and a 30-day chart');
+  t.ev("view='Stats';render()"); assert.ok(t.q('.stat-tile').length === 8 && t.q('.stats-chart rect').length === 30, 'statistics show tiles and a 30-day chart');
+});
+
+test('writing statistics: first day, footer, session, weeks, months and targets', async () => {
+  const files = project(), t = boot({ files, project: '/home/u/Book' }); await t.ready();
+  const day = n => t.ev("(()=>{const d=new Date();d.setDate(d.getDate()-(" + n + "));return d.toLocaleDateString('en-CA')})()");
+  // An existing book counted for the first time: today starts from its current total, not from zero.
+  t.ev("projectSettings().history={};window.C=createRecord('chapter',{name:'One'});window.S=createRecord('scene',{parent:C,name:'A',cast:[]});records[S].text='one two three four five six seven eight nine ten';writingSession=null;recordWritingHistory()");
+  assert.equal(t.ev('projectSettings().history[' + JSON.stringify(day(1)) + ']'), 10, 'yesterday holds the starting total');
+  assert.equal(t.ev('wordsToday()'), 0, 'the existing book does not count as written today');
+  t.ev("records[S].text+=' eleven twelve thirteen';recordWritingHistory();drawFooter()");
+  assert.equal(t.ev('wordsToday()'), 3);
+  assert.equal(t.ev('sessionWords()'), 3, 'session counts from when the project opened');
+  assert.ok(t.q('footer .fgoal').some(b => /Today\s*3/.test(b.textContent)), 'the footer shows the same figure as the statistics');
+  // A record of earlier weeks and months.
+  t.ev("const h=projectSettings().history;h[" + JSON.stringify(day(40)) + "]=0;h[" + JSON.stringify(day(39)) + "]=500");
+  assert.equal(t.ev("wordsPerPeriod('week',12).length"), 12);
+  assert.equal(t.ev("wordsPerPeriod('week',12).reduce((n,d)=>n+d.words,0)"), 503, 'weeks add up every day in range');
+  assert.equal(t.ev("wordsPerPeriod('month',12).reduce((n,d)=>n+d.words,0)"), 503, 'months add up every day in range');
+  // Targets, in manuscript order, with a chapter that has none listed as a heading.
+  t.ev("records[S].target=10;window.S2=createRecord('scene',{parent:C,name:'B',cast:[]});records[S2].target=1000;view='Stats';render()");
+  const rows = t.q('.stats-target');
+  assert.equal(rows.length, 3, 'chapter heading and two scenes');
+  assert.ok(rows[0].classList.contains('chapter') && rows[1].textContent.includes('A'));
+  assert.ok(t.q('.stats-targets p')[0].textContent.startsWith('1 of 2'), 'one target reached');
+  for (const [label, bars] of [['Weeks', 12], ['Months', 12], ['Days', 30]]) {
+    t.q('.stats-range button').find(b => b.textContent === label).click();
+    assert.equal(t.q('.stats-chart rect').length, bars, label + ' chart');
+  }
+  t.ev("prefs.goal=200;render()");
+  assert.equal(t.q('.stats-chart .stats-goal').length, 1, 'the daily goal is drawn as a line');
+  rows[1].querySelector('button') && t.q('.stats-target-name')[1].click();
+  assert.equal(t.ev('uiState.Write'), t.w.S, 'clicking a target opens it');
+  await t.wait(1500);
+  const saved = JSON.parse(files['/home/u/Book/skaldry.json']);
+  assert.ok(JSON.stringify(saved).includes('"' + day(39) + '":500'), 'daily totals are saved in skaldry.json');
+  assert.deepEqual(t.errors, []);
 });
 
 test('the split panel can show the outline, and clicking a scene opens it', async () => {
@@ -961,6 +997,131 @@ test('switching projects lists recent ones and drops folders that are gone', asy
   assert.ok(t.q('.plist button').length >= 2);
   assert.equal(await t.ev("store.openPath('/home/u/Gone')"), false);
   assert.ok(!t.ev('store.recent()').some(r => r.name === 'Gone'));
+});
+test('every record type keeps whole-record versions that survive a reload and restore', async () => {
+  const files = project();
+  let t = boot({ files, project: '/home/u/Book' });
+  await t.ready();
+  t.ev("window.__ids={};for(const ty of ['chapter','char','plot','place','note','fact','event','book','act','research'])__ids[ty]=createRecord(ty,{name:'First '+ty});writeAllRecords()");
+  await t.wait(900);
+  t.ev("for(const [ty,id] of Object.entries(__ids)){records[id].name='Second '+ty;if(ty!=='chapter')records[id].text='Changed text';saveRecord(id)}writeAllRecords()");
+  await t.wait(900);
+  const ids = t.ev('__ids');
+  for (const [ty, id] of Object.entries(ids)) {
+    const vs = Object.keys(files).filter(f => f.startsWith('/home/u/Book/.skaldry/versions/' + id + '/'));
+    assert.equal(vs.length, 1, ty + ' has one version');
+    assert.match(files[vs[0]], /^full: 1$/m, ty + ' version is a whole record');
+  }
+  // Reopen the project and restore each record from disk.
+  t = boot({ files, project: '/home/u/Book' });
+  await t.ready();
+  for (const [ty, id] of Object.entries(ids)) {
+    const l = await t.ev("loadVersions('" + id + "')");
+    assert.equal(l[0].rec.name, 'First ' + ty, ty + ' version read back');
+    assert.ok(await t.ev("loadVersions('" + id + "').then(l => restoreRecordVersion('" + id + "', l[0]))"), ty + ' restore ran');
+    assert.equal(t.ev("records['" + id + "'].name"), 'First ' + ty, ty + ' name restored');
+    if (ty !== 'chapter') assert.equal(t.ev("records['" + id + "'].text"), t.ev("templateFor('" + ty + "')"), ty + ' text restored');
+  }
+  t.ev('writeAllRecords()');
+  await t.wait(900);
+  for (const [ty, id] of Object.entries(ids)) {
+    const l = await t.ev("loadVersions('" + id + "')");
+    assert.ok(l.some(v => v.label === 'Before restore' && v.rec.name === 'Second ' + ty), ty + ' kept the state before restore');
+  }
+});
+test('restoring keeps a record in place and drops links to records deleted for good', async () => {
+  const t = boot({ files: project(), project: '/home/u/Book' });
+  await t.ready();
+  t.ev("window.__c=createRecord('char',{name:'Era'});window.__f=createRecord('fact',{name:'Secret',cat:'Lore'});records[__f].known={[__c]:1};records[__f].aliases=['Old'];saveRecord(__f);writeAllRecords()");
+  await t.wait(900);
+  t.ev("records[__f].name='Truth';records[__f].aliases=[];records[__f].fields={x:'1'};saveRecord(__f);writeAllRecords()");
+  await t.wait(900);
+  t.ev("records[__f].order=5;setField(__f,'cat','Other');deleteForever(__c);writeAllRecords()");
+  await t.wait(900);
+  const l = await t.ev('loadVersions(__f)');
+  assert.equal(l.length, 1, 'moving and recategorizing made no version');
+  await t.ev('restoreRecordVersion(__f, ' + JSON.stringify(l[0]) + ')');
+  const f = t.ev('records[__f]');
+  assert.equal(f.name, 'Secret');
+  assert.deepEqual([...f.aliases], ['Old']);
+  assert.ok(!('fields' in f), 'a field added later is removed');
+  assert.equal(f.cat, 'Other', 'category stays as it is now');
+  assert.equal(f.order, 5, 'order stays as it is now');
+  assert.deepEqual(Object.keys(f.known), [], 'link to a deleted character dropped');
+});
+test('version history opens from the right-click menu and the Edit menu, and restores', async () => {
+  const t = boot({ files: project(), project: '/home/u/Book' });
+  await t.ready();
+  t.ev("window.__p=createRecord('plot',{name:'The heist'});writeAllRecords()");
+  await t.wait(900);
+  t.ev("records[__p].name='The job';saveRecord(__p);writeAllRecords();view='Plots';uiState.Plots=__p;render()");
+  await t.wait(900);
+  t.q('nav [data-id="' + t.w.__p + '"]')[0].dispatchEvent(new t.w.MouseEvent('contextmenu', { bubbles: true, cancelable: true }));
+  const item = t.q('.ctx button').find(b => /Version history/.test(b.textContent));
+  assert.ok(item, 'context menu offers version history');
+  item.click();
+  await t.wait(100);
+  assert.match(t.q('.dialog h3')[0].textContent, /Version history: The job/);
+  assert.ok(t.q('.dialog .row p').some(p => /Named .The heist.*Differs in: Name/.test(p.textContent)));
+  t.q('.dialog .row button').find(b => b.textContent === 'Preview').click();
+  assert.match(t.q('.dialog .vprev h3')[0].textContent, /The heist/);
+  t.q('.dialog .dact button').find(b => b.textContent === 'Back').click();
+  await t.wait(100);
+  const r = t.q('.dialog .row button').find(b => b.textContent === 'Restore');
+  r.click();
+  assert.equal(t.ev('records[__p].name'), 'The job', 'first click only arms');
+  r.click();
+  await t.wait(100);
+  assert.equal(t.ev('records[__p].name'), 'The heist');
+  const ed = () => t.ev("menus().Edit.find(m => m[0] === 'Version history\u2026')");
+  assert.ok(ed() && !ed()[3], 'Edit menu item is on with a record open');
+  t.ev("view='Board';render()");
+  assert.ok(ed()[3], 'Edit menu item is off with no record open');
+  t.ev("view='Plots';render()");
+  ed()[2]();
+  await t.wait(100);
+  assert.match(t.q('.dialog h3')[0].textContent, /Version history: The heist/);
+  assert.ok(t.q('.dialog .row small').some(x => /Before restore/.test(x.textContent)));
+  assert.deepEqual(t.errors, []);
+});
+test('a project with only older scene versions still opens and lists them', async () => {
+  const files = project();
+  files['/home/u/Book/manuscript'] = { dir: 1 };
+  files['/home/u/Book/manuscript/01 One'] = { dir: 1 };
+  files['/home/u/Book/manuscript/01 One/_chapter.md'] = '---\nid: "c1"\ntype: "chapter"\nname: "One"\norder: 1\n---\n';
+  files['/home/u/Book/manuscript/01 One/01 S.md'] = '---\nid: "s1"\ntype: "scene"\nfmt2: 1\nfmt3: 1\nname: "S"\norder: 1\nparent: "c1"\n---\nNow.\n';
+  files['/home/u/Book/.skaldry'] = { dir: 1 };
+  files['/home/u/Book/.skaldry/versions'] = { dir: 1 };
+  files['/home/u/Book/.skaldry/versions/s1'] = { dir: 1 };
+  files['/home/u/Book/.skaldry/versions/s1/1700000000000.md'] = '---\nfmt2: 1\nfmt3: 1\nlabel: ""\nt: 1700000000000\nw: 1\n---\nThen.\n';
+  const before = JSON.stringify(files);
+  const t = boot({ files, project: '/home/u/Book' });
+  await t.ready();
+  assert.equal(t.ev("records.s1.text"), 'Now.');
+  const l = await t.ev("loadVersions('s1')");
+  assert.equal(l.length, 1);
+  assert.equal(l[0].text, 'Then.');
+  t.ev("openHistoryFor(records.s1)");
+  await t.wait(100);
+  assert.ok(t.q('.hist .row').length === 1, 'scene history panel lists the old version');
+  assert.equal(t.ev("records.c1.name"), 'One');
+  assert.deepEqual(t.errors, []);
+});
+test('books open their version history from the book list in Settings', async () => {
+  const t = boot({ files: project(), project: '/home/u/Book' });
+  await t.ready();
+  t.ev("window.__b=createRecord('book',{name:'Book One'});writeAllRecords()");
+  await t.wait(900);
+  t.ev("records[__b].name='Book 1';saveRecord(__b);writeAllRecords()");
+  await t.wait(900);
+  t.ev("projectSettings().series=true;document.body.append(h('div',{className:'tst'},projectTab(()=>{})))");
+  await t.wait(100);
+  const b = t.q('.book-line button').find(x => /Version history/.test(x.textContent));
+  assert.ok(b, 'book list has a version history button');
+  b.click();
+  await t.wait(100);
+  assert.match(t.q('.dialog h3')[0].textContent, /Version history: Book 1/);
+  assert.ok(t.q('.dialog .row p').some(p => /Named .Book One./.test(p.textContent)));
 });
 (async () => {
   let failed = 0;

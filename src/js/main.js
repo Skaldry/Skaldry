@@ -383,6 +383,7 @@ document.addEventListener('contextmenu', e => {
   const items = [
     ['Open', () => goToRecord(x)],
     ['Open in new window', () => openInNewWindow(x)],
+    ['Version history\u2026', () => openHistoryFor(x)],
     '-',
     ['Delete\u2026', () => confirmDelete(x), 'del']
   ];
@@ -525,6 +526,7 @@ document.addEventListener(
   try {
     if (!(await store.init())) return showStart();
     Object.assign(records, await store.load());
+    rememberSavedStates();
     versionsAvailable = true;
     canDownload = {
       save: ({ filename, data }) =>

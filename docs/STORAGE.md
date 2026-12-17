@@ -72,7 +72,7 @@ Each header line is `key: value`, where the value is written as JSON. JSON value
 | Character, plot, location, note, fact, event | `characters/`, `plots/`, `locations/`, `notes/`, `facts/`, `timeline/` |
 | Deleted item | `trash/` until restored or deleted for good |
 | Image | `assets/<id>.<ext>` |
-| Scene versions | `.skaldry/versions/<scene id>/<time>.md`, the 30 most recent |
+| Versions | `.skaldry/versions/<id>/<time>.md`, the 30 most recent for each scene or record |
 | Settings, templates, calendar, export options | `skaldry.json` |
 
 When you rename or reorder something, Skaldry moves and renumbers the affected files. Two items with the same name in one folder get a short id added to the second file name.
@@ -89,6 +89,10 @@ Books and acts are records of their own, saved in `books/` and `acts/`. Project 
 
 Research items are records in `research/`. A file you add is copied into `assets/` and the record keeps its `asset`, `mime` and `fileName`; a web link keeps its `url`. Any record may have `tags` (its keywords) and `footnotes` (each footnote's wording by id, matching `[^id]` markers in the text).
 
-`skaldry.json` also keeps keyword colors (`keywords`), saved searches (`collections`), export presets (`exportPresets`) and daily word totals (`history`, by date), which writing statistics compares day to day.
+`skaldry.json` also keeps keyword colors (`keywords`), saved searches (`collections`), export presets (`exportPresets`) and daily word totals (`history`, by date), which writing statistics compares day to day. The first time a project is counted, the day before holds its total at that moment, so writing already in the book is not counted as written that day. Session figures are never saved.
 
 Categories and the folders inside them are also saved in `skaldry.json` (`categories` and `folders`), so they stay while empty.
+
+## Version history
+
+A scene's version holds its text. Every other record (chapters, characters, plots, locations, world notes, facts, events, books, acts and research) keeps the whole record: the header line `rec` holds all of its fields as JSON, `full: 1` marks it, and the body holds its text. Skaldry keeps the state from before you start editing a record, then one every five minutes while you edit, and always one before a large cut or a restore. Restoring brings back the name, details, fields and text, and leaves the record's place as it is now (its order, parent, book, act, category and folder, and a chapter's point of view). Links to records deleted for good are left out.

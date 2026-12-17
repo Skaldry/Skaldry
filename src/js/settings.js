@@ -375,11 +375,7 @@ function openSettings(tab) {
         ],
         v => setPref('kStory', v === 'story')
       ),
-      h(
-        'small',
-        {},
-        'With Story time, a flashback shows what characters knew at that point in the story.'
-      ),
+      h('small', {}, 'With Story time, a flashback shows what characters knew at that point in the story.'),
       selectField(
         'Name matching',
         prefs.mci ? 'any' : 'exact',
@@ -445,7 +441,11 @@ function openGoal() {
         oninput: e => setPref('goal', +e.target.value || 0)
       })
     ),
-    h('small', {}, 'Progress counts words added today on this device and shows here in the status bar.'),
+    h(
+      'small',
+      {},
+      'Progress counts the words this project grew by today and shows in the status bar. The goal itself is kept on this computer.'
+    ),
     doneBtn()
   ]);
   const i = document.querySelector('.dialog input');

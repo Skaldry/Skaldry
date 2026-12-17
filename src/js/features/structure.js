@@ -285,7 +285,8 @@ function projectTab(paint) {
                   className: 'muted'
                 },
                 recordsOf('chapter').filter(c => c.book === b.id).length + ' chapters'
-              )
+              ),
+              makeButton('Version history\u2026', () => openRecordHistory(b.id))
             )
           ),
           makeButton('Add a book', () => {

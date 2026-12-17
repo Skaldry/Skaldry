@@ -11,7 +11,7 @@ const HELP_FEATURES = [
       'Select text and right-click to add a comment. Comments stay out of every export.',
       'Find text in the open page with Ctrl+F, and search the whole project with Ctrl+K.',
       'Show a second record beside the scene you are writing with split view.',
-      'Every scene keeps its last 30 versions, and deleted items wait in the Trash.'
+      'Every scene and record keeps its last 30 versions, and deleted items wait in the Trash. Right-click any item and choose Version history, or use Edit > Version history.'
     ]
   ],
   [
@@ -26,7 +26,7 @@ const HELP_FEATURES = [
       'Filter the Board by characters, plots and locations to see who is doing what, and where.',
       'Tag scenes and records with colored keywords, and save any search as a collection in Search.',
       'Research keeps PDFs, images, audio, video and web links with your book. Show one, or an outline of the book, beside a scene in split view.',
-      'Edit > Name generator suggests character names, and View > Writing statistics shows how much you write each day.',
+      'Edit > Name generator suggests character names, and View > Writing statistics shows how much you write each day and in this session, your history by day, week or month, and how close each scene and chapter is to its word target.',
       'Group chapters into acts, or make the project a series of books, in Settings > Story. You can turn either on at any time without losing work.'
     ]
   ],

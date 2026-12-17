@@ -451,6 +451,13 @@ textarea {
 .hist .row {
   align-items: flex-start;
 }
+.rhist {
+  max-height: 60vh;
+  overflow: auto;
+}
+.rhist .row > div {
+  flex: 1;
+}
 .hist p,
 .ref p {
   margin: 2px 0;
@@ -4284,6 +4291,94 @@ sup.footnote-ref {
 .stats-chart text {
   fill: var(--mut);
   font-size: 11px;
+}
+.stats-page .stat-tiles {
+  grid-template-columns: repeat(4, 1fr);
+}
+@media (max-width: 760px) {
+  .stats-page .stat-tiles {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+.stats-page h3.sec {
+  text-align: center;
+  margin-top: 28px;
+}
+.stats-page .stats-chart {
+  display: block;
+  margin: 0 auto;
+}
+.stats-notes {
+  margin-top: 10px;
+}
+.stats-notes p {
+  margin: 4px 0;
+  text-align: center;
+}
+.stat-note {
+  color: var(--mut);
+  font-size: 11.5px;
+}
+.stats-range {
+  display: flex;
+  justify-content: center;
+  margin: 0 0 10px;
+}
+.stats-chart .stats-axis {
+  stroke: var(--ln);
+}
+.stats-chart .stats-goal {
+  stroke: var(--mut);
+  stroke-dasharray: 4 4;
+}
+.stats-targets {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-width: 640px;
+}
+.stats-target {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 3px 0 3px 18px;
+}
+.stats-target.chapter {
+  padding-left: 0;
+  margin-top: 6px;
+  font-weight: 600;
+}
+.stats-target-name {
+  border: 0;
+  background: none;
+  padding: 0;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.stats-target-name:hover {
+  text-decoration: underline;
+}
+.stats-target > small,
+.stats-target .progress small {
+  font-weight: 400;
+}
+.stats-target .progress small {
+  min-width: 170px;
+  text-align: right;
+}
+.stats-targets > p {
+  margin: 0 0 6px;
+  text-align: center;
+}
+.stats-foot {
+  margin-top: 22px;
+  font-size: 12px;
 }
 
 /* ===== Name generator and export formatting ===== */

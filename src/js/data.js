@@ -260,6 +260,7 @@ function saveVersion(id, text, label) {
 }
 function autoSnapshot(id) {
   const s = records[id];
+  if (keepsRecordHistory(s)) return snapshotRecord(id);
   if (!s || s.type !== 'scene') return;
   const prev = prevT[id];
   prevT[id] = s.text;
@@ -272,6 +273,84 @@ function autoSnapshot(id) {
 }
 async function loadVersions(id) {
   return store.listVersions(id);
+}
+
+// Version history for every record other than a scene (chapters, characters, plots, locations,
+// world notes, facts, events, books, acts and research). The whole record is kept, so its name,
+// details, fields and text can all come back. Scenes keep their text-only versions above.
+const VERSION_SKIP = new Set(['rev', 'edited']);
+// Restoring leaves where a record sits as it is now, so nothing moves or loses its place.
+const RESTORE_KEEP = new Set(['id', 'type', 'trashed', 'created', 'order', 'parent', 'book', 'act', 'cat', 'folder']);
+const savedState = {};
+const keepsRecordHistory = x => !!(x && x.id && LABEL[x.type] && x.type !== 'scene');
+function rememberSavedStates(ids) {
+  for (const id of ids || Object.keys(records))
+    if (keepsRecordHistory(records[id])) savedState[id] = JSON.stringify(records[id]);
+}
+// What counts as an edit: anything but moving the record, trashing it, or bookkeeping.
+function recordContent(x) {
+  const o = {};
+  for (const k of Object.keys(x).sort())
+    if (!VERSION_SKIP.has(k) && !ORG_KEYS.has(k) && k !== 'trashed') o[k] = x[k];
+  return JSON.stringify(o);
+}
+function saveRecordVersion(id, x, label) {
+  if (!x) return Promise.resolve();
+  const { text, rev, edited, ...rec } = JSON.parse(JSON.stringify(x));
+  return store
+    .addVersion(id, {
+      t: Date.now(),
+      text: text || '',
+      w: words(text || ''),
+      label: label || '',
+      full: 1,
+      rec
+    })
+    .catch(() => {});
+}
+// Called after each save. Keeps the state from before an editing session, then one every five
+// minutes while editing goes on, and always the state before a large cut.
+function snapshotRecord(id) {
+  const x = records[id],
+    before = savedState[id];
+  savedState[id] = JSON.stringify(x);
+  if (!before) return;
+  const prev = JSON.parse(before);
+  if (recordContent(prev) === recordContent(x)) return;
+  const pw = words(prev.text || ''),
+    nw = words(x.text || '');
+  if (pw > 50 && nw < pw * 0.8) {
+    lastSnap[id] = Date.now();
+    return saveRecordVersion(id, prev, 'Before a large cut');
+  }
+  if (Date.now() - (lastSnap[id] || 0) > 3e5) {
+    lastSnap[id] = Date.now();
+    return saveRecordVersion(id, prev, '');
+  }
+}
+// Links to records that were deleted for good are left out of a restored version.
+function dropMissingLinks(k, v) {
+  const live = id => !!records[id];
+  if (['cast', 'plots', 'scenes'].includes(k) && Array.isArray(v)) return v.filter(live);
+  if (['pov', 'loc'].includes(k) && typeof v === 'string') return v && !live(v) ? '' : v;
+  if (k === 'known' && v && typeof v === 'object' && !Array.isArray(v))
+    return Object.fromEntries(Object.entries(v).filter(([cid]) => live(cid)));
+  return v;
+}
+async function restoreRecordVersion(id, v) {
+  const x = records[id];
+  if (!x || !v || !v.rec) return false;
+  const keep = new Set(RESTORE_KEEP);
+  if (x.type === 'chapter') keep.add('pov'); // a chapter's point of view also steers its scenes
+  await saveRecordVersion(id, x, 'Before restore');
+  lastSnap[id] = Date.now();
+  const r = JSON.parse(JSON.stringify(v.rec));
+  for (const k of Object.keys(x))
+    if (!keep.has(k) && !VERSION_SKIP.has(k) && k !== 'text' && !(k in r)) delete x[k];
+  for (const [k, val] of Object.entries(r)) if (!keep.has(k) && !VERSION_SKIP.has(k)) x[k] = dropMissingLinks(k, val);
+  if (x.type !== 'chapter') x.text = v.text || '';
+  saveRecord(id);
+  return true;
 }
 function restore(x) {
   delete x.trashed;
@@ -301,7 +380,13 @@ async function syncFromDisk() {
   if (!ready || store.kind !== 'folder') return;
   try {
     const items = await store.load();
-    for (const [id, x] of Object.entries(items)) if (!dirty[id]) records[id] = x;
+    const fresh = [];
+    for (const [id, x] of Object.entries(items))
+      if (!dirty[id]) {
+        records[id] = x;
+        fresh.push(id);
+      }
+    rememberSavedStates(fresh);
     for (const id of Object.keys(records))
       if (!items[id] && !dirty[id] && !['build', 'timeline', 'templates'].includes(id)) delete records[id];
     if (!typing()) render();

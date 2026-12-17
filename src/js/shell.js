@@ -196,19 +196,6 @@ function drawFooter() {
       else p.push(h('span', {}, 'Chapter ', h('strong', {}, formatNumber(chapterWords(scene.id)))));
     }
     const t = total();
-    let d = {};
-    try {
-      d = JSON.parse(localStorage.getItem('skaldry-day')) || {};
-    } catch (e) {}
-    if (d.d !== today()) {
-      d = {
-        d: today(),
-        b: t
-      };
-      try {
-        localStorage.setItem('skaldry-day', JSON.stringify(d));
-      } catch (e) {}
-    }
     p.push(
       h(
         'button',
@@ -224,7 +211,7 @@ function drawFooter() {
           onclick: openGoal
         },
         'Today ',
-        h('strong', {}, formatNumber(Math.max(0, t - d.b))),
+        h('strong', {}, formatNumber(wordsToday())),
         prefs.goal ? ' of ' + formatNumber(prefs.goal) : ', set a goal'
       )
     );
@@ -428,6 +415,7 @@ function menus() {
       ],
       ['Name generator\u2026', '', openNameGenerator],
       ['Templates\u2026', '', () => ((view = 'Templates'), render())],
+      ['Version history\u2026', '', () => openHistoryFor(historyTarget()), !historyTarget()],
       '-',
       ['Link to entry\u2026', '@', insertLink, off],
       ['Insert image\u2026', '', insertImageMenu, !canInsertImage()],
