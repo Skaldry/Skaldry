@@ -14,6 +14,8 @@ For quick interface work you can also open `src/index.html` in Chrome or Edge; i
 
 ## Before you open a pull request
 
+Fork the repository, make your change on a branch, and open a pull request against `main`. Every pull request is reviewed and merged by the maintainer; nothing reaches `main` without that approval.
+
 - Run `npm test`. Add a test in `tests/run.js` for new behavior where you can.
 - For changes that should not affect how anything looks, such as refactors, run the screenshot check before and after:
 
