@@ -163,6 +163,8 @@ The full list is in **Help > Keyboard shortcuts**.
 
 Skaldry never connects to the internet. It has no accounts, analytics, telemetry or update checks, and your writing never leaves your computer unless you move it yourself. The only time it opens anything online is when you click a link that you added.
 
+Skaldry is built with help from AI coding tools. The app itself has no AI features, and nothing you write is sent to an AI service or anywhere else.
+
 ## Build from source
 
 You need:
@@ -211,11 +213,27 @@ npm run test:visual    # screenshot comparison with a real Chrome or Chromium (s
 
 ## Roadmap
 
-Planned:
+Planned work is tracked in [Issues](https://github.com/skaldry/skaldry/issues) and on the Feature Roadmap project board.
 
-- **Automatic backups:** scheduled copies of a project to a folder of your choice.
-- **Contributors with permission levels:** invite others to a project with defined roles, such as editor, commenter or reader. Because projects are plain local folders, this needs a way to share and enforce roles beyond the files themselves, so it is a larger piece of work.
-- **Scrivener import:** bring an existing Scrivener project into Skaldry.
+Next:
+
+- Better front and back matter: title page, dedication, acknowledgments and author bio ([#1](https://github.com/skaldry/skaldry/issues/1))
+- PDF export ([#6](https://github.com/skaldry/skaldry/issues/6))
+- A warning when the same project is edited on two computers ([#8](https://github.com/skaldry/skaldry/issues/8))
+- Automatic backups to a folder you choose ([#2](https://github.com/skaldry/skaldry/issues/2))
+
+Later:
+
+- A Mentions view listing the scenes each character appears in ([#5](https://github.com/skaldry/skaldry/issues/5))
+- Fading the interface while you type ([#10](https://github.com/skaldry/skaldry/issues/10))
+- Spacing tokens in the CSS ([#11](https://github.com/skaldry/skaldry/issues/11))
+- Scrivener import ([#4](https://github.com/skaldry/skaldry/issues/4))
+
+Parked for now:
+
+- Contributors with roles such as editor, commenter or reader ([#3](https://github.com/skaldry/skaldry/issues/3))
+- Sync between computers ([#7](https://github.com/skaldry/skaldry/issues/7))
+- A phone version ([#9](https://github.com/skaldry/skaldry/issues/9))
 
 Ideas and bug reports are welcome in [Issues](https://github.com/skaldry/skaldry/issues).
 
