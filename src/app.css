@@ -70,16 +70,87 @@
   font-display: swap;
 }
 
+@font-face {
+  font-family: 'Alegreya';
+  src: url(fonts/alegreya-latin-400-normal.woff2) format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Alegreya';
+  src: url(fonts/alegreya-latin-400-italic.woff2) format('woff2');
+  font-weight: 400;
+  font-style: italic;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Alegreya';
+  src: url(fonts/alegreya-latin-600-normal.woff2) format('woff2');
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Alegreya';
+  src: url(fonts/alegreya-latin-700-normal.woff2) format('woff2');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Alegreya Sans';
+  src: url(fonts/alegreya-sans-latin-400-normal.woff2) format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Alegreya Sans';
+  src: url(fonts/alegreya-sans-latin-500-normal.woff2) format('woff2');
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Alegreya Sans';
+  src: url(fonts/alegreya-sans-latin-700-normal.woff2) format('woff2');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Alegreya Sans';
+  src: url(fonts/alegreya-sans-latin-400-italic.woff2) format('woff2');
+  font-weight: 400;
+  font-style: italic;
+  font-display: swap;
+}
 :root {
   /* Brand layer. A future brand language (Claude Design) replaces these values; see docs/DESIGN-TOKENS.md. */
-  --font-ui: Ubuntu, Cantarell, system-ui, sans-serif;
-  --font-display: Literata, Georgia, serif;
+  /* Alegreya and Alegreya Sans: one family drawn for literature, serif for headings, sans for the interface. */
+  --font-ui: 'Alegreya Sans', Ubuntu, Cantarell, system-ui, sans-serif;
+  --font-display: Alegreya, Literata, Georgia, serif;
   --font-mono: ui-monospace, Menlo, Consolas, monospace;
+  /* Icon colors: parchment, espresso and the rust of the raven's beak. The Parchment and Raven
+     themes are built from these, and the fixed marks below (scene status, highlights) are tuned to sit
+     quietly beside them. */
+  --brand-parchment: #e6d9c9;
+  --brand-espresso: #2f1e16;
+  --brand-rust: #7a4a30;
+  /* Scene status. Fixed across themes so a status always looks the same; muted, earthy tones. */
+  --status-draft: #c29a55;
+  --status-revised: #7590a8;
+  --status-final: #7f9a6c;
+  /* Highlights in the manuscript */
+  --hl-comment: rgba(196, 151, 90, 0.26);
+  --hl-find: rgba(214, 170, 92, 0.42);
+  --hl-find-current: rgba(196, 120, 70, 0.6);
   /* Type scale */
-  --text-2xs: 11px;
-  --text-xs: 12px;
-  --text-sm: 13px;
-  --text-md: 14.5px;
+  --text-2xs: 11.5px;
+  --text-xs: 12.5px;
+  --text-sm: 14px;
+  --text-md: 15.5px;
   --text-lg: 17px;
   --text-xl: 22px;
   --text-2xl: 28px;
@@ -90,23 +161,27 @@
   --radius-md: 8px;
   --radius-lg: 12px;
   --radius-pill: 999px;
+  /* Fields and drop-downs */
+  --field-h: 34px;
+  --field-pad-x: 10px;
   /* Elevation */
   --shadow-dialog: 0 18px 50px rgba(0, 0, 0, 0.22);
   /* Motion */
   --dur: 0.12s;
   color-scheme: light;
-  --bar: #f7f4ee;
-  --side: #f0ebe2;
-  --pg: #f7f4ee;
-  --ctl: #fcfaf6;
-  --ink: #2b2925;
-  --mut: #5f5a53;
-  --ln: #e0d9cc;
-  --hov: #ebe5da;
-  --sel: #e7e2d8;
-  --acc: #4f6378;
-  --accbg: #dde3e8;
-  --trk: #ebe5da;
+  /* Parchment, shown until the saved theme loads */
+  --bar: #efe7da;
+  --side: #e7dfd2;
+  --pg: #efe7da;
+  --ctl: #f7f3ed;
+  --ink: #2e231d;
+  --mut: #62544a;
+  --ln: #d7cec2;
+  --hov: #e1d9cc;
+  --sel: #ded3c5;
+  --acc: #7a4a30;
+  --accbg: #e7d1be;
+  --trk: #e1d9cc;
   --sh: 0 1px 2px #3a2a100f, 0 2px 8px #3a2a100a;
   box-sizing: border-box;
   padding: env(safe-area-inset-top, 0) 0 env(safe-area-inset-bottom, 0);
@@ -114,35 +189,35 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) {
     color-scheme: dark;
-    --bar: #1b1c1d;
-    --side: #212223;
-    --pg: #1b1c1d;
-    --ctl: #2a2b2d;
-    --ink: #e6e6e3;
-    --mut: #9b9c98;
-    --ln: #353638;
-    --hov: #303133;
-    --sel: #34393f;
-    --acc: #9db4cc;
-    --accbg: #2f3a46;
-    --trk: #252627;
+    --bar: #1e1814;
+    --side: #241d18;
+    --pg: #1e1814;
+    --ctl: #2c2723;
+    --ink: #eadfcf;
+    --mut: #a09183;
+    --ln: #3a3028;
+    --hov: #332923;
+    --sel: #3e3027;
+    --acc: #c4977a;
+    --accbg: #402b1f;
+    --trk: #28201b;
     --sh: 0 1px 2px #0006, 0 2px 8px #0004;
   }
 }
 :root[data-theme='dark'] {
   color-scheme: dark;
-  --bar: #1b1c1d;
-  --side: #212223;
-  --pg: #1b1c1d;
-  --ctl: #2a2b2d;
-  --ink: #e6e6e3;
-  --mut: #9b9c98;
-  --ln: #353638;
-  --hov: #303133;
-  --sel: #34393f;
-  --acc: #9db4cc;
-  --accbg: #2f3a46;
-  --trk: #252627;
+  --bar: #1e1814;
+  --side: #241d18;
+  --pg: #1e1814;
+  --ctl: #2c2723;
+  --ink: #eadfcf;
+  --mut: #a09183;
+  --ln: #3a3028;
+  --hov: #332923;
+  --sel: #3e3027;
+  --acc: #c4977a;
+  --accbg: #402b1f;
+  --trk: #28201b;
   --sh: 0 1px 2px #0006, 0 2px 8px #0004;
 }
 * {
@@ -259,6 +334,36 @@ textarea:focus-visible {
   outline: 0;
   border-color: var(--acc);
   box-shadow: 0 0 0 3px var(--accbg);
+}
+/* Fields and drop-downs share one shape: the same height, padding and corner, a label above in
+   the muted color, and a hint in quiet italic until you type. */
+label > input:not([type='checkbox']):not([type='radio']):not([type='color']),
+label > select {
+  min-height: var(--field-h);
+  padding: 5px var(--field-pad-x);
+}
+label > select {
+  padding-right: 30px;
+}
+::placeholder {
+  color: var(--mut);
+  opacity: 0.8;
+  font-style: italic;
+}
+select option,
+select optgroup {
+  background: var(--ctl);
+  color: var(--ink);
+  font-style: normal;
+}
+input:disabled,
+select:disabled,
+textarea:disabled {
+  background: transparent;
+}
+input[readonly] {
+  background: transparent;
+  border-style: dashed;
 }
 nav button,
 .seg button,
@@ -466,6 +571,7 @@ label {
   margin-bottom: 12px;
   color: var(--mut);
   font-size: var(--text-sm);
+  font-weight: 500;
 }
 label > input,
 label > select,
@@ -475,6 +581,7 @@ label > textarea {
   margin-top: 6px;
   color: var(--ink);
   font-size: var(--text-md);
+  font-weight: 400;
 }
 label > .field-static {
   display: block;
@@ -484,6 +591,7 @@ label > .field-static {
   font-size: var(--text-md);
 }
 label.ck {
+  font-weight: 400;
   display: flex;
   gap: 10px;
   align-items: center;
@@ -561,6 +669,10 @@ textarea {
 }
 .wide {
   overflow-x: auto;
+}
+table,
+footer {
+  font-variant-numeric: lining-nums tabular-nums;
 }
 table {
   border-collapse: collapse;
@@ -2449,13 +2561,13 @@ nav button,
   vertical-align: middle;
 }
 .st-draft {
-  background: #d4a548;
+  background: var(--status-draft);
 }
 .st-revised {
-  background: #5b84b1;
+  background: var(--status-revised);
 }
 .st-final {
-  background: #5f9c6b;
+  background: var(--status-final);
 }
 .outline-row .status-dot {
   margin-right: 0;
@@ -2503,7 +2615,7 @@ nav button,
   transition: width 0.3s ease;
 }
 .progress-bar.done > span {
-  background: #5f9c6b;
+  background: var(--status-final);
 }
 .progress.sm .progress-bar {
   width: 56px;
@@ -2575,13 +2687,13 @@ nav button,
   background: none;
 }
 ::highlight(comment) {
-  background-color: rgba(232, 193, 90, 0.35);
+  background-color: var(--hl-comment);
 }
 ::highlight(find) {
-  background-color: rgba(243, 212, 107, 0.55);
+  background-color: var(--hl-find);
 }
 ::highlight(findcur) {
-  background-color: rgba(240, 166, 74, 0.85);
+  background-color: var(--hl-find-current);
 }
 .findbar {
   position: sticky;

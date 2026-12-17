@@ -79,7 +79,7 @@ Type `@` while writing to link a name to its Codex entry. A name generator (Edit
 
 ### Look and feel
 
-Ten built-in themes, light and dark, plus your own themes from three colors. Sidebars resize and collapse, and most actions have a keyboard shortcut.
+Twelve built-in themes, light and dark, led by Parchment and Raven (drawn from the app icon), plus your own themes from three colors. Sidebars resize and collapse, and most actions have a keyboard shortcut.
 
 ## Install
 
@@ -230,6 +230,6 @@ Skaldry is released under the [MIT License](LICENSE).
 It is built with [Tauri](https://tauri.app) and includes:
 
 - [JSZip](https://stuk.github.io/jszip/), for Word and EPUB files (MIT)
-- [Literata](https://github.com/googlefonts/literata), [EB Garamond](https://github.com/octaviopardo/EBGaramond12), [Courier Prime](https://quoteunquoteapps.com/courierprime/) and [Ubuntu](https://design.ubuntu.com/font) fonts (SIL Open Font License and Ubuntu Font Licence)
+- [Alegreya](https://github.com/huertatipografica/Alegreya), [Alegreya Sans](https://github.com/huertatipografica/Alegreya-Sans), [Literata](https://github.com/googlefonts/literata), [EB Garamond](https://github.com/octaviopardo/EBGaramond12), [Courier Prime](https://quoteunquoteapps.com/courierprime/) and [Ubuntu](https://design.ubuntu.com/font) fonts (SIL Open Font License and Ubuntu Font Licence)
 
 Their licenses are in the [third_party](third_party) folder.

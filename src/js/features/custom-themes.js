@@ -82,7 +82,7 @@ const autoText = bg => (contrast(TEXT_BLACK, bg) >= contrast(TEXT_WHITE, bg) ? T
 const greyOn = bg => (luminance(bg) < 0.3 ? '#a9a49c' : '#6b6660');
 
 // How far each derived color moves from the background toward the text color and toward the
-// accent: [toward text, toward accent]. Fitted to the ten built-in themes, which were designed by
+// accent: [toward text, toward accent]. Fitted to the original ten built-in themes, which were designed by
 // hand, so derived palettes keep their character.
 const MIX_LIGHT = {
   side: [0.046, -0.006],

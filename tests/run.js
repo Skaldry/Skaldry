@@ -575,7 +575,7 @@ test('the automatic accent can be complementary or monochromatic', async () => {
 });
 test('a saved copy of any built-in theme matches it exactly', async () => {
   const t = boot({ files: project(), project: '/home/u/Book' }); await t.ready();
-  for (const id of ['paper', 'stone', 'sage', 'mist', 'blush', 'charcoal', 'graphite', 'ink', 'forest', 'espresso']) {
+  for (const id of ['parchment', 'paper', 'stone', 'sage', 'mist', 'blush', 'raven', 'charcoal', 'graphite', 'ink', 'forest', 'espresso']) {
     t.ev("themeId='" + id + "';applyTheme();openSettings('Appearance')");
     t.q('.new-theme')[0].click();
     t.q('.theme-editor button').find(b => b.textContent === 'Save theme').click();

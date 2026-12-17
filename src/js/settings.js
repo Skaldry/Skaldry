@@ -14,6 +14,7 @@ const FONTS = {
   georgia: 'Georgia,"DejaVu Serif",serif',
   garamond: '"EB Garamond",Garamond,serif',
   serif: 'Literata,Georgia,serif',
+  alegreya: 'Alegreya,Georgia,serif',
   sans: 'Arial,Helvetica,"Liberation Sans",sans-serif',
   mono: '"Courier Prime","Courier New",monospace'
 };
@@ -36,6 +37,14 @@ const THEME_KEYS = ['bar', 'side', 'pg', 'ctl', 'ink', 'mut', 'ln', 'hov', 'sel'
 // The other nine colors are worked out by derivePalette() in features/custom-themes.js, the same
 // rules custom themes use, so a copy of a built-in theme matches it exactly.
 const THEMES = {
+  // Parchment and Raven take their colors from the app icon: parchment, espresso brown and the
+  // rust of the raven's beak. They are what "Match system" uses.
+  parchment: {
+    n: 'Parchment',
+    p: '#efe7da',
+    s: '#7a4a30',
+    ink: '#2e231d'
+  },
   paper: {
     n: 'Paper',
     p: '#f7f4ee',
@@ -65,6 +74,12 @@ const THEMES = {
     p: '#f6f2f1',
     s: '#7d5f66',
     ink: '#2d2726'
+  },
+  raven: {
+    n: 'Raven',
+    p: '#1e1814',
+    s: '#c4977a',
+    ink: '#eadfcf'
   },
   charcoal: {
     n: 'Charcoal',
@@ -99,8 +114,8 @@ const THEMES = {
 };
 function applyTheme() {
   const r = document.documentElement,
-    // "Match system" uses Paper or Charcoal, whichever matches the system's light or dark setting.
-    t = THEMES[themeId] || THEMES[matchMedia('(prefers-color-scheme: dark)').matches ? 'charcoal' : 'paper'];
+    // "Match system" uses Parchment or Raven, whichever matches the system's light or dark setting.
+    t = THEMES[themeId] || THEMES[matchMedia('(prefers-color-scheme: dark)').matches ? 'raven' : 'parchment'];
   THEME_KEYS.concat('sh', 'onacc').forEach(k => r.style.removeProperty('--' + k));
   r.style.removeProperty('color-scheme');
   if (!t) {
@@ -140,8 +155,8 @@ function themesView(main) {
           className: 's4'
         })
       ),
-      c = (t || THEMES.paper).v.split(' ').map(x => '#' + x),
-      dk = THEMES.charcoal.v.split(' ').map(x => '#' + x);
+      c = (t || THEMES.parchment).v.split(' ').map(x => '#' + x),
+      dk = THEMES.raven.v.split(' ').map(x => '#' + x);
     sw.style.background = t ? c[2] : 'linear-gradient(135deg,' + c[2] + ' 50%,' + dk[2] + ' 50%)';
     [
       [1, c[1]],
@@ -214,8 +229,8 @@ function themeCard(k, t, after) {
         className: 's4'
       })
     ),
-    c = (t || THEMES.paper).v.split(' ').map(x => '#' + x),
-    dk = THEMES.charcoal.v.split(' ').map(x => '#' + x);
+    c = (t || THEMES.parchment).v.split(' ').map(x => '#' + x),
+    dk = THEMES.raven.v.split(' ').map(x => '#' + x);
   sw.style.background = t ? c[2] : 'linear-gradient(135deg,' + c[2] + ' 50%,' + dk[2] + ' 50%)';
   [
     [1, c[1]],

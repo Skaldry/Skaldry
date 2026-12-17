@@ -39,6 +39,7 @@ const FONT_OPTS = [
     ['georgia', 'Georgia'],
     ['garamond', 'Garamond'],
     ['serif', 'Literata'],
+    ['alegreya', 'Alegreya'],
     ['sans', 'Arial'],
     ['mono', 'Courier']
   ],
