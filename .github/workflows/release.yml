@@ -4,6 +4,11 @@ name: Release
 # Run it from the Actions tab ("Run workflow"), or push a tag such as v0.1.0.
 on:
   workflow_dispatch:
+    inputs:
+      macos:
+        description: 'Also build the macOS installers'
+        type: boolean
+        default: false
   push:
     tags: ['v*']
 
@@ -11,18 +16,14 @@ jobs:
   build:
     permissions:
       contents: write
+    # Only the Windows build has to succeed. Linux and macOS add their files to the draft when
+    # they build, and a failure there no longer fails the run. macOS runners are often unavailable,
+    # so the Mac builds run only when "Also build the macOS installers" is ticked.
+    continue-on-error: ${{ matrix.platform != 'windows-latest' }}
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - platform: 'windows-latest'
-            args: ''
-          - platform: 'ubuntu-22.04'
-            args: ''
-          - platform: 'macos-latest' # Apple silicon
-            args: '--target aarch64-apple-darwin'
-          - platform: 'macos-latest' # Intel
-            args: '--target x86_64-apple-darwin'
+        include: ${{ fromJSON(inputs.macos && '[{"platform":"windows-latest","args":""},{"platform":"ubuntu-22.04","args":""},{"platform":"macos-latest","args":"--target aarch64-apple-darwin"},{"platform":"macos-latest","args":"--target x86_64-apple-darwin"}]' || '[{"platform":"windows-latest","args":""},{"platform":"ubuntu-22.04","args":""}]') }}
     runs-on: ${{ matrix.platform }}
     steps:
       - uses: actions/checkout@v7
