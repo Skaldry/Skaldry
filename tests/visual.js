@@ -14,16 +14,16 @@ if (!chrome) {
   process.exit(2);
 }
 const seed = `localStorage.clear();
- var C1=createRecord('chapter',{name:'The Lower Ring',synopsis:'Era returns.',created:1}),C2=createRecord('chapter',{name:'Glass Houses',created:2});
- var E=createRecord('char',{name:'Era',cat:'Main cast',aliases:['Era Vance'],created:3}),M=createRecord('char',{name:'Mirren',cat:'Main cast',created:4});
- var P1=createRecord('plot',{name:'The archive heist',created:5}),P2=createRecord('plot',{name:'Forged passes',parent:P1,created:6});
- var L1=createRecord('place',{name:'Halcyon',created:7}),L2=createRecord('place',{name:'The Lower Ring',parent:L1,created:8});
- var S1=createRecord('scene',{parent:C1,name:'Ferry crossing',synopsis:'Era arrives by ferry at dawn.',pov:E,cast:[E,M],plots:[P2],loc:L2,status:'revised',target:100,created:9});
- records[S1].text='Era pressed her palm to the cold rail and watched the Lower Ring rise out of the fog.\\n*Not after what you did*, Mirren had said.';
- records[S1].comments=[{id:'c1',q:'cold rail',text:'Sharper image?',t:1,done:false}];
- createRecord('scene',{parent:C1,name:'The fish market',status:'draft',created:10});createRecord('scene',{parent:C2,name:'Lift to the terraces',status:'final',created:11});
- var N1=createRecord('note',{name:'The Elevated',cat:'Government',created:12});createRecord('fact',{name:'The archive fire was arson',known:{[E]:'start'},created:13});
- createRecord('event',{name:'Era returns',start:12,end:12,scenes:[S1],created:14});
+ var C1=createRecord('chapter',{name:'The Harbor',synopsis:'Nora returns.',created:1}),C2=createRecord('chapter',{name:'The Lamp Room',created:2});
+ var E=createRecord('char',{name:'Nora',cat:'Main cast',aliases:['Nora Bell'],created:3}),M=createRecord('char',{name:'Tomas',cat:'Main cast',created:4});
+ var P1=createRecord('plot',{name:'The missing logbook',created:5}),P2=createRecord('plot',{name:'The torn pages',parent:P1,created:6});
+ var L1=createRecord('place',{name:'Gull Point',created:7}),L2=createRecord('place',{name:'The Harbor',parent:L1,created:8});
+ var S1=createRecord('scene',{parent:C1,name:'The supply boat',synopsis:'Nora arrives by boat at dawn.',pov:E,cast:[E,M],plots:[P2],loc:L2,status:'revised',target:100,created:9});
+ records[S1].text='Nora pressed her palm to the wet rail and watched the harbor rise out of the fog.\\n*Nobody stays past January*, Tomas had said.';
+ records[S1].comments=[{id:'c1',q:'wet rail',text:'Sharper image?',t:1,done:false}];
+ createRecord('scene',{parent:C1,name:'Village gossip',status:'draft',created:10});createRecord('scene',{parent:C2,name:'Climbing the tower',status:'final',created:11});
+ var N1=createRecord('note',{name:'Lighthouse service',cat:'Government',created:12});createRecord('fact',{name:'The logbook was stolen',known:{[E]:'start'},created:13});
+ createRecord('event',{name:'Nora returns',start:12,end:12,scenes:[S1],created:14});
  window.__={C1,E,P1,L2,S1,N1};`;
 const shots = [['write', "openRecord(__.S1)"], ['chapter', "openRecord(__.C1)"], ['board', "view='Board';group='Chapters';render()"], ['boardplots', "view='Board';group='Plots';render()"], ['outline', "view='Outline';uiState.om='tree';uiState.osx={[__.S1]:1};uiState.osel=__.S1;render()"], ['timeline', "view='Timeline';render()"], ['char', "view='Characters';uiState.Characters=__.E;render()"], ['plot', "view='Plots';uiState.Plots=__.P1;render()"], ['place', "view='Locations';uiState.Locations=__.L2;render()"], ['note', "view='World Notes';uiState['World Notes']=__.N1;render()"], ['search', "view='Search';uiState.q='era';render()"], ['export', "view='Build';render()"], ['templates', "view='Templates';render()"], ['help', "view='Help';render()"], ['settings', "view='Write';openRecord(__.S1);openSettings('Appearance')"], ['theme-editor', "document.querySelector('.new-theme').click()"], ['menu', "closeDialog();render();document.querySelectorAll('.menubar>.menu-item>button')[0].click()"], ["rail-open", "document.body.click();setPref('rail',true);openRecord(__.S1)"], ['collapsed', "setPref('rail',false);setPref('lhide',true);setPref('rhide',true);render()"], ['pages', "setPref('lhide',false);setPref('rhide',false);view='Pages';render()"]];
 (async () => {

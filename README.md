@@ -114,9 +114,9 @@ Everything lives in ordinary files you can read, copy and back up with any tool:
 My Novel/
 ├── skaldry.json          project settings and templates
 ├── manuscript/
-│   └── 01 Landfall/
+│   └── 01 Low Tide/
 │       ├── _chapter.md   the chapter's summary and details
-│       └── 01 Ferry crossing.md
+│       └── 01 The supply boat.md
 ├── characters/  plots/  locations/  notes/  facts/  timeline/
 ├── books/  acts/          only for series and acts
 ├── research/              research items and their notes

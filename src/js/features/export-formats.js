@@ -3,11 +3,11 @@
 'use strict';
 
 const HEADING_STYLES = [
-  ['title', 'Chapter title (Landfall)'],
+  ['title', 'Chapter title (Low Tide)'],
   ['number', 'Number (Chapter 1)'],
-  ['number-title', 'Number and title (Chapter 1: Landfall)'],
+  ['number-title', 'Number and title (Chapter 1: Low Tide)'],
   ['word', 'Number in words (Chapter One)'],
-  ['word-title', 'Words and title (Chapter One: Landfall)'],
+  ['word-title', 'Words and title (Chapter One: Low Tide)'],
   ['numeral', 'Numeral only (1)']
 ];
 const BOOK_FONTS = ['Georgia', 'Garamond', 'Palatino Linotype', 'Book Antiqua', 'Times New Roman', 'Cambria'];

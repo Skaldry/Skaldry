@@ -63,17 +63,17 @@ test('scenes and records are written as Markdown files and read back identically
     project: '/home/u/Book'
   });
   await t.ready();
-  t.ev("const c=createRecord('chapter',{name:'Landfall'});const s=createRecord('scene',{parent:c,name:'Harbor',cast:[]});records[s].text='Era walked in. **Bold** and *italic*.';saveRecord(s);createRecord('char',{name:'Era'});writeAllRecords()");
+  t.ev("const c=createRecord('chapter',{name:'Low Tide'});const s=createRecord('scene',{parent:c,name:'Harbor',cast:[]});records[s].text='Nora walked in. **Bold** and *italic*.';saveRecord(s);createRecord('char',{name:'Nora'});writeAllRecords()");
   await t.wait(300);
-  assert.ok(Object.keys(files).some(f => /manuscript\/01 Landfall\/01 Harbor\.md$/.test(f)));
+  assert.ok(Object.keys(files).some(f => /manuscript\/01 Low Tide\/01 Harbor\.md$/.test(f)));
   const before = JSON.stringify(t.ev("records"), Object.keys(t.ev("records")).sort());
   t = boot({
     files,
     project: '/home/u/Book'
   });
   await t.ready();
-  assert.equal(t.ev("recordsOf('scene')[0].text"), 'Era walked in. **Bold** and *italic*.');
-  assert.equal(t.ev("recordsOf('char')[0].name"), 'Era');
+  assert.equal(t.ev("recordsOf('scene')[0].text"), 'Nora walked in. **Bold** and *italic*.');
+  assert.equal(t.ev("recordsOf('char')[0].name"), 'Nora');
 });
 test('formatting survives a round trip through the editor', async () => {
   const t = boot({
@@ -119,13 +119,13 @@ test('deleting asks first and moves the item to the Trash', async () => {
     project: '/home/u/Book'
   });
   await t.ready();
-  t.ev("window.__h=createRecord('char',{name:'Era'});view='Characters';uiState.Characters=__h;render()");
+  t.ev("window.__h=createRecord('char',{name:'Nora'});view='Characters';uiState.Characters=__h;render()");
   t.q('nav [data-id="' + t.w.__h + '"]')[0].dispatchEvent(new t.w.MouseEvent('contextmenu', {
     bubbles: true,
     cancelable: true
   }));
   t.q('.ctx button').pop().click();
-  assert.match(t.q(".dialog h3")[0].textContent, /Delete .Era./);
+  assert.match(t.q(".dialog h3")[0].textContent, /Delete .Nora./);
   t.q(".dialog .danger-btn")[0].click();
   assert.ok(t.ev("records[__h].trashed"));
 });
@@ -135,7 +135,7 @@ test('chapter point of view fills its scenes and respects overrides', async () =
     project: '/home/u/Book'
   });
   await t.ready();
-  t.ev("window.E=createRecord('char',{name:'Era'});window.M=createRecord('char',{name:'Mirren'});window.C=createRecord('chapter',{name:'One'});window.A=createRecord('scene',{parent:C,name:'A',cast:[]});window.B=createRecord('scene',{parent:C,name:'B',cast:[],pov:M})");
+  t.ev("window.E=createRecord('char',{name:'Nora'});window.M=createRecord('char',{name:'Tomas'});window.C=createRecord('chapter',{name:'One'});window.A=createRecord('scene',{parent:C,name:'A',cast:[]});window.B=createRecord('scene',{parent:C,name:'B',cast:[],pov:M})");
   t.ev("openRecord(C)");
   t.choose(t.q('.cpov select')[0], t.w.E);
   assert.equal(t.ev("records[A].pov"), t.w.E);
@@ -179,7 +179,7 @@ test('status, word targets, comments, find and split view', async () => {
     project: '/home/u/Book'
   });
   await t.ready();
-  t.ev("const c=createRecord('chapter',{name:'One'});window.A=createRecord('scene',{parent:c,name:'Harbor',cast:[]});records[A].text='Era walked the docks. The docks were quiet.';window.B=createRecord('scene',{parent:c,name:'Market',cast:[]});openRecord(A)");
+  t.ev("const c=createRecord('chapter',{name:'One'});window.A=createRecord('scene',{parent:c,name:'Harbor',cast:[]});records[A].text='Nora walked the docks. The docks were quiet.';window.B=createRecord('scene',{parent:c,name:'Market',cast:[]});openRecord(A)");
   t.choose(t.q('aside select').find(s => [...s.options].some(o => o.value === 'final')), 'final');
   assert.ok(t.q('nav [data-id="' + t.w.A + "\"] .status-dot.st-final").length);
   t.ev('wordTargetDialog(records[A])');
@@ -246,7 +246,7 @@ test('board columns can be deleted, and chapter scenes can move or go with it', 
     project: '/home/u/Book'
   });
   await t.ready();
-  t.ev("window.C1=createRecord('chapter',{name:'One'});window.C2=createRecord('chapter',{name:'Two'});window.PL=createRecord('plot',{name:'Heist'});window.A=createRecord('scene',{parent:C1,name:'A',cast:[],plots:[PL]});view='Board';group='Plots';render()");
+  t.ev("window.C1=createRecord('chapter',{name:'One'});window.C2=createRecord('chapter',{name:'Two'});window.PL=createRecord('plot',{name:'Storm'});window.A=createRecord('scene',{parent:C1,name:'A',cast:[],plots:[PL]});view='Board';group='Plots';render()");
   const col = t.q('.col[data-id="' + t.w.PL + '"]')[0];
   assert.ok(col.querySelector(".column-header .more"), 'column has a menu');
   t.ev("confirmDelete(records[PL])");
@@ -271,13 +271,13 @@ test('categories group records, and dragging files them or nests them', async ()
     project: '/home/u/Book'
   });
   await t.ready();
-  t.ev("window.A=createRecord('char',{name:'Era',cat:'Main cast'});window.B=createRecord('char',{name:'Guard'});view='Characters';uiState.Characters=A;render()");
+  t.ev("window.A=createRecord('char',{name:'Nora',cat:'Main cast'});window.B=createRecord('char',{name:'Guard'});view='Characters';uiState.Characters=A;render()");
   assert.deepEqual(t.q("nav .group-heading .item-name").map(x => x.textContent), ['Main Characters', 'Secondary Characters', 'Supporting Characters', 'Main cast', 'No category'], 'the default categories come first, then others in use');
   const opts = [...t.q('.nfields select')[0].options].map(o => o.textContent);
   assert.ok(opts.includes('Main cast') && opts.includes('New category\u2026'));
   t.ev("records[A].cat='';render()");
   assert.ok(!(!t.ev("categoriesOf('char')").includes('Main cast')), 'an empty category stays until removed in Settings');
-  t.ev("window.P1=createRecord('plot',{name:'Heist'});window.P2=createRecord('plot',{name:'Getaway'});view='Plots';uiState.Plots=P1;render()");
+  t.ev("window.P1=createRecord('plot',{name:'Storm'});window.P2=createRecord('plot',{name:'Getaway'});view='Plots';uiState.Plots=P1;render()");
   const dt = {
     data: {},
     setData(k, v) {
@@ -321,7 +321,7 @@ test('double-click renames in place, and plots show sub-plots', async () => {
     project: '/home/u/Book'
   });
   await t.ready();
-  t.ev("window.P1=createRecord('plot',{name:'Heist'});window.P2=createRecord('plot',{name:'Getaway',parent:P1});view='Plots';uiState.Plots=P1;render()");
+  t.ev("window.P1=createRecord('plot',{name:'Storm'});window.P2=createRecord('plot',{name:'Getaway',parent:P1});view='Plots';uiState.Plots=P1;render()");
   assert.ok(t.q('.chip').some(c => c.textContent === 'Getaway') && t.q('.chip').some(c => c.textContent === '+ Sub-plot'));
   assert.ok(!t.q(".record-header .avatar").length, 'only characters get a portrait');
   const el = t.q('nav [data-id="' + t.w.P1 + '"]')[0];
@@ -330,15 +330,15 @@ test('double-click renames in place, and plots show sub-plots', async () => {
   }));
   const inp = t.q("input.rename-input")[0];
   assert.ok(inp, 'a rename box appears');
-  inp.value = 'The heist';
+  inp.value = 'The storm';
   inp.dispatchEvent(new t.w.KeyboardEvent('keydown', {
     key: 'Enter',
     bubbles: true,
     cancelable: true
   }));
-  assert.equal(t.ev("records[P1].name"), 'The heist');
+  assert.equal(t.ev("records[P1].name"), 'The storm');
   t.ev("view='Board';group='Plots';render()");
-  assert.ok(t.q(".subplot-label").some(x => /Sub-plot of The heist/.test(x.textContent)));
+  assert.ok(t.q(".subplot-label").some(x => /Sub-plot of The storm/.test(x.textContent)));
 });
 test('split view opens any record, and right-clicking selected text adds a comment', async () => {
   const t = boot({
@@ -346,15 +346,15 @@ test('split view opens any record, and right-clicking selected text adds a comme
     project: '/home/u/Book'
   });
   await t.ready();
-  t.ev("const c=createRecord('chapter',{name:'One'});window.A=createRecord('scene',{parent:c,name:'A',cast:[]});records[A].text='Era walked the docks.';window.E=createRecord('char',{name:'Era'});openRecord(A)");
+  t.ev("const c=createRecord('chapter',{name:'One'});window.A=createRecord('scene',{parent:c,name:'A',cast:[]});records[A].text='Nora walked the docks.';window.E=createRecord('char',{name:'Nora'});openRecord(A)");
   t.q(".split-button")[0].click();
   t.choose(t.q('.split-pane select')[0], t.w.E);
-  assert.equal(t.q("section.split .split-title")[0].textContent, 'Era');
+  assert.equal(t.q("section.split .split-title")[0].textContent, 'Nora');
   const ed = t.q('.prose[data-sid="' + t.w.A + '"]')[0],
     r = t.w.document.createRange(),
     n = ed.querySelector('div').firstChild;
-  r.setStart(n, 4);
-  r.setEnd(n, 10);
+  r.setStart(n, 5);
+  r.setEnd(n, 11);
   const sl = t.w.getSelection();
   sl.removeAllRanges();
   sl.addRange(r);
@@ -391,7 +391,7 @@ test('the rail lists every view, opens them, and Ctrl+number jumps', async () =>
     project: '/home/u/Book'
   });
   await t.ready();
-  t.ev("createRecord('char',{name:'Era'});render()");
+  t.ev("createRecord('char',{name:'Nora'});render()");
   assert.ok(!t.q('header .tab').length, 'no tab row');
   assert.deepEqual(t.q(".rail .rail-button:not(.rail-toggle)").map(b => b.getAttribute('aria-label')), ['Write', 'Board', 'Outline', 'Timeline', 'Characters', 'Plots', 'Locations', 'World Notes', 'Knowledge', 'Research']);
   t.q(".rail .rail-button[aria-label=\"Characters\"]")[0].click();
@@ -586,7 +586,7 @@ test('a saved copy of any built-in theme matches it exactly', async () => {
 
 test('series: turning it on keeps everything in Book 1, books scope the screens, and it all survives a reload', async () => {
   const files = project(); let t = boot({ files, project: '/home/u/Book' }); await t.ready();
-  t.ev("window.C1=createRecord('chapter',{name:'Landfall'});createRecord('scene',{parent:C1,name:'Harbor',cast:[]});createRecord('char',{name:'Era'})");
+  t.ev("window.C1=createRecord('chapter',{name:'Low Tide'});createRecord('scene',{parent:C1,name:'Harbor',cast:[]});createRecord('char',{name:'Nora'})");
   t.ev('enableSeries()');
   const b1 = t.ev('currentBook().id');
   assert.equal(t.ev('records[C1].book'), b1, 'existing chapter is in Book 1');
@@ -601,7 +601,7 @@ test('series: turning it on keeps everything in Book 1, books scope the screens,
   assert.ok(Object.keys(files).some(f => /\/books\//.test(f)), 'books are saved in the project folder');
   t = boot({ files, project: '/home/u/Book' }); await t.ready();
   assert.ok(t.ev('seriesOn()') && t.ev('books().length') === 2, 'the series and both books load back');
-  assert.equal(t.ev("recordsOf('chapter').find(c=>c.name==='Landfall').book"), b1);
+  assert.equal(t.ev("recordsOf('chapter').find(c=>c.name==='Low Tide').book"), b1);
 });
 
 test('acts: on wraps chapters in Act 1, off hides, on again restores', async () => {
@@ -618,12 +618,12 @@ test('acts: on wraps chapters in Act 1, off hides, on again restores', async () 
 
 test('plot colors, board filters and the plot grid', async () => {
   const t = boot({ files: project(), project: '/home/u/Book' }); await t.ready();
-  t.ev("window.P1=createRecord('plot',{name:'Heist'});window.P2=createRecord('plot',{name:'Romance'});window.E=createRecord('char',{name:'Era'});const c=createRecord('chapter',{name:'One'});window.S1=createRecord('scene',{parent:c,name:'Docks',cast:[E],plots:[P1]});window.S2=createRecord('scene',{parent:c,name:'Market',cast:[],plots:[P2]})");
+  t.ev("window.P1=createRecord('plot',{name:'Storm'});window.P2=createRecord('plot',{name:'Romance'});window.E=createRecord('char',{name:'Nora'});const c=createRecord('chapter',{name:'One'});window.S1=createRecord('scene',{parent:c,name:'Docks',cast:[E],plots:[P1]});window.S2=createRecord('scene',{parent:c,name:'Market',cast:[],plots:[P2]})");
   assert.notEqual(t.ev('plotColor(records[P1])'), t.ev('plotColor(records[P2])'), 'plots get different colors');
   t.ev("view='Board';group='Chapters';render()");
   assert.equal(t.q('.card .plot-stripe').length, 2, 'cards show their plot color');
   t.ev("boardFilters().char=[E];render()");
-  assert.equal(t.q('.card').length, 1, 'filtering by Era leaves her one scene');
+  assert.equal(t.q('.card').length, 1, 'filtering by Nora leaves her one scene');
   t.ev("uiState.boardFilters={char:[],plot:[],place:[]};uiState.boardLayout='grid';render()");
   assert.equal(t.q('.plot-grid tbody tr').length, 2, 'one row per plot');
   assert.equal(t.q('.grid-cell.on').length, 2);
@@ -645,14 +645,14 @@ test('custom fields are defined in Settings and filled on records', async () => 
 
 test('outline export lists chapters and scenes with their details', async () => {
   const t = boot({ files: project(), project: '/home/u/Book' }); await t.ready();
-  t.ev("window.E=createRecord('char',{name:'Era'});window.P1=createRecord('plot',{name:'Heist'});const c=createRecord('chapter',{name:'Landfall',synopsis:'Era returns.'});createRecord('scene',{parent:c,name:'Docks',synopsis:'She steps off the ferry.',pov:E,cast:[E],plots:[P1]});records.build={...exportOptions(),title:'The Book'}");
+  t.ev("window.E=createRecord('char',{name:'Nora'});window.P1=createRecord('plot',{name:'Storm'});const c=createRecord('chapter',{name:'Low Tide',synopsis:'Nora returns.'});createRecord('scene',{parent:c,name:'Docks',synopsis:'She steps off the boat.',pov:E,cast:[E],plots:[P1]});records.build={...exportOptions(),title:'The Book'}");
   const md = t.ev('outlineMarkdown()');
-  assert.match(md, /# The Book/); assert.match(md, /### 1\. Landfall/); assert.match(md, /\*\*Docks\.\*\* She steps off the ferry\./);
-  assert.match(md, /Point of view: Era/); assert.match(md, /Plots: Heist/);
+  assert.match(md, /# The Book/); assert.match(md, /### 1\. Low Tide/); assert.match(md, /\*\*Docks\.\*\* She steps off the boat\./);
+  assert.match(md, /Point of view: Nora/); assert.match(md, /Plots: Storm/);
   t.ev("window.__cap={};const _f=JSZip.prototype.file;JSZip.prototype.file=function(n,d){if(typeof d==='string')__cap[n]=d;return _f.apply(this,arguments)};outlineDocx()");
   const doc = t.ev("__cap['word/document.xml']"), parser = new t.w.DOMParser();
   assert.ok(!parser.parseFromString(doc, 'application/xml').querySelector('parsererror'), 'the Word file is well-formed');
-  assert.match(doc, /Landfall/);
+  assert.match(doc, /Low Tide/);
 });
 
 test('menu screens open in a modal with Back and Close', async () => {
@@ -678,7 +678,7 @@ test('keyboard: Tab between board titles, arrows and F2 in lists, Ctrl+N for a n
   const titles = t.q('.col input.ch'); titles[0].focus();
   titles[0].dispatchEvent(new t.w.KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true }));
   assert.equal(t.w.document.activeElement, t.q('.col input.ch')[1], 'Tab goes to the next column title');
-  t.ev("view='Characters';createRecord('char',{name:'Era'});createRecord('char',{name:'Mirren'});render()");
+  t.ev("view='Characters';createRecord('char',{name:'Nora'});createRecord('char',{name:'Tomas'});render()");
   const items = t.q('nav [data-id]'); items[0].focus();
   items[0].dispatchEvent(new t.w.KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true }));
   assert.equal(t.w.document.activeElement, t.q('nav [data-id]')[1], 'Down moves to the next item');
@@ -703,7 +703,7 @@ test('categories can be created in Settings, kept while empty, and have their ow
 
 test('story order for the grid and Timeline; word targets hidden until set; Outline opens as a grouped table', async () => {
   const t = boot({ files: project(), project: '/home/u/Book' }); await t.ready();
-  t.ev("window.P=createRecord('plot',{name:'Heist'});const c=createRecord('chapter',{name:'One'});window.A=createRecord('scene',{parent:c,name:'Now',cast:[],plots:[P]});window.B=createRecord('scene',{parent:c,name:'Years before',cast:[],plots:[P]});createRecord('event',{name:'Later',start:10,end:10,scenes:[A]});createRecord('event',{name:'Earlier',start:1,end:1,scenes:[B]})");
+  t.ev("window.P=createRecord('plot',{name:'Storm'});const c=createRecord('chapter',{name:'One'});window.A=createRecord('scene',{parent:c,name:'Now',cast:[],plots:[P]});window.B=createRecord('scene',{parent:c,name:'Years before',cast:[],plots:[P]});createRecord('event',{name:'Later',start:10,end:10,scenes:[A]});createRecord('event',{name:'Earlier',start:1,end:1,scenes:[B]})");
   t.ev("view='Board';uiState.boardLayout='grid';render()");
   assert.deepEqual(t.q('.grid-scene').map(b => b.textContent), ['Now', 'Years before'], 'manuscript order by default');
   t.ev("uiState.gridOrder='story';render()");
@@ -717,7 +717,7 @@ test('story order for the grid and Timeline; word targets hidden until set; Outl
 
 test('board toolbar: one View menu, one Filter menu, removable filter chips', async () => {
   const t = boot({ files: project(), project: '/home/u/Book' }); await t.ready();
-  t.ev("window.E=createRecord('char',{name:'Era'});const c=createRecord('chapter',{name:'One'});createRecord('scene',{parent:c,name:'Docks',cast:[E]});createRecord('scene',{parent:c,name:'Market',cast:[]});view='Board';group='Chapters';render()");
+  t.ev("window.E=createRecord('char',{name:'Nora'});const c=createRecord('chapter',{name:'One'});createRecord('scene',{parent:c,name:'Docks',cast:[E]});createRecord('scene',{parent:c,name:'Market',cast:[]});view='Board';group='Chapters';render()");
   assert.equal(t.q('.view-toolbar .toolbar-menu').length, 2, 'Group and Filter menus');
   assert.match(t.q('.view-toolbar summary')[0].textContent, /Group: Chapters/);
   t.q('.view-toolbar .seg button').find(b => b.textContent === 'Plot grid').click();
@@ -743,12 +743,12 @@ test('research: links and files, previews, and split view', async () => {
 
 test('keywords: add, dots, board filter, search, and saved collections', async () => {
   const t = boot({ files: project(), project: '/home/u/Book' }); await t.ready();
-  t.ev("const c=createRecord('chapter',{name:'One'});window.A=createRecord('scene',{parent:c,name:'Ferry',cast:[]});window.B=createRecord('scene',{parent:c,name:'Market',cast:[]});openRecord(A)");
+  t.ev("const c=createRecord('chapter',{name:'One'});window.A=createRecord('scene',{parent:c,name:'Boat',cast:[]});window.B=createRecord('scene',{parent:c,name:'Market',cast:[]});openRecord(A)");
   const box = t.q('.keyword-input')[0]; box.value = 'flashback'; box.dispatchEvent(new t.w.KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
   assert.deepEqual(t.ev('records[A].tags'), ['flashback']); assert.ok(t.ev("'flashback' in keywordColors()"), 'a new keyword gets a color');
   assert.ok(t.q('nav [data-id="' + t.w.A + '"] .keyword-dots').length, 'the sidebar shows a dot');
   t.ev("view='Board';group='Chapters';boardFilters().tag=['flashback'];render()"); assert.equal(t.q('.card').length, 1, 'the Board filters by keyword');
-  t.ev("uiState.boardFilters=null;uiState.q='flashback';view='Search';render()"); assert.ok(/Ferry/.test(t.w.document.body.textContent), 'search finds keywords');
+  t.ev("uiState.boardFilters=null;uiState.q='flashback';view='Search';render()"); assert.ok(/Boat/.test(t.w.document.body.textContent), 'search finds keywords');
   t.ev("saveCollection('Flashbacks');uiState.q='';render()"); t.q('.collection-line .menu-choice')[0].click();
   assert.equal(t.ev('uiState.q'), 'flashback', 'a collection reruns its search');
 });
@@ -770,9 +770,9 @@ test('footnotes: editor round trip, Markdown notes and real Word footnotes', asy
 
 test('export formats: heading styles, page size and presets', async () => {
   const t = boot({ files: project(), project: '/home/u/Book' }); await t.ready();
-  t.ev("window.C=createRecord('chapter',{name:'Landfall'})");
+  t.ev("window.C=createRecord('chapter',{name:'Low Tide'})");
   const head = style => t.ev("setExportOption('headingStyle','" + style + "');chapterHeading(records[C],3)");
-  assert.equal(head('title'), 'Landfall'); assert.equal(head('number-title'), 'Chapter 3: Landfall'); assert.equal(head('word'), 'Chapter Three');
+  assert.equal(head('title'), 'Low Tide'); assert.equal(head('number-title'), 'Chapter 3: Low Tide'); assert.equal(head('word'), 'Chapter Three');
   assert.equal(t.ev("numberInWords(42)"), 'Forty-Two', 'title case, as in a chapter heading');
   t.ev("setExportOption('pageSize','5x8')"); assert.match(t.ev('bookPageSetup()'), /w:w="7200" w:h="11520"/);
   t.ev("saveExportPreset('Paperback');setExportOption('pageSize','6x9');applyExportPreset('Paperback')"); assert.equal(t.ev('exportOptions().pageSize'), '5x8');
@@ -828,9 +828,9 @@ test('writing statistics: first day, footer, session, weeks, months and targets'
 
 test('the split panel can show the outline, and clicking a scene opens it', async () => {
   const t = boot({ files: project(), project: '/home/u/Book' }); await t.ready();
-  t.ev("const c=createRecord('chapter',{name:'Landfall'});window.A=createRecord('scene',{parent:c,name:'Ferry',synopsis:'Era arrives.',cast:[]});window.B=createRecord('scene',{parent:c,name:'Market',cast:[]});openRecord(A);uiState.split='@outline';render()");
-  assert.ok(t.q('.split-outline h4')[0].textContent.includes('Landfall'), 'chapters are listed');
-  assert.ok(t.q('.split-outline-scene.current')[0].textContent.includes('Ferry'), 'the current scene is highlighted');
+  t.ev("const c=createRecord('chapter',{name:'Low Tide'});window.A=createRecord('scene',{parent:c,name:'Boat',synopsis:'Nora arrives.',cast:[]});window.B=createRecord('scene',{parent:c,name:'Market',cast:[]});openRecord(A);uiState.split='@outline';render()");
+  assert.ok(t.q('.split-outline h4')[0].textContent.includes('Low Tide'), 'chapters are listed');
+  assert.ok(t.q('.split-outline-scene.current')[0].textContent.includes('Boat'), 'the current scene is highlighted');
   t.q('.split-outline .outline-link').find(b => b.textContent === 'Market').click();
   assert.equal(t.ev('uiState.Write'), t.w.B, 'clicking a scene opens it in the main editor');
   assert.equal(t.ev('uiState.split'), '@outline', 'and the outline stays in the split panel');
@@ -838,11 +838,11 @@ test('the split panel can show the outline, and clicking a scene opens it', asyn
 
 test('timeline toolbar: one row of menus, single-choice filters, removable chips', async () => {
   const t = boot({ files: project(), project: '/home/u/Book' }); await t.ready();
-  t.ev("window.E=createRecord('char',{name:'Era'});const c=createRecord('chapter',{name:'One'});const s=createRecord('scene',{parent:c,name:'Docks',cast:[E]});createRecord('event',{name:'Arrival',start:1,end:1,scenes:[s]});createRecord('event',{name:'Storm',start:5,end:5,scenes:[]});view='Timeline';render()");
+  t.ev("window.E=createRecord('char',{name:'Nora'});const c=createRecord('chapter',{name:'One'});const s=createRecord('scene',{parent:c,name:'Docks',cast:[E]});createRecord('event',{name:'Arrival',start:1,end:1,scenes:[s]});createRecord('event',{name:'Storm',start:5,end:5,scenes:[]});view='Timeline';render()");
   assert.deepEqual(t.q('.view-toolbar summary').map(x => x.textContent.replace('\u25be', '').trim()), ['Order: Story time', 'Filter', 'Zoom: Fit', 'Calendar: plain counting']);
   assert.ok(!t.q('section select').length, 'no dropdowns left');
   t.ev("uiState.openToolbarMenu='timeline-filter';render()");
-  t.q('.filter-group .menu-choice').find(b => /Era/.test(b.textContent)).click();
+  t.q('.filter-group .menu-choice').find(b => /Nora/.test(b.textContent)).click();
   assert.equal(t.ev('uiState.tf.char'), t.w.E); assert.match(t.q('.view-toolbar summary')[1].textContent, /Filter \(1\)/);
   t.q('.filter-chip button')[0].click(); assert.equal(t.ev('uiState.tf.char'), '', 'the chip removes the filter');
 });
@@ -864,12 +864,12 @@ test('categories stay when empty, characters start with three, and every Codex t
   const t = boot({ files: project(), project: '/home/u/Book' }); await t.ready();
   assert.deepEqual(t.ev("categoriesOf('char')"), ['Main Characters', 'Secondary Characters', 'Supporting Characters']);
   t.ev("view='Characters';render()"); assert.equal(t.q('nav .nav-group').length >= 3, true, 'the three groups show in the sidebar even while empty');
-  t.ev("window.X=createRecord('char',{name:'Era',cat:'Antagonists'});setField(X,'cat','Main Characters')");
+  t.ev("window.X=createRecord('char',{name:'Nora',cat:'Antagonists'});setField(X,'cat','Main Characters')");
   assert.ok(t.ev("categoriesOf('char').includes('Antagonists')"), 'a category stays after its last record moves out');
   t.ev("defineCategories('char', definedCategories('char').filter(c => c !== 'Supporting Characters'))");
   assert.ok(!t.ev("categoriesOf('char').includes('Supporting Characters')"), 'a default category can be removed');
   for (const type of ['plot', 'place', 'research']) assert.ok(t.ev("SECTION_TYPES.has('" + type + "')"), type + ' can be filed into folders');
-  t.ev("createRecord('plot',{name:'Heist',cat:'Main plots'});view='Plots';render()");
+  t.ev("createRecord('plot',{name:'Storm',cat:'Main plots'});view='Plots';render()");
   assert.ok(t.q('nav .nav-group').some(g => /Main plots/.test(g.textContent)), 'plots group by folder');
 });
 
@@ -914,7 +914,7 @@ test('menus inside a menu screen open, and every template type can be picked and
 
 test('chapters show their custom fields in the Write side panel, and the Outline can add field columns', async () => {
   const t = boot({ files: project(), project: '/home/u/Book' }); await t.ready();
-  t.ev("window.C=createRecord('chapter',{name:'Landfall'});createRecord('scene',{parent:C,name:'Ferry',fields:{g:'Reach the ring'}});view='Write';openRecord(C)");
+  t.ev("window.C=createRecord('chapter',{name:'Low Tide'});createRecord('scene',{parent:C,name:'Boat',fields:{g:'Reach the ring'}});view='Write';openRecord(C)");
   assert.ok(t.q('aside .no-fields').length === 1, 'a chapter with no fields defined points to where to add them');
   t.ev("projectSettings().fields={scene:[{id:'g',name:'Goal',kind:'text'}],chapter:[{id:'d',name:'Draft done',kind:'check'}]};records[C].fields={d:true};render()");
   assert.ok(t.q('aside .custom-fields input[type=checkbox]').some(i => i.checked), 'the chapter field shows in the side panel');
@@ -940,8 +940,8 @@ test('keywords can be added in Settings > Organize, without near-duplicates', as
 test('timeline manuscript order groups by scene, honors filters, and an open event can be closed', async () => {
   const t = boot({ files: project(), project: '/home/u/Book' }); await t.ready();
   t.ev(`var C1=createRecord('chapter',{name:'One'}),C2=createRecord('chapter',{name:'Two'});
-    var S1=createRecord('scene',{parent:C1,name:'Ferry'}),S2=createRecord('scene',{parent:C2,name:'Lift'});
-    window.E=createRecord('char',{name:'Era'});
+    var S1=createRecord('scene',{parent:C1,name:'Boat'}),S2=createRecord('scene',{parent:C2,name:'Lift'});
+    window.E=createRecord('char',{name:'Nora'});
     createRecord('event',{name:'Late',start:9,end:9,scenes:[S1],cast:[E],plots:[]});
     createRecord('event',{name:'Early',start:1,end:1,scenes:[S2],cast:[],plots:[]});
     window.U=createRecord('event',{name:'Loose',start:0,end:0,scenes:[],cast:[],plots:[]});
@@ -957,7 +957,7 @@ test('timeline manuscript order groups by scene, honors filters, and an open eve
 
 test('folders inside categories: create, file, drag, rename, remove', async () => {
   const t = boot({ files: project(), project: '/home/u/Book' }); await t.ready();
-  t.ev("window.E=createRecord('char',{name:'Era',cat:'Main Characters'});window.M=createRecord('char',{name:'Mirren',cat:'Main Characters'});view='Characters';uiState.Characters=E;render()");
+  t.ev("window.E=createRecord('char',{name:'Nora',cat:'Main Characters'});window.M=createRecord('char',{name:'Tomas',cat:'Main Characters'});view='Characters';uiState.Characters=E;render()");
   const main = t.q('nav .nav-group').find(g => g.dataset.cat === 'Main Characters');
   main.querySelector('.folder-add').click();
   const box = t.q('.dialog input')[0]; box.value = 'The Rebels'; t.q('.dialog button').find(b => b.textContent === 'Add folder').click();
@@ -1032,7 +1032,7 @@ test('every record type keeps whole-record versions that survive a reload and re
 test('restoring keeps a record in place and drops links to records deleted for good', async () => {
   const t = boot({ files: project(), project: '/home/u/Book' });
   await t.ready();
-  t.ev("window.__c=createRecord('char',{name:'Era'});window.__f=createRecord('fact',{name:'Secret',cat:'Lore'});records[__f].known={[__c]:1};records[__f].aliases=['Old'];saveRecord(__f);writeAllRecords()");
+  t.ev("window.__c=createRecord('char',{name:'Nora'});window.__f=createRecord('fact',{name:'Secret',cat:'Lore'});records[__f].known={[__c]:1};records[__f].aliases=['Old'];saveRecord(__f);writeAllRecords()");
   await t.wait(900);
   t.ev("records[__f].name='Truth';records[__f].aliases=[];records[__f].fields={x:'1'};saveRecord(__f);writeAllRecords()");
   await t.wait(900);
@@ -1052,7 +1052,7 @@ test('restoring keeps a record in place and drops links to records deleted for g
 test('version history opens from the right-click menu and the Edit menu, and restores', async () => {
   const t = boot({ files: project(), project: '/home/u/Book' });
   await t.ready();
-  t.ev("window.__p=createRecord('plot',{name:'The heist'});writeAllRecords()");
+  t.ev("window.__p=createRecord('plot',{name:'The storm'});writeAllRecords()");
   await t.wait(900);
   t.ev("records[__p].name='The job';saveRecord(__p);writeAllRecords();view='Plots';uiState.Plots=__p;render()");
   await t.wait(900);
@@ -1062,9 +1062,9 @@ test('version history opens from the right-click menu and the Edit menu, and res
   item.click();
   await t.wait(100);
   assert.match(t.q('.dialog h3')[0].textContent, /Version history: The job/);
-  assert.ok(t.q('.dialog .row p').some(p => /Named .The heist.*Differs in: Name/.test(p.textContent)));
+  assert.ok(t.q('.dialog .row p').some(p => /Named .The storm.*Differs in: Name/.test(p.textContent)));
   t.q('.dialog .row button').find(b => b.textContent === 'Preview').click();
-  assert.match(t.q('.dialog .vprev h3')[0].textContent, /The heist/);
+  assert.match(t.q('.dialog .vprev h3')[0].textContent, /The storm/);
   t.q('.dialog .dact button').find(b => b.textContent === 'Back').click();
   await t.wait(100);
   const r = t.q('.dialog .row button').find(b => b.textContent === 'Restore');
@@ -1072,7 +1072,7 @@ test('version history opens from the right-click menu and the Edit menu, and res
   assert.equal(t.ev('records[__p].name'), 'The job', 'first click only arms');
   r.click();
   await t.wait(100);
-  assert.equal(t.ev('records[__p].name'), 'The heist');
+  assert.equal(t.ev('records[__p].name'), 'The storm');
   const ed = () => t.ev("menus().Edit.find(m => m[0] === 'Version history\u2026')");
   assert.ok(ed() && !ed()[3], 'Edit menu item is on with a record open');
   t.ev("view='Board';render()");
@@ -1080,7 +1080,7 @@ test('version history opens from the right-click menu and the Edit menu, and res
   t.ev("view='Plots';render()");
   ed()[2]();
   await t.wait(100);
-  assert.match(t.q('.dialog h3')[0].textContent, /Version history: The heist/);
+  assert.match(t.q('.dialog h3')[0].textContent, /Version history: The storm/);
   assert.ok(t.q('.dialog .row small').some(x => /Before restore/.test(x.textContent)));
   assert.deepEqual(t.errors, []);
 });

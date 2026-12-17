@@ -16,9 +16,9 @@ name: "Harbor"
 order: 2
 parent: "c5e0d4b6f19a2"
 pov: "c81b2e09a7f31"
-synopsis: "Era arrives and is followed."
+synopsis: "Nora arrives at the lighthouse."
 ---
-Era stepped off the ferry. **Nobody** was waiting.
+Nora stepped off the boat. **Nobody** was waiting.
 ```
 
 Each header line is `key: value`, where the value is written as JSON. JSON values are also valid YAML, so tools such as Obsidian can read the header.

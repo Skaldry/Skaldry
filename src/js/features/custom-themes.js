@@ -218,8 +218,8 @@ function themeEditor(id, done) {
         {
           className: 'preview-page'
         },
-        h('b', {}, 'Ferry crossing'),
-        h('p', {}, 'Era pressed her palm to the cold rail and watched the Lower Ring rise out of the fog.'),
+        h('b', {}, 'The supply boat'),
+        h('p', {}, 'Nora kept one hand on the rail as the supply boat rounded the point.'),
         h('small', {}, 'Muted text, such as word counts'),
         h(
           'span',

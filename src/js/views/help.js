@@ -117,7 +117,7 @@ const HELP_WALKS = [
   [
     'Track what characters know',
     [
-      'Open Knowledge and click New fact. Give it a name such as \u201cThe archive fire was arson\u201d.',
+      'Open Knowledge and click New fact. Give it a name such as \u201cThe logbook was stolen\u201d.',
       'For each character, choose the scene where they learn it, or that they knew it before the story.',
       'While writing a scene, the side panel lists what its point-of-view character knows by the end of it.'
     ]
