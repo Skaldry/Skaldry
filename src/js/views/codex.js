@@ -402,7 +402,7 @@ function recordView(main) {
         )
       );
       o.stats = [
-        statItem(formatNumber(inn.length), 'scenes set here'),
+        statItem(formatNumber(inn.length), inn.length === 1 ? 'scene set here' : 'scenes set here'),
         h('span', {}, 'First seen ', h('strong', {}, inn[0] ? records[inn[0].parent].name : 'not yet'))
       ];
       o.bars = sceneBars(on, s => words(s.text));
@@ -412,7 +412,13 @@ function recordView(main) {
         back = entries().filter(
           x => x.id !== record.id && linksIn(x).some(n => n.toLowerCase() === record.name.toLowerCase())
         ).length;
-      Object.assign(o, noteHeader(record, choose, [statItem(out, 'links out'), statItem(back, 'links in')]));
+      Object.assign(
+        o,
+        noteHeader(record, choose, [
+          statItem(out, out === 1 ? 'link out' : 'links out'),
+          statItem(back, back === 1 ? 'link in' : 'links in')
+        ])
+      );
     }
     if (type === 'fact') {
       const kn = recordsOf('char').filter(c => (record.known || {})[c.id]);

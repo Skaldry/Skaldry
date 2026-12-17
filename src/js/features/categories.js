@@ -368,9 +368,9 @@ function recordFields(record, choose) {
             {},
             'Category',
             h(
-              'small',
+              'span',
               {
-                className: 'muted'
+                className: 'field-static'
               },
               'Filed with ' + parentOf(record).name
             )

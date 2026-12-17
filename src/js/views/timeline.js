@@ -202,8 +202,9 @@ function timelineView(main) {
   const vis = all_.filter(e => eventMatchesFilter(e, f));
   let chart = h('p', {}, all_.length ? 'No events match these filters.' : 'No events yet. Add one to begin.');
   if (vis.length) {
+    // A short story span is drawn at least 10 units wide, so one-day events don't fill the whole chart.
     const min = Math.min(...vis.map(e => e.start)),
-      max = Math.max(...vis.map(e => e.end)) + 1,
+      max = Math.max(Math.max(...vis.map(e => e.end)) + 1, min + 10),
       span = max - min,
       ppd = (900 / span) * (+uiState.zoom || 1),
       ends = [],
@@ -248,12 +249,13 @@ function timelineView(main) {
       }
       return b;
     });
+    const step = Math.max(1, Math.ceil(span / 8));
     const ticks = Array.from(
       {
-        length: 8
+        length: Math.ceil(span / step)
       },
       (_, k) => {
-        const t = Math.round(min + (span * k) / 8),
+        const t = min + k * step,
           l = h(
             'small',
             {
@@ -282,7 +284,9 @@ function timelineView(main) {
     );
   }
   // With no event open, the Timeline has the whole view; a quiet hint says how to open one.
-  let edit = all_.length ? h('small', { className: 'muted timeline-hint' }, 'Click an event to edit it.') : null;
+  let edit = all_.length
+    ? h('small', { className: 'muted timeline-hint' }, 'Click an event to edit it.')
+    : null;
   if (ev)
     edit = h(
       'div',

@@ -195,7 +195,7 @@ npm run test:visual    # screenshot comparison with a real Chrome or Chromium (s
 | `src/index.html` | The page that loads the app |
 | `src/js/` | The interface: shared code, one file per screen in `views/`, and shared features in `features/` |
 | `src/store.js` | Reading and writing the project folder |
-| `src/app.css` | All styles |
+| `src/app.css` | All styles. The design tokens at the top are described in [docs/DESIGN-TOKENS.md](docs/DESIGN-TOKENS.md) |
 | `src-tauri/` | The desktop shell (Rust) and app configuration |
 | `tests/` | Automated tests |
 | `docs/` | How the code is organized and how projects are stored |
