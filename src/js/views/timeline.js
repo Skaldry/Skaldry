@@ -160,6 +160,12 @@ function timeField(label, ev, key) {
     })
   );
 }
+// Whether an event passes the Timeline's Filter menu (one character, plot and location at a time).
+const eventMatchesFilter = (e, f) =>
+  (!f.char || sceneHas(e, 'char', f.char)) &&
+  (!f.plot || sceneHas(e, 'plot', f.plot)) &&
+  (!f.loc || [f.loc, ...childLocations(f.loc)].includes(e.loc));
+
 function timelineView(main) {
   const c = timelineConfig(),
     ev = records[uiState.ev],
@@ -193,12 +199,7 @@ function timelineView(main) {
       })
     )
   );
-  const vis = all_.filter(
-    e =>
-      (!f.char || sceneHas(e, 'char', f.char)) &&
-      (!f.plot || sceneHas(e, 'plot', f.plot)) &&
-      (!f.loc || [f.loc, ...childLocations(f.loc)].includes(e.loc))
-  );
+  const vis = all_.filter(e => eventMatchesFilter(e, f));
   let chart = h('p', {}, all_.length ? 'No events match these filters.' : 'No events yet. Add one to begin.');
   if (vis.length) {
     const min = Math.min(...vis.map(e => e.start)),
@@ -217,7 +218,7 @@ function timelineView(main) {
       const b = makeButton(
         e.name,
         () => {
-          uiState.ev = e.id;
+          uiState.ev = ev && ev.id === e.id ? null : e.id;
           render();
         },
         'bar' + (ev && ev.id === e.id ? ' on' : '')
@@ -280,13 +281,27 @@ function timelineView(main) {
       )
     );
   }
-  let edit = h('p', {}, 'Select an event to edit it.');
+  // With no event open, the Timeline has the whole view; a quiet hint says how to open one.
+  let edit = all_.length ? h('small', { className: 'muted timeline-hint' }, 'Click an event to edit it.') : null;
   if (ev)
     edit = h(
       'div',
       {
-        className: 'page'
+        className: 'page timeline-event'
       },
+      h(
+        'button',
+        {
+          className: 'event-close',
+          title: 'Close this event',
+          'aria-label': 'Close this event',
+          onclick: () => {
+            uiState.ev = null;
+            render();
+          }
+        },
+        '\u00d7'
+      ),
       h(
         'small',
         {

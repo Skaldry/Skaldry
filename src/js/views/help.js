@@ -19,7 +19,7 @@ const HELP_FEATURES = [
     [
       'The Board shows scenes as cards grouped by chapter, plot, character or location. Drag cards to move them.',
       'The Outline shows chapters and scenes as a tree, with a panel for editing the selected item.',
-      'The Timeline places events on your story\u2019s own calendar, and links them to scenes.',
+      'The Timeline places events on your story\u2019s own calendar, and links them to scenes. Switch Order to Manuscript to list events by where the book reaches them.',
       'Plots can have sub-plots, and the Board shows each sub-plot as its own column.',
       'Each plot has a color, shown on board cards, in the Outline and in the plot grid. Change it on the plot\u2019s page.',
       'The Board\u2019s Plot grid layout shows plots as rows and scenes as columns. Click a cell to add or remove a plot from a scene.',
@@ -110,7 +110,8 @@ const HELP_WALKS = [
     [
       'Open Settings > Organize, and under Custom fields choose a kind of record, such as Scenes.',
       'Click Add a field, name it (for example Goal), and choose text, a number, yes or no, or a list of choices.',
-      'The field appears in a Fields section on every record of that kind, ready to fill in.'
+      'The field appears in a Fields section on every record of that kind, ready to fill in. For scenes and chapters, that section is in the side panel in Write.',
+      'To see scene or chapter fields side by side, open the Outline table and pick them under Columns.'
     ]
   ],
   [

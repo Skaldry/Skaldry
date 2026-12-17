@@ -859,6 +859,66 @@ test('every Codex sidebar has a New category button that adds an empty category'
   assert.ok(t.q('nav .group-heading').some(g => /Subplots/.test(g.textContent)), 'the empty category shows in the sidebar');
 });
 
+test('menus inside a menu screen open, and every template type can be picked and keeps its edits', async () => {
+  const t = boot({ files: project(), project: '/home/u/Book' }); await t.ready();
+  t.ev("view='Templates';render()");
+  const sum = t.q('.sheet-body .view-toolbar summary')[0];
+  const ev = new t.w.MouseEvent('click', { bubbles: true, cancelable: true });
+  sum.dispatchEvent(ev);
+  assert.ok(!ev.defaultPrevented, 'a click inside the sheet is not cancelled, so the menu can open');
+  for (const [k, label] of [['place', 'Locations'], ['plot', 'Plots'], ['note', 'World Notes'], ['fact', 'Knowledge'], ['research', 'Research'], ['char', 'Characters']]) {
+    t.q('.sheet-body .view-toolbar .menu-choice').find(b => b.textContent.trim() === label).click();
+    assert.ok(t.q('.sheet-body .view-toolbar summary')[0].textContent.includes(label), label + ' can be picked');
+  }
+  t.ev("uiState.tt='fact';render()");
+  const ed = t.q('.sheet-body .prose')[0]; ed.innerHTML = '<h2>Source</h2>'; ed.dispatchEvent(new t.w.Event('input'));
+  t.ev('render()');
+  assert.ok(/Source/.test(t.q('.sheet-body .prose')[0].textContent), 'a Knowledge template edit is kept');
+});
+
+test('chapters show their custom fields in the Write side panel, and the Outline can add field columns', async () => {
+  const t = boot({ files: project(), project: '/home/u/Book' }); await t.ready();
+  t.ev("window.C=createRecord('chapter',{name:'Landfall'});createRecord('scene',{parent:C,name:'Ferry',fields:{g:'Reach the ring'}});view='Write';openRecord(C)");
+  assert.ok(t.q('aside .no-fields').length === 1, 'a chapter with no fields defined points to where to add them');
+  t.ev("projectSettings().fields={scene:[{id:'g',name:'Goal',kind:'text'}],chapter:[{id:'d',name:'Draft done',kind:'check'}]};records[C].fields={d:true};render()");
+  assert.ok(t.q('aside .custom-fields input[type=checkbox]').some(i => i.checked), 'the chapter field shows in the side panel');
+  t.ev("view='Outline';uiState.om='table';render()");
+  for (const label of ['Goal', 'Chapter draft done']) t.q('.menu-choice').find(b => b.textContent.trim() === label).click();
+  const heads = t.q('.otab thead th').map(x => x.textContent);
+  assert.ok(heads.includes('Goal') && heads.includes('Chapter draft done'), 'both columns are added');
+  const row = t.q('.outline-table-row')[0].textContent;
+  assert.ok(/Reach the ring/.test(row) && /Yes/.test(row), 'scene and chapter values fill the row');
+  t.q('.menu-choice').find(b => b.textContent.replace('\u2713', '').trim() === 'Goal').click();
+  assert.ok(!t.q('.otab thead th').some(x => x.textContent === 'Goal'), 'a column can be removed again');
+});
+
+test('keywords can be added in Settings > Organize, without near-duplicates', async () => {
+  const t = boot({ files: project(), project: '/home/u/Book' }); await t.ready();
+  t.ev("defineKeyword('Flashback');openSettings('Organize')");
+  const add = v => { t.q('.add-keyword input')[0].value = v; t.q('.add-keyword button')[0].click(); };
+  add('Foreshadowing'); add('flashback'); add('  ');
+  assert.strictEqual(t.ev('JSON.stringify(allKeywords())'), '["Flashback","Foreshadowing"]');
+  assert.ok(t.q('.keyword-line input').some(i => i.value === 'Foreshadowing'), 'the new keyword is listed right away');
+});
+
+test('timeline manuscript order groups by scene, honors filters, and an open event can be closed', async () => {
+  const t = boot({ files: project(), project: '/home/u/Book' }); await t.ready();
+  t.ev(`var C1=createRecord('chapter',{name:'One'}),C2=createRecord('chapter',{name:'Two'});
+    var S1=createRecord('scene',{parent:C1,name:'Ferry'}),S2=createRecord('scene',{parent:C2,name:'Lift'});
+    window.E=createRecord('char',{name:'Era'});
+    createRecord('event',{name:'Late',start:9,end:9,scenes:[S1],cast:[E],plots:[]});
+    createRecord('event',{name:'Early',start:1,end:1,scenes:[S2],cast:[],plots:[]});
+    window.U=createRecord('event',{name:'Loose',start:0,end:0,scenes:[],cast:[],plots:[]});
+    view='Timeline';uiState.timelineOrder='manuscript';uiState.ev=U;render()`);
+  const names = () => t.q('.manuscript-events .outline-link').map(b => b.textContent);
+  assert.strictEqual(names().join(','), 'Late,Early,Loose', 'events follow the book, unlinked last');
+  assert.ok(t.q('.manuscript-event-group h4').some(x => /Chapter 1: One/.test(x.textContent)), 'grouped under chapter and scene');
+  t.q('.event-close')[0].click();
+  assert.ok(!t.q('.timeline-event').length && t.ev('uiState.timelineOrder') === 'manuscript', 'closing the event keeps the timeline and its order');
+  t.ev("uiState.tf={char:E};render()");
+  assert.strictEqual(names().join(','), 'Late', 'the filter applies in manuscript order');
+});
+
 test('folders inside categories: create, file, drag, rename, remove', async () => {
   const t = boot({ files: project(), project: '/home/u/Book' }); await t.ready();
   t.ev("window.E=createRecord('char',{name:'Era',cat:'Main Characters'});window.M=createRecord('char',{name:'Mirren',cat:'Main Characters'});view='Characters';uiState.Characters=E;render()");

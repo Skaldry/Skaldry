@@ -150,7 +150,7 @@ function keywordsTab(paint) {
     h(
       'p',
       {},
-      'Keywords tag scenes, Codex records and research. Add them on any record; rename, recolor or remove them here.'
+      'Colored tags for scenes, Codex entries and research.'
     ),
     allKeywords().length
       ? h(
@@ -183,12 +183,37 @@ function keywordsTab(paint) {
             )
           )
         )
-      : h(
-          'small',
-          { className: 'muted' },
-          'No keywords yet. Type one into a record\u2019s Keywords box to start.'
-        )
+      : h('small', { className: 'muted' }, 'No keywords yet.'),
+    addKeywordRow(paint)
   ];
+}
+
+// Settings > Organize > Keywords: define a keyword before using it on any record.
+function addKeywordRow(paint) {
+  const input = h('input', {
+      placeholder: 'New keyword',
+      ariaLabel: 'New keyword',
+      onkeydown: e => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          add();
+        }
+      }
+    }),
+    add = () => {
+      const name = input.value.trim();
+      if (!name) return input.focus();
+      // Reuse an existing keyword that differs only in capitalization rather than making a near-duplicate.
+      if (allKeywords().some(k => k.toLowerCase() === name.toLowerCase())) {
+        input.value = '';
+        return input.focus();
+      }
+      defineKeyword(name);
+      paint();
+      const next = document.querySelector('.add-keyword input');
+      if (next) next.focus();
+    };
+  return h('div', { className: 'add-keyword' }, input, makeButton('Add keyword', add));
 }
 
 // --- collections (saved searches) ---

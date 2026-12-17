@@ -378,10 +378,10 @@ function openSettings(tab) {
       h(
         'small',
         {},
-        'Story time places each scene at the earliest timeline event linked to it, so flashbacks show what characters knew at that point in the story.'
+        'With Story time, a flashback shows what characters knew at that point in the story.'
       ),
       selectField(
-        'Character name matching',
+        'Name matching',
         prefs.mci ? 'any' : 'exact',
         [
           ['exact', 'Match capitalization'],
@@ -389,7 +389,7 @@ function openSettings(tab) {
         ],
         v => setPref('mci', v === 'any')
       ),
-      h('small', {}, 'Used for the mention graph on character pages.')
+      h('small', {}, 'How character pages count mentions of a name.')
     ],
     // Custom fields, categories and keywords: how records are organized.
     Organize: () => [
@@ -415,10 +415,20 @@ function openSettings(tab) {
         )
       )
     );
-    body.replaceChildren(...T[uiState.st]().flat().filter(Boolean));
+    body.replaceChildren(...settingsGroups(T[uiState.st]().flat().filter(Boolean)));
   }
   openDialog('Settings', [tabs, body, doneBtn()], true);
   paint();
+}
+// Splits a tab's controls into groups at each section heading, so each topic reads as its own block.
+function settingsGroups(nodes) {
+  const groups = [];
+  for (const n of nodes) {
+    if (!groups.length || (n.tagName === 'H3' && n.classList.contains('sec')))
+      groups.push(h('section', { className: 'settings-group' }));
+    groups[groups.length - 1].append(n);
+  }
+  return groups;
 }
 function openGoal() {
   openDialog('Daily word goal', [

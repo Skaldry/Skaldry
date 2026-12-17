@@ -93,7 +93,7 @@ function categoriesTab(paint) {
     h(
       'p',
       {},
-      'Categories group entries in their sidebar. Each can have its own template, so new entries in it start with the right headings.'
+      'Group entries in their sidebar. Each category can have its own template.'
     ),
     selectField('Categories for', type, CATEGORY_TYPES, v => {
       uiState.categoryType = v;
@@ -135,7 +135,7 @@ function categoriesTab(paint) {
                     },
                     'linkish'
                   )
-                : null
+                : h('span', { 'aria-hidden': 'true' })
             )
           )
         : h('small', { className: 'muted' }, 'No categories yet.')
@@ -150,7 +150,7 @@ function categoriesTab(paint) {
         paint();
       })
     ),
-    h('small', {}, 'A category stays until you remove it here, even while it is empty.')
+    h('small', {}, 'Empty categories stay until you remove them. Only empty ones can be removed.')
   ];
 }
 

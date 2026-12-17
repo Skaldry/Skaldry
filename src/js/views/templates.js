@@ -5,7 +5,9 @@ const DEFAULT_TEMPLATES = {
   char: '## Role\n\n## Appearance\n\n## Personality\n\n## Wants and fears\n\n## Backstory\n\n## Relationships\n\n## Notes\n',
   place: '## Description\n\n## History\n\n## Notes\n',
   plot: '## Premise\n\n## Stakes\n\n## Key beats\n\n## Resolution\n',
-  note: ''
+  note: '',
+  fact: '',
+  research: ''
 };
 const allTemplates = () =>
   records.templates || {
@@ -54,15 +56,8 @@ function templatesView(main) {
     };
     saveRecord('templates');
   };
-  const typeName = {
-    char: 'Character',
-    place: 'Location',
-    plot: 'Plot',
-    note: 'World Note',
-    fact: 'Fact'
-  };
+  const typeName = LABEL;
   page.append(
-    h('h3', {}, 'Templates'),
     h(
       'p',
       {},

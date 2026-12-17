@@ -18,30 +18,39 @@ function inStoryOrder(sceneList) {
     .map(x => x.scene);
 }
 
-// The Timeline in manuscript order: its events listed in the order their scenes appear in the book.
-function manuscriptOrderEvents() {
-  const order = scenes().map(s => s.id),
-    firstPosition = e =>
-      Math.min(...(e.scenes || []).map(id => order.indexOf(id)).filter(i => i >= 0), Infinity);
-  const list = [...recordsOf('event')].sort(
-    (a, b) => firstPosition(a) - firstPosition(b) || a.start - b.start
-  );
+// The Timeline in manuscript order: events grouped under the chapter and scene where the book first
+// reaches them, in reading order. Events not linked to any scene are listed last, under their own
+// heading, since the manuscript gives them no place.
+function manuscriptOrderEvents(events) {
+  const book = scenes(),
+    order = book.map(s => s.id),
+    firstScene = e => {
+      const i = Math.min(...(e.scenes || []).map(id => order.indexOf(id)).filter(i => i >= 0), Infinity);
+      return i === Infinity ? null : book[i];
+    },
+    list = events
+      .map(e => ({ e, s: firstScene(e) }))
+      .sort(
+        (a, b) =>
+          (a.s ? order.indexOf(a.s.id) : Infinity) - (b.s ? order.indexOf(b.s.id) : Infinity) ||
+          a.e.start - b.e.start
+      );
   if (!list.length) return emptyState('No events yet', '', null, 'Add events to see them here.');
-  return h(
-    'ol',
-    { className: 'event-list' },
-    list.map(e => {
-      const linked = (e.scenes || []).map(id => records[id]).filter(s => s && !s.trashed);
+  const chosen = uiState.ev,
+    item = ({ e }) => {
+      const others = (e.scenes || [])
+        .map(id => records[id])
+        .filter(s => s && !s.trashed)
+        .slice(1);
       return h(
         'li',
-        {},
+        { className: e.id === chosen ? 'on' : '' },
         h(
           'button',
           {
             className: 'outline-link',
             onclick: () => {
-              uiState.ev = e.id;
-              uiState.timelineOrder = 'story';
+              uiState.ev = uiState.ev === e.id ? null : e.id;
               render();
             }
           },
@@ -50,14 +59,31 @@ function manuscriptOrderEvents() {
         h(
           'small',
           { className: 'muted' },
-          ' ' +
-            formatStoryDate(e.start) +
-            (linked.length
-              ? ' \u00b7 ' + linked.map(s => s.name).join(', ')
-              : ' \u00b7 not linked to a scene')
+          ' ' + formatStoryDate(e.start) + (others.length ? ' \u00b7 also in ' + others.map(s => s.name).join(', ') : '')
         )
       );
-    })
+    },
+    groups = [];
+  for (const x of list) {
+    const ch = x.s && records[x.s.parent],
+      heading = x.s
+        ? 'Chapter ' + (allChapters().indexOf(ch) + 1) + ': ' + ch.name + ' \u203a ' + x.s.name
+        : 'Not linked to a scene';
+    const last = groups[groups.length - 1];
+    if (last && last.heading === heading) last.items.push(x);
+    else groups.push({ heading, items: [x] });
+  }
+  return h(
+    'div',
+    { className: 'manuscript-events' },
+    groups.map(g =>
+      h(
+        'div',
+        { className: 'manuscript-event-group' },
+        h('h4', {}, g.heading),
+        h('ul', { className: 'event-list' }, g.items.map(item))
+      )
+    )
   );
 }
 
@@ -153,6 +179,6 @@ function timelineToolbar(main) {
   // The Timeline is chronological by default; manuscript order lists events as the book reaches them.
   if (manuscript) {
     const track = section.querySelector('.tl');
-    if (track) track.replaceWith(manuscriptOrderEvents());
+    if (track) track.replaceWith(manuscriptOrderEvents(recordsOf('event').filter(e => eventMatchesFilter(e, f))));
   }
 }

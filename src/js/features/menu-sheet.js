@@ -91,7 +91,11 @@ function drawSheet(drawScreen) {
       'div',
       {
         className: 'sheet-scrim',
-        onclick: e => e.target === scrim && closeSheet()
+        // A handler that returns false cancels the click, which broke every menu, checkbox and link
+        // inside the sheet. Only close on a click on the scrim itself.
+        onclick: e => {
+          if (e.target === scrim) closeSheet();
+        }
       },
       sheet
     );

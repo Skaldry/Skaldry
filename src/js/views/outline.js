@@ -20,7 +20,8 @@ function outlineTable(main) {
         return e ? e.start : Infinity;
       }
     ],
-    ['Words', s => formatNumber(words(s.text)), s => words(s.text)]
+    ['Words', s => formatNumber(words(s.text)), s => words(s.text)],
+    ...outlineFieldColumns()
   ];
   const o = uiState.os || {
       k: -1,
@@ -148,6 +149,83 @@ function outlineTable(main) {
     )
   );
 }
+// Custom fields you've added as Outline columns, stored with the project as 'scene:<id>' or
+// 'chapter:<id>'. Chapter fields show the value from each scene's chapter.
+const outlineColumnKeys = () => projectSettings().outlineCols || [];
+function outlineFieldChoices() {
+  return [
+    ...fieldsFor('scene').map(f => ['scene:' + f.id, f, f.name]),
+    ...fieldsFor('chapter').map(f => ['chapter:' + f.id, f, 'Chapter ' + f.name.toLowerCase()])
+  ];
+}
+function outlineFieldColumns() {
+  const chosen = outlineColumnKeys();
+  return outlineFieldChoices()
+    .filter(([key]) => chosen.includes(key))
+    .map(([key, f, label]) => {
+      const from = s => (key.startsWith('chapter:') ? records[s.parent] || {} : s),
+        raw = s => (from(s).fields || {})[f.id];
+      return [
+        label,
+        s => {
+          const v = raw(s);
+          if (f.kind === 'check') return v ? 'Yes' : '';
+          return v == null ? '' : f.kind === 'number' && v !== '' ? formatNumber(v) : String(v);
+        },
+        s => {
+          const v = raw(s);
+          if (f.kind === 'check') return v ? 0 : 1;
+          if (f.kind === 'number') return v === '' || v == null ? Infinity : +v;
+          return v == null || v === '' ? '\uffff' : String(v).toLowerCase();
+        }
+      ];
+    });
+}
+function outlineColumnsMenu() {
+  const choices = outlineFieldChoices(),
+    chosen = outlineColumnKeys(),
+    shown = choices.filter(c => chosen.includes(c[0])).length;
+  return toolbarMenu(
+    'outline-columns',
+    'Columns' + (shown ? ' (' + shown + ')' : ''),
+    [
+      choices.length
+        ? choices.map(([key, , label]) => {
+            const on = chosen.includes(key);
+            return h(
+              'button',
+              {
+                className: 'menu-choice' + (on ? ' chosen' : ''),
+                role: 'menuitemcheckbox',
+                'aria-checked': String(on),
+                onclick: () => {
+                  projectSettings().outlineCols = on ? chosen.filter(k => k !== key) : [...chosen, key];
+                  saveRecord('project');
+                  // Columns moved, so a sort by position would point at the wrong one.
+                  uiState.os = { k: -1, d: 1 };
+                  uiState.openToolbarMenu = 'outline-columns';
+                  render();
+                }
+              },
+              h('span', { className: 'check', 'aria-hidden': 'true' }, on ? '\u2713' : ''),
+              label
+            );
+          })
+        : h('small', { className: 'muted' }, 'No custom fields for scenes or chapters yet.'),
+      h('hr'),
+      makeButton(
+        'Manage custom fields\u2026',
+        () => {
+          uiState.openToolbarMenu = null;
+          uiState.fieldType = fieldsFor('scene').length || !fieldsFor('chapter').length ? 'scene' : 'chapter';
+          openSettings('Organize');
+        },
+        'linkish'
+      )
+    ]
+  );
+}
+
 // How the Outline table can group its rows. Chapter grouping is the default.
 const OUTLINE_GROUPS = [
   ['chapter', 'Chapter', s => s.parent, s => records[s.parent] && records[s.parent].name],
@@ -353,7 +431,7 @@ function outlineView(main) {
     outlineTable(main);
     const sec = main.querySelector('section');
     if (sec) {
-      bar.append(outlineGroupPicker());
+      bar.append(outlineGroupPicker(), outlineColumnsMenu());
       sec.prepend(bookPicker() || '', bar);
     }
     return;

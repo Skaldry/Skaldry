@@ -4572,3 +4572,235 @@ nav .tot {
   justify-content: flex-start;
   gap: 8px;
 }
+
+/* Settings > Organize > Keywords: the row for adding a keyword. */
+.add-keyword {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin-top: 10px;
+}
+.add-keyword input {
+  flex: 1;
+  min-width: 0;
+}
+.add-keyword button {
+  flex: none;
+}
+
+/* Timeline in manuscript order: events under the chapter and scene where the book reaches them. */
+.manuscript-events {
+  max-width: 720px;
+  padding: 4px 0 12px;
+}
+.manuscript-event-group h4 {
+  margin: 14px 0 2px;
+  font-size: 0.85em;
+  font-weight: 600;
+  color: var(--mut);
+}
+.manuscript-events .event-list {
+  list-style: none;
+  padding-left: 0;
+  margin: 2px 0;
+}
+.manuscript-events .event-list li {
+  margin: 0;
+  padding: 3px 8px;
+  border-radius: 6px;
+}
+.manuscript-events .event-list li.on {
+  background: var(--sel);
+}
+
+/* Timeline: the open event can be closed, leaving the whole view to the timeline. */
+.timeline-event {
+  position: relative;
+}
+.event-close {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 30px;
+  height: 30px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--mut);
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+}
+.event-close:hover {
+  background: var(--hov);
+  color: var(--ink);
+}
+.timeline-hint {
+  display: block;
+  margin-top: 8px;
+}
+
+/* ===== Quieter, more native details ===== */
+
+/* Side panel sections: flat disclosure rows, like an inspector, rather than boxed buttons. */
+.panel-section > summary {
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  padding: 8px 0 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--mut);
+}
+.panel-section > summary:hover {
+  background: none;
+  color: var(--ink);
+}
+
+/* Entry documents (Codex pages, templates) read like notes: headings sit on the left with the text. */
+div.prose.doc h2,
+div.prose.doc h3 {
+  text-align: left;
+}
+
+/* Entry pages: tighter rhythm between the header fields, keywords and the document. */
+.record-keywords {
+  margin: 0 0 6px;
+}
+.record-keywords h3.sec {
+  margin-top: 4px;
+}
+
+/* Board cards: no lift on hover, and the empty summary prompt and Open link stay out of the way
+   until you point at or tab into a card. */
+.card:hover {
+  transform: none;
+  box-shadow: var(--sh);
+}
+.card:not(:hover):not(:focus-within) textarea.sum::placeholder,
+.col:not(:hover):not(:focus-within) textarea.sum::placeholder {
+  color: transparent;
+}
+.card .card-title > button {
+  opacity: 0;
+}
+.card:hover .card-title > button,
+.card:focus-within .card-title > button {
+  opacity: 1;
+}
+
+/* Search results: one line each, name on the left, excerpt in between, type on the right. */
+div.row.search-hit {
+  display: grid;
+  grid-template-columns: 180px 1fr auto;
+  gap: 14px;
+  align-items: baseline;
+}
+.search-hit > button {
+  text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 260px;
+}
+.search-hit > small {
+  min-width: 0;
+  margin-left: 0;
+  text-align: left;
+}
+.search-hit > small:last-child {
+  justify-self: end;
+}
+.search-hit > small:nth-child(2) {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--mut);
+}
+
+/* ===== Settings: grouped sections, label-left rows, short muted notes ===== */
+.settings-group {
+  padding: 14px 0 16px;
+  border-top: 1px solid var(--ln);
+}
+.settings-group:first-child {
+  border-top: 0;
+  padding-top: 4px;
+}
+.settings-group > h3.sec {
+  margin: 0 0 10px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+}
+.settings-group > p {
+  margin: 0 0 10px;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--mut);
+}
+.settings-group > small {
+  display: block;
+  margin: 6px 0 0;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--mut);
+}
+.settings-group > label.ck + small {
+  margin: 2px 0 0 26px;
+}
+/* A setting with a menu: its name on the left, the menu on the right at a natural width. */
+.settings-group > label:not(.ck) {
+  display: grid;
+  grid-template-columns: 1fr minmax(180px, 240px);
+  align-items: center;
+  gap: 12px;
+  margin: 8px 0 0;
+  font-size: 13.5px;
+}
+.settings-group > label:not(.ck) + small {
+  margin-top: 4px;
+}
+.settings-group > label:not(.ck) select {
+  width: 100%;
+}
+/* Lists of fields, categories and keywords: aligned columns, quiet row actions. */
+.settings-group .field-defs,
+.settings-group .category-list {
+  margin: 10px 0 8px;
+  gap: 6px;
+}
+.settings-group .field-def {
+  grid-template-columns: 1fr 160px 64px;
+}
+.settings-group .field-def > button {
+  grid-column: 3;
+  grid-row: 1;
+}
+.settings-group .field-def .field-options {
+  grid-column: 1 / 3;
+  grid-row: 2;
+}
+.settings-group .category-line {
+  grid-template-columns: 1fr 72px auto 64px;
+}
+.settings-group .keyword-line {
+  grid-template-columns: auto 1fr 56px 64px;
+  margin-bottom: 6px;
+}
+.settings-group .category-line > small,
+.settings-group .keyword-line > small {
+  font-size: 12px;
+  text-align: right;
+}
+.settings-group .linkish {
+  font-size: 13px;
+  justify-self: end;
+}
+.settings-group input,
+.settings-group select {
+  padding: 5px 10px;
+}
+.settings-group .add-keyword {
+  margin-top: 4px;
+}

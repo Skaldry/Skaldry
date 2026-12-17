@@ -89,6 +89,23 @@ function customFieldsSection(record) {
   );
 }
 
+// Shown where a record's fields would go when its type has none yet: a pointer to where to add them.
+function noFieldsYet(type) {
+  return h(
+    'div',
+    { className: 'no-fields' },
+    h('small', { className: 'muted' }, 'No custom fields for ' + FIELD_TYPES.find(t => t[0] === type)[1].toLowerCase() + ' yet.'),
+    makeButton(
+      'Add a field\u2026',
+      () => {
+        uiState.fieldType = type;
+        openSettings('Organize');
+      },
+      'linkish'
+    )
+  );
+}
+
 // Settings > Organize > Custom fields
 function fieldsTab(paint) {
   uiState.fieldType = uiState.fieldType || 'scene';
@@ -112,7 +129,7 @@ function fieldsTab(paint) {
     h(
       'p',
       {},
-      'Add your own fields to any kind of record, such as Goal and Conflict for scenes. They appear in a Fields section on each record.'
+      'Your own fields, such as Goal or Conflict, shown on every record of the chosen kind.'
     ),
     selectField('Fields for', type, FIELD_TYPES, v => {
       uiState.fieldType = v;
@@ -216,6 +233,6 @@ function fieldsTab(paint) {
         paint();
       })
     ),
-    h('small', {}, 'Removing a field hides it everywhere; values already entered stay in the files.')
+    h('small', {}, 'Removing a field hides it. Values already entered stay in your files.')
   ];
 }

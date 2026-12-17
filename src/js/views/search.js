@@ -245,12 +245,14 @@ function searchView(main) {
     results.replaceChildren(
       h('small', {}, hits.length + ' results'),
       ...hits.map(x => {
-        const b = searchableText(x),
+        // The excerpt leaves out headings, so an entry still holding its template's empty headings
+        // doesn't show them run together as if they were text.
+        const b = searchableText({ ...x, text: (x.text || '').replace(/(^|\n)#{1,6} [^\n]*/g, '$1') }).trim(),
           i = Math.max(0, b.toLowerCase().indexOf(terms[0] || '') - 40);
         return h(
           'div',
           {
-            className: 'row'
+            className: 'row search-hit'
           },
           makeButton(x.name, () => openInNewWindow(x)),
           h('small', {}, b.slice(i, i + 110)),

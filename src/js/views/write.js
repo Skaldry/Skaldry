@@ -242,7 +242,7 @@ function writeView(main) {
     so = sideOpen(),
     isScene = scene && scene.type === 'scene';
   main.append(nav, h('section', {}, page), side);
-  side.classList.toggle('hide', !so || !isScene);
+  side.classList.toggle('hide', !so || !scene);
   page.append(
     h(
       'div',
@@ -265,7 +265,7 @@ function writeView(main) {
               !!records[uiState.ref]
             )
           : null,
-        isScene
+        scene
           ? iconBtn(ICONS.panel, so ? 'Hide the side panel' : 'Show the side panel', () => setSide(!so), so)
           : null
       )
@@ -351,6 +351,8 @@ function writeView(main) {
       )
     );
     chapterFlow(scene, page);
+    // A chapter's side panel holds its custom fields, the same way a scene's does.
+    side.append(panelSection('chapter-fields', 'Fields', customFieldsSection(scene) || noFieldsYet('chapter')));
     requestAnimationFrame(() => main.querySelectorAll('textarea.sum').forEach(autoGrow));
     return;
   }

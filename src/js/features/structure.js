@@ -233,7 +233,7 @@ function projectTab(paint) {
     h(
       'small',
       {},
-      'Turning this on puts your existing chapters in Act 1. Turning it off hides acts but keeps them, so you can turn it back on later.'
+      'Existing chapters go into Act 1. Turning it off hides acts without deleting them.'
     ),
     h(
       'h3',
@@ -260,7 +260,7 @@ function projectTab(paint) {
     h(
       'small',
       {},
-      'Your characters, plots, locations, World Notes, knowledge and timeline are shared by every book. Turning this on puts everything written so far in Book 1; nothing moves or is lost.'
+      'Books share one Codex and timeline. What you\u2019ve written so far becomes Book 1.'
     ),
     seriesOn()
       ? h(
