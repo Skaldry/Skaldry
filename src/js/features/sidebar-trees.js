@@ -84,7 +84,8 @@ function decorateNav() {
       e.preventDefault();
       dragRec = null;
       clearDropMarks();
-      applyDrop(x, spot, g);
+      // A folder is the group when the drop lands in one, so the record is filed into that folder.
+      applyDrop(x, spot, spot.mode === 'group' ? spot.el : g);
     };
   });
 }

@@ -46,6 +46,7 @@ Each header line is `key: value`, where the value is written as JSON. JSON value
 | `fields` | Values of custom fields, keyed by field id |
 | `book`, `act` | For chapters, the book (in a series) and act they belong to |
 | `cat`, `folder` | A Codex entry's category, and the folder within that category |
+| `lines` | The timelines an event sits on, as timeline ids. An event without it is on the first timeline |
 
 ## Text formatting
 
@@ -70,6 +71,7 @@ Each header line is `key: value`, where the value is written as JSON. JSON value
 | Chapter | `manuscript/NN Name/_chapter.md`, where `NN` is its position |
 | Scene | `manuscript/NN Chapter/NN Name.md`, numbered within its chapter |
 | Character, plot, location, note, fact, event | `characters/`, `plots/`, `locations/`, `notes/`, `facts/`, `timeline/` |
+| Free write page | `freewrite/Free write.md` |
 | Deleted item | `trash/` until restored or deleted for good |
 | Image | `assets/<id>.<ext>` |
 | Versions | `.skaldry/versions/<id>/<time>.md`, the 30 most recent for each scene or record |
@@ -93,6 +95,12 @@ Research items are records in `research/`. A file you add is copied into `assets
 
 Categories and the folders inside them are also saved in `skaldry.json` (`categories` and `folders`), so they stay while empty.
 
+The list of timelines is saved with the calendar settings in `skaldry.json` (`timeline.lines`, each with an `id`, a `name` and `hidden` when it is switched off). A project with no list has one timeline, Main. Deleting a timeline removes it from its events and never deletes an event; an event left on no timeline moves to the first one.
+
+## Free write
+
+The free write page is one record of type `freewrite`, saved as `freewrite/Free write.md` the first time you type on it. Its `moved` list notes each passage made into a scene: the scene's `sid`, the time `t`, a short readable `q`, and the passage's first and last 60 characters with spaces removed (`a` and `z`) plus its length `n`, which is how the shading finds the passage again. Making a scene only copies text; nothing on the page is removed. Removing a note never touches the scene. The page keeps text versions the same way a scene does.
+
 ## Version history
 
-A scene's version holds its text. Every other record (chapters, characters, plots, locations, world notes, facts, events, books, acts and research) keeps the whole record: the header line `rec` holds all of its fields as JSON, `full: 1` marks it, and the body holds its text. Skaldry keeps the state from before you start editing a record, then one every five minutes while you edit, and always one before a large cut or a restore. Restoring brings back the name, details, fields and text, and leaves the record's place as it is now (its order, parent, book, act, category and folder, and a chapter's point of view). Links to records deleted for good are left out.
+A scene's version holds its text. Every other record (chapters, characters, plots, locations, world notes, facts, events, books, acts and research) keeps the whole record: the header line `rec` holds all of its fields as JSON, `full: 1` marks it, and the body holds its text. Skaldry keeps the state from before you start editing a record, then one every five minutes while you edit, and always one before a large cut or a restore. Restoring brings back the name, details, fields and text, and leaves the record's place as it is now (its order, parent, book, act, category and folder, a chapter's point of view, and an event's timelines). Links to records deleted for good are left out.

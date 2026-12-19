@@ -56,7 +56,18 @@ function showSelectionBar() {
             addComment(sceneId);
           })
         ]
-      : null
+      : editorEl.classList.contains('free-write')
+        ? [
+            h('span', {
+              className: 'toolbar-separator'
+            }),
+            tool('Make scene', 'Make a scene from the selected text', () => {
+              const range = sel.rangeCount ? sel.getRangeAt(0).cloneRange() : null;
+              hideSelectionBar();
+              if (range) makeSceneDialog(range);
+            })
+          ]
+        : null
   );
   document.body.append(selectionBar);
   const r = sel.getRangeAt(0).getBoundingClientRect(),

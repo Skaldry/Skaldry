@@ -3,6 +3,7 @@
 
 const RAIL_ICONS = {
   Write: '<path d="M13.6 3.6l2.8 2.8-8.9 8.9-3.6.8.8-3.6z"/><path d="M11.8 5.4l2.8 2.8"/>',
+  'Free write': '<path d="M3 8.5c1.6-2.4 3-2.4 4.5 0s2.9 2.4 4.5 0 2.9-2.4 4.5 0"/><path d="M3 14h9"/>',
   Board:
     '<rect x="3" y="3.5" width="4" height="13" rx="1"/><rect x="8.5" y="3.5" width="4" height="9" rx="1"/><rect x="14" y="3.5" width="3" height="6" rx="1"/>',
   Outline: '<path d="M4 5h12M7 10h9M7 15h9"/>',
@@ -19,9 +20,10 @@ const RAIL_ICONS = {
   Research:
     '<path d="M13.8 7.2l-5.9 5.9a1.6 1.6 0 0 0 2.3 2.3l6.4-6.4a3 3 0 0 0-4.3-4.3l-6.6 6.6a4.4 4.4 0 0 0 6.2 6.2l5.4-5.4"/>'
 };
-// The views in rail order; Ctrl+1 to Ctrl+9 follow this order. The Codex types show a count.
+// The views in rail order. The Codex types show a count.
 const RAIL_VIEWS = [
   'Write',
+  'Free write',
   'Board',
   'Outline',
   'Timeline',
@@ -40,6 +42,8 @@ const RAIL_COUNT = {
   Knowledge: 'fact',
   Research: 'research'
 };
+// Ctrl+1 to Ctrl+9 follow rail order. Free write has no number, so the others keep the ones they had.
+const RAIL_SHORTCUTS = RAIL_VIEWS.filter(v => v !== 'Free write');
 function goView(v) {
   view = v;
   render();
@@ -63,8 +67,9 @@ function drawRail() {
       role: 'navigation',
       'aria-label': 'Views'
     },
-    RAIL_VIEWS.map((v, i) => {
-      const tip = v + ' (Ctrl+' + (i + 1) + ')',
+    RAIL_VIEWS.map(v => {
+      const k = RAIL_SHORTCUTS.indexOf(v),
+        tip = k >= 0 && k < 9 ? v + ' (Ctrl+' + (k + 1) + ')' : v,
         b = h(
           'button',
           {
@@ -92,7 +97,7 @@ function drawRail() {
               )
             : null
         );
-      return i === 4
+      return v === 'Characters'
         ? [
             h('span', {
               className: 'rail-divider',

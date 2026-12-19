@@ -146,6 +146,8 @@
   --hl-comment: rgba(196, 151, 90, 0.26);
   --hl-find: rgba(214, 170, 92, 0.42);
   --hl-find-current: rgba(196, 120, 70, 0.6);
+  /* Free write text that was made into a scene: a muted red, translucent so it sits on any theme */
+  --hl-moved: rgba(186, 62, 52, 0.24);
   /* Type scale */
   --text-2xs: 11.5px;
   --text-xs: 12.5px;
@@ -2689,6 +2691,14 @@ nav button,
 ::highlight(comment) {
   background-color: var(--hl-comment);
 }
+::highlight(moved) {
+  background-color: var(--hl-moved);
+}
+::highlight(fwmark) {
+  text-decoration: underline dotted var(--acc);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}
 ::highlight(find) {
   background-color: var(--hl-find);
 }
@@ -3049,11 +3059,16 @@ nav [data-id] .tree-toggle.tree-spacer:hover {
   border-radius: var(--radius-sm);
 }
 .nav-group.drop-target,
-nav [data-id].drop-target {
+nav [data-id].drop-target,
+.outline-row.drop-target,
+.outline-table-row.drop-target {
   background: var(--accbg);
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--acc) 45%, transparent);
 }
-nav [data-id].dragging {
+nav [data-id].dragging,
+nav .group-row.dragging,
+.outline-row.dragging,
+.outline-table-row.dragging {
   opacity: 0.45;
 }
 .new-category {
@@ -3462,12 +3477,20 @@ nav .newb {
   width: calc(100% - 34px);
 }
 nav [data-id].drop-before,
-nav [data-id].drop-after {
+nav [data-id].drop-after,
+nav .group-row.drop-before,
+nav .group-row.drop-after,
+.outline-row.drop-before,
+.outline-row.drop-after {
   position: relative;
   overflow: visible;
 }
 nav [data-id].drop-before::after,
-nav [data-id].drop-after::after {
+nav [data-id].drop-after::after,
+nav .group-row.drop-before::after,
+nav .group-row.drop-after::after,
+.outline-row.drop-before::after,
+.outline-row.drop-after::after {
   content: '';
   position: absolute;
   left: 4px;
@@ -3477,11 +3500,22 @@ nav [data-id].drop-after::after {
   background: var(--acc);
   pointer-events: none;
 }
-nav [data-id].drop-before::after {
+nav [data-id].drop-before::after,
+nav .group-row.drop-before::after,
+.outline-row.drop-before::after {
   top: -2px;
 }
-nav [data-id].drop-after::after {
+nav [data-id].drop-after::after,
+nav .group-row.drop-after::after,
+.outline-row.drop-after::after {
   bottom: -2px;
+}
+/* Table rows can't hold a positioned line, so their cells draw it. */
+.outline-table-row.drop-before > td {
+  box-shadow: inset 0 2px 0 var(--acc);
+}
+.outline-table-row.drop-after > td {
+  box-shadow: inset 0 -2px 0 var(--acc);
 }
 
 /* The bird mark at the left of the header, drawn in the theme's text color */
@@ -4061,8 +4095,17 @@ nav .plot-dot {
 }
 
 /* Titles can be edited in place; show it on hover. */
-input.title:hover {
+input.title:hover,
+textarea.title:hover {
   box-shadow: inset 0 -1px 0 var(--ln);
+}
+/* Record titles are textareas that wrap long names onto more lines instead of cutting them off (#20). */
+textarea.title {
+  display: block;
+  width: 100%;
+  resize: none;
+  overflow: hidden;
+  overflow-wrap: anywhere;
 }
 
 /* Collapsed sidebars: the reopen tab sits on the edge of the writing area, like the collapse tab. */
@@ -4726,9 +4769,10 @@ nav button.group-add.folder-add svg {
   stroke-linecap: round;
   stroke-linejoin: round;
 }
+/* A folder highlights like a category when a record is dragged into it. */
 .folder-group.drop-target {
-  outline: 2px dashed var(--acc);
-  outline-offset: 2px;
+  background: var(--accbg);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--acc) 45%, transparent);
   border-radius: var(--radius-sm);
 }
 
@@ -5091,4 +5135,198 @@ nav [data-id] > .status-dot {
   text-align: center;
   font-size: var(--text-md);
   font-weight: 600;
+}
+/* Comment text: a small editor so @ links can sit in a comment. */
+.comment-text {
+  min-height: 2.2em;
+  outline: 0;
+  font-size: var(--text-sm);
+  line-height: 1.45;
+  color: var(--ink);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  cursor: text;
+}
+.comment-text:empty:before {
+  content: attr(data-ph);
+  color: var(--mut);
+}
+
+/* Timeline lanes: one per timeline (or per character) on a shared time axis. Names stay pinned on
+   the left while the chart scrolls sideways. */
+.tl-lanes {
+  display: flex;
+  flex-direction: column;
+  width: max-content;
+  min-width: 100%;
+}
+.tl-lane {
+  display: flex;
+  align-items: stretch;
+  border-top: 1px solid var(--ln);
+}
+.tl-lane.tl-axis {
+  border-top: 0;
+}
+.tl-lane-label {
+  position: sticky;
+  left: 0;
+  z-index: 2;
+  flex: none;
+  display: flex;
+  align-items: flex-start;
+  gap: 4px;
+  width: 132px;
+  padding: 10px 8px 0 0;
+  background: var(--pg);
+  border-right: 1px solid var(--ln);
+}
+.tl-axis .tl-lane-label {
+  border-right-color: transparent;
+}
+.tl-lane-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--ink);
+}
+.tl-lane.quiet .tl-lane-name {
+  font-weight: 400;
+  font-style: italic;
+  color: var(--mut);
+}
+.tl-lane-add {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  margin-top: -3px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--mut);
+  line-height: 1;
+  opacity: 0;
+}
+.tl-lane:hover .tl-lane-add,
+.tl-lane-add:focus-visible {
+  opacity: 1;
+}
+.tl-lane-add:hover {
+  background: var(--hov);
+  color: var(--ink);
+}
+.tl-track {
+  position: relative;
+  flex: none;
+  margin-left: 12px;
+}
+.tl-axis .tl-track .tick {
+  top: 4px;
+}
+.tl-empty {
+  padding: 12px 0;
+}
+.event-lines {
+  margin-top: 4px;
+}
+
+/* The Timelines dialog: a plain editable list. */
+.timeline-list {
+  list-style: none;
+  margin: 0 0 12px;
+  padding: 0;
+}
+.timeline-list li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 0;
+}
+.timeline-list input {
+  flex: 1;
+  min-width: 0;
+}
+.timeline-list small {
+  min-width: 64px;
+  text-align: right;
+}
+.timeline-list .icon-btn {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--mut);
+}
+.timeline-list .icon-btn:hover:not(:disabled) {
+  background: var(--hov);
+  color: var(--ink);
+}
+.timeline-list .icon-btn:disabled {
+  opacity: 0.35;
+}
+
+/* ===== Free write ===== */
+:root[data-theme='dark'] {
+  --hl-moved: rgba(214, 84, 70, 0.34);
+}
+.fw-title {
+  margin: 0;
+  font: 700 var(--text-2xl)/1.25 var(--font-display);
+}
+.fw-quote {
+  font-style: italic;
+  margin: 0 0 4px;
+}
+.fw-new-chapter {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.fw-new-chapter[hidden],
+label[hidden] {
+  display: none;
+}
+.fw-moved {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.fw-moved-row {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding-left: 10px;
+  border-left: 3px solid var(--hl-moved);
+}
+.fw-moved-row button:not(.linkish) {
+  margin-top: 4px;
+}
+
+/* ===== Record pages: the writing area sits on a sheet below the header and fields ===== */
+.record-body {
+  background: var(--ctl);
+  border: 1px solid var(--ln);
+  border-radius: var(--radius-md);
+  box-shadow: var(--sh);
+  margin-top: 14px;
+  padding: 26px 34px 30px;
+}
+.record-body .prose.doc {
+  padding-left: 0;
+  padding-right: 0;
+}
+.record-body .prose.doc > :first-child {
+  margin-top: 0;
+}
+.record-body .fmtbar {
+  flex-wrap: wrap;
+  margin-bottom: 14px;
 }

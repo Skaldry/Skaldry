@@ -62,25 +62,60 @@ function jumpTo(sid, q) {
       behavior: 'smooth'
     });
 }
+// Comment text is kept as plain text, with [[Name]] for an @ link to an entry, the same way
+// links are kept in the manuscript. Older comments without links open exactly as before.
+function commentHtml(t) {
+  return chips(escapeHtml(t || '')).replace(/\n/g, '<br>');
+}
+function commentText(el) {
+  let out = '';
+  const walk = n => {
+    for (const c of n.childNodes) {
+      if (c.nodeType === 3) out += c.data.replace(/\u00a0/g, ' ');
+      else if (c.nodeType !== 1) continue;
+      else if (c.classList.contains('wl')) out += '[[' + (c.dataset.link || c.textContent) + ']]';
+      else if (c.tagName === 'BR') out += '\n';
+      else {
+        const block = /^(DIV|P)$/.test(c.tagName);
+        if (block && out && !out.endsWith('\n')) out += '\n';
+        walk(c);
+      }
+    }
+  };
+  walk(el);
+  return out.replace(/\n$/, '');
+}
+const commentPlain = t => (t || '').replace(/\[\[([^\]\n]+)\]\]/g, '$1');
+function commentBox(text, save) {
+  const el = h('div', {
+    className: 'comment-text',
+    contentEditable: 'true',
+    spellcheck: true,
+    role: 'textbox',
+    'aria-multiline': 'true',
+    'aria-label': 'Comment',
+    'data-ph': 'Write a comment. Type @ to link an entry.'
+  });
+  el.innerHTML = commentHtml(text);
+  el.oninput = () => {
+    const v = commentText(el);
+    // An emptied box keeps a stray <br>; clear it so the hint shows again.
+    if (!v && el.innerHTML) el.innerHTML = '';
+    save(v);
+  };
+  el.onpaste = e => {
+    e.preventDefault();
+    document.execCommand('insertText', false, (e.clipboardData || window.clipboardData).getData('text/plain'));
+  };
+  return el;
+}
 function commentsPanel(scene) {
   const list = scene.comments || [],
     open = list.filter(c => !c.done),
     done = list.filter(c => c.done),
     show = uiState.cdone === scene.id;
   const card = c => {
-    const ta = h('textarea', {
-      className: 'sum',
-      rows: 2,
-      value: c.text,
-      placeholder: 'Write a comment',
-      ariaLabel: 'Comment',
-      oninput: e => {
-        updComment(scene.id, c.id, {
-          text: e.target.value
-        });
-        autoGrow(e.target);
-      }
-    });
+    const ta = commentBox(c.text, text => updComment(scene.id, c.id, { text }));
     if (uiState.cfocus === c.id) {
       uiState.cfocus = null;
       requestAnimationFrame(() => ta.focus());
@@ -230,7 +265,7 @@ function showCommentCard(e) {
   commentCard = h(
     'div',
     { className: 'comment-card', role: 'tooltip', 'data-id': hit.comment.id },
-    h('p', {}, hit.comment.text || 'No comment text yet.'),
+    h('p', {}, commentPlain(hit.comment.text) || 'No comment text yet.'),
     h('small', { className: 'muted' }, new Date(hit.comment.t).toLocaleDateString())
   );
   document.body.append(commentCard);

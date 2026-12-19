@@ -207,34 +207,8 @@ function writeView(main) {
   // A series shows one book at a time; acts with no chapters yet still get a heading.
   nav.prepend(bookPicker());
   nav.append(...emptyActs().map(a => actRow(a)));
-  nav.querySelectorAll('[data-id]').forEach(b => {
-    const x = records[b.dataset.id];
-    if (!x) return;
-    b.draggable = true;
-    b.ondragstart = e => e.dataTransfer.setData('text', 'w|' + x.id);
-    b.ondragover = e => e.preventDefault();
-    b.ondrop = e => {
-      e.preventDefault();
-      const d = e.dataTransfer.getData('text');
-      if (!d.startsWith('w|')) return;
-      const y = records[d.slice(2)];
-      if (!y || y.id === x.id) return;
-      if (y.type === 'scene') {
-        if (x.type === 'scene') {
-          setField(y.id, 'parent', x.parent);
-          setField(y.id, 'order', x.order - 0.5);
-        } else {
-          const last = recordsOf('scene')
-            .filter(s => s.parent === x.id)
-            .pop();
-          setField(y.id, 'parent', x.id);
-          setField(y.id, 'order', last ? last.order + 1 : Date.now());
-        }
-      } else if (y.type === 'chapter' && x.type === 'chapter') setField(y.id, 'order', x.order - 0.5);
-      else return;
-      render();
-    };
-  });
+  // Scenes and chapters drag to reorder; a chapter dropped on an act heading moves into that act.
+  wireSceneRowDrag(nav, '[data-id]');
   const page = h('div', {
       className: 'page'
     }),
@@ -285,7 +259,7 @@ function writeView(main) {
     );
     return;
   }
-  const name = h('input', {
+  const name = titleField({
       className: 'title',
       value: scene.name,
       ariaLabel: 'Title',

@@ -153,7 +153,8 @@ function render() {
     Templates: templatesView,
     Help: helpView,
     Themes: themesView,
-    Stats: statsView
+    Stats: statsView,
+    'Free write': freeWriteView
   };
   const drawView = name => SCREENS[name] || recordView;
   if (MENU_SCREENS.has(view)) {
@@ -268,6 +269,8 @@ function showKeys() {
     ['Ctrl+Z, Ctrl+Y', 'Undo, redo'],
     ['Ctrl+,', 'Settings'],
     ['@', 'Link to an entry while writing'],
+    ['Ctrl+Alt+S', 'Free write: make a scene from the selected text'],
+    ['Ctrl+Alt+B, Ctrl+Alt+E', 'Free write: mark where a scene begins and ends'],
     ['F10 or Alt', 'Open the menus, then use the arrow keys'],
     ['Tab', 'Change the filter while searching'],
     ['Esc', 'Close a menu or window, leave focus mode, or go back'],
@@ -758,5 +761,6 @@ function decorateView() {
     }
   }
   paintCommentHL();
+  paintMovedHL();
   if (uiState.find) drawFind();
 }

@@ -45,12 +45,54 @@ function linksBox(record, box) {
     ].filter(Boolean)
   );
 }
+// When an entry is renamed, every [[mention]] of it follows the new name: in the manuscript,
+// in other entries and in comments. Nothing else in the text changes. A scene gets a saved
+// version first, and other entries keep theirs through record history, so the old text can
+// always come back.
+const linkPattern = n => new RegExp('\\[\\[\\s*' + n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\s*\\]\\]', 'gi');
 function relink(from, to) {
-  if (!from || !to || from === to) return;
-  for (const x of Object.values(records))
-    for (const k of ['text', 'want'])
-      if (x.type !== 'scene' && (x[k] || '').includes('[[' + from + ']]'))
-        setField(x.id, k, x[k].split('[[' + from + ']]').join('[[' + to + ']]'));
+  from = (from || '').trim();
+  to = (to || '').trim();
+  if (!from || !to || from === to || /[\[\]\n]/.test(to)) return 0;
+  const same = n => entries().filter(v => v.name.trim().toLowerCase() === n.toLowerCase());
+  const caseOnly = from.toLowerCase() === to.toLowerCase();
+  // Another entry still has the old name, so those mentions may be its own: leave them.
+  if (same(from).length > (caseOnly ? 1 : 0)) return 0;
+  // Another entry already has the new name: rewriting would point old mentions at both.
+  if (!caseOnly && same(to).length > 1) {
+    toast('Mentions of \u201c' + from + '\u201d were left as they are, because another entry is also called \u201c' + to + '\u201d.');
+    return 0;
+  }
+  const re = linkPattern(from),
+    has = t => typeof t === 'string' && new RegExp(re.source, 'i').test(t),
+    swap = t => t.replace(re, () => '[[' + to + ']]');
+  let n = 0;
+  for (const x of Object.values(records)) {
+    for (const k of ['text', 'want']) {
+      const v = x[k];
+      if (!has(v)) continue;
+      if (x.type === 'scene' && k === 'text') saveVersion(x.id, v, 'Before \u201c' + from + '\u201d was renamed');
+      setField(x.id, k, swap(v));
+      n++;
+    }
+    if (Array.isArray(x.comments) && x.comments.some(c => has(c.text))) {
+      setField(
+        x.id,
+        'comments',
+        x.comments.map(c => (has(c.text) ? { ...c, text: swap(c.text) } : c))
+      );
+      n++;
+    }
+  }
+  // Open editors still hold the old name, and would save it back on the next keystroke.
+  for (const c of document.querySelectorAll('.wl'))
+    if ((c.dataset.link || '').trim().toLowerCase() === from.toLowerCase()) {
+      c.dataset.link = to;
+      c.textContent = to;
+      c.classList.remove('miss');
+      c.title = 'Open ' + to + ' in a new tab';
+    }
+  return n;
 }
 const chips = s =>
   s.replace(/\[\[([^\]\n]+)\]\]/g, (main, n) => {

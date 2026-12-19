@@ -102,7 +102,7 @@ test('Enter in a title saves it and leaves the field', async () => {
   });
   await t.ready();
   t.ev("const c=createRecord('chapter',{name:'One'});window.__s=createRecord('scene',{parent:c,name:'S',cast:[]});openRecord(__s)");
-  const el = t.q('input.title')[0];
+  const el = t.q('textarea.title')[0];
   el.focus();
   t.type(el, 'Harbor');
   el.dispatchEvent(new t.w.KeyboardEvent('keydown', {
@@ -192,7 +192,10 @@ test('status, word targets, comments, find and split view', async () => {
     altKey: true
   });
   assert.equal(t.q(".comment").length, 1);
-  t.type(t.q(".comment textarea")[0], 'Slow here');
+  const cb = t.q(".comment .comment-text")[0];
+  cb.textContent = 'Slow here';
+  cb.dispatchEvent(new t.w.Event('input', { bubbles: true }));
+  assert.equal(t.ev("records[A].comments[0].text"), 'Slow here');
   assert.ok(!/Slow here/.test(t.ev('markdown()')), 'comments stay out of exports');
   t.key('f', {
     ctrlKey: true
@@ -393,7 +396,7 @@ test('the rail lists every view, opens them, and Ctrl+number jumps', async () =>
   await t.ready();
   t.ev("createRecord('char',{name:'Nora'});render()");
   assert.ok(!t.q('header .tab').length, 'no tab row');
-  assert.deepEqual(t.q(".rail .rail-button:not(.rail-toggle)").map(b => b.getAttribute('aria-label')), ['Write', 'Board', 'Outline', 'Timeline', 'Characters', 'Plots', 'Locations', 'World Notes', 'Knowledge', 'Research']);
+  assert.deepEqual(t.q(".rail .rail-button:not(.rail-toggle)").map(b => b.getAttribute('aria-label')), ['Write', 'Free write', 'Board', 'Outline', 'Timeline', 'Characters', 'Plots', 'Locations', 'World Notes', 'Knowledge', 'Research']);
   t.q(".rail .rail-button[aria-label=\"Characters\"]")[0].click();
   assert.equal(t.ev('view'), 'Characters');
   assert.ok(t.q(".rail .rail-button.on")[0].getAttribute('aria-label') === 'Characters');
@@ -839,11 +842,11 @@ test('the split panel can show the outline, and clicking a scene opens it', asyn
 test('timeline toolbar: one row of menus, single-choice filters, removable chips', async () => {
   const t = boot({ files: project(), project: '/home/u/Book' }); await t.ready();
   t.ev("window.E=createRecord('char',{name:'Nora'});const c=createRecord('chapter',{name:'One'});const s=createRecord('scene',{parent:c,name:'Docks',cast:[E]});createRecord('event',{name:'Arrival',start:1,end:1,scenes:[s]});createRecord('event',{name:'Storm',start:5,end:5,scenes:[]});view='Timeline';render()");
-  assert.deepEqual(t.q('.view-toolbar summary').map(x => x.textContent.replace('\u25be', '').trim()), ['Order: Story time', 'Filter', 'Zoom: Fit', 'Calendar: plain counting']);
+  assert.deepEqual(t.q('.view-toolbar summary').map(x => x.textContent.replace('\u25be', '').trim()), ['Order: Story time', 'Lanes: Timelines', 'Timelines', 'Filter', 'Zoom: Fit', 'Calendar: plain counting']);
   assert.ok(!t.q('section select').length, 'no dropdowns left');
   t.ev("uiState.openToolbarMenu='timeline-filter';render()");
   t.q('.filter-group .menu-choice').find(b => /Nora/.test(b.textContent)).click();
-  assert.equal(t.ev('uiState.tf.char'), t.w.E); assert.match(t.q('.view-toolbar summary')[1].textContent, /Filter \(1\)/);
+  assert.equal(t.ev('uiState.tf.char'), t.w.E); assert.match(t.q('.view-toolbar summary')[3].textContent, /Filter \(1\)/);
   t.q('.filter-chip button')[0].click(); assert.equal(t.ev('uiState.tf.char'), '', 'the chip removes the filter');
 });
 
@@ -1122,6 +1125,366 @@ test('books open their version history from the book list in Settings', async ()
   await t.wait(100);
   assert.match(t.q('.dialog h3')[0].textContent, /Version history: Book 1/);
   assert.ok(t.q('.dialog .row p').some(p => /Named .Book One./.test(p.textContent)));
+});
+test('scenes reorder by drag on the Board, Outline and sidebar without loss or duplicates', async () => {
+  const t = boot({
+    files: project(),
+    project: '/home/u/Book'
+  });
+  await t.ready();
+  t.ev("window.C1=createRecord('chapter',{name:'One'});window.C2=createRecord('chapter',{name:'Two'});window.S=['A','B','C'].map((n,i)=>createRecord('scene',{parent:C1,name:n,cast:[],order:[5,5.5,Date.now()][i]}));window.D=createRecord('scene',{parent:C2,name:'D',cast:[]})");
+  const names = () => t.ev("bookScenes().map(s=>s.name).join('')");
+  const count = () => t.ev("recordsOf('scene').length");
+  t.ev("placeScene(S[2],C1,S[0])");
+  assert.equal(names(), 'CABD', 'moved before the first scene, old odd order numbers renumbered');
+  t.ev("placeScene(S[2],C1,S[0])");
+  assert.equal(names(), 'CABD', 'the same move twice is stable');
+  t.ev("moveSceneNextTo(D,S[0])");
+  assert.equal(names(), 'CDAB', 'moved into another chapter before a scene');
+  assert.equal(t.ev("records[D].parent"), t.w.C1);
+  t.ev("moveSceneNextTo(S[2],S[1],true)");
+  assert.equal(names(), 'DABC', 'after a scene');
+  t.ev("placeScene(S[0],C2)");
+  assert.equal(names(), 'DBCA', 'end of an empty chapter');
+  assert.equal(t.ev("placeScene(S[0],S[1])"), false, 'a scene is never placed inside a scene');
+  assert.equal(count(), 4, 'no scene lost or duplicated');
+  t.ev("view='Board';group='Chapters';render()");
+  t.ev("uiState.om='table';view='Outline';render()");
+  assert.ok(t.q('.outline-table-row').every(r => r.draggable), 'Outline table rows drag in book order');
+  t.ev("uiState.om='tree';render()");
+  assert.ok(t.q('.outline-row.sc').length === 4 && t.q('.outline-row.sc').every(r => r.draggable), 'Outline tree scenes drag');
+});
+test('drag and drop: chapters, acts, categories, folders and research', async () => {
+  const t = boot({ files: project(), project: '/home/u/Book' });
+  await t.ready();
+  // Chapters reorder without loss, renumbered 1, 2, 3.
+  t.ev("window.CH=['One','Two','Three'].map((n,i)=>createRecord('chapter',{name:n,order:[7,7.5,Date.now()][i]}));createRecord('scene',{parent:CH[0],name:'S1',cast:[]})");
+  const chs = () => t.ev("bookChapters().map(c=>c.name).join(',')");
+  t.ev('placeChapter(CH[2],CH[0])');
+  assert.equal(chs(), 'Three,One,Two', 'chapter moved before the first');
+  assert.equal(t.ev("bookChapters().map(c=>c.order).join(',')"), '1,2,3', 'orders renumbered');
+  t.ev('placeChapter(CH[2],CH[1],true)');
+  assert.equal(chs(), 'One,Two,Three', 'chapter moved after another');
+  assert.equal(t.ev('placeChapter(CH[0],CH[0])'), false, 'a chapter is never placed beside itself');
+  assert.equal(t.ev("records[CH[0]].type==='chapter'&&recordsOf('scene')[0].parent===CH[0]"), true, 'scenes stay with their chapter');
+  // With acts, a chapter dropped beside another takes on its act; dropped on an act heading it goes to that act's end.
+  t.ev("enableActs();window.A2=addAct();setField(CH[2],'act',A2);render()");
+  t.ev('placeChapter(CH[0],CH[2])');
+  assert.equal(t.ev('records[CH[0]].act'), t.w.A2, 'took on the act of the chapter it was dropped beside');
+  assert.equal(chs(), 'Two,One,Three');
+  t.ev("chapterToAct(CH[0],bookActs()[0].id)");
+  assert.equal(chs(), 'Two,One,Three', 'moved back to the end of the first act');
+  assert.equal(t.ev("recordsOf('chapter').length"), 3, 'no chapter lost or duplicated');
+  // The Write sidebar and the Outline tree let chapters drag.
+  t.ev("view='Write';openRecord(CH[1]);render()");
+  assert.ok(CHrows(t).every(r => r.draggable), 'Write sidebar chapters drag');
+  t.ev("view='Outline';uiState.om='tree';render()");
+  assert.ok(t.q('.outline-row').filter(r => t.ev(`records['${r.dataset.id}'].type`) === 'chapter').every(r => r.draggable), 'Outline chapters drag');
+  // Categories and folders reorder, saved with the project.
+  t.ev("defineCategories('char',['Main','Minor','Extras']);createRecord('char',{name:'Nora',cat:'Main'});defineFolders('char','Main',['Family','Crew','Town'])");
+  t.ev("moveGroup({kind:'cat',type:'char',cat:'Extras'},'Main',false)");
+  assert.deepEqual(t.ev("categoriesOf('char')").slice(0, 3), ['Extras', 'Main', 'Minor'], 'category moved to the top');
+  t.ev("moveGroup({kind:'folder',type:'char',cat:'Main',folder:'Family'},'Town',true)");
+  assert.deepEqual(t.ev("definedFolders('char','Main')"), ['Crew', 'Town', 'Family'], 'folder moved to the end');
+  assert.equal(t.ev("recordsOf('char')[0].cat"), 'Main', 'records keep their category');
+  // A real drag in the sidebar: drop the "Minor" heading on "Extras".
+  t.ev("view='Characters';render()");
+  const row = cat => t.q('nav .nav-group').find(g => g.dataset.cat === cat).querySelector(':scope > .group-row');
+  const fire = (el, type) => {
+    const e = new t.w.Event(type, { bubbles: true, cancelable: true });
+    e.dataTransfer = { setData() {}, getData: () => '', effectAllowed: '' };
+    el.dispatchEvent(e);
+    return e;
+  };
+  assert.ok(row('Main').querySelector('.group-heading').draggable, 'category headings drag');
+  fire(row('Minor').querySelector('.group-heading'), 'dragstart');
+  assert.ok(fire(row('Extras'), 'dragover').defaultPrevented, 'another category heading accepts the drop');
+  fire(row('Extras'), 'drop');
+  assert.deepEqual(t.ev("categoriesOf('char')").slice(0, 3), ['Minor', 'Extras', 'Main']);
+  // A character dropped on a folder's heading is filed into that folder.
+  t.ev("dragRec=recordsOf('char')[0].id");
+  const fold = t.q('.folder-group').find(f => f.dataset.folder === 'Crew').querySelector('.group-row');
+  fire(fold, 'drop');
+  assert.equal(t.ev('recordsOf("char")[0].folder'), 'Crew', 'filed into the folder it was dropped on');
+  // Research items drag like other Codex entries.
+  t.ev("window.R=createRecord('research',{name:'Lighthouses',kind:'link',url:'https://example.com'});view='Research';uiState.Research=R;render()");
+  assert.ok(t.q('main nav [data-id]').every(b => b.draggable), 'research items drag');
+});
+const CHrows = t => t.q('main nav [data-id]').filter(b => t.ev(`records['${b.dataset.id}'].type`) === 'chapter');
+test('@ links in comments: saved as links, shown as chips, kept out of exports', async () => {
+  const t = boot({ files: project(), project: '/home/u/Book' });
+  await t.ready();
+  t.ev("const c=createRecord('chapter',{name:'One'});window.N=createRecord('char',{name:'Nora Vale'});window.A=createRecord('scene',{parent:c,name:'Harbor',cast:[]});records[A].text='Waves.';records[A].comments=[{id:'c1',q:'',text:'Plain old comment\\nsecond line',t:1,done:false}];openRecord(A)");
+  let cb = t.q('.comment .comment-text')[0];
+  assert.equal(cb.querySelectorAll('.wl').length, 0, 'an older comment opens as plain text');
+  assert.equal(t.ev("commentText(document.querySelector('.comment-text'))"), 'Plain old comment\nsecond line', 'line breaks survive');
+  // Typing @ in a comment opens the picker; choosing an entry inserts a link.
+  cb.innerHTML = 'Check ';
+  const tn = t.w.document.createTextNode('@No');
+  cb.append(tn);
+  const r = t.w.document.createRange();
+  r.setStart(tn, 3);
+  r.collapse(true);
+  t.w.getSelection().removeAllRanges();
+  t.w.getSelection().addRange(r);
+  t.w.mentionPicker = null;
+  t.ev("mentionPicker={node:document.querySelector('.comment-text').lastChild,at:0,sel:0};paintMentionPicker()");
+  assert.ok(t.q('.mp button').some(b => /Nora Vale/.test(b.textContent)), 'picker lists the character');
+  t.ev('chooseMention(0)');
+  assert.equal(t.ev('records[A].comments[0].text').trim(), 'Check [[Nora Vale]]');
+  t.ev('render()');
+  cb = t.q('.comment .comment-text')[0];
+  const chip = cb.querySelector('.wl');
+  assert.ok(chip && chip.textContent === 'Nora Vale', 'the link shows as a chip after reopening');
+  assert.ok(!/Nora Vale|Check/.test(t.ev('markdown()')), 'comments stay out of exports');
+  let opened = null;
+  t.w.openInNewWindow = x => (opened = x);
+  chip.dispatchEvent(new t.w.MouseEvent('click', { bubbles: true }));
+  assert.equal(opened && opened.id, t.w.N, 'clicking the link opens the record');
+});
+test('renaming an entry updates its @ mentions everywhere, safely', async () => {
+  const t = boot({ files: project(), project: '/home/u/Book' });
+  await t.ready();
+  t.ev("const c=createRecord('chapter',{name:'One'});window.N=createRecord('char',{name:'Nora'});window.O=createRecord('char',{name:'Old Tom'});window.A=createRecord('scene',{parent:c,name:'Harbor',cast:[]});records[A].text='**Bold** [[Nora]] met [[nora]] and [[Norah]] and [[Old Tom]].';records[A].comments=[{id:'c1',q:'',text:'Is [[Nora]] here?',t:1,done:false},{id:'c2',q:'',text:'Untouched',t:1,done:false}];window.P=createRecord('place',{name:'Dock'});records[P].text='Home of [[Nora]].';openRecord(A)");
+  t.ev("rename(N,'Nora Vale');relink('Nora','Nora Vale')");
+  assert.equal(t.ev('records[A].text'), '**Bold** [[Nora Vale]] met [[Nora Vale]] and [[Norah]] and [[Old Tom]].', 'only exact mentions change; the rest of the scene is untouched');
+  assert.equal(t.ev('records[A].comments[0].text'), 'Is [[Nora Vale]] here?');
+  assert.equal(t.ev('records[A].comments[1].text'), 'Untouched');
+  assert.equal(t.ev('records[P].text'), 'Home of [[Nora Vale]].');
+  assert.ok(t.q('main .prose .wl').filter(c => c.dataset.link === 'Nora Vale').length >= 1, 'the open editor shows the new name');
+  await t.wait(900);
+  const vs = await t.ev('loadVersions(A)');
+  assert.ok(vs.some(v => /\[\[Nora\]\]/.test(v.text)), 'a version of the scene with the old text was saved first');
+  // A name still used by another entry is left alone.
+  t.ev("window.D=createRecord('char',{name:'Twin'});window.E=createRecord('char',{name:'Twin'});records[A].text='[[Twin]]';rename(D,'Twin One');relink('Twin','Twin One')");
+  assert.equal(t.ev('records[A].text'), '[[Twin]]', 'mentions stay when another entry still has the old name');
+  // Renaming onto a name another entry already has changes nothing.
+  t.ev("records[A].text='[[Old Tom]]';rename(O,'Nora Vale');relink('Old Tom','Nora Vale')");
+  assert.equal(t.ev('records[A].text'), '[[Old Tom]]', 'no merge into another entry');
+  // Case-only rename still updates.
+  t.ev("rename(O,'Old Tom');records[A].text='[[Old Tom]]';rename(O,'OLD TOM');relink('Old Tom','OLD TOM')");
+  assert.equal(t.ev('records[A].text'), '[[OLD TOM]]');
+});
+test('multiple timelines: older events land on Main with no file rewritten, and survive a reload', async () => {
+  const files = project();
+  files['/home/u/Book/timeline'] = { dir: 1 };
+  const old = '---\nid: "e0ld000000001"\ntype: "event"\ncast: []\nend: 3\nname: "Arrival"\norder: 1\nplots: []\nscenes: []\nstart: 1\n---\n\n';
+  files['/home/u/Book/timeline/Arrival.md'] = old;
+  let t = boot({ files, project: '/home/u/Book' });
+  await t.ready();
+  t.ev("view='Timeline';render()");
+  await t.wait(1200);
+  assert.equal(files['/home/u/Book/timeline/Arrival.md'], old, 'opening the Timeline leaves an older event file untouched');
+  assert.deepEqual(t.q('.tl-lane:not(.tl-axis) .tl-lane-name').map(x => x.textContent), ['Main']);
+  assert.ok(t.q('.tl-lane[data-lane="main"] .bar').length === 1, 'the older event shows on Main');
+  // Add a second timeline and put the event on both.
+  t.ev("window.L2=addTimeline('Before the jump');setEventOnLine(records['e0ld000000001'],L2,true);writeAllRecords();render()");
+  await t.wait(1200);
+  assert.deepEqual(t.q('.tl-lane:not(.tl-axis) .tl-lane-name').map(x => x.textContent), ['Main', 'Before the jump']);
+  assert.equal(t.q('.tl-lane:not(.tl-axis) .bar').length, 2, 'one event, drawn in both lanes');
+  assert.match(files['/home/u/Book/timeline/Arrival.md'], /^lines: \["main","tl[0-9a-f]+"\]$/m, 'the event file lists both timelines');
+  assert.match(files['/home/u/Book/timeline/Arrival.md'], /^name: "Arrival"$/m, 'the rest of the event is kept');
+  assert.match(files['/home/u/Book/skaldry.json'], /Before the jump/, 'the timeline list is saved with the project settings');
+  t = boot({ files, project: '/home/u/Book' });
+  await t.ready();
+  t.ev("view='Timeline';render()");
+  assert.equal(t.q('.tl-lane:not(.tl-axis) .bar').length, 2, 'both lanes come back after reopening');
+});
+test('multiple timelines: same-time events stack legibly, and labels beside short bars never overlap', async () => {
+  const t = boot({ files: project(), project: '/home/u/Book' }); await t.ready();
+  t.ev("for(const n of ['Alpha','Bravo','Charlie'])createRecord('event',{name:n,start:5,end:5,cast:[],plots:[],scenes:[]});createRecord('event',{name:'Long span event',start:1,end:40,cast:[],plots:[],scenes:[]});view='Timeline';render()");
+  const tops = t.q('.tl-lane[data-lane="main"] .bar').map(b => b.style.top);
+  assert.equal(new Set(tops).size, 4, 'four overlapping events take four rows');
+  // Labels drawn beside short bars: each row's label ends before the next bar in that row begins.
+  t.ev("createRecord('event',{name:'A rather long event name',start:2,end:2,cast:[],plots:[],scenes:[]});createRecord('event',{name:'Next',start:3,end:3,cast:[],plots:[],scenes:[]});render()");
+  const rows = {};
+  for (const b of t.q('.tl-lane[data-lane="main"] .bar')) (rows[b.style.top] = rows[b.style.top] || []).push(b);
+  const names = Object.values(rows).map(r => r.map(b => b.getAttribute('aria-label') || b.textContent));
+  assert.ok(!names.some(r => r.includes('A rather long event name') && r.includes('Next')), 'a long label pushes the next short event to its own row');
+});
+test('multiple timelines: delete never deletes events, last timeline and last checkbox are protected', async () => {
+  const t = boot({ files: project(), project: '/home/u/Book' }); await t.ready();
+  t.ev(`window.L2=addTimeline('Second');window.L3=addTimeline('Third');
+    window.A=createRecord('event',{name:'Only on second',start:1,end:1,lines:[L2],cast:[],plots:[],scenes:[]});
+    window.B=createRecord('event',{name:'On two',start:2,end:2,lines:[L2,L3],cast:[],plots:[],scenes:[]});
+    window.C=createRecord('event',{name:'Older',start:3,end:3,cast:[],plots:[],scenes:[]});
+    view='Timeline';render()`);
+  t.ev("openTimelinesDialog()");
+  assert.equal(t.q('.timeline-list li').length, 3);
+  t.q('.timeline-list li')[1].querySelector('button[aria-label="Delete Second"]').click();
+  assert.match(t.q('.dialog p')[0].textContent, /No events are deleted\. 1 event is only on this timeline and will move to .Main./);
+  t.q('.dialog .danger-btn')[0].click();
+  assert.equal(t.ev('recordsOf("event").length'), 3, 'all events kept');
+  assert.deepEqual(t.ev('eventLines(records[A])'), ['main'], 'left alone on no timeline, it moves to the first');
+  assert.deepEqual(t.ev('eventLines(records[B])'), [t.w.L3], 'still on its other timeline');
+  // Moving Main down pins events that never chose a timeline, so they stay on Main.
+  t.ev("moveTimeline('main',1)");
+  assert.deepEqual(t.ev('eventLines(records[C])'), ['main']);
+  assert.equal(t.ev("timelineLines()[0].id"), t.w.L3);
+  // Deleting down to one: the last one can't go.
+  t.ev("deleteTimeline(L3)");
+  assert.deepEqual(t.ev('eventLines(records[B])'), ['main']);
+  assert.equal(t.ev("deleteTimeline('main')"), false, 'the last timeline stays');
+  assert.equal(t.ev("setEventOnLine(records[B],'main',false)"), false, 'an event keeps at least one timeline');
+  t.ev("closeDialog();uiState.ev=B;render()");
+  assert.ok(t.q('.event-lines input[type=checkbox]')[0].checked, 'the editor shows its timeline');
+});
+test('multiple timelines: hide and show, lanes by character, and version restore keeps timelines', async () => {
+  const files = project();
+  const t = boot({ files, project: '/home/u/Book' }); await t.ready();
+  t.ev(`window.N=createRecord('char',{name:'Nora'});window.T=createRecord('char',{name:'Tom'});window.L2=addTimeline('Past');
+    window.A=createRecord('event',{name:'Leaves',start:1,end:2,lines:['main'],cast:[N],plots:[],scenes:[]});
+    window.B=createRecord('event',{name:'Arrives',start:1,end:2,lines:[L2],cast:[N,T],plots:[],scenes:[]});
+    window.C=createRecord('event',{name:'Nobody',start:4,end:4,lines:[L2],cast:[],plots:[],scenes:[]});
+    view='Timeline';render()`);
+  t.ev("toggleTimeline(L2);render()");
+  assert.deepEqual(t.q('.tl-lane:not(.tl-axis) .tl-lane-name').map(x => x.textContent), ['Main'], 'a hidden timeline has no lane');
+  assert.equal(t.q('.bar').length, 1);
+  t.ev("toggleTimeline('main')");
+  assert.ok(!t.ev("timelineLines().every(l=>l.hidden)"), 'at least one stays visible');
+  t.ev("toggleTimeline(L2);uiState.tlLanes='char';render()");
+  assert.deepEqual(t.q('.tl-lane:not(.tl-axis) .tl-lane-name').map(x => x.textContent), ['Nora', 'Tom', 'No characters']);
+  assert.equal(t.q('.tl-lane[data-lane="' + t.w.N + '"] .bar').length, 2, 'Nora is in two places at once, stacked in her lane');
+  assert.ok(!t.q('.tl-lane-add').length, 'character lanes have no add button');
+  // Version restore leaves timeline membership as it is now.
+  t.ev("writeAllRecords()"); await t.wait(900);
+  t.ev("records[A].name='Leaves again';saveRecord(A);writeAllRecords()"); await t.wait(900);
+  t.ev("setEventOnLine(records[A],L2,true)");
+  assert.ok(await t.ev("loadVersions(A).then(l => restoreRecordVersion(A, l[l.length-1]))"));
+  assert.deepEqual(t.ev('eventLines(records[A])'), ['main', t.w.L2], 'restore keeps the timelines');
+});
+test('free write: one page saved only once you type, and Ctrl+number shortcuts keep their views', async () => {
+  const files = project();
+  const t = boot({ files, project: '/home/u/Book' }); await t.ready();
+  t.q('.rail .rail-button[aria-label="Free write"]')[0].click();
+  assert.equal(t.ev('view'), 'Free write');
+  assert.ok(t.q('.prose.free-write').length, 'the page shows an editor');
+  t.ev('writeAllRecords()'); await t.wait(900);
+  assert.ok(!Object.keys(files).some(f => f.includes('/freewrite/')), 'opening the page writes nothing');
+  const ed = t.q('.prose.free-write')[0];
+  ed.innerHTML = '<p>The lamp went out at nine.</p><p>Nora climbed the stairs <b>alone</b>.</p>';
+  ed.dispatchEvent(new t.w.Event('input', { bubbles: true }));
+  t.ev('writeAllRecords()'); await t.wait(900);
+  const f = Object.keys(files).find(k => k.includes('/freewrite/'));
+  assert.ok(f, 'typing saves the page');
+  assert.match(files[f], /type: "freewrite"/);
+  assert.match(files[f], /Nora climbed the stairs \*\*alone\*\*\./);
+  assert.equal(t.ev("recordsOf('freewrite').length"), 1, 'one long page');
+  t.key('2', { ctrlKey: true });
+  assert.equal(t.ev('view'), 'Board', 'Ctrl+2 still opens the Board');
+  // A reload finds the page again.
+  const t2 = boot({ files, project: '/home/u/Book' }); await t2.ready();
+  t2.ev("view='Free write';render()");
+  assert.match(t2.q('.prose.free-write')[0].textContent, /The lamp went out at nine\./);
+});
+test('free write: a selection becomes a scene in a chosen chapter and place, and the text stays with a note', async () => {
+  const t = boot({ files: project(), project: '/home/u/Book' }); await t.ready();
+  t.ev(`window.C1=createRecord('chapter',{name:'Arrival',order:1});window.C2=createRecord('chapter',{name:'Storm',order:2});
+    window.S1=createRecord('scene',{name:'Harbor',parent:C2,order:1,cast:[]});window.S2=createRecord('scene',{name:'Cliff',parent:C2,order:2,cast:[]});
+    view='Free write';render()`);
+  const ed = t.q('.prose.free-write')[0];
+  ed.innerHTML = '<p>Some loose notes first.</p><p>The gull screamed over Gull Point.</p><p>Tomas Reed did not look up.</p><p>More notes after.</p>';
+  ed.dispatchEvent(new t.w.Event('input', { bubbles: true }));
+  const before = t.ev("recordsOf('freewrite')[0].text");
+  // Select from the second paragraph through the third.
+  t.ev(`(() => { const ps = document.querySelectorAll('.prose.free-write p'), r = document.createRange();
+    r.setStart(ps[1].firstChild, 0); r.setEnd(ps[2].firstChild, ps[2].firstChild.length); makeSceneDialog(r); })()`);
+  assert.ok(t.q('.dialog[aria-label="Make a scene"]').length, 'the dialog opens');
+  assert.equal(t.q('.dialog input[aria-label="Scene name"]')[0].value, 'The gull screamed over Gull Point.');
+  t.choose(t.q('.dialog select[aria-label="Chapter"]')[0], t.w.C2);
+  const places = t.q('.dialog select[aria-label="Place in chapter"] option').map(o => o.textContent);
+  assert.deepEqual(places, ['At the end', 'Before \u201cHarbor\u201d', 'Before \u201cCliff\u201d']);
+  t.choose(t.q('.dialog select[aria-label="Place in chapter"]')[0], t.w.S2);
+  t.type(t.q('.dialog input[aria-label="Scene name"]')[0], 'Gull');
+  [...t.q('.dialog button')].find(b => b.textContent === 'Make scene').click();
+  const order = t.ev("chapterScenes(C2).map(s=>s.name)");
+  assert.deepEqual(order, ['Harbor', 'Gull', 'Cliff'], 'placed before Cliff');
+  const sid = t.ev("chapterScenes(C2)[1].id");
+  assert.equal(t.ev(`records['${sid}'].text`), 'The gull screamed over Gull Point.\nTomas Reed did not look up.');
+  assert.equal(t.ev("recordsOf('freewrite')[0].text"), before, 'free write text is untouched');
+  const moved = t.ev("recordsOf('freewrite')[0].moved");
+  assert.equal(moved.length, 1);
+  assert.equal(moved[0].sid, sid);
+  // The passage is found again on the page, across both paragraphs.
+  const found = t.ev(`(() => { const r = movedRange(document.querySelector('.prose.free-write'), recordsOf('freewrite')[0].moved[0]); return r && r.toString(); })()`);
+  assert.match(found, /^The gull screamed over Gull Point\.\s*Tomas Reed did not look up\.$/);
+  assert.match(t.q('aside .fw-moved-row .linkish')[0].textContent, /Gull/, 'the side panel lists it');
+  assert.equal(t.ev("movedNote(recordsOf('freewrite')[0].moved[0])"), '\u201cGull\u201d'.replace(/^/, 'Moved to ') + ' in Storm');
+  // Removing the note leaves the scene alone.
+  t.ev("removeMoved(recordsOf('freewrite')[0].moved[0].id)");
+  assert.equal(t.ev("recordsOf('freewrite')[0].moved.length"), 0);
+  assert.ok(t.ev(`!!records['${sid}'] && !records['${sid}'].trashed`));
+});
+test('free write: start and end marks make a scene, and a new chapter can be made and placed', async () => {
+  const t = boot({ files: project(), project: '/home/u/Book' }); await t.ready();
+  t.ev(`window.C1=createRecord('chapter',{name:'Arrival',order:1});window.C2=createRecord('chapter',{name:'Storm',order:2});view='Free write';render()`);
+  const ed = t.q('.prose.free-write')[0];
+  ed.innerHTML = '<p>Before. Nora found the key. After.</p>';
+  ed.dispatchEvent(new t.w.Event('input', { bubbles: true }));
+  t.ev(`(() => { const n = document.querySelector('.prose.free-write p').firstChild, at = o => { const r = document.createRange(); r.setStart(n, o); r.collapse(true); return r; };
+    placeMark('end', at(n.data.indexOf(' After'))); placeMark('start', at(n.data.indexOf('Nora'))); })()`);
+  assert.ok(t.q('.dialog[aria-label="Make a scene"]').length, 'the second mark opens the dialog');
+  t.choose(t.q('.dialog select[aria-label="Chapter"]')[0], '__new');
+  assert.ok(!t.q('.fw-new-chapter')[0].hidden, 'new chapter fields show');
+  t.type(t.q('.dialog input[aria-label="New chapter name"]')[0], 'Interlude');
+  t.choose(t.q('.dialog select[aria-label="Place the new chapter"]')[0], t.w.C2);
+  [...t.q('.dialog button')].find(b => b.textContent === 'Make scene').click();
+  assert.deepEqual(t.ev("bookChapters().map(c=>c.name)"), ['Arrival', 'Interlude', 'Storm']);
+  const ch = t.ev("bookChapters()[1].id");
+  assert.equal(t.ev(`chapterScenes('${ch}')[0].text`), 'Nora found the key.');
+  // An end before its start is refused, and nothing is made.
+  t.ev(`(() => { const n = document.createTreeWalker(document.querySelector('.prose.free-write'), NodeFilter.SHOW_TEXT).nextNode(), at = o => { const r = document.createRange(); r.setStart(n, o); r.collapse(true); return r; };
+    placeMark('start', at(10)); placeMark('end', at(2)); })()`);
+  assert.ok(!t.q('.dialog').length, 'no dialog for a backwards range');
+  assert.equal(t.ev("recordsOf('scene').length"), 1);
+});
+test('free write: the right-click menu and hotkeys follow the selection', async () => {
+  const t = boot({ files: project(), project: '/home/u/Book' }); await t.ready();
+  t.ev(`window.C1=createRecord('chapter',{name:'Arrival',order:1});view='Free write';render()`);
+  const ed = t.q('.prose.free-write')[0];
+  ed.innerHTML = '<p>Before. Nora found the key. After.</p>';
+  ed.dispatchEvent(new t.w.Event('input', { bubbles: true }));
+  const menu = () => { t.ev("closeContextMenu()"); ed.querySelector('p').dispatchEvent(new t.w.MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 5, clientY: 5 }));
+    return t.q('.menu-list.ctx button span').map(x => x.textContent); };
+  const select = (a, b) => t.ev(`(() => { const n = document.querySelector('.prose.free-write p').firstChild, r = document.createRange(); r.setStart(n, ${a}); r.setEnd(n, ${b}); const s = getSelection(); s.removeAllRanges(); s.addRange(r); })()`);
+  // With text selected: Make scene shows, the start and end marks do not.
+  select(8, 27);
+  let items = menu();
+  assert.ok(items.includes('Make scene from selection\u2026'), items.join(', '));
+  assert.ok(!items.some(x => /Mark scene|Move scene/.test(x)), 'no mark options while text is selected');
+  assert.deepEqual(t.q('.menu-list.ctx kbd').map(k => k.textContent).filter(Boolean)[0], 'Ctrl+Alt+S');
+  // With no selection: the marks show, Make scene does not.
+  select(8, 8);
+  items = menu();
+  assert.deepEqual(items, ['Mark scene start here', 'Mark scene end here']);
+  t.ev("closeContextMenu()");
+  // Hotkeys obey the same rule.
+  t.key('s', { ctrlKey: true, altKey: true });
+  assert.ok(!t.q('.dialog').length, 'Ctrl+Alt+S does nothing without a selection');
+  t.key('b', { ctrlKey: true, altKey: true });
+  assert.ok(t.ev('!!freeWriteMarks.start'), 'Ctrl+Alt+B marks the start at the cursor');
+  select(20, 27);
+  t.key('e', { ctrlKey: true, altKey: true });
+  assert.ok(!t.q('.dialog').length && !t.ev('freeWriteMarks.end'), 'Ctrl+Alt+E is refused while text is selected');
+  select(27, 27);
+  t.key('e', { ctrlKey: true, altKey: true });
+  assert.ok(t.q('.dialog[aria-label="Make a scene"]').length, 'the end mark opens the dialog');
+  assert.match(t.q('.dialog .fw-quote')[0].textContent, /Nora found the key\./);
+  t.ev('closeDialog()');
+  select(8, 27);
+  t.key('s', { ctrlKey: true, altKey: true });
+  assert.ok(t.q('.dialog[aria-label="Make a scene"]').length, 'Ctrl+Alt+S opens the dialog with text selected');
+});
+test('record pages set the writing area on its own sheet below the header and fields', async () => {
+  const t = boot({ files: project(), project: '/home/u/Book' });
+  await t.ready();
+  t.ev("window.C1=createRecord('char',{name:'Ada'});view='Characters';uiState.Characters=C1;render()");
+  const sheet = t.q('.record-body')[0];
+  assert.ok(sheet, 'the writing area has a sheet');
+  assert.ok(sheet.querySelector('.prose.doc'), 'the editor is inside the sheet');
+  assert.ok(!sheet.querySelector('.record-header, .record-keywords'), 'the header and fields stay above it');
+  t.ev("window.L1=createRecord('place',{name:'Quay'});view='Locations';uiState.Locations=L1;render()");
+  assert.equal(t.q('.record-body .prose.doc').length, 1, 'other record types get the same sheet');
 });
 (async () => {
   let failed = 0;

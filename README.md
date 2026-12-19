@@ -26,6 +26,7 @@ It runs on Windows, macOS and Linux, works entirely offline, and has no accounts
 ### Writing
 
 - Write one scene at a time, or open a chapter to read and edit all its scenes as one continuous page.
+- **Free write:** one long page for writing with no scene or chapter. Select a passage (Ctrl+Alt+S), or mark where a scene starts and ends (Ctrl+Alt+B and Ctrl+Alt+E, or right-click), then choose its chapter and place. The text is copied into the new scene and stays on the page, shaded, with a note.
 - Format with bold, italic, underline, strikethrough, headings, alignment and lists. Select text to get a small formatting toolbar, or turn on the full toolbar from the View menu.
 - Give scenes a status (Draft, Revised or Final) and set word targets for scenes and chapters from their ⋯ menu.
 - Leave comments on passages. Hover a highlighted passage to read its comment. Comments never appear in exports.
@@ -41,7 +42,7 @@ It runs on Windows, macOS and Linux, works entirely offline, and has no accounts
 - **Plot grid:** plots as rows and scenes as columns, in manuscript order or story order. Click a cell to add or remove a plot from a scene.
 - **Filters:** show only the scenes with certain characters, plots or locations.
 - **Outline:** a table of every scene, grouped by chapter, point of view, status, location or plot, and sortable by any column. A tree view is also available.
-- **Timeline:** story events on a calendar of your own design, linked to the scenes they happen in, viewed in story time or manuscript order.
+- **Timeline:** story events on a calendar of your own design, linked to the scenes they happen in, viewed in story time or manuscript order. Keep as many parallel timelines as the story needs, put one event on several of them, or lay the chart out by character.
 - **Plot colors:** each plot has a color that marks its scenes across the Board, Outline and grid.
 - **Keywords:** colored tags on scenes and records, shown as dots, usable as Board filters, and found by search. Save any search as a collection to run it again.
 - **Writing statistics:** words written today and this session, your streak and averages, history by day, week or month, and progress toward every scene and chapter target. Daily totals are kept in the project, so they follow it to another computer.
@@ -120,6 +121,7 @@ My Novel/
 ├── characters/  plots/  locations/  notes/  facts/  timeline/
 ├── books/  acts/          only for series and acts
 ├── research/              research items and their notes
+├── freewrite/             the free write page
 ├── assets/                images and research files
 ├── trash/                 deleted items
 └── .skaldry/versions/     earlier versions of each scene

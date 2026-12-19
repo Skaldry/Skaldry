@@ -104,3 +104,7 @@ Text fields and drop-down lists share one shape: `--field-h` (34px) tall, `--fie
 ## Dialogs
 
 Every dialog opens with the same title bar: centered title, `--side` background and a bottom border. Small dialogs (Settings, confirmations) close with their buttons. Full-size sheets (Statistics, Export, Help, Templates) add a close button and, when you came from another sheet, Back.
+
+## Record pages
+
+Character, plot, location, note, fact and research pages keep the centered header and fields on the plain page. The writing area below them sits on a sheet: `--ctl` background, a 1px `--ln` border, `--radius-md` corners and the `--sh` shadow, so it reads as a page of its own.

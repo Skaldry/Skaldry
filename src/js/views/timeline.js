@@ -161,11 +161,34 @@ function timeField(label, ev, key) {
   );
 }
 // Whether an event passes the Timeline's Filter menu (one character, plot and location at a time).
+// Events on hidden timelines are left out too.
 const eventMatchesFilter = (e, f) =>
+  eventOnVisibleLine(e) &&
   (!f.char || sceneHas(e, 'char', f.char)) &&
   (!f.plot || sceneHas(e, 'plot', f.plot)) &&
   (!f.loc || [f.loc, ...childLocations(f.loc)].includes(e.loc));
 
+// A new event goes after the last one, on the timeline given (or the first one shown).
+function newEvent(line) {
+  const c = timelineConfig(),
+    l = recordsOf('event'),
+    t = l.length
+      ? Math.max(...l.map(e => e.end)) + 1
+      : c.mode === 'real'
+        ? Math.floor(Date.now() / 864e5)
+        : c.mode === 'custom'
+          ? 0
+          : 1;
+  uiState.ev = createRecord('event', {
+    start: t,
+    end: t,
+    cast: [],
+    plots: [],
+    scenes: [],
+    lines: [line || (visibleLines()[0] || timelineLines()[0]).id]
+  });
+  render();
+}
 function timelineView(main) {
   const c = timelineConfig(),
     ev = records[uiState.ev],
@@ -174,24 +197,7 @@ function timelineView(main) {
   const nav = h(
     'nav',
     {},
-    makeButton('New event', () => {
-      const l = recordsOf('event'),
-        t = l.length
-          ? Math.max(...l.map(e => e.end)) + 1
-          : c.mode === 'real'
-            ? Math.floor(Date.now() / 864e5)
-            : c.mode === 'custom'
-              ? 0
-              : 1;
-      uiState.ev = createRecord('event', {
-        start: t,
-        end: t,
-        cast: [],
-        plots: [],
-        scenes: []
-      });
-      render();
-    }),
+    makeButton('New event', () => newEvent()),
     all_.map(e =>
       navItem(e, '', ev && ev.id === e.id, () => {
         uiState.ev = e.id;
@@ -202,20 +208,15 @@ function timelineView(main) {
   const vis = all_.filter(e => eventMatchesFilter(e, f));
   let chart = h('p', {}, all_.length ? 'No events match these filters.' : 'No events yet. Add one to begin.');
   if (vis.length) {
-    // A short story span is drawn at least 10 units wide, so one-day events don't fill the whole chart.
+    // One lane per timeline (or per character) on a shared time axis. A short story span is drawn at
+    // least 10 units wide, so one-day events don't fill the whole chart.
     const min = Math.min(...vis.map(e => e.start)),
       max = Math.max(Math.max(...vis.map(e => e.end)) + 1, min + 10),
       span = max - min,
-      ppd = (900 / span) * (+uiState.zoom || 1),
-      ends = [],
-      rows = [];
-    vis.forEach(e => {
-      let i = ends.findIndex(x => x < e.start);
-      if (i < 0) i = ends.length;
-      ends[i] = e.end;
-      rows.push([e, i]);
-    });
-    const bars = rows.map(([e, i]) => {
+      ppd = ((900 - LANE_LABEL) / span) * (+uiState.zoom || 1),
+      trackW = Math.max(span * ppd, 300),
+      lanes = timelineLanes(vis);
+    const bar = (e, row, left, w) => {
       const b = makeButton(
         e.name,
         () => {
@@ -224,62 +225,72 @@ function timelineView(main) {
         },
         'bar' + (ev && ev.id === e.id ? ' on' : '')
       );
+      const on = eventLines(e).map(id => (timelineLines().find(l => l.id === id) || {}).name);
       b.title =
-        e.name + ': ' + formatStoryDate(e.start) + (e.end > e.start ? ' to ' + formatStoryDate(e.end) : '');
-      Object.assign(b.style, {
-        left: (e.start - min) * ppd + 'px',
-        width: Math.max(6, (e.end + 1 - e.start) * ppd) + 'px',
-        top: 30 + i * 30 + 'px'
-      });
-      const wpx = Math.max(6, (e.end + 1 - e.start) * ppd);
-      if (wpx < 70) {
-        b.textContent = '';
-        const l = h(
-          'span',
-          {
-            className: 'blab'
-          },
-          e.name
-        );
-        Object.assign(l.style, {
-          left: (e.start - min) * ppd + wpx + 6 + 'px',
-          top: 35 + i * 30 + 'px'
-        });
-        return [b, l];
-      }
-      return b;
-    });
+        e.name +
+        ': ' +
+        formatStoryDate(e.start) +
+        (e.end > e.start ? ' to ' + formatStoryDate(e.end) : '') +
+        (timelineLines().length > 1 ? ' \u00b7 ' + on.join(', ') : '');
+      Object.assign(b.style, { left: left + 'px', width: w + 'px', top: 6 + row * BAR_ROW + 'px' });
+      if (!barTooShort(e.name, w)) return b;
+      b.textContent = '';
+      b.setAttribute('aria-label', e.name);
+      const l = h('span', { className: 'blab' }, e.name);
+      Object.assign(l.style, { left: left + w + LABEL_GAP + 'px', top: 11 + row * BAR_ROW + 'px' });
+      return [b, l];
+    };
+    const laneRow = lane => {
+      const { placed, rows } = stackLane(lane.events, min, ppd);
+      return h(
+        'div',
+        { className: 'tl-lane' + (lane.quiet ? ' quiet' : ''), 'data-lane': lane.id },
+        h(
+          'div',
+          { className: 'tl-lane-label', title: lane.name },
+          h('span', { className: 'tl-lane-name' }, lane.name),
+          lane.line
+            ? h(
+                'button',
+                {
+                  className: 'tl-lane-add',
+                  title: 'New event on ' + lane.name,
+                  'aria-label': 'New event on ' + lane.name,
+                  onclick: () => newEvent(lane.id)
+                },
+                '+'
+              )
+            : null
+        ),
+        h(
+          'div',
+          { className: 'tl-track', style: 'width:' + trackW + 'px;height:' + (12 + rows * BAR_ROW) + 'px' },
+          placed.map(p => bar(p.e, p.row, p.left, p.w))
+        )
+      );
+    };
     const step = Math.max(1, Math.ceil(span / 8));
-    const ticks = Array.from(
-      {
-        length: Math.ceil(span / step)
-      },
-      (_, k) => {
-        const t = min + k * step,
-          l = h(
-            'small',
-            {
-              className: 'tick'
-            },
-            formatStoryDate(t)
-          );
-        l.style.left = (t - min) * ppd + 'px';
-        return l;
-      }
-    );
+    const ticks = Array.from({ length: Math.ceil(span / step) }, (_, k) => {
+      const t = min + k * step,
+        l = h('small', { className: 'tick' }, formatStoryDate(t));
+      l.style.left = (t - min) * ppd + 'px';
+      return l;
+    });
     chart = h(
       'div',
-      {
-        className: 'wide'
-      },
+      { className: 'wide' },
       h(
         'div',
-        {
-          className: 'tl',
-          style: 'width:' + Math.max(span * ppd, 300) + 'px;height:' + (40 + ends.length * 30) + 'px'
-        },
-        ticks,
-        bars
+        { className: 'tl tl-lanes' },
+        h(
+          'div',
+          { className: 'tl-lane tl-axis' },
+          h('div', { className: 'tl-lane-label' }),
+          h('div', { className: 'tl-track', style: 'width:' + trackW + 'px;height:22px' }, ticks)
+        ),
+        lanes.length
+          ? lanes.map(laneRow)
+          : h('p', { className: 'muted tl-empty' }, 'No events on the timelines shown.')
       )
     );
   }
@@ -314,7 +325,7 @@ function timelineView(main) {
         },
         'Event'
       ),
-      h('input', {
+      titleField({
         className: 'title',
         value: ev.name,
         ariaLabel: 'Event name',
@@ -329,6 +340,7 @@ function timelineView(main) {
       ),
       timeField('Starts', ev, 'start'),
       timeField('Ends', ev, 'end'),
+      eventLinesField(ev),
       selectField('Location', ev.loc, placeOpts(), v => setField(ev.id, 'loc', v)),
       checklistItems('Characters', 'char', ev),
       checklistItems('Plots', 'plot', ev),

@@ -249,13 +249,7 @@ function sectionNav(type, record, choose) {
         list = tops.filter(x => (x.cat || '') === c),
         nm = c || 'No category',
         n = list.reduce((k, x) => k + 1 + descOf(x.id).length, 0);
-      return h(
-        'div',
-        {
-          className: 'nav-group',
-          'data-cat': c
-        },
-        h(
+      const row = h(
           'div',
           {
             className: 'nav-row group-row'
@@ -304,7 +298,15 @@ function sectionNav(type, record, choose) {
             '+'
           ),
           c ? folderButton(type, c) : null
-        ),
+        );
+      wireGroupDrag(row, 'cat', type, c);
+      return h(
+        'div',
+        {
+          className: 'nav-group',
+          'data-cat': c
+        },
+        row,
         open ? categoryContents(type, c, list, rows, choose) : null
       );
     }),

@@ -277,3 +277,34 @@ const iconText = (t, label, fn) =>
     },
     t
   );
+
+// A record's title field. A one-line <input> cuts long names off, so this is a textarea that
+// grows to fit and wraps (#20). It still behaves like a single line: Enter leaves the field
+// (like other title inputs) and pasted line breaks become spaces.
+function titleField(props) {
+  const onInput = props.oninput;
+  const el = h('textarea', {
+    ...props,
+    rows: 1,
+    oninput: e => {
+      if (/[\r\n]/.test(el.value)) {
+        const at = el.selectionStart;
+        el.value = el.value.replace(/\s*[\r\n]+\s*/g, ' ');
+        el.setSelectionRange(at, at);
+      }
+      fit();
+      if (onInput) onInput(e);
+    }
+  });
+  const fit = () => el.isConnected && autoGrow(el);
+  el.addEventListener('keydown', e => {
+    if (e.key === 'Enter' && !e.isComposing) {
+      e.preventDefault();
+      el.blur();
+    }
+  });
+  // Re-fit when the field is first shown and whenever its width changes (sidebars, window size).
+  if (typeof ResizeObserver === 'function') new ResizeObserver(fit).observe(el);
+  requestAnimationFrame(fit);
+  return el;
+}

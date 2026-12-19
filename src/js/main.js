@@ -643,7 +643,7 @@ document.addEventListener(
     const i = '123456789'.indexOf(e.key);
     if (i < 0) return;
     e.preventDefault();
-    goView(RAIL_VIEWS[i]);
+    goView(RAIL_SHORTCUTS[i]);
   },
   true
 );

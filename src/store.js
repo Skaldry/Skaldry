@@ -17,7 +17,8 @@ const FOLDER = {
   event: 'timeline',
   book: 'books',
   act: 'acts',
-  research: 'research'
+  research: 'research',
+  freewrite: 'freewrite'
 };
 const TYPE_OF = Object.fromEntries(Object.entries(FOLDER).map(([k, v]) => [v, k]));
 const VERSIONS_KEPT = 30; // versions kept per scene or record

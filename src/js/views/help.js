@@ -9,6 +9,7 @@ const HELP_FEATURES = [
       'Format with bold, italic, underline, strikethrough, headings, alignment and lists from the Format menu, or from the small toolbar that appears when you select text.',
       'Give each scene a status (Draft, Revised or Final) and set word targets for scenes and chapters from their \u22ef menu.',
       'Select text and right-click to add a comment. Comments stay out of every export.',
+      'Free write, second in the rail, is one long page for writing without a scene or chapter. To turn part of it into a scene, select the text and right-click (or press Ctrl+Alt+S), or mark where the scene starts and ends by right-clicking or with Ctrl+Alt+B and Ctrl+Alt+E. Pick a chapter (or make a new one) and where the scene goes. The text is copied, and stays on the page shaded red with a note saying where it went.',
       'Find text in the open page with Ctrl+F, and search the whole project with Ctrl+K.',
       'Show a second record beside the scene you are writing with split view.',
       'Every scene and record keeps its last 30 versions, and deleted items wait in the Trash. Right-click any item and choose Version history, or use Edit > Version history.'
@@ -19,7 +20,7 @@ const HELP_FEATURES = [
     [
       'The Board shows scenes as cards grouped by chapter, plot, character or location. Drag cards to move them.',
       'The Outline shows chapters and scenes as a tree, with a panel for editing the selected item.',
-      'The Timeline places events on your story\u2019s own calendar, and links them to scenes. Switch Order to Manuscript to list events by where the book reaches them.',
+      'The Timeline places events on your story\u2019s own calendar, and links them to scenes. Add more timelines from the Timelines menu, for parallel or overlapping stories, and put any event on as many as you need. Switch Lanes to Characters to see each character\u2019s own line. Switch Order to Manuscript to list events by where the book reaches them.',
       'Plots can have sub-plots, and the Board shows each sub-plot as its own column.',
       'Each plot has a color, shown on board cards, in the Outline and in the plot grid. Change it on the plot\u2019s page.',
       'The Board\u2019s Plot grid layout shows plots as rows and scenes as columns. Click a cell to add or remove a plot from a scene.',

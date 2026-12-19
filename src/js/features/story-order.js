@@ -87,8 +87,9 @@ function manuscriptOrderEvents(events) {
   );
 }
 
-// The Timeline's toolbar: one quiet row, like the Board's. Order, a Filter menu (one character, plot
-// and location at a time), Zoom and Calendar, plus a chip for each active filter.
+// The Timeline's toolbar: one quiet row, like the Board's. Order, Lanes (timelines or characters), a
+// Timelines menu (show, hide, manage), a Filter menu (one character, plot and location at a time), Zoom
+// and Calendar, plus a chip for each active filter.
 function timelineToolbar(main) {
   const section = main.querySelector('section');
   if (!section) return;
@@ -114,6 +115,8 @@ function timelineToolbar(main) {
         menuChoice('Story time', !manuscript, () => (uiState.timelineOrder = 'story')),
         menuChoice('Manuscript order', manuscript, () => (uiState.timelineOrder = 'manuscript'))
       ]),
+      manuscript ? null : lanesMenu(),
+      timelinesMenu(),
       toolbarMenu('timeline-filter', active.length ? 'Filter (' + active.length + ')' : 'Filter', [
         h(
           'div',

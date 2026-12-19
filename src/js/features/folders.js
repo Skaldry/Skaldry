@@ -105,49 +105,51 @@ function folderGroup(type, cat, folder, entries, rows, choose) {
     name.replaceWith(box);
     box.select();
   };
+  const row = h(
+    'div',
+    { className: 'nav-row group-row folder-row' },
+    h(
+      'button',
+      {
+        className: 'group-heading folder-heading',
+        'aria-expanded': String(open),
+        onclick: () => {
+          uiState.gcol[key] = open;
+          render();
+        }
+      },
+      h('span', { className: 'caret-icon', 'aria-hidden': 'true' }, open ? '\u25be' : '\u25b8'),
+      name,
+      h('small', { className: 'item-count' }, String(count))
+    ),
+    count
+      ? null
+      : h(
+          'button',
+          {
+            className: 'group-add',
+            title: 'Remove this empty folder',
+            'aria-label': 'Remove folder ' + folder,
+            onclick: () => removeFolder(type, cat, folder)
+          },
+          '\u00d7'
+        ),
+    h(
+      'button',
+      {
+        className: 'group-add',
+        title: 'New ' + LABEL[type].toLowerCase() + ' in ' + folder,
+        'aria-label': 'New ' + LABEL[type].toLowerCase() + ' in ' + folder,
+        onclick: () => choose(createRecord(type, { ...newRecordIn(type, cat), folder }))
+      },
+      '+'
+    )
+  );
+  wireGroupDrag(row, 'folder', type, cat, folder);
   return h(
     'div',
     { className: 'folder-group', 'data-cat': cat, 'data-folder': folder },
-    h(
-      'div',
-      { className: 'nav-row group-row folder-row' },
-      h(
-        'button',
-        {
-          className: 'group-heading folder-heading',
-          'aria-expanded': String(open),
-          onclick: () => {
-            uiState.gcol[key] = open;
-            render();
-          }
-        },
-        h('span', { className: 'caret-icon', 'aria-hidden': 'true' }, open ? '\u25be' : '\u25b8'),
-        name,
-        h('small', { className: 'item-count' }, String(count))
-      ),
-      count
-        ? null
-        : h(
-            'button',
-            {
-              className: 'group-add',
-              title: 'Remove this empty folder',
-              'aria-label': 'Remove folder ' + folder,
-              onclick: () => removeFolder(type, cat, folder)
-            },
-            '\u00d7'
-          ),
-      h(
-        'button',
-        {
-          className: 'group-add',
-          title: 'New ' + LABEL[type].toLowerCase() + ' in ' + folder,
-          'aria-label': 'New ' + LABEL[type].toLowerCase() + ' in ' + folder,
-          onclick: () => choose(createRecord(type, { ...newRecordIn(type, cat), folder }))
-        },
-        '+'
-      )
-    ),
+    row,
     open ? rows(entries) : null
   );
 }
@@ -189,4 +191,69 @@ function folderField(record) {
   const select = field.querySelector ? field.querySelector('select') || field : field;
   select.setAttribute('aria-label', 'Folder');
   return field;
+}
+
+// Reordering categories and folders by dragging their headings. A heading dropped on the upper half of
+// another goes before it, on the lower half after it. Folders move only within their own category.
+// The new order is saved in the same lists the Category and Folder fields and Settings read.
+let groupDrag = null;
+function reorderList(list, item, target, after) {
+  const l = list.filter(x => x !== item),
+    i = l.indexOf(target);
+  if (i < 0 || !list.includes(item)) return null;
+  l.splice(i + (after ? 1 : 0), 0, item);
+  return l;
+}
+function groupDropOk(kind, type, cat, folder) {
+  const g = groupDrag;
+  if (!g || g.kind !== kind || g.type !== type) return false;
+  return kind === 'cat' ? g.cat !== cat : g.cat === cat && g.folder !== folder;
+}
+function wireGroupDrag(row, kind, type, cat, folder) {
+  const heading = row.querySelector('.group-heading');
+  if (!heading || !cat) return;
+  heading.draggable = true;
+  heading.title = 'Drag to reorder';
+  heading.addEventListener('dragstart', e => {
+    e.stopPropagation();
+    groupDrag = { kind, type, cat, folder };
+    e.dataTransfer.setData('text/plain', folder || cat);
+    e.dataTransfer.effectAllowed = 'move';
+    row.classList.add('dragging');
+  });
+  heading.addEventListener('dragend', () => {
+    groupDrag = null;
+    row.classList.remove('dragging');
+    clearDropMarks();
+  });
+  row.addEventListener('dragover', e => {
+    if (!groupDropOk(kind, type, cat, folder)) return;
+    e.preventDefault();
+    e.stopPropagation();
+    markDrop(row, dropHalf(e, row));
+  });
+  row.addEventListener('dragleave', e => {
+    if (!row.contains(e.relatedTarget)) row.classList.remove('drop-before', 'drop-after');
+  });
+  row.addEventListener('drop', e => {
+    if (!groupDropOk(kind, type, cat, folder)) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const g = groupDrag,
+      after = dropHalf(e, row) === 'after';
+    groupDrag = null;
+    clearDropMarks();
+    moveGroup(g, kind === 'cat' ? cat : folder, after);
+  });
+}
+// Also used by the tests: put a category or folder just before (or after) another.
+function moveGroup(g, target, after) {
+  if (g.kind === 'cat') {
+    const l = reorderList(categoriesOf(g.type), g.cat, target, after);
+    if (l) defineCategories(g.type, l);
+  } else {
+    const l = reorderList(foldersOf(g.type, g.cat), g.folder, target, after);
+    if (l) defineFolders(g.type, g.cat, l);
+  }
+  render();
 }

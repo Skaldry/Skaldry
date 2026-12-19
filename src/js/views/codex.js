@@ -243,7 +243,7 @@ function recordView(main) {
     );
     return;
   }
-  const name = h('input', {
+  const name = titleField({
     className: 'title',
     value: record.name,
     ariaLabel: 'Name',
@@ -474,7 +474,8 @@ function recordView(main) {
         'Image'
       )
     );
-    page.append(h('div', {}, fb, d));
+    // The writing area sits on its own sheet, set apart from the header and fields above it.
+    page.append(h('div', { className: 'record-body' }, fb, d));
   }
   const box = h('div');
   page.append(box);

@@ -261,7 +261,8 @@ function saveVersion(id, text, label) {
 function autoSnapshot(id) {
   const s = records[id];
   if (keepsRecordHistory(s)) return snapshotRecord(id);
-  if (!s || s.type !== 'scene') return;
+  // The free write page keeps text-only versions the same way a scene does.
+  if (!s || (s.type !== 'scene' && s.type !== 'freewrite')) return;
   const prev = prevT[id];
   prevT[id] = s.text;
   if (prev && words(prev) > 50 && words(s.text) < words(prev) * 0.8)
@@ -342,6 +343,7 @@ async function restoreRecordVersion(id, v) {
   if (!x || !v || !v.rec) return false;
   const keep = new Set(RESTORE_KEEP);
   if (x.type === 'chapter') keep.add('pov'); // a chapter's point of view also steers its scenes
+  if (x.type === 'event') keep.add('lines'); // which timelines an event sits on is its place, like order
   await saveRecordVersion(id, x, 'Before restore');
   lastSnap[id] = Date.now();
   const r = JSON.parse(JSON.stringify(v.rec));
