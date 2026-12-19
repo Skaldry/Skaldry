@@ -40,6 +40,8 @@ function outlineTable(main) {
       return (x < y ? -1 : x > y ? 1 : 0) * o.d || a.i - b.i;
     });
   }
+  // Rows can be dragged to reorder scenes only while the table shows book order.
+  const reorderable = o.k < 0 && /^(chapter|none)$/.test(outlineGroup()[0]);
   if (!rows.length) {
     main.append(
       h(
@@ -148,6 +150,7 @@ function outlineTable(main) {
       )
     )
   );
+  if (reorderable) wireSceneRowDrag(main, '.outline-table-row');
 }
 // Custom fields you've added as Outline columns, stored with the project as 'scene:<id>' or
 // 'chapter:<id>'. Chapter fields show the value from each scene's chapter.
@@ -629,6 +632,7 @@ function outlineView(main) {
     ),
     d
   );
+  wireSceneRowDrag(tree, '.outline-row');
   if (!sel) {
     d.append(
       emptyState(

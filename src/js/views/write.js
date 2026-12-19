@@ -220,16 +220,11 @@ function writeView(main) {
       const y = records[d.slice(2)];
       if (!y || y.id === x.id) return;
       if (y.type === 'scene') {
-        if (x.type === 'scene') {
-          setField(y.id, 'parent', x.parent);
-          setField(y.id, 'order', x.order - 0.5);
-        } else {
-          const last = recordsOf('scene')
-            .filter(s => s.parent === x.id)
-            .pop();
-          setField(y.id, 'parent', x.id);
-          setField(y.id, 'order', last ? last.order + 1 : Date.now());
-        }
+        const r = b.getBoundingClientRect(),
+          lower = r.height && e.clientY > r.top + r.height / 2;
+        if (x.type === 'scene') moveSceneNextTo(y.id, x.id, lower);
+        else if (x.type === 'chapter') placeScene(y.id, x.id);
+        else return;
       } else if (y.type === 'chapter' && x.type === 'chapter') setField(y.id, 'order', x.order - 0.5);
       else return;
       render();

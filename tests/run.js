@@ -1123,6 +1123,34 @@ test('books open their version history from the book list in Settings', async ()
   assert.match(t.q('.dialog h3')[0].textContent, /Version history: Book 1/);
   assert.ok(t.q('.dialog .row p').some(p => /Named .Book One./.test(p.textContent)));
 });
+test('scenes reorder by drag on the Board, Outline and sidebar without loss or duplicates', async () => {
+  const t = boot({
+    files: project(),
+    project: '/home/u/Book'
+  });
+  await t.ready();
+  t.ev("window.C1=createRecord('chapter',{name:'One'});window.C2=createRecord('chapter',{name:'Two'});window.S=['A','B','C'].map((n,i)=>createRecord('scene',{parent:C1,name:n,cast:[],order:[5,5.5,Date.now()][i]}));window.D=createRecord('scene',{parent:C2,name:'D',cast:[]})");
+  const names = () => t.ev("bookScenes().map(s=>s.name).join('')");
+  const count = () => t.ev("recordsOf('scene').length");
+  t.ev("placeScene(S[2],C1,S[0])");
+  assert.equal(names(), 'CABD', 'moved before the first scene, old odd order numbers renumbered');
+  t.ev("placeScene(S[2],C1,S[0])");
+  assert.equal(names(), 'CABD', 'the same move twice is stable');
+  t.ev("moveSceneNextTo(D,S[0])");
+  assert.equal(names(), 'CDAB', 'moved into another chapter before a scene');
+  assert.equal(t.ev("records[D].parent"), t.w.C1);
+  t.ev("moveSceneNextTo(S[2],S[1],true)");
+  assert.equal(names(), 'DABC', 'after a scene');
+  t.ev("placeScene(S[0],C2)");
+  assert.equal(names(), 'DBCA', 'end of an empty chapter');
+  assert.equal(t.ev("placeScene(S[0],S[1])"), false, 'a scene is never placed inside a scene');
+  assert.equal(count(), 4, 'no scene lost or duplicated');
+  t.ev("view='Board';group='Chapters';render()");
+  t.ev("uiState.om='table';view='Outline';render()");
+  assert.ok(t.q('.outline-table-row').every(r => r.draggable), 'Outline table rows drag in book order');
+  t.ev("uiState.om='tree';render()");
+  assert.ok(t.q('.outline-row.sc').length === 4 && t.q('.outline-row.sc').every(r => r.draggable), 'Outline tree scenes drag');
+});
 (async () => {
   let failed = 0;
   for (const {

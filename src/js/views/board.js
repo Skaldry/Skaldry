@@ -28,10 +28,12 @@ function boardView(main) {
         if (from && !boardCopy) linkRecords(id, mt, from, false);
         if (v) linkRecords(id, mt, v, true);
       }
-    } else {
-      setField(id, key, v);
-      if (before && group === 'Chapters' && before !== id) setField(id, 'order', records[before].order - 0.5);
-    }
+    } else if (group === 'Chapters') placeScene(id, v, before);
+    else setField(id, key, v);
+    // In the other groupings, dropping a card onto another card also moves the scene to just before
+    // that card in the book (taking that scene's chapter). Dropping below the cards, or Ctrl/Alt
+    // dropping to link a second column, only changes the grouping.
+    if (group !== 'Chapters' && before && before !== id && !boardCopy) moveSceneNextTo(id, before);
     render();
   };
   const GT = {
@@ -268,7 +270,7 @@ function wireBoardDrag(main) {
       if (e.target.closest && e.target.closest('.ghost')) return;
       const cards = [...col.querySelectorAll('.card')].filter(c => sid(c) !== dragId);
       let before = null;
-      if (group === 'Chapters') {
+      {
         const over = e.target.closest && e.target.closest('.card'),
           k = cards.indexOf(over);
         if (k >= 0) {
@@ -280,10 +282,6 @@ function wireBoardDrag(main) {
               const r = c.getBoundingClientRect();
               return e.clientY < r.top + r.height / 2;
             }) || null;
-      } else {
-        const order = bookScenes().map(s => s.id),
-          di = order.indexOf(dragId);
-        before = cards.find(c => order.indexOf(sid(c)) > di) || null;
       }
       if (!ghost) {
         ghost = h('div', {

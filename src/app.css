@@ -3049,11 +3049,15 @@ nav [data-id] .tree-toggle.tree-spacer:hover {
   border-radius: var(--radius-sm);
 }
 .nav-group.drop-target,
-nav [data-id].drop-target {
+nav [data-id].drop-target,
+.outline-row.drop-target,
+.outline-table-row.drop-target {
   background: var(--accbg);
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--acc) 45%, transparent);
 }
-nav [data-id].dragging {
+nav [data-id].dragging,
+.outline-row.dragging,
+.outline-table-row.dragging {
   opacity: 0.45;
 }
 .new-category {
