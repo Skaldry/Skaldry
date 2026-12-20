@@ -20,8 +20,15 @@ Source of the design canvas "Skaldry design directions". Open the canvas on clau
 - Free write (`FreeWrite-Light`): its own tab beside Write. Passages copied into scenes stay on the page with a pale rust shade and a line naming the scene; an open scene-start mark shows as a bracket in the margin. The side panel lists the shortcuts and every scene made from the page.
 - Focus mode (`Focus-Light`): only the sheet on the desk, with the word count and "Esc leaves focus" in small muted type below.
 
+- Themes: Match system (the default), Light and Dark only. Remove the preset themes; anyone who wants another look makes it with the color picker.
+- The light theme is less tan than the first pass: bar #dedad3, sidebar #ebe8e2, desk #e4e0d9, sheet #fcfbf8, lines #d2ccc2, selection #d9d3c9, muted text #6d635a, ink #2a2420. `System.dc.html` has the full table.
+- Chapter page (`Chapter-Light`): one sheet for the chapter, scene names in small caps between hairlines, chapter settings in the side panel (point of view, what goes between scenes, target) and its scene list.
+- Tasks (`Plan-Tasks`): a board of To do, Doing and Done, with a Table view beside it. Each task shows its scene or "Whole book" and an optional due date.
+- Revisit (`Plan-Revisit`): open flags grouped by scene in book order, each with the quoted text, the note, Open in the scene and Resolve. A Resolved view sits beside Open.
+- Plot grid (`Plan-PlotGrid`): the Board's second view. Plots are rows, scenes are columns, and a cell names what happens to that plot in that scene.
+
 ## Still to design
 
-Chapter page, Tasks, Revisit, Plot grid, other Codex entry types and an empty entry, Research, the dialog sheets (Settings, Statistics, Export, Help), small parts (search palette, menus, popovers, version history). Make dark versions of Board, Outline and Timeline.
+Other Codex entry types and an empty entry, Research, the dialog sheets (Settings, Statistics, Export, Help), small parts (search palette, menus, popovers, version history). Make dark versions of Board, Outline and Timeline.
 
 Round 1 (`Main`, `A-Vellum`, `B-Nightwatch`, `C-Saga`) is the first exploration, kept for reference.
