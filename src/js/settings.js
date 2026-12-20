@@ -9,6 +9,10 @@ let prefs = {
   goal: 0,
   v2: 1
 };
+const SHOW_HIDE = [
+  ['show', 'Show'],
+  ['hide', 'Hide']
+];
 const SCENE_BREAKS = [
   ['both', 'Dividers and scene names'],
   ['lines', 'Dividers only'],
@@ -32,6 +36,20 @@ function applyPrefs() {
   r.setProperty('--pl', prefs.lh);
   // How scenes are marked on a chapter page: a divider and the scene's name (the default), either one, or neither.
   document.documentElement.dataset.sceneBreaks = SCENE_BREAKS.some(o => o[0] === prefs.sb) ? prefs.sb : 'both';
+}
+// Word counts on the writing screens, and the daily goal in the status bar, can each be hidden (#65).
+// Hiding counts hides the goal too. Writing statistics, word targets, Page view and Export always count.
+const countsOn = () => prefs.wc !== false;
+const goalOn = () => countsOn() && prefs.dg !== false;
+function showWordCounts(v) {
+  setPref('wc', !!v);
+  // The Outline's Words column comes and goes, so a sort by column position would point at another.
+  uiState.os = { k: -1, d: 1 };
+  render();
+}
+function showDailyGoal(v) {
+  setPref('dg', !!v);
+  render();
 }
 function setPref(k, v) {
   prefs[k] = v;
@@ -377,6 +395,17 @@ function openSettings(tab) {
       ),
       selectField('Scenes on chapter pages', prefs.sb || 'both', SCENE_BREAKS, v => setPref('sb', v)),
       h('small', {}, 'What sits between scenes when you open a chapter as one page.'),
+      selectField('Word counts', countsOn() ? 'show' : 'hide', SHOW_HIDE, v => (showWordCounts(v === 'show'), paint())),
+      countsOn()
+        ? selectField('Daily goal', goalOn() ? 'show' : 'hide', SHOW_HIDE, v => (showDailyGoal(v === 'show'), paint()))
+        : null,
+      h(
+        'small',
+        {},
+        countsOn()
+          ? 'Counts in the sidebar, on chapter pages, the Board, the Outline and the status bar. The daily goal is the Today count in the status bar.'
+          : 'With word counts hidden, the daily goal is hidden too. Writing statistics, word targets and Export still count.'
+      ),
       h('small', {}, 'Preview'),
       h(
         'p',

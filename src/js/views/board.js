@@ -151,17 +151,19 @@ function boardView(main) {
                     /^(chapter|plot)$/.test(records[v].type) ? summaryField(records[v]) : null
                   ]
                 : h('h3', {}, n),
-              h(
-                'small',
-                {
-                  className: 'word-total'
-                },
-                formatNumber(
-                  sceneList
-                    .filter(s => inCol(s, v))
-                    .reduce((t, s) => t + words(s.text), 0)
-                ) + ' words'
-              ),
+              countsOn()
+                ? h(
+                    'small',
+                    {
+                      className: 'word-total'
+                    },
+                    formatNumber(
+                      sceneList
+                        .filter(s => inCol(s, v))
+                        .reduce((t, s) => t + words(s.text), 0)
+                    ) + ' words'
+                  )
+                : null,
               sceneList
                 .filter(s => inCol(s, v) && sceneMatchesFilters(s))
                 .map(s =>
@@ -188,13 +190,15 @@ function boardView(main) {
                         makeButton('Open', () => openRecord(s.id))
                       ),
                       summaryField(s),
-                      h(
-                        'small',
-                        {
-                          className: 'word-total'
-                        },
-                        formatNumber(words(s.text)) + ' words'
-                      ),
+                      countsOn()
+                        ? h(
+                            'small',
+                            {
+                              className: 'word-total'
+                            },
+                            formatNumber(words(s.text)) + ' words'
+                          )
+                        : null,
                       cols.length > 1
                         ? moreMenu(
                             cols

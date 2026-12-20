@@ -161,20 +161,25 @@ function writeView(main) {
   const nav = h(
     'nav',
     {},
-    h(
-      'div',
-      {
-        className: 'tot'
-      },
-      h('small', {}, seriesOn() && currentBook() ? currentBook().name : 'Novel'),
-      h(
-        'strong',
-        {
-          id: 'novelwc'
-        },
-        formatNumber(seriesOn() ? bookWords() : total()) + ' words'
-      )
-    ),
+    // With word counts hidden, a series still names its book here; a single novel shows nothing.
+    countsOn() || (seriesOn() && currentBook())
+      ? h(
+          'div',
+          {
+            className: 'tot'
+          },
+          h('small', {}, seriesOn() && currentBook() ? currentBook().name : 'Novel'),
+          countsOn()
+            ? h(
+                'strong',
+                {
+                  id: 'novelwc'
+                },
+                formatNumber(seriesOn() ? bookWords() : total()) + ' words'
+              )
+            : null
+        )
+      : null,
     makeButton('New chapter', () => openRecord(createRecord('chapter')), 'newb'),
     actsOn() ? makeButton('New act', () => (addAct(), render()), 'newb') : null,
     bookChapters().map((c, i, list) => [
@@ -184,7 +189,7 @@ function writeView(main) {
         {
           className: 'nav-row'
         },
-        navItem(c, '', uiState.Write === c.id, () => openRecord(c.id), chapterWords(c.id)),
+        navItem(c, '', uiState.Write === c.id, () => openRecord(c.id), countsOn() ? chapterWords(c.id) : null),
         h(
           'button',
           {
@@ -204,7 +209,7 @@ function writeView(main) {
       ),
       recordsOf('scene')
         .filter(s => s.parent === c.id)
-        .map(s => navItem(s, '\u2003', uiState.Write === s.id, () => openRecord(s.id), words(s.text)))
+        .map(s => navItem(s, '\u2003', uiState.Write === s.id, () => openRecord(s.id), countsOn() ? words(s.text) : null))
     ])
   );
   // A series shows one book at a time; acts with no chapters yet still get a heading.
@@ -303,7 +308,7 @@ function writeView(main) {
           {
             className: 'stats'
           },
-          statItem(formatNumber(chapterWords(scene.id)), 'words', 'chapter-words'),
+          countsOn() ? statItem(formatNumber(chapterWords(scene.id)), 'words', 'chapter-words') : null,
           statItem(ss.length, ss.length === 1 ? 'scene' : 'scenes'),
           chapterPovPick(scene),
           chapterPlacement(scene),
