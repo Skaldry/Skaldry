@@ -84,10 +84,10 @@ Padding, margins and gaps use this scale: 2, 4, 6, 8, 10, 12, 14, 16, 20, 24, 32
 
 | Token | Size | Use |
 | --- | --- | --- |
-| `--radius-xs` | 3px | Marks, small tags |
-| `--radius-sm` | 6px | Buttons, fields, drop-down lists |
-| `--radius-md` | 8px | Cards, menus, rows |
-| `--radius-lg` | 12px | Dialogs, sheets, board columns |
+| `--radius-xs` | 2px | Marks, small tags |
+| `--radius-sm` | 5px | Buttons, fields, drop-down lists |
+| `--radius-md` | 6px | Cards, menus, rows |
+| `--radius-lg` | 8px | Dialogs, sheets, board columns |
 | `--radius-pill` | 999px | Chips and keyword pills |
 
 ## Fields and drop-downs

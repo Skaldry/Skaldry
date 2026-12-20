@@ -162,10 +162,10 @@
   --text-2xl: 28px;
   --text-3xl: 32px;
   /* Corner radii */
-  --radius-xs: 3px;
-  --radius-sm: 6px;
-  --radius-md: 8px;
-  --radius-lg: 12px;
+  --radius-xs: 2px;
+  --radius-sm: 5px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
   --radius-pill: 999px;
   /* Fields and drop-downs */
   --field-h: 34px;
@@ -941,7 +941,7 @@ input.chip.add {
   max-width: 22px;
   padding: 0;
   border: 0;
-  border-radius: 3px 3px 1px 1px;
+  border-radius: 2px 2px 1px 1px;
   background: var(--ln);
 }
 .bar2:hover {
@@ -1590,7 +1590,7 @@ body.focus footer {
   font-size: var(--text-2xl);
 }
 .avatar.square {
-  border-radius: 24px;
+  border-radius: var(--radius-lg);
 }
 .record-header {
   position: relative;
@@ -3785,7 +3785,7 @@ nav .plot-dot {
   width: 3px;
   display: flex;
   flex-direction: column;
-  border-radius: 0 3px 3px 0;
+  border-radius: 0 2px 2px 0;
   overflow: hidden;
 }
 .plot-stripe span {
