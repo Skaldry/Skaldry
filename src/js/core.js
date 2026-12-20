@@ -58,6 +58,10 @@ function h(tag, props, ...children) {
 const KEY_PROPS = ['title', 'placeholder', 'aria-label'];
 const isMac = () => /Mac/i.test(navigator.platform || '');
 const MAC_MODS = { Alt: '\u2325', Shift: '\u21e7', Ctrl: '\u2318' };
+// Skaldry's own writing commands (comment, revisit, footnote and Free write's scene keys) use Ctrl+Shift
+// and a letter. They used Ctrl+Alt, which many keyboards treat as AltGr to type a character
+// (Ctrl+Alt+E is the euro sign on a German keyboard).
+const appKey = (e, k) => (e.ctrlKey || e.metaKey) && e.shiftKey && !e.altKey && e.key.toLowerCase() === k;
 function keyText(s) {
   if (typeof s !== 'string' || !isMac() || !/(Ctrl|Alt|Shift)\+/.test(s)) return s;
   return s.replace(/\b((?:(?:Ctrl|Alt|Shift)\+)+)([A-Za-z0-9]+|[^\sA-Za-z0-9])/g, (m, mods, key) => {

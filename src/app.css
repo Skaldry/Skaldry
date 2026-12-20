@@ -5786,3 +5786,18 @@ div.prose.doc.event-notes {
     --hl-select: rgba(255, 255, 255, 0.17);
   }
 }
+
+/* ===== Numerals (#54) ===== */
+/* Alegreya's default old-style figures make a zero look like the letter o in counts. The interface uses
+   lining figures; what you write keeps its font's own figures. font-feature-settings is used because the
+   font shorthand in many rules would reset font-variant-numeric. */
+body {
+  font-feature-settings: 'lnum' 1;
+}
+.writing-sheet,
+.pv {
+  font-feature-settings: normal;
+}
+.writing-sheet :is(button, select, input, label, .sdiv) {
+  font-feature-settings: 'lnum' 1;
+}

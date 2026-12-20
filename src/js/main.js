@@ -381,7 +381,7 @@ document.addEventListener(
       switchProject();
       return;
     }
-    if (ALIGN_SHORTCUTS[k] && isEditing()) {
+    if (ALIGN_SHORTCUTS[k] && !e.shiftKey && isEditing()) {
       e.preventDefault();
       applyFormat(ALIGN_SHORTCUTS[k]);
     }
@@ -527,7 +527,7 @@ document.addEventListener(
       e.preventDefault();
       openFind();
     }
-    if ((e.ctrlKey || e.metaKey) && e.altKey && k === 'm') {
+    if (appKey(e, 'm')) {
       e.preventDefault();
       addComment();
     }
@@ -580,7 +580,49 @@ document.addEventListener('dblclick', e => {
   }
 });
 
-// Right-click selected text in a scene to comment on it.
+// Every text menu Skaldry draws opens with Cut, Copy, Paste and Select all, in the order Windows,
+// macOS and Ubuntu use. Cut and Copy are grayed out when nothing is selected.
+function editMenuItems(ed) {
+  const sl = getSelection(),
+    none = !sl || !sl.rangeCount || sl.isCollapsed || !ed.contains(sl.anchorNode);
+  return [
+    ['Cut', () => document.execCommand('cut'), 'Ctrl+X', none],
+    ['Copy', () => document.execCommand('copy'), 'Ctrl+C', none],
+    ['Paste', () => pasteFromMenu(ed), 'Ctrl+V'],
+    ['Select all', () => selectAllIn(ed), 'Ctrl+A']
+  ];
+}
+// A web page can't paste on its own, so the app reads the clipboard's text (clipboard plugin) and
+// types it in where the cursor is, the same plain text Ctrl+V gives.
+async function pasteFromMenu(ed) {
+  const sl = getSelection(),
+    range = sl && sl.rangeCount && ed.contains(sl.anchorNode) ? sl.getRangeAt(0).cloneRange() : null;
+  let txt = null;
+  try {
+    const t = window.__TAURI__;
+    txt = t && t.core ? await t.core.invoke('plugin:clipboard-manager|read_text') : await navigator.clipboard.readText();
+  } catch (err) {
+    txt = null;
+  }
+  if (typeof txt !== 'string') return toast("Skaldry couldn't read text from the clipboard. Try Ctrl+V.");
+  if (!txt) return;
+  ed.focus();
+  if (range) {
+    sl.removeAllRanges();
+    sl.addRange(range);
+  }
+  document.execCommand('insertText', false, txt);
+}
+function selectAllIn(ed) {
+  const r = document.createRange(),
+    sl = getSelection();
+  ed.focus();
+  r.selectNodeContents(ed);
+  sl.removeAllRanges();
+  sl.addRange(r);
+}
+
+// Right-click selected text in a scene to comment on it or flag it.
 document.addEventListener(
   'contextmenu',
   e => {
@@ -589,41 +631,13 @@ document.addEventListener(
     if (!ed || !sl || sl.isCollapsed || !ed.contains(sl.anchorNode) || view !== 'Write') return;
     e.preventDefault();
     e.stopImmediatePropagation();
-    closeContextMenu();
-    const sid = ed.dataset.sid,
-      items = [
-        ['Add comment', () => addComment(sid), 'Ctrl+Alt+M'],
-        ['Flag for revisit', flagSelection, 'Ctrl+Alt+R'],
-        ['Copy', () => document.execCommand('copy'), 'Ctrl+C'],
-        ['Cut', () => document.execCommand('cut'), 'Ctrl+X']
-      ];
-    contextMenu = h(
-      'div',
-      {
-        className: 'menu-list ctx',
-        role: 'menu'
-      },
-      items.map(([t, fn, k]) =>
-        h(
-          'button',
-          {
-            role: 'menuitem',
-            onmousedown: ev => ev.preventDefault(),
-            onclick: () => {
-              closeContextMenu();
-              fn();
-            }
-          },
-          h('span', {}, t),
-          h('kbd', {}, k)
-        )
-      )
-    );
-    document.body.append(contextMenu);
-    const w = contextMenu.offsetWidth || 200,
-      hh = contextMenu.offsetHeight || 110;
-    contextMenu.style.left = Math.max(4, Math.min(e.clientX, innerWidth - w - 8)) + 'px';
-    contextMenu.style.top = Math.max(4, Math.min(e.clientY, innerHeight - hh - 8)) + 'px';
+    const sid = ed.dataset.sid;
+    textMenu(e, [
+      ...editMenuItems(ed),
+      '-',
+      ['Add comment', () => addComment(sid), 'Ctrl+Shift+M'],
+      ['Flag for revisit', flagSelection, 'Ctrl+Shift+R']
+    ]);
   },
   true
 );
@@ -704,9 +718,9 @@ document.addEventListener('mousemove', e => {
   else if (commentCard) showCommentCard({ clientX: -1, clientY: -1 });
 });
 
-// Ctrl+Alt+F inserts a footnote at the cursor.
+// Ctrl+Shift+F inserts a footnote at the cursor.
 document.addEventListener('keydown', e => {
-  if ((e.ctrlKey || e.metaKey) && e.altKey && e.key.toLowerCase() === 'f') {
+  if (appKey(e, 'f')) {
     const editorEl =
       document.activeElement &&
       document.activeElement.closest &&

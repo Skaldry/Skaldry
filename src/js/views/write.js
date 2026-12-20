@@ -102,9 +102,10 @@ function chapterFlow(c, page) {
     tas = [],
     // The whole chapter sits on one sheet, with each scene's name as a divider.
     sheet = writingSheet(),
-    count = h('small'),
+    // The chapter's word count lives in its header and the status bar; typing keeps the header's up to date.
     upd = () => {
-      count.textContent = list.reduce((n, s) => n + words(records[s.id].text), 0) + ' words in this chapter';
+      const w = page.querySelector('.chapter-words strong');
+      if (w) w.textContent = formatNumber(list.reduce((n, s) => n + words(records[s.id].text), 0));
     };
   list.forEach((s, i) => {
     const t = editor(s.id, s.text, 'Continue writing', () => {
@@ -141,8 +142,7 @@ function chapterFlow(c, page) {
         });
         render();
       })
-    ),
-    count
+    )
   );
   upd();
   requestAnimationFrame(() => {
@@ -303,7 +303,7 @@ function writeView(main) {
           {
             className: 'stats'
           },
-          statItem(formatNumber(chapterWords(scene.id)), 'words'),
+          statItem(formatNumber(chapterWords(scene.id)), 'words', 'chapter-words'),
           statItem(ss.length, ss.length === 1 ? 'scene' : 'scenes'),
           chapterPovPick(scene),
           chapterPlacement(scene),
@@ -363,13 +363,10 @@ function writeView(main) {
       subtitleSummary(scene)
     )
   );
-  const count = h('small', {}, formatNumber(words(scene.text)) + ' words'),
-    ed = editor(scene.id, scene.text, 'Start writing', v => {
-      count.textContent = formatNumber(words(v)) + ' words';
-      liveCounts();
-    });
+  // The scene's word count shows in the sidebar, the target bar and the status bar, so none sits under the page.
+  const ed = editor(scene.id, scene.text, 'Start writing', () => liveCounts());
   ed.onkeydown = formatShortcuts;
-  page.append(writingSheet(ed), count);
+  page.append(writingSheet(ed));
   if (uiState.hist === scene.id) page.append(historyPanel(scene));
   const r = records[uiState.ref];
   if (r && !r.trashed)
@@ -789,12 +786,9 @@ function splitPane(main) {
   // Research items show their file or link above their notes.
   if (s2 && s2.type === 'research') page.append(researchPreview(s2));
   if (s2) {
+    // No word count under this page either, the same as the main one; the sidebar shows the scene's count.
     const isScene = s2.type === 'scene',
-      count = isScene ? h('small', {}, formatNumber(words(s2.text)) + ' words') : null,
-      ed = editor(s2.id, s2.text, 'Start writing', v => {
-        if (count) count.textContent = formatNumber(words(v)) + ' words';
-        liveCounts();
-      });
+      ed = editor(s2.id, s2.text, 'Start writing', () => liveCounts());
     if (!isScene) {
       ed.classList.add('doc');
       if (s2.type !== 'event') ed.dataset.images = '1';
@@ -814,8 +808,7 @@ function splitPane(main) {
         },
         s2.name
       ),
-      isScene ? writingSheet(ed) : writingSheet(formatToolbar(), ed),
-      count
+      isScene ? writingSheet(ed) : writingSheet(formatToolbar(), ed)
     );
   } else if (uiState.split !== SPLIT_OUTLINE)
     page.append(

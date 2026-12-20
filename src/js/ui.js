@@ -234,7 +234,7 @@ function moreMenu(items) {
     )
   );
 }
-const statItem = (n, t) => h('span', {}, h('strong', {}, String(n)), ' ' + t);
+const statItem = (n, t, cls) => h('span', { className: cls || '' }, h('strong', {}, String(n)), ' ' + t);
 const subtitleSummary = x => {
   const t = summaryField(x);
   t.classList.add('sub');
