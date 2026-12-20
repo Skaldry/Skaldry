@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Writing view, dark</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Alegreya:ital,wght@0,500;0,700;1,500&amp;family=Alegreya+SC:wght@500;700&amp;family=Literata:ital,opsz,wght@0,7..72,400;1,7..72,400&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#c99475}a:hover{color:#ddd4c5}
+button{font:inherit;color:inherit;cursor:pointer;background:none;border:0;padding:0}
+</style>
+</helmet>
+<div style="min-height: 900px; display: flex; flex-direction: column; background: #151311; color: #ddd4c5; font-family: 'Segoe UI Variable Text', 'Segoe UI', -apple-system, system-ui, sans-serif; font-size: 14px">
+  <header style="height: 40px; display: flex; align-items: center; gap: 4px; padding: 0 10px 0 12px; background: #141210; border-bottom: 1px solid #2e2a25; flex-wrap: wrap">
+    <img src="/_blob/5e05c670acdf143cfabdd5d68f25f715" alt="Skaldry" style="width: 20px; height: 20px; margin-right: 8px; filter: invert(.85) sepia(.25)">
+    <button style="padding: 4px 9px">File</button><button style="padding: 4px 9px">Edit</button><button style="padding: 4px 9px">View</button><button style="padding: 4px 9px">Format</button><button style="padding: 4px 9px">Help</button>
+    <span style="flex: 1; text-align: center; color: #9a8f80; font-size: 13px">The Lighthouse Keeper</span>
+    <label style="display: flex; align-items: center; height: 26px; width: 220px; padding: 0 8px; background: #201d19; border: 1px solid #2e2a25; border-radius: 3px; color: #9a8f80; font-size: 13px">
+      <input aria-label="Search the book" placeholder="Search the book" style="border: 0; outline: 0; background: transparent; font: inherit; color: #ddd4c5; flex: 1; min-width: 0"><span style="font-size: 12px">Ctrl K</span>
+    </label>
+  </header>
+
+  <div style="flex: 1; display: flex; flex-wrap: wrap; min-height: 0">
+    <aside aria-label="Binder" style="flex: 0 0 252px; background: #1a1815; border-right: 1px solid #2e2a25; padding: 12px 0; display: flex; flex-direction: column; font-size: 14px">
+      <p style="margin: 0 14px 6px; font-family: 'Alegreya SC', serif; font-weight: 700; font-size: 15px; letter-spacing: .02em">Planning</p>
+      <button style="display: flex; padding: 4px 14px; text-align: left"><span style="flex: 1">Board</span></button>
+      <button style="display: flex; padding: 4px 14px; text-align: left"><span style="flex: 1">Outline</span></button>
+      <button style="display: flex; padding: 4px 14px; text-align: left"><span style="flex: 1">Timeline</span></button>
+      <button style="display: flex; padding: 4px 14px; text-align: left"><span style="flex: 1">Tasks</span><span style="color: #9a8f80">5</span></button>
+
+      <p style="margin: 22px 14px 6px; font-family: 'Alegreya SC', serif; font-weight: 700; font-size: 15px; letter-spacing: .02em; display: flex; justify-content: space-between"><span>Manuscript</span><span style="font-family: 'Segoe UI Variable Text', 'Segoe UI', -apple-system, system-ui, sans-serif; font-size: 13px; font-weight: 400; color: #9a8f80; font-variant-numeric: lining-nums tabular-nums; align-self: center">24,180</span></p>
+      <div style="padding: 4px 14px; display: flex; justify-content: space-between; font-weight: 600"><span>▾  Low Tide</span><span style="color: #9a8f80; font-weight: 400; font-variant-numeric: tabular-nums">4,115</span></div>
+      <button style="display: flex; gap: 8px; padding: 4px 14px 4px 34px; background: #2f2a24; text-align: left"><span aria-label="In revision" style="color: #ddd4c5">◐</span><span style="flex: 1; font-weight: 600">The supply boat</span><span style="font-variant-numeric: tabular-nums">1,240</span></button>
+      <button style="display: flex; gap: 8px; padding: 4px 14px 4px 34px; text-align: left"><span aria-label="Draft" style="color: #9a8f80">○</span><span style="flex: 1">The keeper's cottage</span><span style="color: #9a8f80; font-variant-numeric: tabular-nums">2,015</span></button>
+      <button style="display: flex; gap: 8px; padding: 4px 14px 4px 34px; text-align: left"><span aria-label="Draft" style="color: #9a8f80">○</span><span style="flex: 1">A letter from shore</span><span style="color: #9a8f80; font-variant-numeric: tabular-nums">860</span></button>
+      <div style="padding: 4px 14px; display: flex; justify-content: space-between; font-weight: 600; margin-top: 2px"><span>▾  The Lamp Room</span><span style="color: #9a8f80; font-weight: 400; font-variant-numeric: tabular-nums">6,509</span></div>
+      <button style="display: flex; gap: 8px; padding: 4px 14px 4px 34px; text-align: left"><span aria-label="Final">●</span><span style="flex: 1">Climbing the tower</span><span style="color: #9a8f80; font-variant-numeric: tabular-nums">3,102</span></button>
+      <button style="display: flex; gap: 8px; padding: 4px 14px 4px 34px; text-align: left"><span aria-label="In revision">◐</span><span style="flex: 1">The first watch</span><span style="color: #9a8f80; font-variant-numeric: tabular-nums">1,977</span></button>
+      <button style="display: flex; gap: 8px; padding: 4px 14px 4px 34px; text-align: left"><span aria-label="Draft" style="color: #9a8f80">○</span><span style="flex: 1">Village gossip</span><span style="color: #9a8f80; font-variant-numeric: tabular-nums">1,430</span></button>
+      <div style="padding: 4px 14px; display: flex; justify-content: space-between; font-weight: 600; margin-top: 2px"><span>▸  Storm Season</span><span style="color: #9a8f80; font-weight: 400; font-variant-numeric: tabular-nums">13,556</span></div>
+
+      <p style="margin: 22px 14px 6px; font-family: 'Alegreya SC', serif; font-weight: 700; font-size: 15px; letter-spacing: .02em">Memory</p>
+      <button style="display: flex; padding: 4px 14px; text-align: left"><span style="flex: 1">▸  Characters</span><span style="color: #9a8f80">4</span></button>
+      <button style="display: flex; padding: 4px 14px; text-align: left"><span style="flex: 1">▸  Plots</span><span style="color: #9a8f80">4</span></button>
+      <button style="display: flex; padding: 4px 14px; text-align: left"><span style="flex: 1">▸  Locations</span><span style="color: #9a8f80">6</span></button>
+      <button style="display: flex; padding: 4px 14px; text-align: left"><span style="flex: 1">▸  World notes</span><span style="color: #9a8f80">9</span></button>
+      <button style="display: flex; padding: 4px 14px; text-align: left"><span style="flex: 1">▸  Knowledge</span><span style="color: #9a8f80">14</span></button>
+      <button style="display: flex; padding: 4px 14px; text-align: left"><span style="flex: 1">▸  Research</span><span style="color: #9a8f80">12</span></button>
+      <button style="margin-top: auto; display: flex; padding: 4px 14px; text-align: left; color: #9a8f80">Trash</button>
+    </aside>
+
+    <main style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column">
+      <div style="height: 38px; display: flex; align-items: stretch; padding: 0 14px; border-bottom: 1px solid #2e2a25; background: #1a1815; gap: 2px; flex-wrap: wrap">
+        <a href="#" style="display: flex; align-items: center; padding: 0 12px; color: #ddd4c5; text-decoration: none; font-weight: 600; box-shadow: inset 0 -2px 0 #c99475">Write</a>
+        <a href="#" style="display: flex; align-items: center; gap: 8px; padding: 0 12px; color: #9a8f80; text-decoration: none">Free write<span style="font-size: 12.5px; font-variant-numeric: lining-nums tabular-nums">3,410</span></a>
+        <span style="flex: 1"></span>
+        <button style="padding: 0 10px; color: #9a8f80">Revisit (3)</button>
+        <span style="width: 1px; background: #2e2a25; margin: 9px 4px"></span>
+        <button style="padding: 0 10px; color: #9a8f80">Split</button>
+        <button style="padding: 0 10px; color: #9a8f80">Focus</button>
+      </div>
+      <div style="flex: 1; padding: 28px; display: flex; justify-content: center">
+        <article style="width: 100%; max-width: 720px; background: #201d19; border: 1px solid #3a352e; outline: 1px solid #2c2924; outline-offset: -7px; box-shadow: 0 2px 6px rgba(0,0,0,.35); padding: 28px 76px 48px; box-sizing: border-box">
+          <div style="display: flex; justify-content: space-between; font-family: 'Alegreya SC', serif; font-size: 14px; color: #9a8f80; border-bottom: 1px solid #2e2a25; padding-bottom: 8px; margin-bottom: 52px"><span>Low Tide</span><span>Scene 1 of 3</span></div>
+          <p style="margin: 0; text-align: center; font-family: 'Alegreya SC', serif; font-size: 16px; letter-spacing: .04em; color: #c99475">Chapter One</p>
+          <h1 style="margin: 6px 0 18px; text-align: center; font-family: Alegreya, serif; font-style: italic; font-weight: 500; font-size: 34px; line-height: 1.15">The supply boat</h1>
+          <div aria-hidden="true" style="display: flex; justify-content: center; align-items: center; gap: 8px; margin: 0 0 40px"><span style="width: 28px; height: 1px; background: #3a352e"></span><span style="width: 5px; height: 5px; border: 1px solid #5a5248; transform: rotate(45deg)"></span><span style="width: 28px; height: 1px; background: #3a352e"></span></div>
+          <div style="font-family: Literata, Georgia, serif; font-size: 18.5px; line-height: 1.72">
+            <p style="margin: 0"><span style="float: left; font-family: Alegreya, serif; font-weight: 700; font-size: 72px; line-height: .8; padding: 8px 8px 0 0; color: #c99475">N</span>ora kept one hand on the rail as the supply boat rounded the point. The lighthouse stood at the end of the spit, <span style="background: #46392a">whiter than she had pictured it</span>, with a thin line of smoke rising from the keeper's cottage.</p>
+            <p style="margin: 0; text-indent: 1.5em">The ferryman had not said a word since the harbor. He tied off at the jetty, set her trunk on the stones and pushed away again before she could thank him.</p>
+            <p style="margin: 0; text-indent: 1.5em"><i>Nobody stays past January,</i> the woman at the post office had told her.</p>
+            <p style="margin: 0; text-indent: 1.5em">The wind smelled of salt and coal. Somewhere above her a gull complained, and the great lamp turned once in the daylight, as if to say it had seen her coming.</p>
+          </div>
+        </article>
+      </div>
+    </main>
+
+    <aside aria-label="Inspector" style="flex: 0 0 288px; background: #1a1815; border-left: 1px solid #2e2a25; font-size: 13.5px">
+      <section style="padding: 14px 16px 16px; border-bottom: 1px solid #2e2a25">
+        <h2 style="margin: 0 0 12px; font-family: 'Alegreya SC', serif; font-size: 16px; font-weight: 700">▾  Scene</h2>
+        <dl style="margin: 0; display: grid; grid-template-columns: 92px 1fr; row-gap: 9px; column-gap: 8px">
+          <dt style="color: #9a8f80">Status</dt><dd style="margin: 0">◐ In revision</dd>
+          <dt style="color: #9a8f80">Point of view</dt><dd style="margin: 0">Nora Bell</dd>
+          <dt style="color: #9a8f80">Location</dt><dd style="margin: 0">Gull Point</dd>
+          <dt style="color: #9a8f80">Story time</dt><dd style="margin: 0">Day 1, morning</dd>
+          <dt style="color: #9a8f80">Target</dt><dd style="margin: 0; display: flex; flex-direction: column; gap: 5px"><span style="font-variant-numeric: tabular-nums">1,240 of 2,000</span><span style="height: 3px; background: #2f2a24"><span style="display: block; width: 62%; height: 3px; background: #c99475"></span></span></dd>
+        </dl>
+      </section>
+      <section style="padding: 14px 16px 16px; border-bottom: 1px solid #2e2a25">
+        <h2 style="margin: 0 0 8px; font-family: 'Alegreya SC', serif; font-size: 16px; font-weight: 700">▾  Synopsis</h2>
+        <p style="margin: 0; font-family: Literata, serif; font-size: 14.5px; line-height: 1.5">Nora arrives on the last boat of the season. No one meets her.</p>
+      </section>
+      <section style="padding: 14px 16px 16px; border-bottom: 1px solid #2e2a25">
+        <h2 style="margin: 0 0 10px; font-family: 'Alegreya SC', serif; font-size: 16px; font-weight: 700">▾  In this scene</h2>
+        <ul style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 7px">
+          <li style="display: flex; justify-content: space-between"><a href="#" style="color: #ddd4c5">Nora Bell</a><span style="color: #9a8f80">Character</span></li>
+          <li style="display: flex; justify-content: space-between"><a href="#" style="color: #ddd4c5">The ferryman</a><span style="color: #9a8f80">Character</span></li>
+          <li style="display: flex; justify-content: space-between"><a href="#" style="color: #ddd4c5">Nora and Tomas</a><span style="color: #9a8f80; display: flex; gap: 6px; align-items: center"><span style="width: 9px; height: 9px; background: #b9864c"></span>Plot</span></li>
+        </ul>
+      </section>
+      <section style="padding: 14px 16px 16px">
+        <h2 style="margin: 0 0 10px; font-family: 'Alegreya SC', serif; font-size: 16px; font-weight: 700">▾  Comments  <span style="font-family: 'Segoe UI Variable Text', 'Segoe UI', -apple-system, system-ui, sans-serif; font-size: 13px; color: #9a8f80; font-weight: 400; font-variant-numeric: lining-nums">1</span></h2>
+        <p style="margin: 0 0 4px; color: #9a8f80; font-size: 12.5px">On “whiter than she had pictured it”</p>
+        <p style="margin: 0; line-height: 1.45">Plant the repaint here. Pays off in chapter 3.</p>
+      </section>
+    </aside>
+  </div>
+
+  <footer style="height: 28px; display: flex; align-items: center; padding: 0 14px; background: #141210; border-top: 1px solid #2e2a25; font-size: 12.5px; color: #9a8f80; font-variant-numeric: tabular-nums">
+    <span style="padding-right: 14px">Saved</span>
+    <span style="padding: 0 14px; border-left: 1px solid #2e2a25">Scene 1,240</span>
+    <span style="padding: 0 14px; border-left: 1px solid #2e2a25">Chapter 4,115</span>
+    <span style="padding: 0 14px; border-left: 1px solid #2e2a25">Book 24,180</span>
+    <span style="margin-left: auto">Today 612 of 800</span>
+  </footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

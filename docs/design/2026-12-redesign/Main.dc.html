@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Skaldry design assessment</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Alegreya:ital,wght@0,500;0,700;1,400&amp;family=Source+Sans+3:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#8a4b2c}a:hover{color:#5e3119}
+</style>
+</helmet>
+<div style="width: 1440px; height: 1440px; box-sizing: border-box; padding: 72px 80px; background: #f6f2ea; color: #2a211c; font-family: 'Source Sans 3', system-ui, sans-serif; display: flex; flex-direction: column; gap: 48px">
+  <header style="display: flex; justify-content: space-between; align-items: flex-end; gap: 40px; border-bottom: 1px solid #d9cfc1; padding-bottom: 32px">
+    <div style="display: flex; flex-direction: column; gap: 10px">
+      <p style="margin: 0; font-size: 13px; letter-spacing: 0.14em; text-transform: uppercase; color: #7a4a30; font-weight: 600">Design review · December 2026</p>
+      <h1 style="margin: 0; font-family: Alegreya, Georgia, serif; font-size: 60px; font-weight: 700; line-height: 1.02">Skaldry: what the design should do for a novelist</h1>
+    </div>
+    <p style="margin: 0; max-width: 380px; font-size: 16px; line-height: 1.5; color: #5b4c42">Read from the README, the token doc and the current screens. Below: what is working, what is holding the product back, the principles I would design to, and three directions mocked up underneath.</p>
+  </header>
+
+  <section style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 40px">
+    <div style="display: flex; flex-direction: column; gap: 14px">
+      <h2 style="margin: 0; font-family: Alegreya, Georgia, serif; font-size: 26px; font-weight: 700">What the product promises</h2>
+      <ul style="margin: 0; padding-left: 18px; font-size: 16px; line-height: 1.55; display: flex; flex-direction: column; gap: 8px">
+        <li><b>Yours, offline, forever.</b> Plain Markdown, no accounts, no tracking, no AI.</li>
+        <li><b>One desk for the whole book.</b> Drafting, plotting, Codex, research, timeline.</li>
+        <li><b>Built for long sessions.</b> Hours of prose, then dense planning work.</li>
+      </ul>
+      <p style="margin: 0; font-size: 15px; line-height: 1.5; color: #5b4c42; background: #ece5d9; border-radius: 10px; padding: 14px 16px">So the design has to feel like a <b>trusted tool</b>, not a service: quiet, durable, legible, with the manuscript plainly in charge.</p>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 14px">
+      <h2 style="margin: 0; font-family: Alegreya, Georgia, serif; font-size: 26px; font-weight: 700">What is already right</h2>
+      <ul style="margin: 0; padding-left: 18px; font-size: 16px; line-height: 1.55; display: flex; flex-direction: column; gap: 8px">
+        <li>A palette taken from the icon, so app and mark agree.</li>
+        <li>A disciplined token layer. A rebrand really is a value swap.</li>
+        <li>Alegreya: a literary face with real character for titles.</li>
+        <li>Lining figures, even-width numbers in tables: craft details most apps skip.</li>
+        <li>The writing sheet idea: text sits on its own page.</li>
+      </ul>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 14px">
+      <h2 style="margin: 0; font-family: Alegreya, Georgia, serif; font-size: 26px; font-weight: 700">The opportunity</h2>
+      <p style="margin: 0; font-size: 16px; line-height: 1.55">A <i>skald</i> was the Norse court poet; Odin's ravens were <i>Thought</i> and <i>Memory</i>. That is a ready-made story: the page is for thought, the Codex is memory. Today the brand lives only in beige. The icon (an embossed raven with a pen nib for a wing) is far richer than the interface around it.</p>
+    </div>
+  </section>
+
+  <section style="display: flex; flex-direction: column; gap: 20px">
+    <h2 style="margin: 0; font-family: Alegreya, Georgia, serif; font-size: 26px; font-weight: 700">What is holding it back</h2>
+    <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px">
+      <div style="background: #fffdf9; border: 1px solid #e0d7ca; border-radius: 12px; padding: 20px; display: flex; flex-direction: column; gap: 6px">
+        <p style="margin: 0; font-size: 13px; font-weight: 700; color: #7a4a30">01 · No hierarchy of surfaces</p>
+        <p style="margin: 0; font-size: 15px; line-height: 1.5">Menu bar, rail, binder, page and inspector all sit within a few percent of #efe7da. Nothing recedes, so nothing comes forward, including the prose.</p>
+      </div>
+      <div style="background: #fffdf9; border: 1px solid #e0d7ca; border-radius: 12px; padding: 20px; display: flex; flex-direction: column; gap: 6px">
+        <p style="margin: 0; font-size: 13px; font-weight: 700; color: #7a4a30">02 · Too much chrome around the words</p>
+        <p style="margin: 0; font-size: 15px; line-height: 1.5">Five frames of chrome leave a ~540px column in a 1440 window. The inspector opens as a stack of drop-downs by default: metadata gets more room than the scene.</p>
+      </div>
+      <div style="background: #fffdf9; border: 1px solid #e0d7ca; border-radius: 12px; padding: 20px; display: flex; flex-direction: column; gap: 6px">
+        <p style="margin: 0; font-size: 13px; font-weight: 700; color: #7a4a30">03 · A calligraphic face doing UI work</p>
+        <p style="margin: 0; font-size: 15px; line-height: 1.5">Alegreya Sans has a small x-height; at 12–14px labels go soft, which is why the scale had to be bumped a pixel. Lovely in headings, tiring in tables.</p>
+      </div>
+      <div style="background: #fffdf9; border: 1px solid #e0d7ca; border-radius: 12px; padding: 20px; display: flex; flex-direction: column; gap: 6px">
+        <p style="margin: 0; font-size: 13px; font-weight: 700; color: #7a4a30">04 · A rail of ten unlabeled icons</p>
+        <p style="margin: 0; font-size: 15px; line-height: 1.5">Write, Board, Outline, Timeline, then six Codex and Research icons, with one divider. New users have to hover to learn the map of the app.</p>
+      </div>
+      <div style="background: #fffdf9; border: 1px solid #e0d7ca; border-radius: 12px; padding: 20px; display: flex; flex-direction: column; gap: 6px">
+        <p style="margin: 0; font-size: 13px; font-weight: 700; color: #7a4a30">05 · Color that argues</p>
+        <p style="margin: 0; font-size: 15px; line-height: 1.5">Plot bars are saturated where the UI is muted, and scene status is a colored dot alone: ochre vs slate is hard to tell apart for many readers.</p>
+      </div>
+      <div style="background: #fffdf9; border: 1px solid #e0d7ca; border-radius: 12px; padding: 20px; display: flex; flex-direction: column; gap: 6px">
+        <p style="margin: 0; font-size: 13px; font-weight: 700; color: #7a4a30">06 · Empty states read as forms</p>
+        <p style="margin: 0; font-size: 15px; line-height: 1.5">A new character is a column of "Nothing here yet". This is the moment a writer is most curious; it should ask a good question instead.</p>
+      </div>
+    </div>
+  </section>
+
+  <section style="display: grid; grid-template-columns: 1fr 1fr; gap: 40px">
+    <div style="display: flex; flex-direction: column; gap: 14px">
+      <h2 style="margin: 0; font-family: Alegreya, Georgia, serif; font-size: 26px; font-weight: 700">Principles to design to</h2>
+      <ol style="margin: 0; padding-left: 20px; font-size: 16px; line-height: 1.5; display: flex; flex-direction: column; gap: 6px">
+        <li><b>The page is the hero.</b> Brightest surface, widest column, nearest the eye.</li>
+        <li><b>Chrome recedes in tiers.</b> Frame → panels → page, each a clear step.</li>
+        <li><b>Two faces, two jobs.</b> Literary serif for titles and prose; a sturdy sans for controls.</li>
+        <li><b>Color only when it means something.</b> Plots, status, and one brand accent.</li>
+        <li><b>Calm at hour four.</b> Low glare, no motion you did not ask for.</li>
+        <li><b>One signature.</b> The raven and the nib, used sparingly, with intent.</li>
+      </ol>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 14px">
+      <h2 style="margin: 0; font-family: Alegreya, Georgia, serif; font-size: 26px; font-weight: 700">The three directions below</h2>
+      <div style="display: flex; flex-direction: column; gap: 10px">
+        <div style="display: flex; gap: 14px; align-items: center"><span style="display: flex; flex-shrink: 0"><span style="width: 22px; height: 40px; background: #e8e2d8"></span><span style="width: 22px; height: 40px; background: #fdfbf6"></span><span style="width: 22px; height: 40px; background: #8a4b2c"></span></span><p style="margin: 0; font-size: 15px; line-height: 1.45"><b>A · Vellum.</b> The evolution. Same warmth, but real surface tiers, a quieter frame and a bright sheet. Least risk, biggest legibility gain.</p></div>
+        <div style="display: flex; gap: 14px; align-items: center"><span style="display: flex; flex-shrink: 0"><span style="width: 22px; height: 40px; background: #131210"></span><span style="width: 22px; height: 40px; background: #1d1b18"></span><span style="width: 22px; height: 40px; background: #d9925b"></span></span><p style="margin: 0; font-size: 15px; line-height: 1.45"><b>B · Nightwatch.</b> Writing-first, dark-first. Chrome collapses to a slim rail and fades while you type. For the 11 pm drafting session.</p></div>
+        <div style="display: flex; gap: 14px; align-items: center"><span style="display: flex; flex-shrink: 0"><span style="width: 22px; height: 40px; background: #f3f0e9"></span><span style="width: 22px; height: 40px; background: #1c2128"></span><span style="width: 22px; height: 40px; background: #2f5d7c"></span></span><p style="margin: 0; font-size: 15px; line-height: 1.45"><b>C · Saga.</b> Editorial and structured. Bolder brand, labeled navigation, a harmonised plot palette. Built for the planning side.</p></div>
+      </div>
+    </div>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1440}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>
