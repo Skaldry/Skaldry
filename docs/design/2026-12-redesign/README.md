@@ -31,8 +31,15 @@ Source of the design canvas "Skaldry design directions". Open the canvas on clau
 - Research (`Research-Light`): the file on the left with page and zoom controls, the notes on the right with its source and the scenes that use it. "Open beside a scene" puts it in the split view.
 - Dialogs (`Settings-Light`, `Dialogs-Light`): one shape for all of them, with a small-caps title, underlined tabs, the sheet color, 8px corners and the app's only large shadow. Settings > Appearance offers Match system, Light and Dark with small previews, then "Use my own colors instead" with a background and an accent.
 
-## Still to design
+- Settings tabs (`SettingsTabs-Light`): Writing (writing font, text size, line spacing, page width, scenes on chapter pages, daily word goal), Story (acts and series, calendar, time format, knowledge follows, name matching) and Organize (categories, custom fields, keywords). The same settings as today; short choices become segmented buttons. Appearance keeps Theme, your own colors and Zoom.
+- Small parts (`Parts-Light`): search (Ctrl K), the right-click menu, the selection toolbar, comment and Revisit popovers, the @ mention list and version history all share one popover shape: sheet color, 1px border, 6px corners, a small shadow and rounded selected rows.
+- Nightwatch versions of Board, Outline and Timeline (`Plan-*-Dark`) use the dark tokens from `System.dc.html`. Every other screen follows the same token swap.
 
-The other Settings tabs (Writing, Story, Organize), small parts (search palette, menus, popovers, version history). Make dark versions of Board, Outline and Timeline.
+## Building it
 
-Round 1 (`Main`, `A-Vellum`, `B-Nightwatch`, `C-Saga`) is the first exploration, kept for reference.
+Every screen is designed. The build should work from `System.dc.html` (tokens, type, house rules) and these boards, and:
+
+- add Spectral SC (semibold) to the bundled fonts;
+- replace the theme list with Match system, Light and Dark, plus the custom-color picker, and remove the preset themes;
+- reorder the sidebar (Planning, Manuscript, Memory, Trash) and keep the collapsed icon rail in the same order;
+- move Free write and Revisit into the tab strip above the page.
