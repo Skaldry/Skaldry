@@ -380,6 +380,7 @@ function timelineView(main) {
       titleField({
         className: 'title',
         value: ev.name,
+        rid: ev.id,
         ariaLabel: 'Event name',
         oninput: e => rename(ev.id, e.target.value)
       }),

@@ -6,13 +6,13 @@ const HELP_FEATURES = [
     'Writing',
     [
       'Write one scene at a time. Chapters gather scenes, and opening a chapter shows all of its scenes as one page you can keep writing in. At the top or bottom edge of a scene, the Up and Down arrows move into the scene next to it.',
-      'Press Ctrl+N for a new scene in the current chapter, or Ctrl+Shift+N for a new chapter.',
-      'Click any title to rename it. Long titles wrap onto more lines so you can read the whole name, and Enter leaves the field.',
+      'Press Ctrl+N (or choose File > New) for a new scene in the current chapter, or Ctrl+Shift+N for a new chapter. On a Codex screen, the Timeline or Tasks, Ctrl+N makes a new entry, event or task instead, and the File menu names what it will make.',
+      'Click any title to rename it. Long titles wrap onto more lines so you can read the whole name, and Enter leaves the field. Anything new opens with its name selected, so you can type the real name straight away.',
       'Format with bold, italic, underline, strikethrough, headings, alignment and lists from the Format menu, or from the small toolbar that appears when you select text. View > Formatting toolbar keeps a full toolbar above the page.',
       'Give each scene a status (Draft, Revised or Final) in the side panel, and set a word target for a scene or chapter from its \u22ef menu.',
       'Set a point of view on a chapter and every scene in it follows, unless you have picked a different point of view for that scene.',
       'Select text and right-click to add a comment, or press Ctrl+Alt+M. Type @ in a comment to link to an entry, and hover over a commented passage to read its comment. Comments stay out of every export.',
-      'Flag anything you want to come back to. Select text and press Ctrl+Alt+R (or right-click and choose Flag for revisit), or flag a whole scene or chapter from its \u22ef menu. Flagged text is shaded blue; click it to add a note or resolve it. Open items in the rail lists every flag in book order, and a small flag marks flagged scenes and chapters in the Write list. Flags never change your text and stay out of every export.',
+      'Flag anything you want to come back to. Select text and press Ctrl+Alt+R (or right-click and choose Flag for revisit), or flag a whole scene or chapter from its \u22ef menu. Flagged text is shaded blue; click it to add a note or resolve it. Revisit in the rail lists every flag in book order (Make task turns one into a task), and a small flag marks flagged scenes and chapters in the Write list. Flags never change your text and stay out of every export.',
       'Free write, second in the rail, is one long page for writing without a scene or chapter. To turn part of it into a scene, select the text and right-click (or press Ctrl+Alt+S), or mark where the scene starts and ends by right-clicking or with Ctrl+Alt+B and Ctrl+Alt+E. Pick a chapter (or make a new one) and where the scene goes. The text is copied, and stays on the page shaded red with a note saying where it went.',
       'Type @ while writing to link to a character, plot, location, note or fact. Rename the entry later and every @ mention of it updates in your scenes, entries and comments. Skaldry saves a version of each scene before changing it.',
       'Show a second record beside the scene you are writing with split view (Ctrl+\\), or open any scene or record in a window of its own with Ctrl+Shift+O.',
@@ -45,10 +45,20 @@ const HELP_FEATURES = [
     ]
   ],
   [
+    'Tasks',
+    [
+      'Tasks in the rail is a to-do list for the work around the writing, such as research or a redraft. Show it as a board or a table.',
+      'Columns start as To do, In progress and Done. Rename, move or delete one from its \u22ef menu, or click Add column. Deleting a column moves its tasks to another column first; no task is deleted.',
+      'Drag cards to reorder them or move them between columns, or change Status in the table.',
+      'Click a task to open it. Set a priority and a due date, and write notes with @ links to entries. An entry\u2019s page lists the tasks that link to it.',
+      'A revisit flag can become a task with Make task, and the task keeps a link back to the passage.'
+    ]
+  ],
+  [
     'The Codex',
     [
       'The Codex holds your characters, plots, locations, World Notes, knowledge and research. Each entry has its own page and document, and the Codex section of the rail opens them.',
-      'Make a new entry with the + button at the top of each sidebar. The same row has buttons for New category and for sorting.',
+      'Make a new entry with the + button at the top of each sidebar, or press Ctrl+N. The same row has buttons for New category and for sorting. On Research, Ctrl+N opens Add files.',
       'File any entry into a category, add folders inside a category, and drag an entry onto a category or folder to move it there. Drag a category or folder heading to change its order. Folders stay inside their own category.',
       'Locations, plots and World Notes nest: drag one onto the middle of another of the same kind to put it inside, or onto empty space in the list to bring it back to the top. Collapse any entry with children using its arrow.',
       'Drag an entry onto the top or bottom edge of another to place it above or below. The sort button sorts by name, date created or date edited; your own drag order stays saved until you choose Clear sort order.',
@@ -132,7 +142,18 @@ const HELP_WALKS = [
       'Select a passage in a scene and press Ctrl+Alt+R, or right-click and choose Flag for revisit.',
       'To flag a whole scene or chapter, open its \u22ef menu and choose Flag scene to revisit or Flag chapter to revisit.',
       'Click shaded text to add a note to its flag, or to resolve it.',
-      'Open items in the rail lists every open flag in book order. Click one to jump to it, and turn on Show resolved to see the ones you have finished.'
+      'Revisit in the rail lists every open flag in book order. Click one to jump to it, and turn on Show resolved to see the ones you have finished.',
+      'To turn a flag into a task, choose Make task beside it in Revisit, or right-click the shaded text.'
+    ]
+  ],
+  [
+    'Keep a task list',
+    [
+      'Open Tasks in the rail and click New task or press Ctrl+N, or use New task at the bottom of a column.',
+      'Type a title, then set the status, a priority and a due date if you want them.',
+      'Write notes or steps below. Type @ to link a character, place or other entry.',
+      'Close the window with Esc or the \u00d7. Drag the card to another column as the work moves along.',
+      'To change the columns, open a column\u2019s \u22ef menu, or click Add column. Switch to Table to see every task in one list.'
     ]
   ],
   [
@@ -156,7 +177,7 @@ const HELP_WALKS = [
   [
     'Build your Codex',
     [
-      'Open Characters and click the + button at the top of the sidebar. Write in the page below the name, which starts from your character template.',
+      'Open Characters and click the + button at the top of the sidebar, or press Ctrl+N. The name is selected, so type it and press Enter. Write in the page below the name, which starts from your character template.',
       'Choose a category from the Category field, or New category to make one.',
       'Pick a category, such as Government in World Notes, to start from that category\u2019s headings.',
       'Drag entries between categories and folders in the sidebar, drag a location onto another to put it inside, and double-click a name to rename it.'

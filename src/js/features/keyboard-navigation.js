@@ -57,7 +57,32 @@ document.addEventListener('keydown', e => {
   }
 });
 
-// Ctrl+N: new scene in the current chapter. Ctrl+Shift+N: new chapter. Ctrl+Shift+O: open in a new window.
+// What Ctrl+N and File > New make on the screen in front, as [menu label, action]. A Codex screen
+// makes an entry of its type, Timeline an event, Tasks a task; every other screen a scene in the
+// current chapter. With a menu screen open (Help, Search...), the screen under it decides.
+function newHere() {
+  const v = MENU_SCREENS.has(view) && backTo ? backTo : view,
+    type = Object.keys(VIEWS).find(t => VIEWS[t] === v),
+    show = id => {
+      view = v;
+      uiState[v] = id;
+      render();
+    };
+  if (type === 'research') return ['Add research files\u2026', () => addResearchFiles(show)];
+  if (type) return ['New ' + LABEL[type].toLowerCase(), () => show(createRecord(type))];
+  if (v === 'Timeline')
+    return [
+      'New event',
+      () => {
+        view = v;
+        newEvent();
+      }
+    ];
+  if (v === 'Tasks') return ['New task', () => newTask()];
+  return ['New scene', newScene];
+}
+
+// Ctrl+N: new record of the kind on screen (newHere). Ctrl+Shift+N: new chapter. Ctrl+Shift+O: open in a new window.
 // Ctrl+\: split view on or off.
 document.addEventListener(
   'keydown',
@@ -67,15 +92,7 @@ document.addEventListener(
     if (key === 'n') {
       e.preventDefault();
       if (e.shiftKey) return openRecord(createRecord('chapter'));
-      const here = records[uiState.Write],
-        chapter = here
-          ? here.type === 'chapter'
-            ? here
-            : records[here.parent]
-          : bookChapters().slice(-1)[0];
-      const parent = chapter ? chapter.id : createRecord('chapter');
-      view = 'Write';
-      openRecord(createRecord('scene', { parent, cast: [] }));
+      newHere()[1]();
     } else if (e.key === '\\' && !e.shiftKey) {
       // Ctrl+\ turns split view on or off, as in most editors.
       e.preventDefault();

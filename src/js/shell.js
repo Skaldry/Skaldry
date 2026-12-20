@@ -14,6 +14,7 @@ function goToRecord(x) {
     view = 'Write';
     return render();
   }
+  if (x.type === 'task') return openTask(x.id);
   if (x.type === 'event') {
     view = 'Timeline';
     uiState.ev = x.id;
@@ -155,7 +156,8 @@ function render() {
     Themes: themesView,
     Stats: statsView,
     'Free write': freeWriteView,
-    'Open items': openItemsView
+    Tasks: tasksView,
+    Revisit: revisitView
   };
   const drawView = name => SCREENS[name] || recordView;
   if (MENU_SCREENS.has(view)) {
@@ -174,6 +176,16 @@ function render() {
   main.querySelectorAll('nav,section,aside').forEach((e, i) => {
     if (scroll[i]) [e.scrollTop, e.scrollLeft] = scroll[i];
   });
+  focusNewName();
+}
+// A record made with New opens with its name selected, so typing replaces "New character".
+function focusNewName() {
+  const id = namingId;
+  namingId = null;
+  const el = id && document.querySelector('textarea.title[data-rid="' + id + '"]');
+  if (!el) return;
+  el.focus();
+  el.select();
 }
 function drawFooter() {
   recordWritingHistory();
@@ -284,7 +296,7 @@ function showKeys() {
     [
       'Writing',
       [
-        ['Ctrl+N', 'New scene in this chapter'],
+        ['Ctrl+N', 'New scene, or a new entry, event or task on those screens'],
         ['Ctrl+Shift+N', 'New chapter'],
         ['@', 'Link to an entry'],
         ['Ctrl+Alt+M', 'Add a comment'],
@@ -409,6 +421,9 @@ function menus() {
     P2 = store.projects !== false;
   return {
     File: [
+      [newHere()[0], 'Ctrl+N', newHere()[1]],
+      ['New chapter', 'Ctrl+Shift+N', () => openRecord(createRecord('chapter'))],
+      '-',
       ...(P2
         ? [['New project\u2026', '', newProject], ['Switch project\u2026', 'Ctrl+O', switchProject], '-']
         : []),

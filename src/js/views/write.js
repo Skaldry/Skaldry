@@ -262,6 +262,7 @@ function writeView(main) {
   const name = titleField({
       className: 'title',
       value: scene.name,
+      rid: scene.id,
       ariaLabel: 'Title',
       oninput: e => rename(scene.id, e.target.value)
     }),

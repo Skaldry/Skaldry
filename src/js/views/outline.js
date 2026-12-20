@@ -662,6 +662,7 @@ function outlineView(main) {
   const name = titleField({
     className: 'title',
     value: sel.name,
+    rid: sel.id,
     ariaLabel: 'Name',
     oninput: e => rename(sel.id, e.target.value)
   });

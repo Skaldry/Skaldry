@@ -31,6 +31,8 @@ function writeRecord(id) {
   });
 }
 const writeAllRecords = () => Object.keys(dirty).forEach(writeRecord);
+// The record made last by a New command, so its page opens with the name selected (#16).
+let namingId = null;
 function createRecord(type, extra = {}) {
   const id = type[0] + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
   records[id] = {
@@ -44,6 +46,8 @@ function createRecord(type, extra = {}) {
     fmt3: 1,
     ...extra
   };
+  // Records that arrive with a name (imports, mentions, the name generator) keep focus where it is.
+  if (!('name' in extra)) namingId = id;
   if (extra.cat) rememberCategory(type, extra.cat);
   if (extra.cat && extra.folder) rememberFolder(type, extra.cat, extra.folder);
   if (type === 'plot' && !('color' in extra)) records[id].color = nextPlotColor();

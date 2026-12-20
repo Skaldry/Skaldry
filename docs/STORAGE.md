@@ -75,6 +75,7 @@ Each header line is `key: value`, where the value is written as JSON. JSON value
 | Scene | `manuscript/NN Chapter/NN Name.md`, numbered within its chapter |
 | Character, plot, location, note, fact, event | `characters/`, `plots/`, `locations/`, `notes/`, `facts/`, `timeline/` |
 | Free write page | `freewrite/Free write.md` |
+| Tasks | `tasks/<title>.md` |
 | Deleted item | `trash/` until restored or deleted for good |
 | Image | `assets/<id>.<ext>` |
 | Versions | `.skaldry/versions/<id>/<time>.md`, the 30 most recent for each scene or record |
@@ -106,7 +107,11 @@ The free write page is one record of type `freewrite`, saved as `freewrite/Free 
 
 ## Revisit flags
 
-A scene or chapter can hold a `revisit` list. Each flag has an `id`, the time `t`, an optional `note`, and `done` (true once resolved; resolved flags are kept). A flag on a passage also keeps a short readable `q` and the passage's first and last 30 characters with spaces removed (`a` and `z`) plus its length `n`, the same way Free write finds moved text. A flag with an empty `a` covers the whole scene or chapter. Flagging never changes the text. If the start or end of a flagged passage is rewritten, the shading can no longer find it, but the flag stays listed in Open items. Older projects have no `revisit` field and open unchanged.
+A scene or chapter can hold a `revisit` list. Each flag has an `id`, the time `t`, an optional `note`, and `done` (true once resolved; resolved flags are kept). A flag on a passage also keeps a short readable `q` and the passage's first and last 30 characters with spaces removed (`a` and `z`) plus its length `n`, the same way Free write finds moved text. A flag with an empty `a` covers the whole scene or chapter. Flagging never changes the text. If the start or end of a flagged passage is rewritten, the shading can no longer find it, but the flag stays listed under Revisit. Older projects have no `revisit` field and open unchanged.
+
+## Tasks
+
+Each task is a record of type `task`, saved in `tasks/` and named after its title. Its notes are the text body, so @ links are kept as `[[Name]]` like everywhere else. Fields: `col` (the id of its column), `order` (its place in the column), `pri` (`high`, `low`, or empty for Normal), `due` (a date as `YYYY-MM-DD`, or empty). A task made from a revisit flag also keeps `src` (the scene or chapter id) and, for a passage, `flag` (the flag id). The columns are saved in `skaldry.json` under the project settings as `taskCols`, a list of `{id, name}`; without it the board uses To do, In progress and Done. A task whose column no longer exists shows in the first column. Deleting a column moves its tasks to another column first. Tasks go to the Trash like other records and keep whole-record versions.
 
 ## Version history
 

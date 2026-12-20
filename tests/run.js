@@ -396,7 +396,7 @@ test('the rail lists every view, opens them, and Ctrl+number jumps', async () =>
   await t.ready();
   t.ev("createRecord('char',{name:'Nora'});render()");
   assert.ok(!t.q('header .tab').length, 'no tab row');
-  assert.deepEqual(t.q(".rail .rail-button:not(.rail-toggle)").map(b => b.getAttribute('aria-label')), ['Write', 'Free write', 'Board', 'Outline', 'Timeline', 'Open items', 'Characters', 'Plots', 'Locations', 'World Notes', 'Knowledge', 'Research']);
+  assert.deepEqual(t.q(".rail .rail-button:not(.rail-toggle)").map(b => b.getAttribute('aria-label')), ['Write', 'Free write', 'Board', 'Outline', 'Timeline', 'Tasks', 'Revisit', 'Characters', 'Plots', 'Locations', 'World Notes', 'Knowledge', 'Research']);
   t.q(".rail .rail-button[aria-label=\"Characters\"]")[0].click();
   assert.equal(t.ev('view'), 'Characters');
   assert.ok(t.q(".rail .rail-button.on")[0].getAttribute('aria-label') === 'Characters');
@@ -691,6 +691,34 @@ test('keyboard: Tab between board titles, arrows and F2 in lists, Ctrl+N for a n
   t.ev("view='Write';openRecord(C2);render()"); t.key('n', { ctrlKey: true });
   assert.equal(t.ev("recordsOf('scene').length"), before + 1);
   assert.equal(t.ev("records[uiState.Write].parent"), t.w.C2, 'the new scene is in the current chapter');
+});
+
+test('a new record opens with its name selected (#16); Ctrl+N makes the kind on screen (#15)', async () => {
+  const t = boot({ files: project(), project: '/home/u/Book' }); await t.ready();
+  const active = () => t.w.document.activeElement;
+  t.ev("view='Characters';render()");
+  t.q('.new-entry-button')[0].click();
+  assert.equal(t.ev("records[uiState.Characters].type"), 'char');
+  assert.ok(active().matches('textarea.title'), 'the name field has focus');
+  assert.equal(active().selectionStart, 0); assert.equal(active().selectionEnd, active().value.length, 'the whole name is selected');
+  active().blur();
+  t.key('n', { ctrlKey: true });
+  assert.equal(t.ev("recordsOf('char').length"), 2, 'Ctrl+N on Characters makes a character');
+  assert.ok(active().matches('textarea.title') && active().dataset.rid === t.ev('uiState.Characters'));
+  t.ev("view='Locations';render()"); t.key('n', { ctrlKey: true });
+  assert.equal(t.ev("records[uiState.Locations].type"), 'place', 'a location on Locations');
+  assert.equal(t.ev("menus().File[0][0]"), 'New location', 'File menu names what Ctrl+N makes');
+  t.ev("view='Timeline';render()"); t.key('n', { ctrlKey: true });
+  assert.equal(t.ev("recordsOf('event').length"), 1, 'an event on the Timeline');
+  assert.ok(active().matches('textarea.title') && active().dataset.rid === t.ev('uiState.ev'));
+  t.ev("view='Tasks';render()"); t.key('n', { ctrlKey: true }); await t.wait(30);
+  assert.equal(t.ev("recordsOf('task').length"), 1, 'a task on Tasks');
+  t.ev("closeTask&&closeTask()");
+  t.ev("view='Help';render()"); assert.equal(t.ev("menus().File[0][0]"), 'New task', 'with Help open, the screen under it decides');
+  t.ev("view='Free write';render()"); assert.equal(t.ev("menus().File[0][0]"), 'New scene');
+  t.ev("view='Characters';uiState.Characters=createRecord('char',{name:'Nora Bell'});render()");
+  assert.ok(!active().matches('textarea.title'), 'a record made with a name does not take focus');
+  assert.equal(t.ev("namingId"), null);
 });
 
 test('categories can be created in Settings, kept while empty, and have their own templates', async () => {
@@ -1583,7 +1611,7 @@ test('revisit: flag selected text, add a note, resolve it; the scene text never 
   t.key('r', { ctrlKey: true, altKey: true });
   assert.equal(t.ev('records[S].revisit.length'), 1);
 });
-test('revisit: whole scene and chapter flags, and Open items with Show resolved', async () => {
+test('revisit: whole scene and chapter flags, and the Revisit view with Show resolved', async () => {
   const t = boot({ files: project(), project: '/home/u/Book' }); await t.ready();
   t.ev(`window.C1=createRecord('chapter',{name:'Arrival',order:1});window.C2=createRecord('chapter',{name:'Storm',order:2});
     window.S=createRecord('scene',{name:'Harbor',parent:C1,order:1,cast:[],text:'Nora looked out.'});
@@ -1595,16 +1623,16 @@ test('revisit: whole scene and chapter flags, and Open items with Show resolved'
   assert.deepEqual(t.ev('records[S].revisit.map(f => [f.a, f.note])'), [['', 'Too slow']]);
   assert.equal(t.ev('revisitMenuItem(records[S])[0]'), 'Resolve scene flag', 'the menu offers to resolve it');
   t.ev(`addRevisit(C2, { a: '', z: '', q: '' })`);
-  // Open items lists both in book order; the rail opens it and Ctrl+number keeps its views.
-  t.q('.rail .rail-button[aria-label="Open items"]')[0].click();
-  assert.equal(t.ev('view'), 'Open items');
+  // Revisit lists both in book order; the rail opens it and Ctrl+number keeps its views.
+  t.q('.rail .rail-button[aria-label="Revisit"]')[0].click();
+  assert.equal(t.ev('view'), 'Revisit');
   const groups = () => t.q('.revisit-group h3').map(x => x.textContent);
   assert.deepEqual(groups(), ['Arrival', 'Storm']);
   assert.deepEqual(t.q('.revisit-where').map(x => x.textContent), ['Harbor', 'Whole chapter']);
   assert.equal(t.q('.revisit-row textarea')[0].value, 'Too slow');
   t.key('5', { ctrlKey: true });
   assert.equal(t.ev('view'), 'Characters', 'Ctrl+5 still opens Characters');
-  t.ev("view='Open items';render()");
+  t.ev("view='Revisit';render()");
   [...t.q('.revisit-row')[1].querySelectorAll('button')].find(b => b.textContent === 'Resolve').click();
   assert.deepEqual(groups(), ['Arrival'], 'resolved flags hide');
   const sw = t.q('.revisit-switch input')[0];
@@ -1617,21 +1645,121 @@ test('revisit: whole scene and chapter flags, and Open items with Show resolved'
   assert.equal(t.ev('view'), 'Write');
   assert.equal(t.ev('uiState.Write'), t.w.S);
 });
-test('Help covers Revisit and Open items, and the shortcuts list has every menu shortcut', async () => {
+test('Help covers Revisit and Tasks, and the shortcuts list has every menu shortcut', async () => {
   const t = boot({ files: project(), project: '/home/u/Book' });
   await t.ready();
   t.ev("view='Help';uiState.helpTab='Features';render()");
   const text = t.q('.help')[0].textContent;
-  assert.ok(/Open items/.test(text) && /Ctrl\+Alt\+R/.test(text), 'Features mention Revisit and Open items');
+  assert.ok(/Revisit in the rail/.test(text) && /Ctrl\+Alt\+R/.test(text) && /Tasks in the rail/.test(text), 'Features mention Revisit and Tasks');
   assert.ok(!/\u2014/.test(text), 'no long dashes in Help');
   t.ev("uiState.helpTab='Walkthroughs';render()");
   const walks = t.q('.walk summary').map(x => x.textContent);
-  assert.ok(walks.includes('Flag things to revisit') && walks.includes('Get back an earlier version'));
+  assert.ok(walks.includes('Flag things to revisit') && walks.includes('Keep a task list') && walks.includes('Get back an earlier version'));
   t.ev('showKeys()');
   const keys = t.q('.dialog kbd').map(x => x.textContent).join(' | ');
   assert.ok(t.q('.dialog h3.keys-group').length >= 5, 'shortcuts are grouped');
   const menuKeys = t.ev("Object.values(menus()).flat().filter(m => Array.isArray(m) && /^Ctrl/.test(m[1])).map(m => m[1])");
   for (const k of menuKeys) assert.ok(keys.includes(k), k + ' is in the shortcuts list');
+});
+test('tasks: board with default columns, new task window, fields saved, drag between columns', async () => {
+  const files = project();
+  const t = boot({ files, project: '/home/u/Book' }); await t.ready();
+  t.ev(`window.N=createRecord('char',{name:'Nora Bell'})`);
+  t.q('.rail .rail-button[aria-label="Tasks"]')[0].click();
+  assert.equal(t.ev('view'), 'Tasks');
+  const heads = () => t.q('.task-col .task-col-head h3').map(x => x.firstChild.textContent);
+  assert.deepEqual(heads(), ['To do', 'In progress', 'Done']);
+  t.ev('writeAllRecords()'); await t.wait(900);
+  assert.ok(!Object.keys(files).some(f => f.includes('/tasks/')), 'opening Tasks writes nothing');
+  // New task opens the window with the title ready to type.
+  [...t.q('.tasks-page .record-header button')].find(b => b.textContent === 'New task').click();
+  assert.ok(t.q('.task-sheet').length, 'the task window opens');
+  const id = t.ev("recordsOf('task')[0].id");
+  t.type(t.q('.task-sheet textarea.task-name')[0], 'Research tide tables');
+  t.choose(t.q('.task-sheet select')[1], 'high');
+  const due = t.q('.task-sheet input[type=date]')[0]; due.value = '2027-01-15'; due.dispatchEvent(new t.w.Event('change', { bubbles: true }));
+  const notes = t.q('.task-sheet .prose')[0];
+  notes.innerHTML = '<p>Check with [[Nora Bell]] first.</p>';
+  t.ev(`(() => { const ed = document.querySelector('.task-sheet .prose'); ed.innerHTML = ''; const p = document.createElement('p'); p.innerHTML = 'Check with ' + chips('[[Nora Bell]]') + ' first.'; ed.append(p); ed.dispatchEvent(new Event('input', { bubbles: true })); })()`);
+  const rec = t.ev(`records['${id}']`);
+  assert.equal(rec.name, 'Research tide tables');
+  assert.equal(rec.pri, 'high');
+  assert.equal(rec.due, '2027-01-15');
+  assert.equal(rec.col, 'todo');
+  assert.match(rec.text, /\[\[Nora Bell\]\]/, '@ link kept in the notes');
+  // Esc closes the window.
+  t.key('Escape');
+  assert.ok(!t.q('.task-sheet').length, 'Esc closes it');
+  assert.equal(t.q('.task-card .task-title')[0].textContent, 'Research tide tables');
+  assert.ok(/High/.test(t.q('.task-card .task-meta')[0].textContent) && /1 link/.test(t.q('.task-card .task-meta')[0].textContent));
+  t.ev('writeAllRecords()'); await t.wait(900);
+  const f = Object.keys(files).find(k => k.includes('/tasks/'));
+  assert.ok(f && /Research tide tables\.md$/.test(f), 'saved under tasks/');
+  assert.match(files[f], /type: "task"/);
+  // Moving to another column (as a drop does) changes only col and order.
+  t.ev(`moveTask('${id}', 'doing', null); render()`);
+  assert.deepEqual(t.q('.task-col[data-col="doing"] .task-title').map(x => x.textContent), ['Research tide tables']);
+  // The entry page lists the task.
+  t.ev("goToRecord(records[N])");
+  assert.ok(t.q('.task-mentions button').some(b => /Research tide tables/.test(b.textContent) && /In progress/.test(b.textContent)), 'entry lists the task');
+  t.q('.task-mentions button')[0].click();
+  assert.equal(t.ev('view'), 'Tasks');
+  assert.ok(t.q('.task-sheet').length, 'opens the task');
+  // A reload finds it again.
+  const t2 = boot({ files, project: '/home/u/Book' }); await t2.ready();
+  assert.equal(t2.ev("recordsOf('task')[0].name"), 'Research tide tables');
+});
+test('tasks: columns can be added, renamed, reordered, and deleted without losing tasks; table view', async () => {
+  const t = boot({ files: project(), project: '/home/u/Book' }); await t.ready();
+  t.ev(`window.A=createRecord('task',{name:'Redraft scene 1',col:'todo',order:1});window.B=createRecord('task',{name:'Map Gull Point',col:'doing',order:1});view='Tasks';render()`);
+  const heads = () => t.q('.task-col .task-col-head h3').map(x => x.firstChild.textContent);
+  t.q('.task-add-col')[0].click();
+  t.type(t.q('.dialog input')[0], 'Waiting');
+  [...t.q('.dialog button')].find(b => b.textContent === 'Save').click();
+  assert.deepEqual(heads(), ['To do', 'In progress', 'Done', 'Waiting']);
+  t.ev("moveTaskColumn(taskCols()[3].id, -1)");
+  assert.deepEqual(heads(), ['To do', 'In progress', 'Waiting', 'Done']);
+  t.ev("renameTaskColumn('todo')");
+  t.type(t.q('.dialog input')[0], 'Backlog');
+  [...t.q('.dialog button')].find(b => b.textContent === 'Save').click();
+  assert.deepEqual(heads(), ['Backlog', 'In progress', 'Waiting', 'Done']);
+  // Deleting a column with a task asks where it goes, and keeps it.
+  t.ev("deleteTaskColumn('doing')");
+  assert.match(t.q('.dialog')[0].textContent, /1 task is in this column/);
+  t.choose(t.q('.dialog select')[0], 'done');
+  [...t.q('.dialog button')].find(b => /Move tasks and delete column/.test(b.textContent)).click();
+  assert.deepEqual(heads(), ['Backlog', 'Waiting', 'Done']);
+  assert.equal(t.ev("records[B].col"), 'done');
+  assert.ok(t.ev("!records[B].trashed"), 'the task is still there');
+  assert.equal(t.ev("recordsOf('task').length"), 2);
+  // A task whose column is missing shows in the first column.
+  t.ev("setField(A,'col','gone');render()");
+  assert.ok(t.q('.task-col')[0].textContent.includes('Redraft scene 1'));
+  // Table view lists every task, and its Status select moves it.
+  [...t.q('.tasks-page .seg button')].find(b => b.textContent === 'Table').click();
+  assert.deepEqual(t.q('.task-table tbody .task-title').map(x => x.textContent), ['Redraft scene 1', 'Map Gull Point']);
+  t.choose(t.q('.task-table tbody tr')[0].querySelector('select'), 'done');
+  assert.equal(t.ev("records[A].col"), 'done');
+  t.ev("setPref('taskView','board')");
+});
+test('tasks: a revisit flag becomes a task that leads back to the passage', async () => {
+  const t = boot({ files: project(), project: '/home/u/Book' }); await t.ready();
+  t.ev(`window.C1=createRecord('chapter',{name:'Arrival',order:1});
+    window.S=createRecord('scene',{name:'Harbor',parent:C1,order:1,cast:[],text:'The light at Gull Point was out again.'});
+    window.F=addRevisit(S,{a:'ThelightatGullPoint',z:'wasoutagain.',n:31,q:'The light at Gull Point was out again.',note:'Check the date'});
+    view='Revisit';render()`);
+  [...t.q('.revisit-row button')].find(b => b.textContent === 'Make task').click();
+  assert.equal(t.ev('view'), 'Tasks');
+  const task = t.ev("recordsOf('task')[0]");
+  assert.equal(task.name, 'Revisit Harbor');
+  assert.equal(task.src, t.w.S);
+  assert.equal(task.flag, t.ev('F.id'));
+  assert.match(task.text, /Check the date/);
+  assert.match(task.text, /The light at Gull Point was out again\./);
+  assert.ok(t.ev("!records[S].revisit[0].done"), 'the flag stays open');
+  [...t.q('.task-sheet button')].find(b => /Go to/.test(b.textContent)).click();
+  assert.equal(t.ev('view'), 'Write');
+  assert.equal(t.ev('uiState.Write'), t.w.S);
 });
 (async () => {
   let failed = 0;

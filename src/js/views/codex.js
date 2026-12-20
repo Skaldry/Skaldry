@@ -246,6 +246,7 @@ function recordView(main) {
   const name = titleField({
     className: 'title',
     value: record.name,
+    rid: record.id,
     ariaLabel: 'Name',
     onfocus: () => (uiState.old = record.name),
     oninput: e => rename(record.id, e.target.value),
@@ -481,6 +482,8 @@ function recordView(main) {
   page.append(box);
   linksBox(record, box);
   page.oninput = () => linksBox(records[record.id], box);
+  const taskBox = taskMentions(record);
+  if (taskBox) page.append(taskBox);
   if (type === 'fact')
     page.append(
       h(

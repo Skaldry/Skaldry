@@ -5350,7 +5350,7 @@ label[hidden] {
   min-width: 0;
 }
 
-/* ===== Revisit flags and Open items ===== */
+/* ===== Revisit flags ===== */
 :root[data-theme='dark'] {
   --hl-revisit: rgba(132, 164, 196, 0.3);
   --hl-revisit-line: rgba(160, 190, 220, 0.8);
@@ -5392,7 +5392,7 @@ label[hidden] {
   width: 12px;
   height: 12px;
 }
-.open-items .stats {
+.revisit-page .stats {
   justify-content: center;
 }
 .revisit-switch {
@@ -5442,4 +5442,164 @@ label[hidden] {
 .keys-note {
   margin-top: 12px;
   text-align: center;
+}
+
+/* ===== Tasks ===== */
+.tasks-page {
+  max-width: none;
+}
+.tasks-page .record-header .stats {
+  justify-content: center;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.task-board {
+  overflow-x: auto;
+  padding-bottom: 12px;
+}
+.task-col-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.task-col-head h3 {
+  margin: 4px 6px 12px;
+}
+.task-col-head .cnt {
+  color: var(--mut);
+  font-weight: 400;
+}
+.task-col.drop-target {
+  border-color: var(--acc);
+}
+.task-card {
+  cursor: grab;
+}
+.task-card.drop-before {
+  box-shadow: 0 -2px 0 var(--acc);
+}
+.task-card.drop-after {
+  box-shadow: 0 2px 0 var(--acc);
+}
+.task-title {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+  font: inherit;
+  font-weight: 600;
+  color: var(--ink);
+  cursor: pointer;
+  white-space: normal;
+}
+.task-title:hover {
+  text-decoration: underline;
+}
+.task-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  margin-top: 6px;
+  font-size: var(--text-xs);
+  color: var(--mut);
+}
+.task-pri.high {
+  color: var(--ink);
+  font-weight: 700;
+}
+.task-due.late {
+  color: var(--ink);
+  font-weight: 700;
+}
+.task-add-col {
+  flex: none;
+  width: 200px;
+  border-style: dashed;
+  background: none;
+  color: var(--mut);
+}
+.task-add-col::before {
+  content: '+';
+  margin-right: 8px;
+}
+.task-add-col:hover {
+  color: var(--ink);
+  background: var(--hov);
+}
+.task-table {
+  width: 100%;
+  margin-top: 20px;
+  border-collapse: collapse;
+}
+.task-table th,
+.task-table td {
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--ln);
+  text-align: left;
+  vertical-align: middle;
+}
+.task-table th button {
+  font-weight: 700;
+}
+.task-table td select {
+  width: auto;
+}
+.task-empty {
+  text-align: center;
+  margin-top: 32px;
+}
+.task-sheet {
+  width: min(820px, 92vw);
+  height: min(780px, 90vh);
+}
+.task-page {
+  max-width: 680px;
+  margin: 0 auto;
+  padding: 20px 28px 28px;
+}
+.task-fields {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin: 14px 0 4px;
+}
+.task-src {
+  margin-top: 8px;
+}
+.task-notes {
+  min-height: 180px;
+}
+.task-linked,
+.task-mentions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 12px;
+}
+.task-foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 20px;
+}
+
+/* ===== One text color for names and headings (#22) ===== */
+/* Field names, section headings and table headings use the text color, like the values beside them.
+   Titles stand out by size and weight. Hints, counts, placeholders and other small print stay muted. */
+label,
+h3,
+th,
+.panel-section > summary,
+.outline-group th,
+.subplot-label,
+.split-outline h4,
+.manuscript-event-group h4,
+.filter-group-title,
+.dialog h3.keys-group {
+  color: var(--ink);
 }

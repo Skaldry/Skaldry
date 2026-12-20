@@ -3,7 +3,7 @@
 // manuscript itself is never changed and exports are unaffected. A passage flag remembers the first
 // and last characters of the passage (spaces left out) and is found again with the same matching
 // Free write uses. A flag with no passage covers the whole scene or chapter. Resolved flags are kept
-// and shown only when "Show resolved" is on in Open items.
+// and shown only when "Show resolved" is on in the Revisit view.
 'use strict';
 
 const REVISIT_SNIP = 30; // characters kept from each end of a flagged passage
@@ -116,7 +116,7 @@ function paintRevisitHL() {
       s.addRange(p.range.cloneRange());
       const el = p.range.startContainer.parentElement;
       if (el && el.scrollIntoView) el.scrollIntoView({ block: 'center' });
-    } else toast('That passage has changed, so it can\u2019t be found. The flag is still listed in Open items.');
+    } else toast('That passage has changed, so it can\u2019t be found. The flag is still listed under Revisit.');
   }
 }
 const revisitAtCaret = (node, offset) =>
@@ -210,7 +210,9 @@ document.addEventListener(
     freeWriteMenu(e, [
       [p.flag.note ? 'Edit note' : 'Add note', () => showRevisitCard(p, true)],
       ['Resolve flag', () => (updRevisit(p.sid, p.flag.id, { done: true }), paintRevisitHL(), markRevisitNav())],
-      ['Remove flag', () => (removeRevisit(p.sid, p.flag.id), paintRevisitHL(), markRevisitNav())]
+      ['Remove flag', () => (removeRevisit(p.sid, p.flag.id), paintRevisitHL(), markRevisitNav())],
+      '-',
+      ['Make task\u2026', () => taskFromFlag(records[p.sid], p.flag)]
     ]);
   },
   true
@@ -252,9 +254,9 @@ function decorateRevisit() {
   markRevisitNav();
 }
 
-// --- Open items ---
-// Everything flagged to revisit, in book order. Tasks (#28) will join this page later.
-function openItemsView(main) {
+// --- the Revisit view ---
+// Everything flagged to revisit, in book order.
+function revisitView(main) {
   const showDone = !!uiState.revisitDone,
     pick = x => ((x && x.revisit) || []).filter(f => showDone || !f.done),
     chapters = bookChapters(),
@@ -309,16 +311,17 @@ function openItemsView(main) {
         'div',
         { className: 'revisit-actions' },
         makeButton(f.done ? 'Reopen' : 'Resolve', () => (updRevisit(x.id, f.id, { done: !f.done }), render())),
+        f.done ? null : makeButton('Make task', () => taskFromFlag(x, f)),
         f.done ? makeButton('Remove', () => (removeRevisit(x.id, f.id), render())) : null
       )
     );
   const page = h(
     'div',
-    { className: 'page open-items' },
+    { className: 'page revisit-page' },
     h(
       'div',
       { className: 'record-header compact' },
-      h('h1', { className: 'title' }, 'Open items'),
+      h('h1', { className: 'title' }, 'Revisit'),
       h(
         'div',
         { className: 'stats' },
