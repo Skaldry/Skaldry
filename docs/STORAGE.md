@@ -35,7 +35,7 @@ Each header line is `key: value`, where the value is written as JSON. JSON value
 | `aliases`, `photo` | A character's other names and the id of their photo in `assets/` |
 | `trashed` | Present when the item is in the Trash, holding the time it was deleted |
 | `fmt2`, `fmt3` | Mark text written in the current formatting style |
-| `status` | A scene's status: `draft`, `revised` or `final` |
+| `status` | A scene's status: `draft`, `revised` (shown as In revision) or `final` |
 | `target` | A word target for a scene or chapter |
 | `comments` | A scene's comments: quote, text, date, and whether resolved. Never exported |
 | `revisit` | Scenes and chapters: flags to come back to (see Revisit flags below). Never exported |

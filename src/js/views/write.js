@@ -587,7 +587,7 @@ function scenePovPick(scene) {
 const STATUS = [
   ['', 'No status'],
   ['draft', 'Draft'],
-  ['revised', 'Revised'],
+  ['revised', 'In revision'],
   ['final', 'Final']
 ];
 const statusDot = s =>
