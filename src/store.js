@@ -395,7 +395,8 @@ class FolderStore {
         url: 'index.html' + hash,
         title: 'Skaldry',
         width: 1100,
-        height: 800
+        height: 800,
+        dragDropEnabled: false
       });
       return true;
     } catch (e) {
