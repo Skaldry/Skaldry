@@ -105,10 +105,22 @@ function menubar() {
   );
 }
 let liveCountTimer = null;
-const sideOpen = () => !prefs.rhide;
+// The right panel steps aside by itself in windows narrower than 1200px and comes back when the window
+// is wider (#62). Your own choice wins: rhide is whether you hid it, and rnarrow says you asked for it
+// in a narrow window too.
+const NARROW_WINDOW = '(max-width: 1199px)';
+const isNarrow = () => typeof matchMedia === 'function' && !!matchMedia(NARROW_WINDOW).matches;
+const sideOpen = () => !prefs.rhide && (!isNarrow() || !!prefs.rnarrow);
 function setSide(v) {
-  setPref('rhide', !v);
+  if (isNarrow()) {
+    setPref('rnarrow', !!v);
+    if (v) setPref('rhide', false);
+  } else setPref('rhide', !v);
   render();
+}
+{
+  const mq = typeof matchMedia === 'function' && matchMedia(NARROW_WINDOW);
+  if (mq && mq.addEventListener) mq.addEventListener('change', () => ready && render());
 }
 let lastView = null,
   backTo = null;
@@ -299,10 +311,10 @@ function showKeys() {
         ['Ctrl+N', 'New scene, or a new entry, event or task on those screens'],
         ['Ctrl+Shift+N', 'New chapter'],
         ['@', 'Link to an entry, or fill in a name in a title'],
-        ['Ctrl+Alt+M', 'Add a comment'],
-        ['Ctrl+Alt+R', 'Flag the selected text to revisit'],
+        ['Ctrl+Shift+M', 'Add a comment'],
+        ['Ctrl+Shift+R', 'Flag the selected text to revisit'],
         ['Ctrl+Enter', 'Save and close a revisit note'],
-        ['Ctrl+Alt+F', 'Insert a footnote']
+        ['Ctrl+Shift+F', 'Insert a footnote']
       ]
     ],
     [
@@ -316,8 +328,8 @@ function showKeys() {
     [
       'Free write',
       [
-        ['Ctrl+Alt+S', 'Make a scene from the selected text'],
-        ['Ctrl+Alt+B, Ctrl+Alt+E', 'Mark where a scene begins and ends']
+        ['Ctrl+Shift+S', 'Make a scene from the selected text'],
+        ['Ctrl+Shift+B, Ctrl+Shift+E', 'Mark where a scene begins and ends']
       ]
     ],
     [
@@ -491,19 +503,19 @@ function menus() {
       '-',
       [
         'Add comment',
-        'Ctrl+Alt+M',
+        'Ctrl+Shift+M',
         () => addComment(),
         !(view === 'Write' && records[uiState.Write] && records[uiState.Write].type === 'scene')
       ],
       [
         'Flag for revisit',
-        'Ctrl+Alt+R',
+        'Ctrl+Shift+R',
         flagSelection,
         !(view === 'Write' && records[uiState.Write] && !records[uiState.Write].trashed)
       ],
       [
         'Insert footnote',
-        'Ctrl+Alt+F',
+        'Ctrl+Shift+F',
         () => {
           const editorEl = document.querySelector('.prose[data-sid]');
           if (editorEl) insertFootnote(editorEl);
@@ -820,7 +832,7 @@ function decorateView() {
           'button',
           {
             className: 'format-button comment-button',
-            title: 'Comment on the selected text (Ctrl+Alt+M)',
+            title: 'Comment on the selected text (Ctrl+Shift+M)',
             onmousedown: e => e.preventDefault(),
             onclick: () => addComment()
           },

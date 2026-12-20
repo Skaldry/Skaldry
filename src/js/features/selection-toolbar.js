@@ -51,12 +51,12 @@ function showSelectionBar() {
           h('span', {
             className: 'toolbar-separator'
           }),
-          tool('Comment', 'Add comment (Ctrl+Alt+M)', () => {
+          tool('Comment', 'Add comment (Ctrl+Shift+M)', () => {
             hideSelectionBar();
             addComment(sceneId);
           }),
           view === 'Write'
-            ? tool('Revisit', 'Flag for revisit (Ctrl+Alt+R)', () => {
+            ? tool('Revisit', 'Flag for revisit (Ctrl+Shift+R)', () => {
                 hideSelectionBar();
                 flagSelection();
               })

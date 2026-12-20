@@ -187,9 +187,9 @@ test('status, word targets, comments, find and split view', async () => {
   tin.value = '16';
   t.q('.dialog button').find(b => b.textContent === 'Set target').click();
   assert.match(t.q("aside .progress small")[0].textContent, /8 of 16 words/);
-  t.key('m', {
+  t.key('M', {
     ctrlKey: true,
-    altKey: true
+    shiftKey: true
   });
   assert.equal(t.q(".comment").length, 1);
   const cb = t.q(".comment .comment-text")[0];
@@ -1480,28 +1480,28 @@ test('free write: the right-click menu and hotkeys follow the selection', async 
   let items = menu();
   assert.ok(items.includes('Make scene from selection\u2026'), items.join(', '));
   assert.ok(!items.some(x => /Mark scene|Move scene/.test(x)), 'no mark options while text is selected');
-  assert.deepEqual(t.q('.menu-list.ctx kbd').map(k => k.textContent).filter(Boolean)[0], 'Ctrl+Alt+S');
+  assert.equal(t.q('.menu-list.ctx button').find(b => /Make scene/.test(b.textContent)).querySelector('kbd').textContent, 'Ctrl+Shift+S');
   // With no selection: the marks show, Make scene does not.
   select(8, 8);
   items = menu();
-  assert.deepEqual(items, ['Mark scene start here', 'Mark scene end here']);
+  assert.deepEqual(items, ['Cut', 'Copy', 'Paste', 'Select all', 'Mark scene start here', 'Mark scene end here']);
   t.ev("closeContextMenu()");
   // Hotkeys obey the same rule.
-  t.key('s', { ctrlKey: true, altKey: true });
-  assert.ok(!t.q('.dialog').length, 'Ctrl+Alt+S does nothing without a selection');
-  t.key('b', { ctrlKey: true, altKey: true });
-  assert.ok(t.ev('!!freeWriteMarks.start'), 'Ctrl+Alt+B marks the start at the cursor');
+  t.key('S', { ctrlKey: true, shiftKey: true });
+  assert.ok(!t.q('.dialog').length, 'Ctrl+Shift+S does nothing without a selection');
+  t.key('B', { ctrlKey: true, shiftKey: true });
+  assert.ok(t.ev('!!freeWriteMarks.start'), 'Ctrl+Shift+B marks the start at the cursor');
   select(20, 27);
-  t.key('e', { ctrlKey: true, altKey: true });
-  assert.ok(!t.q('.dialog').length && !t.ev('freeWriteMarks.end'), 'Ctrl+Alt+E is refused while text is selected');
+  t.key('E', { ctrlKey: true, shiftKey: true });
+  assert.ok(!t.q('.dialog').length && !t.ev('freeWriteMarks.end'), 'Ctrl+Shift+E is refused while text is selected');
   select(27, 27);
-  t.key('e', { ctrlKey: true, altKey: true });
+  t.key('E', { ctrlKey: true, shiftKey: true });
   assert.ok(t.q('.dialog[aria-label="Make a scene"]').length, 'the end mark opens the dialog');
   assert.match(t.q('.dialog .fw-quote')[0].textContent, /Nora found the key\./);
   t.ev('closeDialog()');
   select(8, 27);
-  t.key('s', { ctrlKey: true, altKey: true });
-  assert.ok(t.q('.dialog[aria-label="Make a scene"]').length, 'Ctrl+Alt+S opens the dialog with text selected');
+  t.key('S', { ctrlKey: true, shiftKey: true });
+  assert.ok(t.q('.dialog[aria-label="Make a scene"]').length, 'Ctrl+Shift+S opens the dialog with text selected');
 });
 test('record pages set the writing area on its own sheet below the header and fields', async () => {
   const t = boot({ files: project(), project: '/home/u/Book' });
@@ -1628,9 +1628,9 @@ test('revisit: flag selected text, add a note, resolve it; the scene text never 
   t.q('.prose[data-sid] div, .prose[data-sid] p')[1].dispatchEvent(new t.w.MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 5, clientY: 5 }));
   assert.ok(t.q('.menu-list.ctx button span').map(x => x.textContent).includes('Flag for revisit'));
   t.ev('closeContextMenu()');
-  t.key('r', { ctrlKey: true, altKey: true });
+  t.key('R', { ctrlKey: true, shiftKey: true });
   const flags = t.ev('records[S].revisit');
-  assert.equal(flags.length, 1, 'Ctrl+Alt+R flags the selection');
+  assert.equal(flags.length, 1, 'Ctrl+Shift+R flags the selection');
   assert.equal(flags[0].q, 'The light at Gull Point was out again.');
   assert.equal(flags[0].done, false);
   assert.equal(t.ev('revisitPassages.length'), 1, 'the passage is found in the scene');
@@ -1655,9 +1655,9 @@ test('revisit: flag selected text, add a note, resolve it; the scene text never 
   assert.equal(t.ev('records[S].revisit[0].done'), true, 'resolved flags are kept');
   assert.equal(t.ev('revisitPassages.length'), 0, 'and no longer shaded');
   assert.ok(!t.q(`nav [data-id="${t.w.S}"] .revisit-mark`).length, 'marker gone');
-  // Ctrl+Alt+R with nothing selected flags nothing.
+  // Ctrl+Shift+R with nothing selected flags nothing.
   t.ev("getSelection().collapseToStart()");
-  t.key('r', { ctrlKey: true, altKey: true });
+  t.key('R', { ctrlKey: true, shiftKey: true });
   assert.equal(t.ev('records[S].revisit.length'), 1);
 });
 test('revisit: whole scene and chapter flags, and the Revisit view with Show resolved', async () => {
@@ -1703,7 +1703,7 @@ test('Help covers Revisit and Tasks, and the shortcuts list has every menu short
   await t.ready();
   t.ev("view='Help';uiState.helpTab='Features';render()");
   const text = t.q('.help')[0].textContent;
-  assert.ok(/Revisit in the rail/.test(text) && /Ctrl\+Alt\+R/.test(text) && /Tasks in the rail/.test(text), 'Features mention Revisit and Tasks');
+  assert.ok(/Revisit in the rail/.test(text) && /Ctrl\+Shift\+R/.test(text) && /Tasks in the rail/.test(text), 'Features mention Revisit and Tasks');
   assert.ok(!/\u2014/.test(text), 'no long dashes in Help');
   t.ev("uiState.helpTab='Walkthroughs';render()");
   const walks = t.q('.walk summary').map(x => x.textContent);
@@ -1939,7 +1939,7 @@ test('revisit card: Cancel takes back a new flag or a changed note; the selectio
   assert.equal(t.ev('revisitPassages.length'), 0, 'and its shading');
   // On an existing flag, Cancel puts the note back; Done keeps it.
   select();
-  t.key('r', { ctrlKey: true, altKey: true });
+  t.key('R', { ctrlKey: true, shiftKey: true });
   t.type(t.q('.revisit-card textarea')[0], 'First note');
   t.q('.revisit-card button').find(b => b.textContent === 'Done').click();
   assert.ok(!t.q('.revisit-card').length, 'Done closes the card');
@@ -2014,6 +2014,153 @@ test('selected text has its own neutral color, apart from every highlight (#53)'
   assert.ok(select, '--hl-select is defined');
   for (const n of ['hl-comment', 'hl-revisit', 'hl-moved', 'hl-find', 'accbg']) assert.notEqual(val(n), select, n + ' differs');
   assert.ok(/:root\[data-theme='dark'\]\s*\{\s*--hl-select/.test(css), 'dark themes get their own selection color');
+});
+test('the interface uses lining figures and writing keeps its own (#54)', async () => {
+  const css = require('fs').readFileSync(require('path').join(__dirname, '..', 'src', 'app.css'), 'utf8');
+  const rule = sel => (css.match(new RegExp('(^|\\n)' + sel.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\s*\\{([^}]*)\\}', 'g')) || []).join(' ');
+  assert.ok(/font-feature-settings:\s*'lnum' 1/.test(rule('body')), 'body turns on lining figures');
+  assert.ok(/font-feature-settings:\s*normal/.test(rule('.writing-sheet,\n.pv') || rule('.writing-sheet,\r\n.pv')), 'writing and page view keep the font\'s own figures');
+});
+test('the Write screen shows a scene or chapter word count once, and the chapter header keeps up (#57)', async () => {
+  const t = boot({ files: project(), project: '/home/u/Book' });
+  await t.ready();
+  t.ev("window.C=createRecord('chapter',{name:'Low Tide'});window.S=createRecord('scene',{parent:C,name:'The supply boat',cast:[]});records[S].text='Nora kept one hand on the rail.';openRecord(S)");
+  const under = () => t.q('main .page > small').filter(x => /words/.test(x.textContent));
+  assert.equal(under().length, 0, 'no count under a scene page');
+  t.ev('openRecord(C)');
+  assert.equal(under().length, 0, 'no count under a chapter page');
+  assert.ok(!/words in this chapter/.test(t.q('main')[0].textContent));
+  assert.equal(t.q('.chapter-words strong')[0].textContent, '7');
+  const ed = t.q('.prose[data-sid]')[0];
+  ed.textContent = 'Nora kept one hand on the rail as the boat turned.';
+  ed.dispatchEvent(new t.w.Event('input', { bubbles: true }));
+  await t.wait(50);
+  assert.equal(t.q('.chapter-words strong')[0].textContent, '11', 'the header count follows typing');
+  // The split panel's second scene has no count under it either.
+  t.ev("window.S2=createRecord('scene',{parent:C,name:'The keeper\\'s cottage',cast:[]});records[S2].text='Two words.';openRecord(S);uiState.split=S2;render()");
+  assert.ok(t.q('.split-title').length, 'split panel is open');
+  assert.equal(t.q('main small').filter(x => /^\S+ words$/.test(x.textContent.trim())).length, 0, 'no count under either page');
+});
+test('right-click menus start with Cut, Copy, Paste and Select all, then Skaldry\'s own (#56)', async () => {
+  const t = boot({ files: project(), project: '/home/u/Book' });
+  await t.ready();
+  t.ev("window.C=createRecord('chapter',{name:'Low Tide'});window.S=createRecord('scene',{parent:C,name:'The supply boat',cast:[]});records[S].text='Nora kept one hand on the rail.';openRecord(S)");
+  t.ev("window.__ex=[];document.execCommand=(c,u,v)=>{__ex.push([c,v]);return true}");
+  const ed = t.q('.prose[data-sid]')[0],
+    open = () => { t.ev('closeContextMenu()'); ed.dispatchEvent(new t.w.MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 5, clientY: 5 })); },
+    items = () => [...t.q('.menu-list.ctx')[0].children].map(x => (x.tagName === 'HR' ? '-' : x.querySelector('span').textContent)),
+    btn = l => t.q('.menu-list.ctx button').find(b => b.querySelector('span').textContent === l),
+    pick = (a, b) => t.ev(`(() => { const n = document.querySelector('.prose[data-sid]'), w = document.createTreeWalker(n, NodeFilter.SHOW_TEXT), x = w.nextNode(), r = document.createRange(); r.setStart(x, ${a}); r.setEnd(x, ${b}); const s = getSelection(); s.removeAllRanges(); s.addRange(r); })()`);
+  pick(5, 9);
+  open();
+  assert.deepEqual(items(), ['Cut', 'Copy', 'Paste', 'Select all', '-', 'Add comment', 'Flag for revisit']);
+  assert.deepEqual(['Cut', 'Copy', 'Paste', 'Select all'].map(l => btn(l).querySelector('kbd').textContent), ['Ctrl+X', 'Ctrl+C', 'Ctrl+V', 'Ctrl+A']);
+  assert.ok(!btn('Cut').disabled && !btn('Copy').disabled, 'Cut and Copy work on the selection');
+  btn('Copy').click();
+  assert.equal(t.ev('__ex').pop()[0], 'copy', 'Copy copies');
+  // Paste reads the clipboard through the app and types the text in, the same as Ctrl+V.
+  t.ev("window.__TAURI__.core.invoke=async c=>{window.__cmd=c;return 'the harbor'}");
+  pick(5, 9);
+  open();
+  btn('Paste').click();
+  await t.wait(20);
+  assert.equal(t.ev('__cmd'), 'plugin:clipboard-manager|read_text');
+  assert.deepEqual(t.ev('__ex').pop(), ['insertText', 'the harbor'], 'the clipboard text goes in as plain text');
+  t.ev("window.__TAURI__.core.invoke=async()=>{throw new Error('no text')}");
+  open();
+  btn('Paste').click();
+  await t.wait(20);
+  assert.match(t.q('.toast')[0].textContent, /couldn't read text from the clipboard/, 'a failed read says so');
+  // Select all takes in the scene under the pointer.
+  pick(5, 9);
+  open();
+  btn('Select all').click();
+  assert.equal(t.ev('getSelection().toString()'), 'Nora kept one hand on the rail.');
+  // The Revisit flag menu and Free write open with the same four, with Cut and Copy grayed out when nothing is selected.
+  pick(0, 4);
+  t.ev('flagSelection()');
+  t.ev('closeRevisitCard && closeRevisitCard()');
+  t.ev("caretAt=()=>{const n=document.querySelector('.prose[data-sid]'),w=document.createTreeWalker(n,NodeFilter.SHOW_TEXT),x=w.nextNode(),r=document.createRange();r.setStart(x,2);r.collapse(true);return r}");
+  pick(2, 2);
+  open();
+  assert.deepEqual(items().slice(0, 6), ['Cut', 'Copy', 'Paste', 'Select all', '-', 'Add note']);
+  assert.ok(btn('Cut').disabled && btn('Copy').disabled && !btn('Paste').disabled, 'nothing selected: Cut and Copy are grayed out');
+  t.ev("closeContextMenu();view='Free write';render()");
+  const fw = t.q('.prose.free-write')[0];
+  fw.innerHTML = '<p>Before. Nora found the key. After.</p>';
+  t.ev(`(() => { const n = document.querySelector('.prose.free-write p').firstChild, r = document.createRange(); r.setStart(n, 8); r.setEnd(n, 27); const s = getSelection(); s.removeAllRanges(); s.addRange(r); })()`);
+  fw.querySelector('p').dispatchEvent(new t.w.MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 5, clientY: 5 }));
+  assert.deepEqual(items(), ['Cut', 'Copy', 'Paste', 'Select all', '-', 'Make scene from selection\u2026']);
+});
+test('the app may read text from the clipboard, and nothing more (#56)', async () => {
+  const read = f => require('fs').readFileSync(require('path').join(__dirname, '..', 'src-tauri', f), 'utf8');
+  const caps = JSON.parse(read('capabilities/default.json')).permissions.filter(p => /^clipboard/.test(p));
+  assert.deepEqual(caps, ['clipboard-manager:allow-read-text']);
+  assert.ok(/tauri-plugin-clipboard-manager\s*=/.test(read('Cargo.toml')), 'the plugin is a dependency');
+  assert.ok(/\.plugin\(tauri_plugin_clipboard_manager::init\(\)\)/.test(read('src/lib.rs')), 'and is registered');
+});
+test('writing shortcuts use Ctrl+Shift, Ctrl+Alt no longer does anything, and AltGr characters pass through (#64)', async () => {
+  const t = boot({ files: project(), project: '/home/u/Book' });
+  await t.ready();
+  t.ev("window.C=createRecord('chapter',{name:'Low Tide'});window.S=createRecord('scene',{parent:C,name:'The supply boat',cast:[]});records[S].text='Nora kept one hand on the rail.';openRecord(S)");
+  t.ev("window.__ex=[];document.execCommand=(c,u,v)=>{__ex.push(c);return true}");
+  const ed = t.q('.prose[data-sid]')[0];
+  const pick = () => t.ev(`(() => { const n = document.querySelector('.prose[data-sid]'), w = document.createTreeWalker(n, NodeFilter.SHOW_TEXT), x = w.nextNode(), r = document.createRange(); r.setStart(x, 5); r.setEnd(x, 9); const s = getSelection(); s.removeAllRanges(); s.addRange(r); })()`);
+  ed.focus();
+  // A German keyboard: AltGr+E arrives as Ctrl+Alt with the euro sign, and must not run anything.
+  pick();
+  t.key('\u20ac', { ctrlKey: true, altKey: true });
+  t.key('\u00b5', { ctrlKey: true, altKey: true });
+  assert.equal(t.ev('(records[S].comments || []).length'), 0, 'AltGr+M (\u00b5) adds no comment');
+  assert.deepEqual(t.ev('__ex'), [], 'AltGr+E (\u20ac) changes no alignment');
+  // Ctrl+Shift+R flags; Ctrl+Shift+E and Ctrl+Shift+R don't also align the paragraph.
+  t.key('R', { ctrlKey: true, shiftKey: true });
+  assert.equal(t.ev('(records[S].revisit || []).length'), 1, 'Ctrl+Shift+R flags');
+  t.ev('closeRevisitCard()');
+  t.key('E', { ctrlKey: true, shiftKey: true });
+  assert.ok(!t.ev('__ex').some(c => /^justify/.test(c)), 'no alignment from Ctrl+Shift');
+  // Ctrl+Shift+M comments, and the old Ctrl+Alt+M no longer does.
+  pick();
+  t.key('M', { ctrlKey: true, shiftKey: true });
+  assert.equal(t.ev('records[S].comments.length'), 1, 'Ctrl+Shift+M comments');
+  pick();
+  t.key('m', { ctrlKey: true, altKey: true });
+  assert.equal(t.ev('records[S].comments.length'), 1, 'Ctrl+Alt+M does nothing now');
+  t.key('r', { ctrlKey: true, altKey: true });
+  assert.equal(t.ev('records[S].revisit.length'), 1, 'Ctrl+Alt+R does nothing now');
+  // Menus, the shortcuts list and Help name Ctrl+Shift only.
+  t.ev("view='Help';render()");
+  assert.ok(!/Ctrl\+Alt\+[A-Z]/.test(t.q('main')[0].textContent), 'Help names no Ctrl+Alt+ keys');
+  t.ev('showKeys()');
+  const keys = t.q('.dialog, .sheet, .menu-sheet').map(x => x.textContent).join(' ');
+  assert.ok(/Ctrl\+Shift\+M/.test(keys) && /Ctrl\+Shift\+S/.test(keys) && !/Ctrl\+Alt\+[A-Z]/.test(keys), 'the shortcuts list shows Ctrl+Shift');
+});
+test('the right panel steps aside in narrow windows, and your own choice wins (#62)', async () => {
+  const t = boot({ files: project(), project: '/home/u/Book' });
+  await t.ready();
+  t.ev("window.C=createRecord('chapter',{name:'Low Tide'});window.S=createRecord('scene',{parent:C,name:'The supply boat',cast:[]});openRecord(S)");
+  const hidden = () => t.ev("(() => { const a = [...document.querySelectorAll('main > aside')].find(x => !x.classList.contains('ref')); return !a || a.classList.contains('hide'); })()");
+  const width = w => t.ev(`window.matchMedia = q => ({ matches: /max-width: 1199px/.test(q) && ${w} < 1200 }); render()`);
+  width(1400);
+  assert.ok(!hidden(), 'wide: the panel shows');
+  width(1024);
+  assert.ok(hidden(), 'narrow: the panel steps aside');
+  assert.equal(t.ev('!!prefs.rhide'), false, 'without changing your setting');
+  t.key(']', { ctrlKey: true });
+  assert.ok(!hidden(), 'Ctrl+] brings it back in a narrow window');
+  t.ev("openRecord(S)");
+  assert.ok(!hidden(), 'and it stays while you work there');
+  width(1400);
+  assert.ok(!hidden(), 'wide again: still shown');
+  width(1024);
+  t.key(']', { ctrlKey: true });
+  assert.ok(hidden(), 'hiding it in a narrow window');
+  width(1400);
+  assert.ok(!hidden(), 'leaves it showing in a wide one');
+  t.key(']', { ctrlKey: true });
+  assert.ok(hidden(), 'hiding it in a wide window');
+  width(1024);
+  assert.ok(hidden(), 'keeps it hidden in a narrow one too');
 });
 (async () => {
   let failed = 0;

@@ -5,6 +5,8 @@ pub fn run() {
     .plugin(tauri_plugin_fs::init())
     .plugin(tauri_plugin_dialog::init())
     .plugin(tauri_plugin_opener::init())
+    // Lets Paste in Skaldry's right-click menus read text from the clipboard.
+    .plugin(tauri_plugin_clipboard_manager::init())
     // Remembers folders you opened so Skaldry can reopen them next launch. Must follow the fs plugin.
     .plugin(tauri_plugin_persisted_scope::init())
     .setup(|app| {

@@ -206,7 +206,8 @@ document.addEventListener('scroll', e => {
   if (revisitCard && !revisitCard.contains(e.target)) closeRevisitCard();
 }, true);
 
-// Right-click on a flagged passage, with no text selected, offers the flag's options.
+// Right-click on a flagged passage, with no text selected, offers the usual edit commands and then
+// the flag's options.
 document.addEventListener(
   'contextmenu',
   e => {
@@ -218,7 +219,9 @@ document.addEventListener(
     if (!p) return;
     e.preventDefault();
     e.stopImmediatePropagation();
-    freeWriteMenu(e, [
+    textMenu(e, [
+      ...editMenuItems(ed),
+      '-',
       [p.flag.note ? 'Edit note' : 'Add note', () => showRevisitCard(p, true)],
       ['Resolve flag', () => (updRevisit(p.sid, p.flag.id, { done: true }), paintRevisitHL(), markRevisitNav())],
       ['Remove flag', () => (removeRevisit(p.sid, p.flag.id), paintRevisitHL(), markRevisitNav())],
@@ -229,11 +232,11 @@ document.addEventListener(
   true
 );
 
-// Ctrl+Alt+R flags the selected text.
+// Ctrl+Shift+R flags the selected text.
 document.addEventListener(
   'keydown',
   e => {
-    if (!(e.ctrlKey || e.metaKey) || !e.altKey || e.shiftKey || e.key.toLowerCase() !== 'r' || view !== 'Write') return;
+    if (!appKey(e, 'r') || view !== 'Write') return;
     e.preventDefault();
     e.stopPropagation();
     flagSelection();
@@ -427,7 +430,7 @@ function revisitView(main) {
       : h(
           'p',
           { className: 'muted revisit-empty' },
-          'Nothing to revisit. Select text in a scene and press Ctrl+Alt+R, or right-click it, to flag it. A whole scene or chapter can be flagged from its \u22ef menu.'
+          'Nothing to revisit. Select text in a scene and press Ctrl+Shift+R, or right-click it, to flag it. A whole scene or chapter can be flagged from its \u22ef menu.'
         )
   );
   main.append(h('section', {}, page));

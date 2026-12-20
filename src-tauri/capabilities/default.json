@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "What Skaldry's windows may do: read and write the project folder, show file dialogs, open new windows, reveal files, and open web links you added.",
+  "description": "What Skaldry's windows may do: read and write the project folder, show file dialogs, open new windows, reveal files, open web links you added, and read text from the clipboard for Paste.",
   "windows": [
     "*"
   ],
@@ -17,6 +17,7 @@
     "dialog:allow-ask",
     "dialog:allow-message",
     "opener:allow-reveal-item-in-dir",
-    "opener:default"
+    "opener:default",
+    "clipboard-manager:allow-read-text"
   ]
 }

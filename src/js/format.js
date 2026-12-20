@@ -2,7 +2,7 @@
 'use strict';
 
 function formatShortcuts(e) {
-  if (!(e.ctrlKey || e.metaKey) || e.target.isContentEditable) return;
+  if (!(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey || e.target.isContentEditable) return;
   const k = e.key.toLowerCase();
   if (k !== 'b' && k !== 'i') return;
   e.preventDefault();

@@ -175,8 +175,8 @@ function placeMark(kind, at) {
   paintFreeWriteMarks();
   toast(
     kind === 'start'
-      ? 'Scene start marked. Now mark where it ends (Ctrl+Alt+E, or right-click).'
-      : 'Scene end marked. Now mark where it starts (Ctrl+Alt+B, or right-click).'
+      ? 'Scene start marked. Now mark where it ends (Ctrl+Shift+E, or right-click).'
+      : 'Scene end marked. Now mark where it starts (Ctrl+Shift+B, or right-click).'
   );
 }
 
@@ -323,7 +323,9 @@ function chapterLabel(c) {
 }
 
 // --- right-click menu ---
-function freeWriteMenu(e, items) {
+// Shared by every text menu Skaldry draws (Write, Free write, Revisit flags). An item is
+// [label, action, keys, disabled]; '-' is a separator.
+function textMenu(e, items) {
   closeContextMenu();
   contextMenu = h(
     'div',
@@ -335,6 +337,7 @@ function freeWriteMenu(e, items) {
             'button',
             {
               role: 'menuitem',
+              disabled: !!item[3],
               onmousedown: ev => ev.preventDefault(),
               onclick: () => {
                 closeContextMenu();
@@ -352,28 +355,24 @@ function freeWriteMenu(e, items) {
   contextMenu.style.left = Math.max(4, Math.min(e.clientX, innerWidth - w - 8)) + 'px';
   contextMenu.style.top = Math.max(4, Math.min(e.clientY, innerHeight - hh - 8)) + 'px';
 }
-// Which options show depends on what is under the pointer: selected text offers to make a scene
-// from it, a bare click offers the start and end marks, and a shaded passage offers its scene.
+// The menu opens with the usual Cut, Copy, Paste and Select all. What follows depends on what is
+// under the pointer: selected text offers to make a scene from it, a bare click offers the start and
+// end marks, and a shaded passage offers its scene.
 function freeWriteMenuItems(ed, x, y) {
   const sl = getSelection(),
     selected = sl && sl.rangeCount && !sl.isCollapsed && ed.contains(sl.anchorNode) && ed.contains(sl.focusNode),
     items = [];
   if (selected) {
     const range = sl.getRangeAt(0).cloneRange();
-    items.push(
-      ['Make scene from selection\u2026', () => makeSceneDialog(range), 'Ctrl+Alt+S'],
-      '-',
-      ['Copy', () => document.execCommand('copy'), 'Ctrl+C'],
-      ['Cut', () => document.execCommand('cut'), 'Ctrl+X']
-    );
+    items.push(['Make scene from selection\u2026', () => makeSceneDialog(range), 'Ctrl+Shift+S']);
   } else {
     const at = caretAt(x, y);
     if (at && ed.contains(at.startContainer)) {
       const hasStart = markAlive(freeWriteMarks.start),
         hasEnd = markAlive(freeWriteMarks.end);
       items.push(
-        [hasEnd && !hasStart ? 'Mark scene start here and make scene\u2026' : hasStart ? 'Move scene start here' : 'Mark scene start here', () => placeMark('start', at), 'Ctrl+Alt+B'],
-        [hasStart && !hasEnd ? 'Mark scene end here and make scene\u2026' : hasEnd ? 'Move scene end here' : 'Mark scene end here', () => placeMark('end', at), 'Ctrl+Alt+E']
+        [hasEnd && !hasStart ? 'Mark scene start here and make scene\u2026' : hasStart ? 'Move scene start here' : 'Mark scene start here', () => placeMark('start', at), 'Ctrl+Shift+B'],
+        [hasStart && !hasEnd ? 'Mark scene end here and make scene\u2026' : hasEnd ? 'Move scene end here' : 'Mark scene end here', () => placeMark('end', at), 'Ctrl+Shift+E']
       );
       if (hasStart || hasEnd) items.push(['Clear scene marks', clearFreeWriteMarks]);
     }
@@ -385,29 +384,27 @@ function freeWriteMenuItems(ed, x, y) {
     if (s && !s.trashed) items.push(['Open \u201c' + clip(s.name, 40) + '\u201d', () => openRecord(s.id)]);
     items.push(['Remove moved note', () => removeMoved(hit.moved.id)]);
   }
-  return items;
+  return [...editMenuItems(ed), ...(items.length ? ['-', ...items] : [])];
 }
 document.addEventListener(
   'contextmenu',
   e => {
     const ed = e.target.closest && e.target.closest('.prose.free-write');
     if (!ed || view !== 'Free write') return;
-    const items = freeWriteMenuItems(ed, e.clientX, e.clientY);
-    if (!items.length) return;
     e.preventDefault();
     e.stopImmediatePropagation();
-    freeWriteMenu(e, items);
+    textMenu(e, freeWriteMenuItems(ed, e.clientX, e.clientY));
   },
   true
 );
 
-// Keyboard: Ctrl+Alt+S makes a scene from the selection; Ctrl+Alt+B and Ctrl+Alt+E mark the scene's
+// Keyboard: Ctrl+Shift+S makes a scene from the selection; Ctrl+Shift+B and Ctrl+Shift+E mark the scene's
 // start (beginning) and end at the cursor. Like the right-click menu, each works only in the state it
 // belongs to: with text selected for S, with no selection for B and E.
 function freeWriteKey(e) {
-  if (!(e.ctrlKey || e.metaKey) || !e.altKey || e.shiftKey || view !== 'Free write') return;
-  const k = e.key.toLowerCase();
-  if (k !== 's' && k !== 'b' && k !== 'e') return;
+  if (view !== 'Free write') return;
+  const k = ['s', 'b', 'e'].find(x => appKey(e, x));
+  if (!k) return;
   const ed = document.querySelector('.prose.free-write'),
     sl = getSelection();
   if (!ed || !sl || !sl.rangeCount || !ed.contains(sl.anchorNode)) return;
@@ -418,7 +415,7 @@ function freeWriteKey(e) {
     if (sl.isCollapsed) return toast('Select the text for the scene first.');
     return makeSceneDialog(range);
   }
-  if (!sl.isCollapsed) return toast('Text is selected. Press Ctrl+Alt+S to make a scene from it, or click once to place the cursor.');
+  if (!sl.isCollapsed) return toast('Text is selected. Press Ctrl+Shift+S to make a scene from it, or click once to place the cursor.');
   placeMark(k === 'b' ? 'start' : 'end', range);
 }
 document.addEventListener('keydown', freeWriteKey, true);
@@ -472,7 +469,7 @@ function freeWriteView(main) {
         'div',
         { className: 'stats' },
         h('span', {}, count, ' words'),
-        h('span', { className: 'muted' }, 'Select text and press Ctrl+Alt+S, or mark a start and end with Ctrl+Alt+B and Ctrl+Alt+E, to make a scene.')
+        h('span', { className: 'muted' }, 'Select text and press Ctrl+Shift+S, or mark a start and end with Ctrl+Shift+B and Ctrl+Shift+E, to make a scene.')
       )
     ),
     writingSheet(ed)

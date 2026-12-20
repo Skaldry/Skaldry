@@ -8,6 +8,7 @@ const PANE_LIMITS = {
   f: [240, 640]
 };
 function togglePane(side) {
+  if (side === 'r') return setSide(!sideOpen());
   setPref(side + 'hide', !prefs[side + 'hide']);
   render();
 }
@@ -25,7 +26,7 @@ function setupPane(el, side) {
     [min, max] = PANE_LIMITS[side],
     left = side === 'l';
   if (w) el.style.width = Math.max(min, Math.min(max, w)) + 'px';
-  if (side !== 'f' && prefs[side + 'hide']) {
+  if (side === 'r' ? !sideOpen() : side === 'l' && prefs.lhide) {
     el.classList.add('hide');
     // The reopen control matches the collapse tab: same outlined tab, same place on the edge.
     const strip = h(

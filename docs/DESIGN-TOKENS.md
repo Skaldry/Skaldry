@@ -57,7 +57,7 @@ Status colors (Draft, Revised, Final) and plot colors sit outside the theme on p
 | `--font-ui` | Alegreya Sans | Everything else in the interface |
 | `--pf` | Chosen in Settings > Writing | The manuscript |
 
-Alegreya and Alegreya Sans come from one family drawn for literature by Huerta Tipográfica, under the SIL Open Font License. They ship in `src/fonts`, so the app works offline. Their default figures are old-style; tables and the status bar switch to lining, even-width figures. The bundled files have no small caps.
+Alegreya and Alegreya Sans come from one family drawn for literature by Huerta Tipográfica, under the SIL Open Font License. They ship in `src/fonts`, so the app works offline. Their default figures are old-style, where a zero looks like the letter o, so the whole interface uses lining figures (`font-feature-settings: 'lnum' 1` on `body`; the `font` shorthand would reset `font-variant-numeric`). The writing sheet and Page view switch back to `normal`, so your writing keeps its font's own figures. Tables and the status bar also use even-width figures. The bundled files have no small caps.
 
 ## Type scale
 

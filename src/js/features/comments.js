@@ -205,7 +205,7 @@ function commentsPanel(scene) {
         className: 'newb',
         onmousedown: e => e.preventDefault(),
         onclick: () => addComment(),
-        title: 'Select text in the scene first to comment on it (Ctrl+Alt+M)'
+        title: 'Select text in the scene first to comment on it (Ctrl+Shift+M)'
       },
       'Add comment'
     ),
