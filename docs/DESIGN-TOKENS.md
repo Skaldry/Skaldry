@@ -6,73 +6,73 @@ Skaldry's look is set by a small set of CSS custom properties at the top of `src
 
 | Layer | Tokens | Who sets them |
 | --- | --- | --- |
-| Brand | `--font-ui`, `--font-display`, `--font-mono`, `--brand-parchment`, `--brand-espresso`, `--brand-rust` | `app.css`. Replace these to rebrand. |
-| Fixed marks | `--status-draft`, `--status-revised`, `--status-final`, `--hl-comment`, `--hl-find`, `--hl-find-current`, `--hl-select` | `app.css`. The same in every theme, except that dark themes get lighter versions of `--hl-select`, `--hl-moved` and `--hl-revisit`. `--hl-select` (selected text) is a neutral gray so it never looks like a comment, flag or moved text. |
-| Theme colors | `--pg`, `--bar`, `--side`, `--ctl`, `--ink`, `--mut`, `--ln`, `--hov`, `--sel`, `--acc`, `--accbg`, `--trk` | Each theme in `js/settings.js`, derived from three colors by `features/custom-themes.js`. Custom themes set them too. |
+| Brand | `--font-ui`, `--font-display`, `--font-label`, `--font-mono`, `--brand-parchment`, `--brand-espresso`, `--brand-rust` | `app.css`. Replace these to rebrand. |
+| Fixed marks | `--status-draft`, `--status-revised`, `--status-final`, `--hl-find`, `--hl-find-current`, `--hl-select`, `--hl-moved`, `--hl-revisit` | `app.css`. The same in every theme, except that Nightwatch gets lighter versions of `--hl-select`, `--hl-moved` and `--hl-revisit`. `--hl-select` (selected text) is a neutral gray so it never looks like a comment, flag or moved text. |
+| Theme colors | `--pg`, `--bar`, `--side`, `--ctl`, `--ink`, `--mut`, `--ln`, `--hov`, `--sel`, `--acc`, `--accbg`, `--trk`, `--hl-comment` | Vellum and Nightwatch in `app.css`. A theme of your own sets the first twelve from a background and an accent (`features/custom-themes.js`). |
 | Scale | `--text-*`, `--radius-*`, `--shadow-dialog`, `--dur` | `app.css`. Shared by every theme. |
 
 The theme color names are short because saved custom themes store them. Keep the names, and change only their values.
 
-## Brand colors
+## Themes
 
-The palette comes from the app icon.
+Settings > Appearance offers **Match system** (the default), **Light** and **Dark**, or your own colors. There are no preset themes: anyone who wants another look makes it with the color picker. A saved choice of a preset from before December 2026 (Parchment, Raven, Espresso and the rest) opens as Match system.
 
-| Token | Value | From the icon |
-| --- | --- | --- |
-| `--brand-parchment` | #e6d9c9 | The background |
-| `--brand-espresso` | #2f1e16 | The raven |
-| `--brand-rust` | #7a4a30 | The beak |
+| Token | Role | Vellum (light) | Nightwatch (dark) |
+| --- | --- | --- | --- |
+| `--bar` | Menu and status bars | #dedad3 | #141210 |
+| `--side` | Binder, inspector, tab strip | #ebe8e2 | #1a1815 |
+| `--pg` | The desk behind the sheet | #e4e0d9 | #151311 |
+| `--ctl` | Writing sheet, fields, dialogs | #fcfbf8 | #201d19 |
+| `--ink` | Text | #2a2420 | #ddd4c5 |
+| `--mut` | Labels, counts, hints | #6d635a | #9a8f80 |
+| `--ln` | Hairlines between regions | #d2ccc2 | #2e2a25 |
+| `--hov` | Hover background | #e2ded7 | #25221e |
+| `--sel` | Selected row, solid | #d9d3c9 | #2f2a24 |
+| `--acc` | Rust: current tab, focus, targets, primary buttons | #7a4a30 | #c99475 |
+| `--accbg` | Soft rust: focus halo | #ecdccf | #3e2b20 |
+| `--trk` | Progress tracks | #e2ded7 | #2a2622 |
+| `--hl-comment` | Commented passage | #ecdcbc | #46392a |
 
-Two built-in themes are made from them, and "Match system" uses them:
+Four surface steps, darkest at the edge of the window and brightest on the sheet. In Nightwatch the order holds: the sheet is the lightest dark. Rust is the only color in the chrome.
 
-- **Parchment** (light): page #efe7da, text #2e231d, accent #7a4a30. Text contrast 12.5:1, accent 6.0:1.
-- **Raven** (dark): page #1e1814, text #eadfcf, accent #c4977a. Text contrast 13.3:1, accent 6.7:1.
+Status is shown by shape and word: ○ Draft, ◐ In revision, ● Final, so it reads in any theme, by color-blind writers and in print. The status colors stay for the Board's and Outline's quiet marks. Plot colors are six earth pigments of similar weight (#9a4a3a, #a8743a, #6b7a3e, #3f6b70, #45597e, #74506f), the defaults for new plots; saved colors stay as the writer set them.
 
-The page is a little lighter than the icon's parchment, and the text a little softer than its espresso, so long sessions stay easy on the eyes. Rust is the only color in the interface chrome. Everything else stays in the parchment-to-espresso range.
+## House rules
 
-## Color roles
-
-| Token | Role |
-| --- | --- |
-| `--pg` | Page and editor background |
-| `--bar` | Menu bar and status bar |
-| `--side` | Sidebars, dialog title bars |
-| `--ctl` | Buttons, fields and dialogs |
-| `--ink` | Main text |
-| `--mut` | Secondary text, labels, hints |
-| `--ln` | Borders and dividers |
-| `--hov` | Hover background |
-| `--sel` | Selected row |
-| `--acc` | Accent: the selected item's edge, focus ring, primary buttons |
-| `--accbg` | Soft accent: text selection, focus halo |
-| `--trk` | Progress tracks |
-
-Status colors (Draft, In revision, Final) and plot colors sit outside the theme on purpose, so they mean the same thing in every theme. Status colors are muted earth tones (ochre, slate, sage) so they read without pulling the eye. Plot colors are unchanged, because plots save their color.
+- Hairlines divide regions. No floating cards in the chrome.
+- Selection is a solid row, rounded and inset 6px from the panel's edge. No colored edge stripes.
+- No uppercase letter-spaced labels, no pill chips, no colored rules under titles or headings, no gradients or glows.
+- Labels are words. Icons only where the meaning is universal, and only the app's own icons.
+- Empty fields ask a question in the manuscript face.
+- One large shadow in the whole app, under dialogs; the sheet has a small one.
 
 ## Fonts
 
 | Token | Font | Use |
 | --- | --- | --- |
-| `--font-display` | Alegreya | Record titles, page and dialog headings |
-| `--font-ui` | Alegreya Sans | Everything else in the interface |
-| `--pf` | Chosen in Settings > Writing | The manuscript |
+| `--font-display` | Alegreya 700 | Record titles; italic for scene titles |
+| `--font-label` | Spectral SC 600 | Section labels, page titles, running heads, inspector headings, dialog titles |
+| `--font-ui` | The system face: Segoe UI on Windows, SF on macOS, Cantarell on Linux | Controls and everything else, so they feel native |
+| `--pf` | Chosen in Settings > Writing (Literata by default in the designs) | The manuscript |
 
-Alegreya and Alegreya Sans come from one family drawn for literature by Huerta Tipográfica, under the SIL Open Font License. They ship in `src/fonts`, so the app works offline. Their default figures are old-style, where a zero looks like the letter o, so the whole interface uses lining figures (`font-feature-settings: 'lnum' 1` on `body`; the `font` shorthand would reset `font-variant-numeric`). The writing sheet and Page view switch back to `normal`, so your writing keeps its font's own figures. Tables and the status bar also use even-width figures. The bundled files have no small caps.
+Alegreya, Spectral SC and Literata are under the SIL Open Font License and ship in `src/fonts`, so the app works offline. Spectral SC has real small caps: write labels in normal case and the face draws them. Never use `text-transform: uppercase` with letter spacing for a label.
+
+Every number in the interface uses the UI face with lining, even-width figures (`font-feature-settings: 'lnum' 1, 'tnum' 1` on `body`), even beside a small-caps heading: counts inside a label or title are set back in `--font-ui` (the `.num` and `.item-count` classes). The writing sheet and Page view switch back to `normal`, so your writing keeps its font's own figures.
 
 ## Type scale
 
-The scale runs about a pixel larger than a typical interface because Alegreya Sans has a small x-height.
+Sized for the system UI face, which controls set at 13.5 to 14px.
 
 | Token | Size | Use |
 | --- | --- | --- |
-| `--text-2xs` | 11.5px | Tiny captions, chart axis labels |
-| `--text-xs` | 12.5px | Counts, chips, small labels |
-| `--text-sm` | 14px | Field labels, sidebar headings, secondary text |
-| `--text-md` | 15.5px | Body text of the interface |
-| `--text-lg` | 17px | Dialog headings, section titles |
-| `--text-xl` | 22px | Large numbers, record subtitles |
+| `--text-2xs` | 11px | Tiny captions, chart axis labels |
+| `--text-xs` | 12px | Counts, chips, small labels |
+| `--text-sm` | 13px | Field labels, sidebar headings, secondary text |
+| `--text-md` | 14px | Body text of the interface |
+| `--text-lg` | 16px | Dialog headings, section titles |
+| `--text-xl` | 20px | Large numbers, record subtitles |
 | `--text-2xl` | 28px | Page headings |
-| `--text-3xl` | 32px | Record titles |
+| `--text-3xl` | 36px | Record titles |
 
 The manuscript's own font and size come from Settings > Writing (`--pf`, `--ps`), not from this scale.
 
@@ -92,7 +92,7 @@ Padding, margins and gaps use this scale: 2, 4, 6, 8, 10, 12, 14, 16, 20, 24, 32
 
 ## Fields and drop-downs
 
-Text fields and drop-down lists share one shape: `--field-h` (34px) tall, `--field-pad-x` (10px) side padding, `--radius-sm` corners, `--ctl` fill and a 1px `--ln` border. The label sits above in `--mut` at medium weight; the value inside is regular weight in `--ink`. Hints (placeholders) are muted italic and disappear as you type. Drop-downs draw a small muted chevron in place of the system arrow; the open list keeps the system's own menu, tinted with the theme where the system allows. Disabled fields lose their fill.
+Text fields and drop-down lists share one shape: `--field-h` (32px) tall, `--field-pad-x` (10px) side padding, `--radius-sm` corners, `--ctl` fill and a 1px `--ln` border. The label sits above in `--mut` at medium weight; the value inside is regular weight in `--ink`. Hints (placeholders) are muted italic and disappear as you type. Drop-downs draw a small muted chevron in place of the system arrow; the open list keeps the system's own menu, tinted with the theme where the system allows. Disabled fields lose their fill.
 
 ## States
 

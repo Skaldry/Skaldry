@@ -256,6 +256,6 @@ Skaldry is released under the [MIT License](LICENSE).
 It is built with [Tauri](https://tauri.app) and includes:
 
 - [JSZip](https://stuk.github.io/jszip/), for Word and EPUB files (MIT)
-- [Alegreya](https://github.com/huertatipografica/Alegreya), [Alegreya Sans](https://github.com/huertatipografica/Alegreya-Sans), [Literata](https://github.com/googlefonts/literata), [EB Garamond](https://github.com/octaviopardo/EBGaramond12), [Courier Prime](https://quoteunquoteapps.com/courierprime/) and [Ubuntu](https://design.ubuntu.com/font) fonts (SIL Open Font License and Ubuntu Font Licence)
+- [Alegreya](https://github.com/huertatipografica/Alegreya), [Alegreya Sans](https://github.com/huertatipografica/Alegreya-Sans), [Spectral SC](https://github.com/productiontype/Spectral), [Literata](https://github.com/googlefonts/literata), [EB Garamond](https://github.com/octaviopardo/EBGaramond12), [Courier Prime](https://quoteunquoteapps.com/courierprime/) and [Ubuntu](https://design.ubuntu.com/font) fonts (SIL Open Font License and Ubuntu Font Licence)
 
 Their licenses are in the [third_party](third_party) folder.

@@ -126,15 +126,22 @@
   font-style: italic;
   font-display: swap;
 }
+@font-face {
+  font-family: 'Spectral SC';
+  src: url(fonts/spectral-sc-latin-600-normal.woff2) format('woff2');
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
 :root {
-  /* Brand layer. A future brand language (Claude Design) replaces these values; see docs/DESIGN-TOKENS.md. */
-  /* Alegreya and Alegreya Sans: one family drawn for literature, serif for headings, sans for the interface. */
-  --font-ui: 'Alegreya Sans', Ubuntu, Cantarell, system-ui, sans-serif;
+  /* Brand layer: see docs/DESIGN-TOKENS.md. Controls use the system's own face so they feel native;
+     the literary faces (Alegreya, Spectral SC, the manuscript font) are kept for titles, labels and writing. */
+  --font-ui: 'Segoe UI Variable Text', 'Segoe UI', -apple-system, BlinkMacSystemFont, system-ui, Cantarell, Ubuntu, sans-serif;
   --font-display: Alegreya, Literata, Georgia, serif;
+  /* Real small caps for section labels, page titles, running heads and inspector headings. */
+  --font-label: 'Spectral SC', Alegreya, Georgia, serif;
   --font-mono: ui-monospace, Menlo, Consolas, monospace;
-  /* Icon colors: parchment, espresso and the rust of the raven's beak. The Parchment and Raven
-     themes are built from these, and the fixed marks below (scene status, highlights) are tuned to sit
-     quietly beside them. */
+  /* Icon colors: parchment, espresso and the rust of the raven's beak. */
   --brand-parchment: #e6d9c9;
   --brand-espresso: #2f1e16;
   --brand-rust: #7a4a30;
@@ -143,24 +150,24 @@
   --status-revised: #7590a8;
   --status-final: #7f9a6c;
   /* Highlights in the manuscript */
-  --hl-comment: rgba(196, 151, 90, 0.26);
+  --hl-comment: #ecdcbc;
   --hl-find: rgba(214, 170, 92, 0.42);
   --hl-find-current: rgba(196, 120, 70, 0.6);
-  /* Free write text that was made into a scene: a muted red, translucent so it sits on any theme */
-  --hl-moved: rgba(186, 62, 52, 0.24);
+  /* Free write text that was made into a scene: a pale rust, translucent so it sits on any theme */
+  --hl-moved: rgba(170, 92, 60, 0.16);
   --hl-revisit: rgba(117, 144, 168, 0.22);
   --hl-revisit-line: rgba(84, 112, 140, 0.75);
   /* Selected text: a neutral gray, so a selection never looks like a comment, a flag or moved text */
   --hl-select: rgba(64, 64, 64, 0.2);
-  /* Type scale */
-  --text-2xs: 11.5px;
-  --text-xs: 12.5px;
-  --text-sm: 14px;
-  --text-md: 15.5px;
-  --text-lg: 17px;
-  --text-xl: 22px;
+  /* Type scale, for the system UI face */
+  --text-2xs: 11px;
+  --text-xs: 12px;
+  --text-sm: 13px;
+  --text-md: 14px;
+  --text-lg: 16px;
+  --text-xl: 20px;
   --text-2xl: 28px;
-  --text-3xl: 32px;
+  --text-3xl: 36px;
   /* Corner radii */
   --radius-xs: 2px;
   --radius-sm: 5px;
@@ -168,63 +175,66 @@
   --radius-lg: 8px;
   --radius-pill: 999px;
   /* Fields and drop-downs */
-  --field-h: 34px;
+  --field-h: 32px;
   --field-pad-x: 10px;
-  /* Elevation */
-  --shadow-dialog: 0 18px 50px rgba(0, 0, 0, 0.22);
+  /* Elevation: the dialog shadow is the only large one */
+  --shadow-dialog: 0 18px 48px rgba(42, 36, 32, 0.18), 0 2px 6px rgba(42, 36, 32, 0.08);
   /* Motion */
   --dur: 0.12s;
+  /* Vellum (light). Four surface steps, darkest at the window's edge and brightest on the sheet. */
   color-scheme: light;
-  /* Parchment, shown until the saved theme loads */
-  --bar: #efe7da;
-  --side: #e7dfd2;
-  --pg: #efe7da;
-  --ctl: #f7f3ed;
-  --ink: #2e231d;
-  --mut: #62544a;
-  --ln: #d7cec2;
-  --hov: #e1d9cc;
-  --sel: #ded3c5;
+  --bar: #dedad3;
+  --side: #ebe8e2;
+  --pg: #e4e0d9;
+  --ctl: #fcfbf8;
+  --ink: #2a2420;
+  --mut: #6d635a;
+  --ln: #d2ccc2;
+  --hov: #e2ded7;
+  --sel: #d9d3c9;
   --acc: #7a4a30;
-  --accbg: #e7d1be;
-  --trk: #e1d9cc;
-  --sh: 0 1px 2px #3a2a100f, 0 2px 8px #3a2a100a;
+  --accbg: #ecdccf;
+  --trk: #e2ded7;
+  --sh: 0 1px 2px #2a24200f, 0 3px 10px #2a24200d;
   box-sizing: border-box;
   padding: env(safe-area-inset-top, 0) 0 env(safe-area-inset-bottom, 0);
 }
+/* Nightwatch (dark). The same order of surfaces: the sheet is the lightest dark. */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) {
     color-scheme: dark;
-    --bar: #1e1814;
-    --side: #241d18;
-    --pg: #1e1814;
-    --ctl: #2c2723;
-    --ink: #eadfcf;
-    --mut: #a09183;
-    --ln: #3a3028;
-    --hov: #332923;
-    --sel: #3e3027;
-    --acc: #c4977a;
-    --accbg: #402b1f;
-    --trk: #28201b;
-    --sh: 0 1px 2px #0006, 0 2px 8px #0004;
+    --bar: #141210;
+    --side: #1a1815;
+    --pg: #151311;
+    --ctl: #201d19;
+    --ink: #ddd4c5;
+    --mut: #9a8f80;
+    --ln: #2e2a25;
+    --hov: #25221e;
+    --sel: #2f2a24;
+    --acc: #c99475;
+    --accbg: #3e2b20;
+    --trk: #2a2622;
+    --hl-comment: #46392a;
+    --sh: 0 1px 2px #0006, 0 3px 10px #0004;
   }
 }
 :root[data-theme='dark'] {
   color-scheme: dark;
-  --bar: #1e1814;
-  --side: #241d18;
-  --pg: #1e1814;
-  --ctl: #2c2723;
-  --ink: #eadfcf;
-  --mut: #a09183;
-  --ln: #3a3028;
-  --hov: #332923;
-  --sel: #3e3027;
-  --acc: #c4977a;
-  --accbg: #402b1f;
-  --trk: #28201b;
-  --sh: 0 1px 2px #0006, 0 2px 8px #0004;
+  --bar: #141210;
+  --side: #1a1815;
+  --pg: #151311;
+  --ctl: #201d19;
+  --ink: #ddd4c5;
+  --mut: #9a8f80;
+  --ln: #2e2a25;
+  --hov: #25221e;
+  --sel: #2f2a24;
+  --acc: #c99475;
+  --accbg: #3e2b20;
+  --trk: #2a2622;
+  --hl-comment: #46392a;
+  --sh: 0 1px 2px #0006, 0 3px 10px #0004;
 }
 * {
   box-sizing: border-box;
@@ -5284,7 +5294,7 @@ nav [data-id] > .status-dot {
 
 /* ===== Free write ===== */
 :root[data-theme='dark'] {
-  --hl-moved: rgba(214, 84, 70, 0.34);
+  --hl-moved: rgba(201, 148, 117, 0.2);
 }
 .fw-title {
   margin: 0;
@@ -5788,16 +5798,52 @@ div.prose.doc.event-notes {
 }
 
 /* ===== Numerals (#54) ===== */
-/* Alegreya's default old-style figures make a zero look like the letter o in counts. The interface uses
-   lining figures; what you write keeps its font's own figures. font-feature-settings is used because the
-   font shorthand in many rules would reset font-variant-numeric. */
+/* Every number in the interface is set in the UI face with lining, even-width figures, so counts line up in
+   columns and never take on a heading's old-style figures. What you write keeps its font's own figures.
+   font-feature-settings is used because the font shorthand in many rules would reset font-variant-numeric. */
 body {
-  font-feature-settings: 'lnum' 1;
+  font-feature-settings: 'lnum' 1, 'tnum' 1;
 }
 .writing-sheet,
 .pv {
   font-feature-settings: normal;
 }
 .writing-sheet :is(button, select, input, label, .sdiv) {
-  font-feature-settings: 'lnum' 1;
+  font-feature-settings: 'lnum' 1, 'tnum' 1;
+}
+/* Counts that sit beside a small-caps label or a title switch back to the UI face. */
+.num,
+.item-count,
+.rail-count,
+:is(h1, h2, h3, summary, .sheet-title, .group-heading) :is(small, .item-count, .count, .num) {
+  font-family: var(--font-ui);
+  font-feature-settings: 'lnum' 1, 'tnum' 1;
+  font-variant-caps: normal;
+}
+
+/* ===== Labels in Spectral SC (December 2026 redesign) ===== */
+/* Real small caps, semibold, in place of uppercase letter-spaced labels: section labels, page titles,
+   inspector headings and dialog titles. Text is written in normal case; the face draws the small caps. */
+h3.sec,
+.panel-section > summary,
+.group-heading,
+.sheet-title,
+.dialog > h3:first-child,
+.view-title {
+  font-family: var(--font-label);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: none;
+}
+h3.sec {
+  font-size: 15px;
+  color: var(--ink);
+}
+.panel-section > summary {
+  font-size: 16px;
+  color: var(--ink);
+}
+.dialog > h3:first-child,
+.sheet-title {
+  font-size: 19px;
 }
