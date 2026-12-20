@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Plot grid, light</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Alegreya:ital,wght@0,500;0,700;1,500&amp;family=Spectral+SC:wght@500;600;700&amp;family=Literata:ital,opsz,wght@0,7..72,400;1,7..72,400&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#7a4a30}a:hover{color:#2a2420}
+button{font:inherit;color:inherit;cursor:pointer;background:none;border:0;padding:0}
+/* soft corners */ label,input,select,textarea,button[style*="border: 1px solid"]{border-radius:5px} article,div[style*="border: 1px solid"]{border-radius:6px} span[style*="border: 1px solid"]{border-radius:3px} aside[aria-label="Binder"] button{border-radius:5px;margin-inline:6px} button[style*="background: #d9d3c9"],button[style*="background: #2f2a24"]{border-radius:5px} span[style*="width: 9px; height: 9px"],span[style*="width: 8px; height: 8px"]{border-radius:2px}
+.t{border-collapse:separate;border-spacing:0;overflow:clip;width:100%}
+.t th,.t td{border-bottom:1px solid #e8e4dd;padding:9px 12px 9px 0;text-align:left;vertical-align:top}
+.t thead th{border-bottom:1px solid #d2ccc2;font-weight:400;font-size:12.5px;color:#6d635a;padding-top:0}
+.t tbody tr:last-child td,.t tbody tr:last-child th{border-bottom:0}
+</style>
+</helmet>
+<div style="min-height: 900px; display: flex; flex-direction: column; background: #e4e0d9; color: #2a2420; font-family: 'Segoe UI Variable Text', 'Segoe UI', -apple-system, system-ui, sans-serif; font-size: 14px">
+  <header style="height: 40px; display: flex; align-items: center; gap: 4px; padding: 0 10px 0 12px; background: #dedad3; border-bottom: 1px solid #d2ccc2; flex-wrap: wrap">
+    <img src="/_blob/5e05c670acdf143cfabdd5d68f25f715" alt="Skaldry" style="width: 20px; height: 20px; margin-right: 8px; opacity: .9">
+    <button style="padding: 4px 9px">File</button><button style="padding: 4px 9px">Edit</button><button style="padding: 4px 9px">View</button><button style="padding: 4px 9px">Format</button><button style="padding: 4px 9px">Help</button>
+    <span style="flex: 1; text-align: center; color: #6d635a; font-size: 13px">The Lighthouse Keeper</span>
+    <label style="display: flex; align-items: center; height: 26px; width: 220px; padding: 0 8px; background: #f5f3ef; border: 1px solid #d2ccc2; border-radius: 5px; color: #6d635a; font-size: 13px"><input aria-label="Search the book" placeholder="Search the book" style="border: 0; outline: 0; background: transparent; font: inherit; color: #2a2420; flex: 1; min-width: 0"><span style="font-size: 12px">Ctrl K</span></label>
+  </header>
+
+  <div style="flex: 1; display: flex; flex-wrap: wrap; min-height: 0">
+    <aside aria-label="Binder" style="flex: 0 0 252px; background: #ebe8e2; border-right: 1px solid #d2ccc2; padding: 12px 0; display: flex; flex-direction: column; font-size: 14px">
+      <p style="margin: 0 14px 6px; font-family: 'Spectral SC', serif; font-weight: 600; font-size: 15px; letter-spacing: .02em">Planning</p>
+      <button style="display: flex; padding: 4px 14px; text-align: left; background: #d9d3c9; font-weight: 600"><span style="flex: 1">Board</span></button>
+      <button style="display: flex; padding: 4px 14px; text-align: left"><span style="flex: 1">Outline</span></button>
+      <button style="display: flex; padding: 4px 14px; text-align: left"><span style="flex: 1">Timeline</span></button>
+      <button style="display: flex; padding: 4px 14px; text-align: left"><span style="flex: 1">Tasks</span><span style="color: #6d635a; font-weight: 400">5</span></button>
+
+      <p style="margin: 22px 14px 6px; font-family: 'Spectral SC', serif; font-weight: 600; font-size: 15px; letter-spacing: .02em; display: flex; justify-content: space-between"><span>Manuscript</span><span style="font-family: 'Segoe UI Variable Text', 'Segoe UI', -apple-system, system-ui, sans-serif; font-size: 13px; font-weight: 400; color: #6d635a; font-variant-numeric: lining-nums tabular-nums; align-self: center">24,180</span></p>
+      <button style="padding: 4px 14px; display: flex; justify-content: space-between; text-align: left"><span>▸  Low Tide</span><span style="color: #6d635a; font-variant-numeric: lining-nums tabular-nums">4,115</span></button>
+      <button style="padding: 4px 14px; display: flex; justify-content: space-between; text-align: left"><span>▸  The Lamp Room</span><span style="color: #6d635a; font-variant-numeric: lining-nums tabular-nums">6,509</span></button>
+      <button style="padding: 4px 14px; display: flex; justify-content: space-between; text-align: left"><span>▸  Storm Season</span><span style="color: #6d635a; font-variant-numeric: lining-nums tabular-nums">13,556</span></button>
+
+      <p style="margin: 22px 14px 6px; font-family: 'Spectral SC', serif; font-weight: 600; font-size: 15px; letter-spacing: .02em">Memory</p>
+      <button style="display: flex; padding: 4px 14px; text-align: left"><span style="flex: 1">▸  Characters</span><span style="color: #6d635a">4</span></button>
+      <button style="display: flex; padding: 4px 14px; text-align: left"><span style="flex: 1">▸  Plots</span><span style="color: #6d635a">4</span></button>
+      <button style="display: flex; padding: 4px 14px; text-align: left"><span style="flex: 1">▸  Locations</span><span style="color: #6d635a">6</span></button>
+      <button style="display: flex; padding: 4px 14px; text-align: left"><span style="flex: 1">▸  World notes</span><span style="color: #6d635a">9</span></button>
+      <button style="display: flex; padding: 4px 14px; text-align: left"><span style="flex: 1">▸  Knowledge</span><span style="color: #6d635a">14</span></button>
+      <button style="display: flex; padding: 4px 14px; text-align: left"><span style="flex: 1">▸  Research</span><span style="color: #6d635a">12</span></button>
+      <button style="margin-top: auto; display: flex; padding: 4px 14px; text-align: left; color: #6d635a">Trash</button>
+    </aside>
+
+    <main style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column">
+      <div style="min-height: 38px; display: flex; align-items: stretch; padding: 0 14px 0 20px; border-bottom: 1px solid #d2ccc2; background: #ebe8e2; gap: 2px; flex-wrap: wrap">
+        <h1 style="margin: 0 14px 0 0; display: flex; align-items: center; font-family: 'Spectral SC', serif; font-weight: 600; font-size: 19px; letter-spacing: .02em">Board</h1>
+        <button style="padding: 0 10px; color: #2a2420">Cards</button><button style="padding: 0 10px; color: #2a2420"><span style="display: inline-block; box-shadow: inset 0 -2px 0 #7a4a30; padding: 9px 0; font-weight: 600">Plot grid</span></button><button style="padding: 0 10px; color: #2a2420">Group by: Chapter ▾</button>
+        <span style="flex: 1"></span>
+        <button style="padding: 0 10px; color: #6d635a">New plot <span style="font-size: 12px">Ctrl N</span></button>
+      </div>
+      <div style="flex: 1; padding: 20px 28px 28px">
+        <div style="background: #fcfbf8; border: 1px solid #dbd6cd; padding: 16px 20px 8px">
+          <table class="t" aria-label="Plots by scene" style="table-layout: fixed">
+            <thead><tr><th scope="col" style="width: 22%">Plot</th><th scope="col" style="width: 9.75%; line-height: 1.35"><span style="font-family: 'Spectral SC', serif; font-weight: 600; font-size: 13px; letter-spacing: .02em; color: #7a4a30">I.1</span><br><span style="color: #2a2420; font-size: 13px">The supply boat</span></th><th scope="col" style="width: 9.75%; line-height: 1.35"><span style="font-family: 'Spectral SC', serif; font-weight: 600; font-size: 13px; letter-spacing: .02em; color: #7a4a30">I.2</span><br><span style="color: #2a2420; font-size: 13px">The keeper's cottage</span></th><th scope="col" style="width: 9.75%; line-height: 1.35"><span style="font-family: 'Spectral SC', serif; font-weight: 600; font-size: 13px; letter-spacing: .02em; color: #7a4a30">I.3</span><br><span style="color: #2a2420; font-size: 13px">A letter from shore</span></th><th scope="col" style="width: 9.75%; line-height: 1.35"><span style="font-family: 'Spectral SC', serif; font-weight: 600; font-size: 13px; letter-spacing: .02em; color: #7a4a30">II.1</span><br><span style="color: #2a2420; font-size: 13px">Climbing the tower</span></th><th scope="col" style="width: 9.75%; line-height: 1.35"><span style="font-family: 'Spectral SC', serif; font-weight: 600; font-size: 13px; letter-spacing: .02em; color: #7a4a30">II.2</span><br><span style="color: #2a2420; font-size: 13px">The first watch</span></th><th scope="col" style="width: 9.75%; line-height: 1.35"><span style="font-family: 'Spectral SC', serif; font-weight: 600; font-size: 13px; letter-spacing: .02em; color: #7a4a30">II.3</span><br><span style="color: #2a2420; font-size: 13px">Village gossip</span></th><th scope="col" style="width: 9.75%; line-height: 1.35"><span style="font-family: 'Spectral SC', serif; font-weight: 600; font-size: 13px; letter-spacing: .02em; color: #7a4a30">III.1</span><br><span style="color: #2a2420; font-size: 13px">The barometer drops</span></th><th scope="col" style="width: 9.75%; line-height: 1.35"><span style="font-family: 'Spectral SC', serif; font-weight: 600; font-size: 13px; letter-spacing: .02em; color: #7a4a30">III.2</span><br><span style="color: #2a2420; font-size: 13px">What the log said</span></th></tr></thead>
+            <tbody>
+              <tr><th scope="row" style="font-family: Alegreya, serif; font-size: 16px; font-weight: 700"><span style="display: inline-block; width: 10px; height: 10px; background: #9a4a3a; margin-right: 9px"></span>The missing logbook</th><td style="font-size: 13px; line-height: 1.4"></td><td style="font-size: 13px; line-height: 1.4"><span style="display: inline-block; width: 8px; height: 8px; background: #9a4a3a; margin-right: 6px"></span>The empty desk</td><td style="font-size: 13px; line-height: 1.4"></td><td style="font-size: 13px; line-height: 1.4"></td><td style="font-size: 13px; line-height: 1.4"><span style="display: inline-block; width: 8px; height: 8px; background: #9a4a3a; margin-right: 6px"></span>The logbook is gone</td><td style="font-size: 13px; line-height: 1.4"><span style="display: inline-block; width: 8px; height: 8px; background: #9a4a3a; margin-right: 6px"></span>The keeper's temper</td><td style="font-size: 13px; line-height: 1.4"></td><td style="font-size: 13px; line-height: 1.4"><span style="display: inline-block; width: 8px; height: 8px; background: #9a4a3a; margin-right: 6px"></span>Read aloud</td></tr>
+              <tr><th scope="row" style="font-family: Alegreya, serif; font-size: 16px; font-weight: 700"><span style="display: inline-block; width: 10px; height: 10px; background: #a8743a; margin-right: 9px"></span>Nora and Tomas</th><td style="font-size: 13px; line-height: 1.4"><span style="display: inline-block; width: 8px; height: 8px; background: #a8743a; margin-right: 6px"></span>Tomas watches her land</td><td style="font-size: 13px; line-height: 1.4"></td><td style="font-size: 13px; line-height: 1.4"></td><td style="font-size: 13px; line-height: 1.4"><span style="display: inline-block; width: 8px; height: 8px; background: #a8743a; margin-right: 6px"></span>Their first real talk</td><td style="font-size: 13px; line-height: 1.4"></td><td style="font-size: 13px; line-height: 1.4"></td><td style="font-size: 13px; line-height: 1.4"></td><td style="font-size: 13px; line-height: 1.4"><span style="display: inline-block; width: 8px; height: 8px; background: #a8743a; margin-right: 6px"></span>Trust, or not</td></tr>
+              <tr><th scope="row" style="font-family: Alegreya, serif; font-size: 16px; font-weight: 700"><span style="display: inline-block; width: 10px; height: 10px; background: #6b7a3e; margin-right: 9px"></span>The torn pages</th><td style="font-size: 13px; line-height: 1.4"></td><td style="font-size: 13px; line-height: 1.4"></td><td style="font-size: 13px; line-height: 1.4"><span style="display: inline-block; width: 8px; height: 8px; background: #6b7a3e; margin-right: 6px"></span>A page is missing</td><td style="font-size: 13px; line-height: 1.4"></td><td style="font-size: 13px; line-height: 1.4"><span style="display: inline-block; width: 8px; height: 8px; background: #6b7a3e; margin-right: 6px"></span>Stubs where pages were</td><td style="font-size: 13px; line-height: 1.4"></td><td style="font-size: 13px; line-height: 1.4"></td><td style="font-size: 13px; line-height: 1.4"></td></tr>
+              <tr><th scope="row" style="font-family: Alegreya, serif; font-size: 16px; font-weight: 700"><span style="display: inline-block; width: 10px; height: 10px; background: #45597e; margin-right: 9px"></span>The storm</th><td style="font-size: 13px; line-height: 1.4"></td><td style="font-size: 13px; line-height: 1.4"></td><td style="font-size: 13px; line-height: 1.4"></td><td style="font-size: 13px; line-height: 1.4"></td><td style="font-size: 13px; line-height: 1.4"></td><td style="font-size: 13px; line-height: 1.4"></td><td style="font-size: 13px; line-height: 1.4"><span style="display: inline-block; width: 8px; height: 8px; background: #45597e; margin-right: 6px"></span>Three days' warning</td><td style="font-size: 13px; line-height: 1.4"></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <footer style="height: 28px; display: flex; align-items: center; padding: 0 14px; background: #dedad3; border-top: 1px solid #d2ccc2; font-size: 12.5px; color: #6d635a; font-variant-numeric: lining-nums tabular-nums">
+    <span style="padding-right: 14px">Saved</span>
+    <span style="padding: 0 14px; border-left: 1px solid #d2ccc2">8 scenes</span>
+    <span style="padding: 0 14px; border-left: 1px solid #d2ccc2">Book 24,180</span>
+    <span style="margin-left: auto">Today 612 of 800</span>
+  </footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

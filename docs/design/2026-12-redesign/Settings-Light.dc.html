@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Settings, light</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Alegreya:ital,wght@0,500;0,700;1,500&amp;family=Spectral+SC:wght@500;600;700&amp;family=Literata:ital,opsz,wght@0,7..72,400;1,7..72,400&amp;display=swap" rel="stylesheet">
+<style>body{margin:0} a{color:#7a4a30} button{font:inherit;color:inherit;cursor:pointer;background:none;border:0;padding:0} input,select{font:inherit;color:#2a2420}</style>
+</helmet>
+<div style="min-height: 100%; box-sizing: border-box; background: linear-gradient(rgba(42,36,32,.28), rgba(42,36,32,.28)), #e4e0d9; display: flex; align-items: center; justify-content: center; padding: 40px; font-family: 'Segoe UI Variable Text', 'Segoe UI', -apple-system, system-ui, sans-serif; font-size: 14px; color: #2a2420">
+  <section role="dialog" aria-label="Settings" style="width: 760px; max-width: 100%; background: #fcfbf8; border: 1px solid #bcb3a6; border-radius: 8px; box-shadow: 0 18px 48px rgba(42,36,32,.18), 0 2px 6px rgba(42,36,32,.08); display: flex; flex-direction: column; overflow: hidden; text-align: left">
+    <header style="display: flex; align-items: center; justify-content: space-between; padding: 14px 16px 10px 24px"><h2 style="margin: 0; font-family: 'Spectral SC', serif; font-weight: 600; font-size: 21px; letter-spacing: .02em">Settings</h2><button aria-label="Close" style="width: 28px; height: 28px; border-radius: 5px; color: #6d635a; font-size: 15px">✕</button></header>
+    <div role="tablist" style="display: flex; gap: 18px; padding: 0 24px; border-bottom: 1px solid #d2ccc2"><button role="tab" aria-selected="true" style="padding: 9px 0; font-weight: 600; box-shadow: inset 0 -2px 0 #7a4a30">Appearance</button><button role="tab" aria-selected="false" style="padding: 9px 0; color: #6d635a">Writing</button><button role="tab" aria-selected="false" style="padding: 9px 0; color: #6d635a">Story</button><button role="tab" aria-selected="false" style="padding: 9px 0; color: #6d635a">Organize</button></div>
+    <div style="padding: 6px 24px 18px">
+      <div style="display: grid; grid-template-columns: 170px 1fr; gap: 16px; padding: 12px 0; border-top: 1px solid #e8e4dd"><div style="font-weight: 600">Theme<p style="margin: 3px 0 0; font-weight: 400; font-size: 12.5px; color: #6d635a; line-height: 1.4">Match system follows your computer, switching between Light and Dark.</p></div><div><div style="display: flex; gap: 10px"><label style="flex: 1; display: flex; flex-direction: column; gap: 7px; padding: 8px; border: 1px solid #7a4a30; border-radius: 6px; box-shadow: 0 0 0 1px #7a4a30; background: #fcfbf8"><span aria-hidden="true" style="display: flex; height: 58px; border: 1px solid #d2ccc2; border-radius: 5px; overflow: hidden"><span style="flex: 1; display: flex; background: #ebe8e2"><span style="width: 30%; background: #dedad3"></span><span style="flex: 1; margin: 8px; background: #fcfbf8; border-radius: 2px"></span></span><span style="flex: 1; display: flex; background: #1a1815"><span style="width: 30%; background: #141210"></span><span style="flex: 1; margin: 8px; background: #201d19; border-radius: 2px"></span></span></span><span style="display: flex; gap: 7px; align-items: center"><input type="radio" name="theme" checked style="accent-color: #7a4a30; margin: 0">Match system</span></label><label style="flex: 1; display: flex; flex-direction: column; gap: 7px; padding: 8px; border: 1px solid #d2ccc2; border-radius: 6px; background: #fcfbf8"><span aria-hidden="true" style="display: flex; height: 58px; border: 1px solid #d2ccc2; border-radius: 5px; overflow: hidden"><span style="width: 30%; background: #dedad3"></span><span style="flex: 1; background: #fcfbf8; padding: 10px; display: flex; flex-direction: column; gap: 5px"><span style="height: 3px; width: 70%; background: #2a2420; opacity: .5"></span><span style="height: 3px; width: 85%; background: #2a2420; opacity: .5"></span><span style="height: 3px; width: 55%; background: #2a2420; opacity: .5"></span></span></span><span style="display: flex; gap: 7px; align-items: center"><input type="radio" name="theme"  style="accent-color: #7a4a30; margin: 0">Light</span></label><label style="flex: 1; display: flex; flex-direction: column; gap: 7px; padding: 8px; border: 1px solid #d2ccc2; border-radius: 6px; background: #fcfbf8"><span aria-hidden="true" style="display: flex; height: 58px; border: 1px solid #d2ccc2; border-radius: 5px; overflow: hidden"><span style="width: 30%; background: #141210"></span><span style="flex: 1; background: #201d19; padding: 10px; display: flex; flex-direction: column; gap: 5px"><span style="height: 3px; width: 70%; background: #ddd4c5; opacity: .5"></span><span style="height: 3px; width: 85%; background: #ddd4c5; opacity: .5"></span><span style="height: 3px; width: 55%; background: #ddd4c5; opacity: .5"></span></span></span><span style="display: flex; gap: 7px; align-items: center"><input type="radio" name="theme"  style="accent-color: #7a4a30; margin: 0">Dark</span></label></div></div></div>
+      <div style="display: grid; grid-template-columns: 170px 1fr; gap: 16px; padding: 12px 0; border-top: 1px solid #e8e4dd"><div style="font-weight: 600">Your own colors<p style="margin: 3px 0 0; font-weight: 400; font-size: 12.5px; color: #6d635a; line-height: 1.4">Pick a background, and Skaldry chooses readable text and the other colors.</p></div><div><div style="display: flex; flex-direction: column; gap: 9px">
+        <label style="display: flex; gap: 8px; align-items: center"><input type="checkbox" style="accent-color: #7a4a30; margin: 0">Use my own colors instead</label>
+        <label style="display: flex; align-items: center; gap: 10px"><span style="width: 92px; color: #6d635a">Background</span><span style="width: 26px; height: 26px; border-radius: 5px; background: #e9eef0; border: 1px solid #bcb3a6"></span><input aria-label="Background" value="#E9EEF0" style="width: 90px; padding: 4px 8px; border: 1px solid #d2ccc2; border-radius: 5px; background: #f5f3ef; font-variant-numeric: lining-nums tabular-nums"></label>
+        <label style="display: flex; align-items: center; gap: 10px"><span style="width: 92px; color: #6d635a">Accent</span><span style="width: 26px; height: 26px; border-radius: 5px; background: #3f6b70; border: 1px solid #bcb3a6"></span><input aria-label="Accent" value="#3F6B70" style="width: 90px; padding: 4px 8px; border: 1px solid #d2ccc2; border-radius: 5px; background: #f5f3ef; font-variant-numeric: lining-nums tabular-nums"></label>
+        <label style="display: flex; gap: 8px; align-items: center; color: #6d635a; padding-left: 102px"><input type="checkbox" checked style="accent-color: #7a4a30; margin: 0">Match the accent to the background</label>
+      </div></div></div>
+      <div style="display: grid; grid-template-columns: 170px 1fr; gap: 16px; padding: 12px 0; border-top: 1px solid #e8e4dd"><div style="font-weight: 600">Zoom</div><div><span style="display: inline-flex; align-items: center; gap: 24px; padding: 5px 10px; border: 1px solid #d2ccc2; border-radius: 5px; background: #f5f3ef">100%<span style="color: #6d635a; font-size: 11px">▾</span></span></div></div>
+    </div>
+    <footer style="display: flex; justify-content: flex-end; gap: 8px; padding: 12px 20px; border-top: 1px solid #e8e4dd; background: #ebe8e2"><button style="padding: 6px 14px; border-radius: 5px; background: #7a4a30; color: #fcfbf8; font-weight: 600">Done</button></footer>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

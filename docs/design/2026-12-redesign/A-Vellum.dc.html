@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Vellum writing view</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Alegreya:wght@500;700&amp;family=Literata:ital,opsz,wght@0,7..72,400;1,7..72,400&amp;family=Source+Sans+3:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#8a4b2c}a:hover{color:#5e3119}
+button{font:inherit;color:inherit;cursor:pointer}
+</style>
+</helmet>
+<div style="min-height: 900px; display: flex; flex-direction: column; background: #e8e2d8; color: #2a211c; font-family: 'Source Sans 3', system-ui, sans-serif; font-size: 15px">
+  <header style="height: 52px; display: flex; align-items: center; gap: 24px; padding: 0 20px; border-bottom: 1px solid #d6cdbf; flex-wrap: wrap">
+    <div style="display: flex; align-items: center; gap: 10px">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#2f1e16" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 19c4-1 9-5 11-10l2-3-3 1c-5 2-9 7-10 12z"/><path d="M9 15l3-3"/></svg>
+      <span style="font-family: Alegreya, serif; font-weight: 700; font-size: 18px">The Lighthouse Keeper</span>
+    </div>
+    <nav style="display: flex; gap: 2px; background: #ddd5c8; border-radius: 9px; padding: 3px" aria-label="Views">
+      <a href="#" style="text-decoration: none; color: #2a211c; background: #fdfbf6; border-radius: 7px; padding: 6px 14px; font-weight: 600; box-shadow: 0 1px 2px rgba(47,30,22,.12)">Write</a>
+      <a href="#" style="text-decoration: none; color: #5b4c42; padding: 6px 14px; font-weight: 500">Plan</a>
+      <a href="#" style="text-decoration: none; color: #5b4c42; padding: 6px 14px; font-weight: 500">Codex</a>
+      <a href="#" style="text-decoration: none; color: #5b4c42; padding: 6px 14px; font-weight: 500">Research</a>
+    </nav>
+    <div style="flex: 1"></div>
+    <label style="display: flex; align-items: center; gap: 8px; background: #f3efe7; border: 1px solid #d6cdbf; border-radius: 8px; padding: 0 12px; height: 34px; width: 240px; color: #6b5a4e">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+      <input placeholder="Search the book  Ctrl K" aria-label="Search" style="border: 0; background: transparent; font: inherit; outline: none; width: 100%; color: #2a211c">
+    </label>
+  </header>
+
+  <div style="flex: 1; display: flex; flex-wrap: wrap; min-height: 0">
+    <aside style="flex: 0 0 264px; padding: 18px 12px; display: flex; flex-direction: column; gap: 4px; border-right: 1px solid #d6cdbf">
+      <div style="display: flex; justify-content: space-between; align-items: baseline; padding: 0 10px 10px">
+        <span style="font-size: 12px; letter-spacing: .1em; text-transform: uppercase; font-weight: 700; color: #6b5a4e">Manuscript</span>
+        <span style="font-size: 13px; color: #6b5a4e; font-variant-numeric: tabular-nums">24,180 words</span>
+      </div>
+      <p style="margin: 6px 10px 2px; font-family: Alegreya, serif; font-weight: 700; font-size: 16px">1 · Low Tide</p>
+      <button style="display: flex; align-items: center; gap: 10px; text-align: left; border: 0; background: #fdfbf6; border-radius: 8px; padding: 8px 10px; box-shadow: 0 1px 2px rgba(47,30,22,.1)"><span style="font-size: 11px; font-weight: 700; color: #3d5a73; border: 1px solid #9fb3c4; border-radius: 4px; padding: 0 4px">REV</span><span style="flex: 1; font-weight: 600">The supply boat</span><span style="font-size: 13px; color: #6b5a4e">1,240</span></button>
+      <button style="display: flex; align-items: center; gap: 10px; text-align: left; border: 0; background: transparent; border-radius: 8px; padding: 8px 10px"><span style="font-size: 11px; font-weight: 700; color: #8a6420; border: 1px solid #d3b98a; border-radius: 4px; padding: 0 4px">DFT</span><span style="flex: 1">The keeper's cottage</span><span style="font-size: 13px; color: #6b5a4e">2,015</span></button>
+      <button style="display: flex; align-items: center; gap: 10px; text-align: left; border: 0; background: transparent; border-radius: 8px; padding: 8px 10px"><span style="font-size: 11px; font-weight: 700; color: #8a6420; border: 1px solid #d3b98a; border-radius: 4px; padding: 0 4px">DFT</span><span style="flex: 1">A letter from shore</span><span style="font-size: 13px; color: #6b5a4e">860</span></button>
+      <p style="margin: 14px 10px 2px; font-family: Alegreya, serif; font-weight: 700; font-size: 16px">2 · The Lamp Room</p>
+      <button style="display: flex; align-items: center; gap: 10px; text-align: left; border: 0; background: transparent; border-radius: 8px; padding: 8px 10px"><span style="font-size: 11px; font-weight: 700; color: #4f6b45; border: 1px solid #a9bf9f; border-radius: 4px; padding: 0 4px">FIN</span><span style="flex: 1">Climbing the tower</span><span style="font-size: 13px; color: #6b5a4e">3,102</span></button>
+      <button style="display: flex; align-items: center; gap: 10px; text-align: left; border: 0; background: transparent; border-radius: 8px; padding: 8px 10px"><span style="font-size: 11px; font-weight: 700; color: #3d5a73; border: 1px solid #9fb3c4; border-radius: 4px; padding: 0 4px">REV</span><span style="flex: 1">The first watch</span><span style="font-size: 13px; color: #6b5a4e">1,977</span></button>
+      <button style="display: flex; align-items: center; gap: 10px; text-align: left; border: 0; background: transparent; border-radius: 8px; padding: 8px 10px"><span style="font-size: 11px; font-weight: 700; color: #8a6420; border: 1px solid #d3b98a; border-radius: 4px; padding: 0 4px">DFT</span><span style="flex: 1">Village gossip</span><span style="font-size: 13px; color: #6b5a4e">1,430</span></button>
+      <p style="margin: 14px 10px 2px; font-family: Alegreya, serif; font-weight: 700; font-size: 16px">3 · Storm Season</p>
+      <button style="display: flex; align-items: center; gap: 10px; text-align: left; border: 0; background: transparent; border-radius: 8px; padding: 8px 10px"><span style="font-size: 11px; font-weight: 700; color: #8a6420; border: 1px solid #d3b98a; border-radius: 4px; padding: 0 4px">DFT</span><span style="flex: 1">The barometer drops</span><span style="font-size: 13px; color: #6b5a4e">—</span></button>
+      <button style="margin-top: 10px; display: flex; gap: 8px; align-items: center; border: 1px dashed #c9bdac; background: transparent; border-radius: 8px; padding: 8px 10px; color: #6b5a4e">+ New scene <span style="margin-left: auto; font-size: 12px">Ctrl N</span></button>
+    </aside>
+
+    <main style="flex: 999 1 560px; min-width: 0; background: #efeae1; display: flex; flex-direction: column; align-items: center; padding: 36px 32px 0">
+      <div style="width: 100%; max-width: 760px; display: flex; justify-content: space-between; align-items: center; color: #6b5a4e; font-size: 13px; margin-bottom: 14px">
+        <span>Chapter 1 · Low Tide  /  Scene 1 of 3</span>
+        <span style="display: flex; gap: 6px">
+          <button aria-label="Split view" style="border: 1px solid #d6cdbf; background: #f6f2ea; border-radius: 6px; padding: 4px 10px">Split</button>
+          <button aria-label="Focus mode" style="border: 1px solid #d6cdbf; background: #f6f2ea; border-radius: 6px; padding: 4px 10px">Focus</button>
+        </span>
+      </div>
+      <article style="width: 100%; max-width: 760px; box-sizing: border-box; background: #fdfbf6; border-radius: 4px 4px 0 0; box-shadow: 0 1px 0 #e0d7ca, 0 12px 32px rgba(47,30,22,.08); padding: 64px 80px 56px; flex: 1">
+        <h1 style="margin: 0 0 6px; font-family: Alegreya, serif; font-size: 36px; font-weight: 700; text-align: center">The supply boat</h1>
+        <p style="margin: 0 0 40px; text-align: center; color: #6b5a4e; font-style: italic; font-family: Literata, serif; font-size: 15px">Nora arrives on the last boat of the season.</p>
+        <div style="font-family: Literata, Georgia, serif; font-size: 18.5px; line-height: 1.75; color: #2a211c; display: flex; flex-direction: column; gap: 18px">
+          <p style="margin: 0">Nora kept one hand on the rail as the supply boat rounded the point. The lighthouse stood at the end of the spit, <span style="background: #f1e2c8; border-bottom: 2px solid #d9b77c">whiter than she had pictured it</span>, with a thin line of smoke rising from the keeper's cottage.</p>
+          <p style="margin: 0">The ferryman had not said a word since the harbor. He tied off at the jetty, set her trunk on the stones and pushed away again before she could thank him.</p>
+          <p style="margin: 0"><i>Nobody stays past January</i>, the woman at the post office had told her.</p>
+          <p style="margin: 0">The wind smelled of salt and coal. Somewhere above her a gull complained, and the great lamp turned once in the daylight, as if to say it had seen her coming.</p>
+        </div>
+      </article>
+    </main>
+
+    <aside style="flex: 0 0 300px; padding: 20px; display: flex; flex-direction: column; gap: 18px; border-left: 1px solid #d6cdbf">
+      <div style="display: flex; justify-content: space-between; align-items: center">
+        <span style="font-size: 12px; letter-spacing: .1em; text-transform: uppercase; font-weight: 700; color: #6b5a4e">This scene</span>
+        <button style="border: 0; background: transparent; color: #8a4b2c; font-weight: 600">Edit details</button>
+      </div>
+      <div style="background: #f6f2ea; border: 1px solid #ddd4c6; border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 12px">
+        <div style="display: flex; gap: 8px; align-items: center"><span style="font-size: 12px; font-weight: 700; color: #3d5a73; background: #e3e9ee; border-radius: 999px; padding: 3px 10px">Revised</span><span style="font-size: 13px; color: #6b5a4e">edited 2 h ago</span></div>
+        <dl style="margin: 0; display: grid; grid-template-columns: 86px 1fr; row-gap: 8px; font-size: 14px">
+          <dt style="color: #6b5a4e">Point of view</dt><dd style="margin: 0; font-weight: 600">Nora Bell</dd>
+          <dt style="color: #6b5a4e">Location</dt><dd style="margin: 0; font-weight: 600">Gull Point</dd>
+          <dt style="color: #6b5a4e">Story day</dt><dd style="margin: 0; font-weight: 600">Day 1, morning</dd>
+        </dl>
+        <div style="display: flex; flex-direction: column; gap: 6px">
+          <div style="height: 6px; background: #e3dbcf; border-radius: 3px"><div style="width: 62%; height: 6px; background: #8a4b2c; border-radius: 3px"></div></div>
+          <span style="font-size: 13px; color: #6b5a4e">1,240 of 2,000 words</span>
+        </div>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 8px">
+        <span style="font-size: 12px; letter-spacing: .1em; text-transform: uppercase; font-weight: 700; color: #6b5a4e">In this scene</span>
+        <div style="display: flex; flex-wrap: wrap; gap: 6px">
+          <span style="background: #fdfbf6; border: 1px solid #ddd4c6; border-radius: 999px; padding: 4px 12px; font-size: 14px">Nora Bell</span>
+          <span style="background: #fdfbf6; border: 1px solid #ddd4c6; border-radius: 999px; padding: 4px 12px; font-size: 14px">The ferryman</span>
+          <span style="background: #fdfbf6; border: 1px solid #ddd4c6; border-radius: 999px; padding: 4px 12px; font-size: 14px; display: flex; gap: 6px; align-items: center"><span style="width: 8px; height: 8px; border-radius: 50%; background: #b0793a"></span>Nora and Tomas</span>
+        </div>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 8px">
+        <span style="font-size: 12px; letter-spacing: .1em; text-transform: uppercase; font-weight: 700; color: #6b5a4e">Comment</span>
+        <div style="background: #fdfbf6; border: 1px solid #ddd4c6; border-radius: 10px; padding: 12px 14px; font-size: 14px; line-height: 1.45">"Whiter than pictured": set up the repaint in ch. 3?</div>
+      </div>
+    </aside>
+  </div>
+
+  <footer style="height: 34px; display: flex; align-items: center; gap: 22px; padding: 0 20px; border-top: 1px solid #d6cdbf; font-size: 13px; color: #6b5a4e; font-variant-numeric: tabular-nums">
+    <span>Saved</span><span>Scene <b style="color: #2a211c">1,240</b></span><span>Book <b style="color: #2a211c">24,180</b></span><span style="margin-left: auto">Today <b style="color: #2a211c">612</b> of 800</span>
+  </footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

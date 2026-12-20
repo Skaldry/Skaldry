@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Dialogs, light</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Alegreya:ital,wght@0,500;0,700;1,500&amp;family=Spectral+SC:wght@500;600;700&amp;family=Literata:ital,opsz,wght@0,7..72,400;1,7..72,400&amp;display=swap" rel="stylesheet">
+<style>body{margin:0} a{color:#7a4a30} button{font:inherit;color:inherit;cursor:pointer;background:none;border:0;padding:0} input,select{font:inherit;color:#2a2420}</style>
+</helmet>
+<div style="min-height: 100%; box-sizing: border-box; background: #f4f2ee; font-family: 'Segoe UI Variable Text', 'Segoe UI', -apple-system, system-ui, sans-serif; font-size: 14px; color: #2a2420; padding: 36px 40px 40px">
+  <h1 style="margin: 0; font-family: Alegreya, serif; font-size: 30px; font-weight: 700">Dialogs</h1>
+  <p style="margin: 6px 0 26px; font-size: 15px; color: #6d635a; max-width: 820px">One shape for every dialog: small-caps title, underlined tabs, the sheet color, 8 px corners and the only large shadow in the app. Buttons sit in a footer band when there is something to confirm.</p>
+  <div style="display: flex; gap: 28px; align-items: flex-start">
+    <section role="dialog" aria-label="Writing statistics" style="width: 420px; max-width: 100%; background: #fcfbf8; border: 1px solid #bcb3a6; border-radius: 8px; box-shadow: 0 18px 48px rgba(42,36,32,.18), 0 2px 6px rgba(42,36,32,.08); display: flex; flex-direction: column; overflow: hidden; text-align: left">
+    <header style="display: flex; align-items: center; justify-content: space-between; padding: 14px 16px 10px 24px"><h2 style="margin: 0; font-family: 'Spectral SC', serif; font-weight: 600; font-size: 21px; letter-spacing: .02em">Writing statistics</h2><button aria-label="Close" style="width: 28px; height: 28px; border-radius: 5px; color: #6d635a; font-size: 15px">✕</button></header>
+    <div role="tablist" style="display: flex; gap: 18px; padding: 0 24px; border-bottom: 1px solid #d2ccc2"><button role="tab" aria-selected="true" style="padding: 9px 0; font-weight: 600; box-shadow: inset 0 -2px 0 #7a4a30">Days</button><button role="tab" aria-selected="false" style="padding: 9px 0; color: #6d635a">Weeks</button><button role="tab" aria-selected="false" style="padding: 9px 0; color: #6d635a">Months</button></div>
+    <div style="padding: 16px 24px 20px; display: flex; flex-direction: column; gap: 16px; font-variant-numeric: lining-nums tabular-nums">
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px">
+        <div><p style="margin: 0; color: #6d635a; font-size: 12.5px">Today</p><p style="margin: 2px 0 6px; font-size: 22px; font-weight: 600">612 <span style="font-size: 13px; font-weight: 400; color: #6d635a">of 800</span></p><span style="display: block; height: 3px; background: #d9d3c9"><span style="display: block; width: 76%; height: 3px; background: #7a4a30"></span></span></div>
+        <div><p style="margin: 0; color: #6d635a; font-size: 12.5px">This session</p><p style="margin: 2px 0 0; font-size: 22px; font-weight: 600">214</p></div>
+      </div>
+      <div><div aria-label="Words written each day, last two weeks" style="display: flex; align-items: flex-end; gap: 4px; height: 96px; border-bottom: 1px solid #d2ccc2"><span title="420 words" style="flex: 1; height: 46.666666666666664px; background: #bcb3a6; border-radius: 2px 2px 0 0"></span><span title="0 words" style="flex: 1; height: 1px; background: #bcb3a6; border-radius: 2px 2px 0 0"></span><span title="810 words" style="flex: 1; height: 90px; background: #bcb3a6; border-radius: 2px 2px 0 0"></span><span title="650 words" style="flex: 1; height: 72.22222222222223px; background: #bcb3a6; border-radius: 2px 2px 0 0"></span><span title="300 words" style="flex: 1; height: 33.333333333333336px; background: #bcb3a6; border-radius: 2px 2px 0 0"></span><span title="900 words" style="flex: 1; height: 100px; background: #bcb3a6; border-radius: 2px 2px 0 0"></span><span title="760 words" style="flex: 1; height: 84.44444444444444px; background: #bcb3a6; border-radius: 2px 2px 0 0"></span><span title="0 words" style="flex: 1; height: 1px; background: #bcb3a6; border-radius: 2px 2px 0 0"></span><span title="520 words" style="flex: 1; height: 57.77777777777778px; background: #bcb3a6; border-radius: 2px 2px 0 0"></span><span title="610 words" style="flex: 1; height: 67.77777777777777px; background: #bcb3a6; border-radius: 2px 2px 0 0"></span><span title="880 words" style="flex: 1; height: 97.77777777777777px; background: #bcb3a6; border-radius: 2px 2px 0 0"></span><span title="700 words" style="flex: 1; height: 77.77777777777777px; background: #bcb3a6; border-radius: 2px 2px 0 0"></span><span title="450 words" style="flex: 1; height: 50px; background: #bcb3a6; border-radius: 2px 2px 0 0"></span><span title="612 words" style="flex: 1; height: 68px; background: #7a4a30; border-radius: 2px 2px 0 0"></span></div><p style="margin: 5px 0 0; display: flex; justify-content: space-between; font-size: 12px; color: #6d635a"><span>7 December</span><span>Today</span></p></div>
+      <div><p style="margin: 0 0 6px; font-family: 'Spectral SC', serif; font-weight: 600; font-size: 14px; letter-spacing: .02em">Targets</p>
+        <div style="display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; padding: 6px 0; border-top: 1px solid #e8e4dd; font-size: 13px"><span>The supply boat</span><span style="color: #6d635a">1,240 of 2,000</span><span style="grid-column: 1 / -1; height: 3px; background: #d9d3c9"><span style="display: block; width: 62%; height: 3px; background: #7a4a30"></span></span></div><div style="display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; padding: 6px 0; border-top: 1px solid #e8e4dd; font-size: 13px"><span>The keeper's cottage</span><span style="color: #6d635a">2,015 of 2,000</span><span style="grid-column: 1 / -1; height: 3px; background: #d9d3c9"><span style="display: block; width: 100%; height: 3px; background: #7a4a30"></span></span></div><div style="display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; padding: 6px 0; border-top: 1px solid #e8e4dd; font-size: 13px"><span>Low Tide</span><span style="color: #6d635a">4,115 of 6,000</span><span style="grid-column: 1 / -1; height: 3px; background: #d9d3c9"><span style="display: block; width: 69%; height: 3px; background: #7a4a30"></span></span></div>
+      </div>
+    </div>
+    
+  </section>
+    <section role="dialog" aria-label="Export" style="width: 440px; max-width: 100%; background: #fcfbf8; border: 1px solid #bcb3a6; border-radius: 8px; box-shadow: 0 18px 48px rgba(42,36,32,.18), 0 2px 6px rgba(42,36,32,.08); display: flex; flex-direction: column; overflow: hidden; text-align: left">
+    <header style="display: flex; align-items: center; justify-content: space-between; padding: 14px 16px 10px 24px"><h2 style="margin: 0; font-family: 'Spectral SC', serif; font-weight: 600; font-size: 21px; letter-spacing: .02em">Export</h2><button aria-label="Close" style="width: 28px; height: 28px; border-radius: 5px; color: #6d635a; font-size: 15px">✕</button></header>
+    <div role="tablist" style="display: flex; gap: 18px; padding: 0 24px; border-bottom: 1px solid #d2ccc2"><button role="tab" aria-selected="true" style="padding: 9px 0; font-weight: 600; box-shadow: inset 0 -2px 0 #7a4a30">Manuscript</button><button role="tab" aria-selected="false" style="padding: 9px 0; color: #6d635a">Book</button><button role="tab" aria-selected="false" style="padding: 9px 0; color: #6d635a">Outline</button></div>
+    <div style="padding: 16px 24px 20px; display: flex; flex-direction: column; gap: 12px">
+      <p style="margin: 0; font-size: 13.5px; line-height: 1.5; color: #6d635a">Standard manuscript format for agents and publishers, with your details on the first page.</p>
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px"><label style="display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: #6d635a">Name<input value="" placeholder="Your name" style="padding: 6px 9px; border: 1px solid #d2ccc2; border-radius: 5px; background: #f5f3ef"></label><label style="display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: #6d635a">Pen name<input value="" placeholder="Optional" style="padding: 6px 9px; border: 1px solid #d2ccc2; border-radius: 5px; background: #f5f3ef"></label><label style="display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: #6d635a">Email<input value="" placeholder="you@example.com" style="padding: 6px 9px; border: 1px solid #d2ccc2; border-radius: 5px; background: #f5f3ef"></label><label style="display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: #6d635a">Phone<input value="" placeholder="Optional" style="padding: 6px 9px; border: 1px solid #d2ccc2; border-radius: 5px; background: #f5f3ef"></label></div>
+      <label style="display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: #6d635a">Address<input value="" placeholder="Street, town, postcode" style="padding: 6px 9px; border: 1px solid #d2ccc2; border-radius: 5px; background: #f5f3ef"></label>
+      <label style="display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: #6d635a">Format<span style="display: inline-flex; align-items: center; gap: 24px; padding: 5px 10px; border: 1px solid #d2ccc2; border-radius: 5px; background: #f5f3ef">Word (.docx)<span style="color: #6d635a; font-size: 11px">▾</span></span></label>
+      <p style="margin: 0; font-size: 12.5px; color: #6d635a">Comments are never exported.</p>
+    </div>
+    <footer style="display: flex; justify-content: flex-end; gap: 8px; padding: 12px 20px; border-top: 1px solid #e8e4dd; background: #ebe8e2"><button style="padding: 6px 14px; border-radius: 5px; background: #7a4a30; color: #fcfbf8; font-weight: 600">Export</button></footer>
+  </section>
+    <section role="dialog" aria-label="Help" style="width: 440px; max-width: 100%; background: #fcfbf8; border: 1px solid #bcb3a6; border-radius: 8px; box-shadow: 0 18px 48px rgba(42,36,32,.18), 0 2px 6px rgba(42,36,32,.08); display: flex; flex-direction: column; overflow: hidden; text-align: left">
+    <header style="display: flex; align-items: center; justify-content: space-between; padding: 14px 16px 10px 24px"><h2 style="margin: 0; font-family: 'Spectral SC', serif; font-weight: 600; font-size: 21px; letter-spacing: .02em">Help</h2><button aria-label="Close" style="width: 28px; height: 28px; border-radius: 5px; color: #6d635a; font-size: 15px">✕</button></header>
+    <div role="tablist" style="display: flex; gap: 18px; padding: 0 24px; border-bottom: 1px solid #d2ccc2"><button role="tab" aria-selected="false" style="padding: 9px 0; color: #6d635a">Features</button><button role="tab" aria-selected="true" style="padding: 9px 0; font-weight: 600; box-shadow: inset 0 -2px 0 #7a4a30">How to</button><button role="tab" aria-selected="false" style="padding: 9px 0; color: #6d635a">Shortcuts</button></div>
+    <div style="padding: 14px 24px 20px; display: flex; flex-direction: column; gap: 12px">
+      <label style="display: flex; align-items: center; padding: 6px 10px; border: 1px solid #d2ccc2; border-radius: 5px; background: #f5f3ef; color: #6d635a"><input aria-label="Search help" placeholder="Search help" style="border: 0; outline: 0; background: transparent; flex: 1"></label>
+      <div style="border-top: 1px solid #e8e4dd; padding-top: 10px"><p style="margin: 0; font-family: Alegreya, serif; font-size: 17px; font-weight: 700">▸  Start a project</p></div><div style="border-top: 1px solid #e8e4dd; padding-top: 10px"><p style="margin: 0; font-family: Alegreya, serif; font-size: 17px; font-weight: 700">▸  Turn Free write into a scene</p></div><div style="border-top: 1px solid #e8e4dd; padding-top: 10px"><p style="margin: 0; font-family: Alegreya, serif; font-size: 17px; font-weight: 700">▾  Export your manuscript</p><ol style="margin: 8px 0 0; padding-left: 22px; font-size: 13.5px; line-height: 1.55"><li>Choose File › Export manuscript.</li><li>For agents and publishers, pick Manuscript and fill in your details.</li><li>For self-publishing, pick Book for a print interior or an EPUB.</li><li>Preview the pages first to check where chapters break.</li></ol></div><div style="border-top: 1px solid #e8e4dd; padding-top: 10px"><p style="margin: 0; font-family: Alegreya, serif; font-size: 17px; font-weight: 700">▸  Make your own colors</p></div><div style="border-top: 1px solid #e8e4dd; padding-top: 10px"><p style="margin: 0; font-family: Alegreya, serif; font-size: 17px; font-weight: 700">▸  Group chapters into acts</p></div>
+    </div>
+    
+  </section>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

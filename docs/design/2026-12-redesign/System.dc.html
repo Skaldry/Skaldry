@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Vellum and Nightwatch system sheet</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Alegreya:ital,wght@0,500;0,700;1,500&amp;family=Spectral+SC:wght@500;600;700&amp;family=Literata:ital,opsz,wght@0,7..72,400;1,7..72,400&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#7a4a30}a:hover{color:#2a2420}
+.t{border-collapse:separate;border-spacing:0;overflow:clip;width:100%}
+.t th,.t td{border-bottom:1px solid #dbd6cd;padding:7px 10px 7px 0;text-align:left;vertical-align:middle}
+.t thead th{border-bottom:1px solid #2a2420;font-weight:600;font-size:12.5px;color:#6d635a}
+.t tbody tr:last-child td,.t tbody tr:last-child th{border-bottom:0}
+</style>
+</helmet>
+<div style="width: 1440px; height: 1040px; box-sizing: border-box; padding: 64px 72px; background: #fcfbf8; color: #2a2420; font-family: 'Segoe UI Variable Text', 'Segoe UI', -apple-system, system-ui, sans-serif; font-size: 14px; display: flex; flex-direction: column; gap: 40px">
+  <div style="display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 2px solid #2a2420; padding-bottom: 14px">
+    <h1 style="margin: 0; font-family: Alegreya, serif; font-weight: 700; font-size: 40px">Vellum and Nightwatch</h1>
+    <p style="margin: 0; font-family: Alegreya, serif; font-style: italic; font-size: 17px; color: #6d635a">Values for the existing tokens in app.css. The names stay; only the values change.</p>
+  </div>
+
+  <div style="display: flex; gap: 56px">
+    <section style="flex: 1.25; display: flex; flex-direction: column; gap: 12px">
+      <h2 style="margin: 0; font-family: 'Spectral SC', serif; font-size: 20px; font-weight: 700">Color</h2>
+      <table class="t">
+        <thead><tr><th scope="col" style="width: 15%">Token</th><th scope="col" style="width: 35%">Role</th><th scope="col" style="width: 25%">Vellum</th><th scope="col" style="width: 25%">Nightwatch</th></tr></thead>
+        <tbody>
+          <tr><th scope="row" style="font-family: Consolas, monospace; font-weight: 400">--bar</th><td>Menu and status bars</td><td><span style="display: inline-block; width: 22px; height: 14px; background: #dedad3; border: 1px solid #d2ccc2; vertical-align: -2px; margin-right: 8px"></span>#dedad3</td><td><span style="display: inline-block; width: 22px; height: 14px; background: #141210; vertical-align: -2px; margin-right: 8px"></span>#141210</td></tr>
+          <tr><th scope="row" style="font-family: Consolas, monospace; font-weight: 400">--side</th><td>Binder, inspector, tab strip</td><td><span style="display: inline-block; width: 22px; height: 14px; background: #ebe8e2; border: 1px solid #d2ccc2; vertical-align: -2px; margin-right: 8px"></span>#ebe8e2</td><td><span style="display: inline-block; width: 22px; height: 14px; background: #1a1815; vertical-align: -2px; margin-right: 8px"></span>#1A1815</td></tr>
+          <tr><th scope="row" style="font-family: Consolas, monospace; font-weight: 400">--pg</th><td>The desk behind the sheet</td><td><span style="display: inline-block; width: 22px; height: 14px; background: #e4e0d9; border: 1px solid #d2ccc2; vertical-align: -2px; margin-right: 8px"></span>#e4e0d9</td><td><span style="display: inline-block; width: 22px; height: 14px; background: #151311; vertical-align: -2px; margin-right: 8px"></span>#151311</td></tr>
+          <tr><th scope="row" style="font-family: Consolas, monospace; font-weight: 400">--ctl</th><td>Writing sheet, fields, dialogs</td><td><span style="display: inline-block; width: 22px; height: 14px; background: #fcfbf8; border: 1px solid #d2ccc2; vertical-align: -2px; margin-right: 8px"></span>#fcfbf8</td><td><span style="display: inline-block; width: 22px; height: 14px; background: #201d19; vertical-align: -2px; margin-right: 8px"></span>#201D19</td></tr>
+          <tr><th scope="row" style="font-family: Consolas, monospace; font-weight: 400">--ink</th><td>Text</td><td><span style="display: inline-block; width: 22px; height: 14px; background: #2a2420; vertical-align: -2px; margin-right: 8px"></span>#2a2420</td><td><span style="display: inline-block; width: 22px; height: 14px; background: #ddd4c5; border: 1px solid #d2ccc2; vertical-align: -2px; margin-right: 8px"></span>#DDD4C5</td></tr>
+          <tr><th scope="row" style="font-family: Consolas, monospace; font-weight: 400">--mut</th><td>Labels, counts, hints</td><td><span style="display: inline-block; width: 22px; height: 14px; background: #6d635a; vertical-align: -2px; margin-right: 8px"></span>#6d635a</td><td><span style="display: inline-block; width: 22px; height: 14px; background: #9a8f80; vertical-align: -2px; margin-right: 8px"></span>#9A8F80</td></tr>
+          <tr><th scope="row" style="font-family: Consolas, monospace; font-weight: 400">--ln</th><td>Hairlines between regions</td><td><span style="display: inline-block; width: 22px; height: 14px; background: #d2ccc2; vertical-align: -2px; margin-right: 8px"></span>#d2ccc2</td><td><span style="display: inline-block; width: 22px; height: 14px; background: #2e2a25; vertical-align: -2px; margin-right: 8px"></span>#2E2A25</td></tr>
+          <tr><th scope="row" style="font-family: Consolas, monospace; font-weight: 400">--sel</th><td>Selected row, solid, full width</td><td><span style="display: inline-block; width: 22px; height: 14px; background: #d9d3c9; vertical-align: -2px; margin-right: 8px"></span>#d9d3c9</td><td><span style="display: inline-block; width: 22px; height: 14px; background: #2f2a24; vertical-align: -2px; margin-right: 8px"></span>#2F2A24</td></tr>
+          <tr><th scope="row" style="font-family: Consolas, monospace; font-weight: 400">--acc</th><td>Rust: current tab, focus, targets</td><td><span style="display: inline-block; width: 22px; height: 14px; background: #7a4a30; vertical-align: -2px; margin-right: 8px"></span>#7A4A30</td><td><span style="display: inline-block; width: 22px; height: 14px; background: #c99475; vertical-align: -2px; margin-right: 8px"></span>#C99475</td></tr>
+          <tr><th scope="row" style="font-family: Consolas, monospace; font-weight: 400">--hl-comment</th><td>Commented passage</td><td><span style="display: inline-block; width: 22px; height: 14px; background: #ecdcbc; vertical-align: -2px; margin-right: 8px"></span>#ECDCBC</td><td><span style="display: inline-block; width: 22px; height: 14px; background: #46392a; vertical-align: -2px; margin-right: 8px"></span>#46392A</td></tr>
+        </tbody>
+      </table>
+      <p style="margin: 0; color: #6d635a; line-height: 1.5">Four surface steps, darkest at the edge of the window and brightest on the sheet. In Nightwatch the order holds: the sheet is the lightest dark.</p>
+    </section>
+
+    <section style="flex: 1; display: flex; flex-direction: column; gap: 18px">
+      <h2 style="margin: 0; font-family: 'Spectral SC', serif; font-size: 20px; font-weight: 700">Type</h2>
+      <div style="display: flex; flex-direction: column; gap: 4px; border-bottom: 1px solid #dbd6cd; padding-bottom: 14px">
+        <span style="font-family: Alegreya, serif; font-weight: 700; font-size: 40px; line-height: 1.05">Nora Bell</span>
+        <span style="color: #6d635a; font-size: 12.5px">Alegreya 700. Record titles, 34–44 px. Italic 500 for scene titles.</span>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 4px; border-bottom: 1px solid #dbd6cd; padding-bottom: 14px">
+        <span style="font-family: 'Spectral SC', serif; font-weight: 600; font-size: 20px">Manuscript  ·  Memory  ·  Chapter One</span>
+        <span style="color: #6d635a; font-size: 12.5px">Spectral SC, bold. Real small caps for binder sections and running heads. Replaces uppercase labels.</span>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 4px; border-bottom: 1px solid #dbd6cd; padding-bottom: 14px">
+        <span style="font-family: Literata, serif; font-size: 18.5px; line-height: 1.6">The wind smelled of salt and coal. Somewhere above her a gull complained.</span>
+        <span style="color: #6d635a; font-size: 12.5px">Literata 18.5 / 1.72. Default manuscript face; still chosen in Settings.</span>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 4px">
+        <span style="font-size: 14px">Point of view   Nora Bell      Status   ◐ In revision      1,240 of 2,000</span>
+        <span style="color: #6d635a; font-size: 12.5px">The system UI face (Segoe UI on Windows, SF on macOS, Cantarell on Linux) at 13.5–14 px. Controls feel native, and the literary faces stay special.</span>
+      </div>
+    </section>
+  </div>
+
+  <div style="display: flex; gap: 56px">
+    <section style="flex: 1; display: flex; flex-direction: column; gap: 12px">
+      <h2 style="margin: 0; font-family: 'Spectral SC', serif; font-size: 20px; font-weight: 700">Status by shape</h2>
+      <p style="margin: 0; font-size: 22px; letter-spacing: .1em">○  ◐  ●</p>
+      <p style="margin: 0; line-height: 1.5">Draft, In revision, Final. Readable in any theme and by color-blind writers, and it prints.</p>
+    </section>
+    <section style="flex: 1; display: flex; flex-direction: column; gap: 12px">
+      <h2 style="margin: 0; font-family: 'Spectral SC', serif; font-size: 20px; font-weight: 700">Plot colors</h2>
+      <div style="display: flex; gap: 6px"><span style="width: 36px; height: 24px; background: #9a4a3a"></span><span style="width: 36px; height: 24px; background: #a8743a"></span><span style="width: 36px; height: 24px; background: #6b7a3e"></span><span style="width: 36px; height: 24px; background: #3f6b70"></span><span style="width: 36px; height: 24px; background: #45597e"></span><span style="width: 36px; height: 24px; background: #74506f"></span></div>
+      <p style="margin: 0; line-height: 1.5">Six earth pigments of similar weight. The defaults for new plots; saved colors stay as the writer set them.</p>
+    </section>
+    <section style="flex: 1.4; display: flex; flex-direction: column; gap: 12px">
+      <h2 style="margin: 0; font-family: 'Spectral SC', serif; font-size: 20px; font-weight: 700">House rules</h2>
+      <ul style="margin: 0; padding-left: 18px; line-height: 1.55; display: flex; flex-direction: column; gap: 3px">
+        <li>Hairlines divide regions. No floating cards in the chrome.</li>
+        <li>Corners: soft, never round. 5 px on fields, buttons and the selected row, which sits 6 px in from the panel edge; 6 px on cards and the sheet; 2 px on color swatches. Panels and the window stay square.</li>
+        <li>Themes: Match system, Light and Dark. No preset themes; anyone who wants another look makes it with the color picker.</li>
+        <li>Selection is a solid row. No colored edge stripes.</li>
+        <li>Labels are words. Icons only where the meaning is universal.</li>
+        <li>Empty fields ask a question in the manuscript face.</li>
+        <li>One shadow in the whole app: under the sheet.</li>
+        <li>Every number in the interface uses the UI face with lining, even-width figures, even beside a small-caps heading.</li>
+      </ul>
+    </section>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1040}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

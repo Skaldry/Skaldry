@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Board, dark</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Alegreya:ital,wght@0,500;0,700;1,500&amp;family=Spectral+SC:wght@500;600;700&amp;family=Literata:ital,opsz,wght@0,7..72,400;1,7..72,400&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#c99475}a:hover{color:#ddd4c5}
+button{font:inherit;color:inherit;cursor:pointer;background:none;border:0;padding:0}
+/* soft corners */ label,input,select,textarea,button[style*="border: 1px solid"]{border-radius:5px} article,div[style*="border: 1px solid"]{border-radius:6px} span[style*="border: 1px solid"]{border-radius:3px} aside[aria-label="Binder"] button{border-radius:5px;margin-inline:6px} button[style*="background: #2f2a24"],button[style*="background: #2f2a24"]{border-radius:5px} span[style*="width: 9px; height: 9px"],span[style*="width: 8px; height: 8px"]{border-radius:2px}
+.t{border-collapse:separate;border-spacing:0;overflow:clip;width:100%}
+.t th,.t td{border-bottom:1px solid #2e2a25;padding:9px 12px 9px 0;text-align:left;vertical-align:top}
+.t thead th{border-bottom:1px solid #2e2a25;font-weight:400;font-size:12.5px;color:#9a8f80;padding-top:0}
+.t tbody tr:last-child td,.t tbody tr:last-child th{border-bottom:0}
+</style>
+</helmet>
+<div style="min-height: 900px; display: flex; flex-direction: column; background: #151311; color: #ddd4c5; font-family: 'Segoe UI Variable Text', 'Segoe UI', -apple-system, system-ui, sans-serif; font-size: 14px">
+  <header style="height: 40px; display: flex; align-items: center; gap: 4px; padding: 0 10px 0 12px; background: #141210; border-bottom: 1px solid #2e2a25; flex-wrap: wrap">
+    <img src="/_blob/5e05c670acdf143cfabdd5d68f25f715" alt="Skaldry" style="width: 20px; height: 20px; margin-right: 8px; opacity: .9">
+    <button style="padding: 4px 9px">File</button><button style="padding: 4px 9px">Edit</button><button style="padding: 4px 9px">View</button><button style="padding: 4px 9px">Format</button><button style="padding: 4px 9px">Help</button>
+    <span style="flex: 1; text-align: center; color: #9a8f80; font-size: 13px">The Lighthouse Keeper</span>
+    <label style="display: flex; align-items: center; height: 26px; width: 220px; padding: 0 8px; background: #201d19; border: 1px solid #2e2a25; border-radius: 5px; color: #9a8f80; font-size: 13px"><input aria-label="Search the book" placeholder="Search the book" style="border: 0; outline: 0; background: transparent; font: inherit; color: #ddd4c5; flex: 1; min-width: 0"><span style="font-size: 12px">Ctrl K</span></label>
+  </header>
+
+  <div style="flex: 1; display: flex; flex-wrap: wrap; min-height: 0">
+    <aside aria-label="Binder" style="flex: 0 0 252px; background: #1a1815; border-right: 1px solid #2e2a25; padding: 12px 0; display: flex; flex-direction: column; font-size: 14px">
+      <p style="margin: 0 14px 6px; font-family: 'Spectral SC', serif; font-weight: 600; font-size: 15px; letter-spacing: .02em">Planning</p>
+      <button style="display: flex; padding: 4px 14px; text-align: left; background: #2f2a24; font-weight: 600"><span style="flex: 1">Board</span></button>
+      <button style="display: flex; padding: 4px 14px; text-align: left"><span style="flex: 1">Outline</span></button>
+      <button style="display: flex; padding: 4px 14px; text-align: left"><span style="flex: 1">Timeline</span></button>
+      <button style="display: flex; padding: 4px 14px; text-align: left"><span style="flex: 1">Tasks</span><span style="color: #9a8f80; font-weight: 400">5</span></button>
+
+      <p style="margin: 22px 14px 6px; font-family: 'Spectral SC', serif; font-weight: 600; font-size: 15px; letter-spacing: .02em; display: flex; justify-content: space-between"><span>Manuscript</span><span style="font-family: 'Segoe UI Variable Text', 'Segoe UI', -apple-system, system-ui, sans-serif; font-size: 13px; font-weight: 400; color: #9a8f80; font-variant-numeric: lining-nums tabular-nums; align-self: center">24,180</span></p>
+      <button style="padding: 4px 14px; display: flex; justify-content: space-between; text-align: left"><span>▸  Low Tide</span><span style="color: #9a8f80; font-variant-numeric: lining-nums tabular-nums">4,115</span></button>
+      <button style="padding: 4px 14px; display: flex; justify-content: space-between; text-align: left"><span>▸  The Lamp Room</span><span style="color: #9a8f80; font-variant-numeric: lining-nums tabular-nums">6,509</span></button>
+      <button style="padding: 4px 14px; display: flex; justify-content: space-between; text-align: left"><span>▸  Storm Season</span><span style="color: #9a8f80; font-variant-numeric: lining-nums tabular-nums">13,556</span></button>
+
+      <p style="margin: 22px 14px 6px; font-family: 'Spectral SC', serif; font-weight: 600; font-size: 15px; letter-spacing: .02em">Memory</p>
+      <button style="display: flex; padding: 4px 14px; text-align: left"><span style="flex: 1">▸  Characters</span><span style="color: #9a8f80">4</span></button>
+      <button style="display: flex; padding: 4px 14px; text-align: left"><span style="flex: 1">▸  Plots</span><span style="color: #9a8f80">4</span></button>
+      <button style="display: flex; padding: 4px 14px; text-align: left"><span style="flex: 1">▸  Locations</span><span style="color: #9a8f80">6</span></button>
+      <button style="display: flex; padding: 4px 14px; text-align: left"><span style="flex: 1">▸  World notes</span><span style="color: #9a8f80">9</span></button>
+      <button style="display: flex; padding: 4px 14px; text-align: left"><span style="flex: 1">▸  Knowledge</span><span style="color: #9a8f80">14</span></button>
+      <button style="display: flex; padding: 4px 14px; text-align: left"><span style="flex: 1">▸  Research</span><span style="color: #9a8f80">12</span></button>
+      <button style="margin-top: auto; display: flex; padding: 4px 14px; text-align: left; color: #9a8f80">Trash</button>
+    </aside>
+
+    <main style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column">
+      <div style="min-height: 38px; display: flex; align-items: stretch; padding: 0 14px 0 20px; border-bottom: 1px solid #2e2a25; background: #1a1815; gap: 2px; flex-wrap: wrap">
+        <h1 style="margin: 0 14px 0 0; display: flex; align-items: center; font-family: 'Spectral SC', serif; font-weight: 600; font-size: 19px; letter-spacing: .02em">Board</h1>
+        <button style="padding: 0 10px; color: #ddd4c5">Group by: Chapter ▾</button><button style="padding: 0 10px; color: #ddd4c5">Filter ▾</button>
+        <span style="flex: 1"></span>
+        <button style="padding: 0 10px; color: #9a8f80">New scene <span style="font-size: 12px">Ctrl N</span></button>
+      </div>
+<div style="display: flex; gap: 20px; flex-wrap: wrap; padding: 14px 28px 0; font-size: 12.5px; color: #9a8f80"><span style="display: flex; gap: 7px; align-items: center"><span style="width: 9px; height: 9px; background: #9a4a3a"></span>The missing logbook</span><span style="display: flex; gap: 7px; align-items: center"><span style="width: 9px; height: 9px; background: #a8743a"></span>Nora and Tomas</span><span style="display: flex; gap: 7px; align-items: center"><span style="width: 9px; height: 9px; background: #6b7a3e"></span>The torn pages</span><span style="display: flex; gap: 7px; align-items: center"><span style="width: 9px; height: 9px; background: #45597e"></span>The storm</span></div>
+      <div style="flex: 1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); padding: 16px 14px 24px; overflow-x: auto">
+        <section style="padding: 0 14px; display: flex; flex-direction: column; gap: 10px">
+          <h2 style="margin: 0 0 2px; display: flex; justify-content: space-between; align-items: baseline; padding-bottom: 4px"><span style="font-family: Alegreya, serif; font-size: 20px; font-weight: 700"><span style="font-family: 'Spectral SC', serif; color: #c99475; margin-right: 6px">I.</span>Low Tide</span><span style="font-family: 'Segoe UI Variable Text', 'Segoe UI', -apple-system, system-ui, sans-serif; font-size: 12.5px; font-weight: 400; color: #9a8f80; font-variant-numeric: lining-nums tabular-nums">4,115</span></h2>
+          <article style="background: #201d19; border: 1px solid #2a2722; padding: 12px 14px 11px; display: flex; flex-direction: column; gap: 7px">
+            <h3 style="margin: 0; font-family: Alegreya, serif; font-weight: 700; font-size: 18px; line-height: 1.2">The supply boat</h3>
+            <p style="margin: 0; font-family: Literata, serif; font-size: 14px; line-height: 1.5">Nora arrives on the last boat of the season. No one meets her.</p>
+            <p style="margin: 0; display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13px"><span style="display: inline-flex; align-items: center; gap: 7px"><span style="width: 9px; height: 9px; background: #a8743a"></span>Nora and Tomas</span></p>
+            <p style="margin: 2px 0 0; font-size: 12.5px; color: #9a8f80; display: flex; gap: 6px; font-variant-numeric: lining-nums tabular-nums"><span style="color: #ddd4c5">◐ In revision</span><span style="flex: 1">· Nora · Gull Point</span><span>1,240</span></p>
+          </article>
+          <article style="background: #201d19; border: 1px solid #2a2722; padding: 12px 14px 11px; display: flex; flex-direction: column; gap: 7px">
+            <h3 style="margin: 0; font-family: Alegreya, serif; font-weight: 700; font-size: 18px; line-height: 1.2">The keeper's cottage</h3>
+            <p style="margin: 0; font-family: Literata, serif; font-size: 14px; line-height: 1.5">The last keeper's things, left mid-meal.</p>
+            <p style="margin: 0; display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13px"><span style="display: inline-flex; align-items: center; gap: 7px"><span style="width: 9px; height: 9px; background: #9a4a3a"></span>The missing logbook</span></p>
+            <p style="margin: 2px 0 0; font-size: 12.5px; color: #9a8f80; display: flex; gap: 6px; font-variant-numeric: lining-nums tabular-nums"><span style="color: #ddd4c5">○ Draft</span><span style="flex: 1">· Nora · Cottage</span><span>2,015</span></p>
+          </article>
+          <article style="background: #201d19; border: 1px solid #2a2722; padding: 12px 14px 11px; display: flex; flex-direction: column; gap: 7px">
+            <h3 style="margin: 0; font-family: Alegreya, serif; font-weight: 700; font-size: 18px; line-height: 1.2">A letter from shore</h3>
+            <p style="margin: 0; font-family: Literata, serif; font-size: 14px; line-height: 1.5">Tomas writes to his sister. A page is missing from the log he copies.</p>
+            <p style="margin: 0; display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13px"><span style="display: inline-flex; align-items: center; gap: 7px"><span style="width: 9px; height: 9px; background: #6b7a3e"></span>The torn pages</span></p>
+            <p style="margin: 2px 0 0; font-size: 12.5px; color: #9a8f80; display: flex; gap: 6px; font-variant-numeric: lining-nums tabular-nums"><span style="color: #ddd4c5">○ Draft</span><span style="flex: 1">· Tomas · Harbor</span><span>860</span></p>
+          </article>
+          <button style="text-align: left; padding: 6px 2px; color: #9a8f80">New scene in Low Tide</button>
+        </section>
+        <section style="padding: 0 14px; display: flex; flex-direction: column; gap: 10px; border-left: 1px solid #2e2a25">
+          <h2 style="margin: 0 0 2px; display: flex; justify-content: space-between; align-items: baseline; padding-bottom: 4px"><span style="font-family: Alegreya, serif; font-size: 20px; font-weight: 700"><span style="font-family: 'Spectral SC', serif; color: #c99475; margin-right: 6px">II.</span>The Lamp Room</span><span style="font-family: 'Segoe UI Variable Text', 'Segoe UI', -apple-system, system-ui, sans-serif; font-size: 12.5px; font-weight: 400; color: #9a8f80; font-variant-numeric: lining-nums tabular-nums">6,509</span></h2>
+          <article style="background: #201d19; border: 1px solid #2a2722; padding: 12px 14px 11px; display: flex; flex-direction: column; gap: 7px">
+            <h3 style="margin: 0; font-family: Alegreya, serif; font-weight: 700; font-size: 18px; line-height: 1.2">Climbing the tower</h3>
+            <p style="margin: 0; font-family: Literata, serif; font-size: 14px; line-height: 1.5">Tomas shows her the lamp. Their first real conversation.</p>
+            <p style="margin: 0; display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13px"><span style="display: inline-flex; align-items: center; gap: 7px"><span style="width: 9px; height: 9px; background: #a8743a"></span>Nora and Tomas</span></p>
+            <p style="margin: 2px 0 0; font-size: 12.5px; color: #9a8f80; display: flex; gap: 6px; font-variant-numeric: lining-nums tabular-nums"><span style="color: #ddd4c5">● Final</span><span style="flex: 1">· Nora · Lamp room</span><span>3,102</span></p>
+          </article>
+          <article style="background: #201d19; border: 1px solid #2a2722; padding: 12px 14px 11px; display: flex; flex-direction: column; gap: 7px">
+            <h3 style="margin: 0; font-family: Alegreya, serif; font-weight: 700; font-size: 18px; line-height: 1.2">The first watch</h3>
+            <p style="margin: 0; font-family: Literata, serif; font-size: 14px; line-height: 1.5">Alone at night, Nora finds the logbook gone.</p>
+            <p style="margin: 0; display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13px"><span style="display: inline-flex; align-items: center; gap: 7px"><span style="width: 9px; height: 9px; background: #9a4a3a"></span>The missing logbook</span><span style="display: inline-flex; align-items: center; gap: 7px"><span style="width: 9px; height: 9px; background: #6b7a3e"></span>The torn pages</span></p>
+            <p style="margin: 2px 0 0; font-size: 12.5px; color: #9a8f80; display: flex; gap: 6px; font-variant-numeric: lining-nums tabular-nums"><span style="color: #ddd4c5">◐ In revision</span><span style="flex: 1">· Nora · Lamp room</span><span>1,977</span></p>
+            <p style="margin: 0; font-size: 12.5px; color: #c99475">Revisit: Pace the reveal</p>
+          </article>
+          <article style="background: #201d19; border: 1px solid #2a2722; padding: 12px 14px 11px; display: flex; flex-direction: column; gap: 7px">
+            <h3 style="margin: 0; font-family: Alegreya, serif; font-weight: 700; font-size: 18px; line-height: 1.2">Village gossip</h3>
+            <p style="margin: 0; font-family: Literata, serif; font-size: 14px; line-height: 1.5">Mrs. Abbot on the last keeper's temper.</p>
+            <p style="margin: 0; display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13px"><span style="display: inline-flex; align-items: center; gap: 7px"><span style="width: 9px; height: 9px; background: #9a4a3a"></span>The missing logbook</span></p>
+            <p style="margin: 2px 0 0; font-size: 12.5px; color: #9a8f80; display: flex; gap: 6px; font-variant-numeric: lining-nums tabular-nums"><span style="color: #ddd4c5">○ Draft</span><span style="flex: 1">· Nora · Village</span><span>1,430</span></p>
+          </article>
+          <button style="text-align: left; padding: 6px 2px; color: #9a8f80">New scene in The Lamp Room</button>
+        </section>
+        <section style="padding: 0 14px; display: flex; flex-direction: column; gap: 10px; border-left: 1px solid #2e2a25">
+          <h2 style="margin: 0 0 2px; display: flex; justify-content: space-between; align-items: baseline; padding-bottom: 4px"><span style="font-family: Alegreya, serif; font-size: 20px; font-weight: 700"><span style="font-family: 'Spectral SC', serif; color: #c99475; margin-right: 6px">III.</span>Storm Season</span><span style="font-family: 'Segoe UI Variable Text', 'Segoe UI', -apple-system, system-ui, sans-serif; font-size: 12.5px; font-weight: 400; color: #9a8f80; font-variant-numeric: lining-nums tabular-nums">13,556</span></h2>
+          <article style="background: #201d19; border: 1px solid #2a2722; padding: 12px 14px 11px; display: flex; flex-direction: column; gap: 7px">
+            <h3 style="margin: 0; font-family: Alegreya, serif; font-weight: 700; font-size: 18px; line-height: 1.2">The barometer drops</h3>
+            <p style="margin: 0; font-family: Literata, serif; font-size: 14px; line-height: 1.5">Three days' warning, and no boat coming.</p>
+            <p style="margin: 0; display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13px"><span style="display: inline-flex; align-items: center; gap: 7px"><span style="width: 9px; height: 9px; background: #45597e"></span>The storm</span></p>
+            <p style="margin: 2px 0 0; font-size: 12.5px; color: #9a8f80; display: flex; gap: 6px; font-variant-numeric: lining-nums tabular-nums"><span style="color: #ddd4c5">○ Draft</span><span style="flex: 1">· Tomas · Tower</span><span>not started</span></p>
+          </article>
+          <article style="background: #201d19; border: 1px solid #2a2722; padding: 12px 14px 11px; display: flex; flex-direction: column; gap: 7px">
+            <h3 style="margin: 0; font-family: Alegreya, serif; font-weight: 700; font-size: 18px; line-height: 1.2">What the log said</h3>
+            <p style="margin: 0; font-family: Literata, serif; font-size: 14px; line-height: 1.5">The torn pages, read aloud by lamplight.</p>
+            <p style="margin: 0; display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13px"><span style="display: inline-flex; align-items: center; gap: 7px"><span style="width: 9px; height: 9px; background: #9a4a3a"></span>The missing logbook</span><span style="display: inline-flex; align-items: center; gap: 7px"><span style="width: 9px; height: 9px; background: #a8743a"></span>Nora and Tomas</span></p>
+            <p style="margin: 2px 0 0; font-size: 12.5px; color: #9a8f80; display: flex; gap: 6px; font-variant-numeric: lining-nums tabular-nums"><span style="color: #ddd4c5">○ Draft</span><span style="flex: 1">· Nora · Lamp room</span><span>not started</span></p>
+          </article>
+          <button style="text-align: left; padding: 6px 2px; color: #9a8f80">New scene in Storm Season</button>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <footer style="height: 28px; display: flex; align-items: center; padding: 0 14px; background: #141210; border-top: 1px solid #2e2a25; font-size: 12.5px; color: #9a8f80; font-variant-numeric: lining-nums tabular-nums">
+    <span style="padding-right: 14px">Saved</span>
+    <span style="padding: 0 14px; border-left: 1px solid #2e2a25">8 scenes</span>
+    <span style="padding: 0 14px; border-left: 1px solid #2e2a25">Book 24,180</span>
+    <span style="margin-left: auto">Today 612 of 800</span>
+  </footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

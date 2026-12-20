@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Nightwatch writing view</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,600;1,6..72,400&amp;family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#e0a272}a:hover{color:#f0bd94}
+button{font:inherit;color:inherit;cursor:pointer}
+</style>
+</helmet>
+<div style="min-height: 900px; display: flex; flex-wrap: wrap; background: #131210; color: #e8e0d2; font-family: Inter, system-ui, sans-serif; font-size: 14px">
+  <nav aria-label="Views" style="flex: 0 0 72px; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 18px 0; border-right: 1px solid #24211d">
+    <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#d9925b" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Skaldry"><path d="M5 19c4-1 9-5 11-10l2-3-3 1c-5 2-9 7-10 12z"/><path d="M9 15l3-3"/></svg>
+    <div style="height: 18px"></div>
+    <a href="#" style="text-decoration: none; color: #e8e0d2; display: flex; flex-direction: column; align-items: center; gap: 4px; width: 60px; padding: 8px 0; border-radius: 10px; background: #221f1b; font-size: 11px">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>Write</a>
+    <a href="#" style="text-decoration: none; color: #9a9184; display: flex; flex-direction: column; align-items: center; gap: 4px; width: 60px; padding: 8px 0; border-radius: 10px; font-size: 11px">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="3" y="4" width="5" height="16" rx="1"/><rect x="10" y="4" width="5" height="10" rx="1"/><rect x="17" y="4" width="4" height="13" rx="1"/></svg>Plan</a>
+    <a href="#" style="text-decoration: none; color: #9a9184; display: flex; flex-direction: column; align-items: center; gap: 4px; width: 60px; padding: 8px 0; border-radius: 10px; font-size: 11px">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 5a2 2 0 012-2h13v16H6a2 2 0 00-2 2z"/><path d="M4 19V5"/></svg>Codex</a>
+    <a href="#" style="text-decoration: none; color: #9a9184; display: flex; flex-direction: column; align-items: center; gap: 4px; width: 60px; padding: 8px 0; border-radius: 10px; font-size: 11px">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M8 12l7-7a3 3 0 014 4l-9 9a5 5 0 01-7-7l8-8"/></svg>Research</a>
+  </nav>
+
+  <main style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; background: #171512">
+    <div style="display: flex; align-items: center; justify-content: space-between; padding: 18px 32px; color: #8a8275; font-size: 13px; flex-wrap: wrap; gap: 12px">
+      <span>Low Tide  ›  <span style="color: #c9c0b2">The supply boat</span></span>
+      <span style="display: flex; gap: 16px; align-items: center"><span>Chrome fades while you type</span><button style="border: 1px solid #2e2a25; background: transparent; border-radius: 8px; padding: 5px 12px; color: #c9c0b2">Esc to show</button></span>
+    </div>
+    <article style="flex: 1; width: 100%; max-width: 700px; margin: 0 auto; box-sizing: border-box; padding: 56px 32px 40px; font-family: Newsreader, Georgia, serif">
+      <p style="margin: 0 0 8px; font-family: Inter, sans-serif; font-size: 12px; letter-spacing: .16em; text-transform: uppercase; color: #d9925b">Chapter one · Scene one</p>
+      <h1 style="margin: 0 0 44px; font-size: 44px; font-weight: 600; line-height: 1.05; color: #f2ebdf">The supply boat</h1>
+      <div style="font-size: 21px; line-height: 1.8; display: flex; flex-direction: column; gap: 22px">
+        <p style="margin: 0; color: #6f685e">Nora kept one hand on the rail as the supply boat rounded the point. The lighthouse stood at the end of the spit, whiter than she had pictured it, with a thin line of smoke rising from the keeper's cottage.</p>
+        <p style="margin: 0; color: #6f685e">The ferryman had not said a word since the harbor. He tied off at the jetty, set her trunk on the stones and pushed away again before she could thank him.</p>
+        <p style="margin: 0; color: #ece4d6"><i>Nobody stays past January</i>, the woman at the post office had told her. The wind smelled of salt and coal. Somewhere above her a gull complained, and the great lamp turned once in the daylight<span style="display: inline-block; width: 2px; height: 22px; background: #d9925b; vertical-align: -3px; margin-left: 2px"></span></p>
+      </div>
+    </article>
+    <div style="padding: 16px 32px 22px; display: flex; flex-direction: column; gap: 10px">
+      <div style="height: 3px; background: #25221e; border-radius: 2px"><div style="width: 76%; height: 3px; background: #d9925b; border-radius: 2px"></div></div>
+      <div style="display: flex; justify-content: space-between; font-size: 13px; color: #8a8275; font-variant-numeric: tabular-nums"><span>612 of 800 today · 9-day streak</span><span>Scene 1,240 · Book 24,180</span></div>
+    </div>
+  </main>
+
+  <aside style="flex: 0 0 300px; background: #1d1b18; border-left: 1px solid #24211d; padding: 22px 20px; display: flex; flex-direction: column; gap: 18px">
+    <div style="display: flex; flex-direction: column; gap: 4px">
+      <span style="font-size: 12px; letter-spacing: .16em; text-transform: uppercase; color: #d9925b; font-weight: 600">Memory</span>
+      <span style="font-size: 13px; color: #8a8275">What the Codex knows about this scene</span>
+    </div>
+    <div style="background: #24211d; border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 10px">
+      <div style="display: flex; gap: 12px; align-items: center">
+        <span style="width: 40px; height: 40px; border-radius: 50%; background: #3a3129; color: #e0a272; display: flex; align-items: center; justify-content: center; font-family: Newsreader, serif; font-size: 20px">N</span>
+        <div style="display: flex; flex-direction: column"><span style="font-family: Newsreader, serif; font-size: 19px; color: #f2ebdf">Nora Bell</span><span style="font-size: 12px; color: #8a8275">Point of view · the new keeper</span></div>
+      </div>
+      <p style="margin: 0; font-size: 13px; line-height: 1.55; color: #c9c0b2">Knows: the last keeper left in a hurry. Does <b style="color: #f2ebdf">not</b> know: the logbook is missing (learns in scene 5).</p>
+    </div>
+    <div style="background: #24211d; border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 6px">
+      <span style="font-family: Newsreader, serif; font-size: 17px; color: #f2ebdf">Gull Point</span>
+      <p style="margin: 0; font-size: 13px; line-height: 1.55; color: #c9c0b2">Spit of shingle, cottage downwind of the tower. Supply boat monthly, none Jan–Mar.</p>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 8px">
+      <span style="font-size: 12px; letter-spacing: .16em; text-transform: uppercase; color: #8a8275; font-weight: 600">Revisit</span>
+      <div style="border: 1px dashed #3a352e; border-radius: 10px; padding: 12px 14px; font-size: 13px; line-height: 1.5; color: #c9c0b2">"whiter than pictured": set up the repaint in chapter 3</div>
+    </div>
+    <div style="margin-top: auto; font-size: 12px; color: #6f685e; line-height: 1.5">Thought on the left, Memory on the right: Odin's two ravens, as a layout.</div>
+  </aside>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>
