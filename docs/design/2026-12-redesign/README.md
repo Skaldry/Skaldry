@@ -27,8 +27,12 @@ Source of the design canvas "Skaldry design directions". Open the canvas on clau
 - Revisit (`Plan-Revisit`): open flags grouped by scene in book order, each with the quoted text, the note, Open in the scene and Resolve. A Resolved view sits beside Open.
 - Plot grid (`Plan-PlotGrid`): the Board's second view. Plots are rows, scenes are columns, and a cell names what happens to that plot in that scene.
 
+- Codex entries (`Codex-Types`): every type shares the character page's layout. A plot adds its color and its scenes; a location adds a picture; a fact adds a "who knows, and when" table. A new entry opens with its name selected and every section showing an "Unwritten." prompt.
+- Research (`Research-Light`): the file on the left with page and zoom controls, the notes on the right with its source and the scenes that use it. "Open beside a scene" puts it in the split view.
+- Dialogs (`Settings-Light`, `Dialogs-Light`): one shape for all of them, with a small-caps title, underlined tabs, the sheet color, 8px corners and the app's only large shadow. Settings > Appearance offers Match system, Light and Dark with small previews, then "Use my own colors instead" with a background and an accent.
+
 ## Still to design
 
-Other Codex entry types and an empty entry, Research, the dialog sheets (Settings, Statistics, Export, Help), small parts (search palette, menus, popovers, version history). Make dark versions of Board, Outline and Timeline.
+The other Settings tabs (Writing, Story, Organize), small parts (search palette, menus, popovers, version history). Make dark versions of Board, Outline and Timeline.
 
 Round 1 (`Main`, `A-Vellum`, `B-Nightwatch`, `C-Saga`) is the first exploration, kept for reference.
