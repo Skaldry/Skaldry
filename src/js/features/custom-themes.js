@@ -1,5 +1,5 @@
 // Custom themes: pick a background and an accent color, and Skaldry derives the rest of the palette.
-// Saved on this computer alongside the built-in themes.
+// Saved on this computer; chosen in Settings > Appearance under "Use my own colors instead".
 'use strict';
 
 // --- color math ---

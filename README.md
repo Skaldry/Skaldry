@@ -84,7 +84,7 @@ Type `@` while writing, or in a comment, task or event's notes, to link a name t
 
 ### Look and feel
 
-Twelve built-in themes, light and dark, led by Parchment and Raven (drawn from the app icon), plus your own themes from three colors. Sidebars resize and collapse, and most actions have a keyboard shortcut.
+A light and a dark theme (Vellum and Nightwatch) that follow your system, plus your own colors from a background and an accent. Sidebars resize and collapse, and most actions have a keyboard shortcut.
 
 ## Install
 

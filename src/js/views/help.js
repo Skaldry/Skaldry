@@ -97,7 +97,7 @@ const HELP_FEATURES = [
     [
       'The rail on the left opens every view. Show its labels with the button at the bottom. Ctrl+1 to Ctrl+9 open Write, Board, Outline, Timeline and the first five Codex views in rail order.',
       'Drag the edge of either sidebar to resize it, and double-click the edge to reset it. Hide the left sidebar with Ctrl+[ and the right panel with Ctrl+], or use the arrow on the edge. In a window narrower than about 1,200 pixels the right panel steps aside on its own and comes back when the window is wider; showing or hiding it yourself always wins.',
-      'Parchment (light) and Raven (dark) are the built-in themes, and Match system switches between them with your computer. Make your own in Settings > Appearance: pick a background and an accent, and Skaldry chooses readable text and the remaining colors.',
+      'Choose Match system, Light or Dark in Settings > Appearance. Match system switches between Light and Dark with your computer. For another look, use your own colors: pick a background and an accent, and Skaldry chooses readable text and the remaining colors.',
       'Everything you write sits on a writing sheet, a bordered page set apart from the title and fields around it. Scenes, Free write, events, Codex entries, tasks and the split panel each have one, and a chapter is one sheet with its scene names dividing it. In Write and Free write the formatting toolbar stays pinned above the page; elsewhere it sits at the top of the sheet. Focus mode keeps the sheet.',
       'Settings (Ctrl+,) has four tabs: Appearance, Writing, Story and Organize.',
       'Zoom the whole window with Ctrl+= and Ctrl+-, and reset it with Ctrl+0.',
