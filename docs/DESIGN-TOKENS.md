@@ -47,7 +47,7 @@ The page is a little lighter than the icon's parchment, and the text a little so
 | `--accbg` | Soft accent: text selection, focus halo |
 | `--trk` | Progress tracks |
 
-Status colors (Draft, Revised, Final) and plot colors sit outside the theme on purpose, so they mean the same thing in every theme. Status colors are muted earth tones (ochre, slate, sage) so they read without pulling the eye. Plot colors are unchanged, because plots save their color.
+Status colors (Draft, In revision, Final) and plot colors sit outside the theme on purpose, so they mean the same thing in every theme. Status colors are muted earth tones (ochre, slate, sage) so they read without pulling the eye. Plot colors are unchanged, because plots save their color.
 
 ## Fonts
 
