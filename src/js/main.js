@@ -141,13 +141,13 @@ let themeId = (() => {
     const s = localStorage.getItem('skaldry-skin');
     if (s) return s;
     const t = localStorage.getItem('skaldry-theme');
-    return t === 'dark' ? 'charcoal' : t === 'light' ? 'paper' : 'auto';
+    return t === 'dark' || t === 'light' ? t : 'auto';
   } catch (e) {
     return 'auto';
   }
 })();
-deriveBuiltInThemes();
 loadCustomThemes();
+settleThemeId();
 applyTheme();
 document.addEventListener('focusout', e => {
   if (mentionPicker && mentionPicker.field === e.target) closeMentionPicker();
@@ -172,7 +172,7 @@ document.addEventListener('keydown', e => {
     render();
   }
 });
-const MENU_SCREENS = new Set(['Themes', 'Templates', 'Build', 'Trash', 'Search', 'Pages', 'Help', 'Stats']);
+const MENU_SCREENS = new Set(['Templates', 'Build', 'Trash', 'Search', 'Pages', 'Help', 'Stats']);
 document.addEventListener(
   'keydown',
   e => {

@@ -528,15 +528,15 @@ test('a new theme starts from the theme on screen', async () => {
     project: '/home/u/Book'
   });
   await t.ready();
-  t.ev("themeId='espresso';applyTheme();openSettings('Appearance')");
+  t.ev("themeId='dark';applyTheme();openSettings('Appearance')");
   t.q(".new-theme")[0].click();
   const hexes = t.q(".theme-editor .hex-input").map(i => i.value);
-  assert.deepEqual(hexes, ['#1d1a17', '#c9b393'], 'background and accent come from Espresso');
-  assert.equal(t.q(".theme-editor .theme-form input")[0].value, 'Espresso (custom)');
-  assert.equal(t.q(".theme-editor select")[0].value, 'custom', "Espresso's own text color is kept");
+  assert.deepEqual(hexes, ['#151311', '#c99475'], 'background and accent come from Dark');
+  assert.equal(t.q(".theme-editor .theme-form input")[0].value, 'Dark (custom)');
+  assert.equal(t.q(".theme-editor select")[0].value, 'custom', "Dark's own text color is kept");
   assert.ok(!t.q(".theme-editor input[type=checkbox]")[0].checked, 'the accent is not replaced by the automatic match');
   t.q(".theme-editor button").find(b => b.textContent === 'Save theme').click();
-  assert.equal(t.ev("THEMES[themeId].v.split(\" \")[9]"), 'c9b393', 'saved with the same accent');
+  assert.equal(t.ev("THEMES[themeId].v.split(\" \")[9]"), 'c99475', 'saved with the same accent');
 });
 test('the automatic accent can be complementary or monochromatic', async () => {
   const t = boot({
@@ -576,15 +576,47 @@ test('the automatic accent can be complementary or monochromatic', async () => {
   t.q(".theme-editor button").find(b => b.textContent === 'Save theme').click();
   assert.equal(JSON.parse(t.w.localStorage.getItem('skaldry-themes'))[t.ev("themeId")].mode, 'mono');
 });
-test('a saved copy of any built-in theme matches it exactly', async () => {
+test('a saved copy of Light or Dark keeps its background, text and accent', async () => {
   const t = boot({ files: project(), project: '/home/u/Book' }); await t.ready();
-  for (const id of ['parchment', 'paper', 'stone', 'sage', 'mist', 'blush', 'raven', 'charcoal', 'graphite', 'ink', 'forest', 'espresso']) {
+  for (const id of ['light', 'dark']) {
     t.ev("themeId='" + id + "';applyTheme();openSettings('Appearance')");
     t.q('.new-theme')[0].click();
     t.q('.theme-editor button').find(b => b.textContent === 'Save theme').click();
-    assert.equal(t.ev('THEMES[themeId].v'), t.ev("THEMES['" + id + "'].v"), id + ' copy matches');
+    const v = t.ev('THEMES[themeId].v').split(' '), base = t.ev("THEMES['" + id + "'].v").split(' ');
+    assert.deepEqual([2, 4, 9].map(i => v[i]), [2, 4, 9].map(i => base[i]), id + ' copy matches');
     t.ev('closeDialog()');
   }
+});
+test('Appearance offers Match system, Light and Dark, and your own colors', async () => {
+  const t = boot({ files: project(), project: '/home/u/Book' }); await t.ready();
+  t.ev("openSettings('Appearance')");
+  assert.deepEqual(t.q('.theme-card').map(c => c.textContent), ['Match system', 'Light', 'Dark']);
+  assert.ok(t.q('.theme-card')[0].querySelector('input').checked, 'Match system is the default');
+  assert.equal(t.w.document.documentElement.dataset.theme, 'light', 'it follows the system');
+  t.q('.theme-card input')[2].dispatchEvent(new t.w.Event('change', { bubbles: true }));
+  assert.equal(t.ev('themeId'), 'dark');
+  assert.equal(t.w.document.documentElement.dataset.theme, 'dark');
+  assert.equal(t.w.localStorage.getItem('skaldry-skin'), 'dark', 'saved on this computer');
+  const own = t.q('.own-colors')[0];
+  own.checked = true;
+  own.dispatchEvent(new t.w.Event('change', { bubbles: true }));
+  assert.ok(t.q('.theme-editor').length, 'with no colors of your own yet, the picker opens');
+});
+test('a saved preset theme from before falls back to Match system; your own themes still load', async () => {
+  let t = boot({ files: project(), project: '/home/u/Book', dark: true, storage: { 'skaldry-skin': 'espresso' } });
+  await t.ready();
+  assert.equal(t.ev('themeId'), 'auto');
+  assert.equal(t.w.localStorage.getItem('skaldry-skin'), 'auto');
+  assert.equal(t.w.document.documentElement.dataset.theme, 'dark', 'Match system on a dark computer');
+  assert.deepEqual(t.errors, []);
+  const mine = JSON.stringify({ c1: { n: 'Harbor', p: '#e9eef0', s: '#3f6b70', auto: false, mode: 'comp', tc: 'auto' } });
+  t = boot({ files: project(), project: '/home/u/Book', storage: { 'skaldry-skin': 'c1', 'skaldry-themes': mine } });
+  await t.ready();
+  assert.equal(t.ev('themeId'), 'c1');
+  assert.equal(t.w.document.documentElement.style.getPropertyValue('--acc'), '#3f6b70', 'your colors are applied');
+  t.ev("openSettings('Appearance')");
+  assert.ok(t.q('.own-colors')[0].checked, 'Use my own colors is on');
+  assert.ok(t.q('.own-theme.on').length && t.q('.edit-theme').length, 'listed with Edit');
 });
 
 test('series: turning it on keeps everything in Book 1, books scope the screens, and it all survives a reload', async () => {

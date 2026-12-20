@@ -7,13 +7,14 @@ function page() {
     .replace(/<script src="([^"]+)"><\/script>/g, (m, f) => '<script>' + fs.readFileSync(path.join(SRC, f), 'utf8').replace(/<\/script>/g, '<\\/script>') + '</script>');
 }
 // files: { '/path': {dir:1} | 'text' }. project: folder to open, or null for the welcome screen.
-function boot({ files = {}, project = null, dark = false, recent } = {}) {
+function boot({ files = {}, project = null, dark = false, recent, storage = {} } = {}) {
   const errors = [];
   const dom = new JSDOM(page(), {
     runScripts: 'dangerously', url: 'http://tauri.localhost/',
     beforeParse(w) {
       w.__TAURI__ = fake(files);
       if (project) w.localStorage.setItem('skaldry-project', project);
+      for (const [k, v] of Object.entries(storage)) w.localStorage.setItem(k, v);
       if (recent) w.localStorage.setItem('skaldry-recent', JSON.stringify(recent));
       w.matchMedia = q => ({ matches: dark && /dark/.test(q) });
       w.requestAnimationFrame = f => setTimeout(f, 0);

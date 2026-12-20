@@ -174,18 +174,14 @@ function saveCustomThemes() {
 // --- the editor, shown inside Settings > Appearance ---
 // A new theme starts from the colors on screen right now, so small tweaks are easy.
 function currentThemeSeed() {
-  const cs = getComputedStyle(document.documentElement),
-    v = k => {
-      const x = cs.getPropertyValue('--' + k).trim();
-      return /^#[0-9a-f]{6}$/i.test(x) ? x.toLowerCase() : null;
-    },
-    p = v('pg') || '#f7f4ee',
-    s = v('acc') || complementOf(p),
-    ink = v('ink') || autoText(p),
-    t = THEMES[themeId],
-    name = t ? t.n : matchMedia('(prefers-color-scheme: dark)').matches ? 'Dark' : 'Light';
+  // Light and Dark keep their colors in app.css; read them from the theme list rather than the screen.
+  const t = THEMES[themeId] || THEMES[systemIsDark() ? 'dark' : 'light'],
+    c = t.v.split(' ').map(x => '#' + x),
+    p = c[THEME_KEYS.indexOf('pg')],
+    s = c[THEME_KEYS.indexOf('acc')],
+    ink = c[THEME_KEYS.indexOf('ink')];
   return {
-    n: name + ' (custom)',
+    n: t.n + ' (custom)',
     p,
     s,
     auto: false,
@@ -503,23 +499,4 @@ function themeEditor(id, done) {
   );
   update();
   return el;
-}
-
-// Works out the full palette of every built-in theme from its three colors, at startup.
-function deriveBuiltInThemes() {
-  for (const t of Object.values(THEMES)) {
-    if (t.custom || !t.p) continue;
-    const pal = derivePalette({
-      p: t.p,
-      s: t.s,
-      auto: false,
-      tc: t.ink === autoText(t.p) ? 'auto' : 'custom',
-      tcv: t.ink
-    });
-    Object.assign(t, {
-      v: pal.v,
-      d: pal.d,
-      oa: pal.oa
-    });
-  }
 }

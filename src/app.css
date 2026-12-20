@@ -793,66 +793,6 @@ td button {
     transform: none;
   }
 }
-.theme-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-  gap: 14px;
-  margin: 8px 0 20px;
-}
-.theme-card {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 8px;
-  border-radius: var(--radius-lg);
-  background: var(--ctl);
-  color: var(--ink);
-  text-align: center;
-}
-button.theme-card.on {
-  background: var(--ctl);
-  color: var(--ink);
-  border-color: var(--acc);
-  box-shadow: 0 0 0 2px var(--acc);
-}
-.swatch {
-  position: relative;
-  height: 84px;
-  border-radius: var(--radius-md);
-  overflow: hidden;
-  border: 1px solid #00000014;
-}
-.swatch i {
-  position: absolute;
-  display: block;
-}
-.swatch .s1 {
-  left: 0;
-  top: 0;
-  bottom: 0;
-  width: 28%;
-}
-.swatch .s2 {
-  left: 36%;
-  top: 22px;
-  width: 50%;
-  height: 6px;
-  border-radius: var(--radius-xs);
-}
-.swatch .s3 {
-  left: 36%;
-  top: 38px;
-  width: 40%;
-  height: 6px;
-  border-radius: var(--radius-xs);
-}
-.swatch .s4 {
-  left: 36%;
-  bottom: 14px;
-  width: 24%;
-  height: 10px;
-  border-radius: var(--radius-sm);
-}
 .title,
 h1,
 h2,
@@ -2375,7 +2315,6 @@ header {
 nav button,
 .chip,
 .card,
-.theme-card,
 .bar2,
 .outline-row,
 .menu-list > button {
@@ -2385,9 +2324,6 @@ nav button,
     box-shadow 0.16s,
     transform 0.16s,
     border-color 0.14s;
-}
-.theme-card:hover {
-  transform: translateY(-2px);
 }
 .bar2 {
   transition:
@@ -2407,9 +2343,6 @@ nav button,
   }
   .tab::after {
     transition: none;
-  }
-  .theme-card:hover {
-    transform: none;
   }
 }
 @media print {
@@ -3350,28 +3283,6 @@ button.on {
 }
 .avatar {
   color: var(--onacc, var(--pg));
-}
-.theme-card-wrap {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-.theme-card-wrap .edit-theme {
-  align-self: center;
-  font-size: var(--text-sm);
-}
-.new-theme {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 4px;
-  min-height: 110px;
-  border-style: dashed;
-}
-.plus-sign {
-  font-size: var(--text-xl);
-  color: var(--mut);
 }
 .theme-editor .theme-editor-columns {
   display: grid;
@@ -5846,4 +5757,135 @@ h3.sec {
 .dialog > h3:first-child,
 .sheet-title {
   font-size: 19px;
+}
+
+/* ===== Settings > Appearance (December 2026 redesign) ===== */
+/* Label-left rows: the setting's name and a short note on the left, its controls on the right. */
+.set-row {
+  display: grid;
+  grid-template-columns: 170px 1fr;
+  gap: 16px;
+  padding: 12px 0;
+  border-top: 1px solid var(--ln);
+}
+.set-row:first-child {
+  border-top: 0;
+}
+.set-label {
+  font-weight: 600;
+}
+.set-label p {
+  margin: 3px 0 0;
+  font-weight: 400;
+  font-size: var(--text-xs);
+  line-height: 1.4;
+  color: var(--mut);
+}
+.set-ctl {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 9px;
+  min-width: 0;
+}
+.set-ctl select {
+  width: auto;
+  min-width: 110px;
+}
+.theme-grid {
+  display: flex;
+  gap: 10px;
+  width: 100%;
+}
+.theme-card {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 8px;
+  border: 1px solid var(--ln);
+  border-radius: var(--radius-md);
+  background: var(--ctl);
+  cursor: pointer;
+}
+.theme-card.on {
+  border-color: var(--acc);
+  box-shadow: 0 0 0 1px var(--acc);
+}
+.theme-card-name {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.theme-card-name input {
+  margin: 0;
+}
+/* A theme in miniature: the bar beside a sheet with three lines of text. */
+.tp {
+  display: flex;
+  height: 58px;
+  border: 1px solid var(--ln);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+}
+.tp-split > .tp {
+  flex: 1;
+  height: auto;
+  border: 0;
+  border-radius: 0;
+}
+.tp-bar {
+  width: 30%;
+}
+.tp-sheet {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 10px;
+}
+.tp-sheet i {
+  display: block;
+  height: 3px;
+  opacity: 0.5;
+}
+.tp-sheet i:nth-child(1) {
+  width: 70%;
+}
+.tp-sheet i:nth-child(2) {
+  width: 85%;
+}
+.tp-sheet i:nth-child(3) {
+  width: 55%;
+}
+.own-themes {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  padding-left: 24px;
+}
+.theme-card-wrap {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.own-theme {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+.own-theme input {
+  margin: 0;
+}
+.own-swatch {
+  display: inline-flex;
+  gap: 2px;
+}
+.own-swatch i {
+  width: 16px;
+  height: 16px;
+  border: 1px solid var(--ln);
+  border-radius: var(--radius-xs);
 }

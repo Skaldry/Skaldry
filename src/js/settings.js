@@ -35,7 +35,9 @@ function applyPrefs() {
   r.setProperty('--pw', prefs.width + 'ch');
   r.setProperty('--pl', prefs.lh);
   // How scenes are marked on a chapter page: a divider and the scene's name (the default), either one, or neither.
-  document.documentElement.dataset.sceneBreaks = SCENE_BREAKS.some(o => o[0] === prefs.sb) ? prefs.sb : 'both';
+  document.documentElement.dataset.sceneBreaks = SCENE_BREAKS.some(o => o[0] === prefs.sb)
+    ? prefs.sb
+    : 'both';
 }
 // Word counts on the writing screens, and the daily goal in the status bar, can each be hidden (#65).
 // Hiding counts hides the goal too. Writing statistics, word targets, Page view and Export always count.
@@ -59,230 +61,200 @@ function setPref(k, v) {
   } catch (e) {}
 }
 const THEME_KEYS = ['bar', 'side', 'pg', 'ctl', 'ink', 'mut', 'ln', 'hov', 'sel', 'acc', 'accbg', 'trk'];
-// The built-in themes, each defined by its background (p), accent (s) and text color (ink).
-// The other nine colors are worked out by derivePalette() in features/custom-themes.js, the same
-// rules custom themes use, so a copy of a built-in theme matches it exactly.
+// The two built-in themes, Vellum (Light) and Nightwatch (Dark). Their colors live in app.css, set by
+// data-theme; the values here (in THEME_KEYS order) let Settings draw previews and let a copy start from them.
+// "Match system" (themeId 'auto') follows the computer's light or dark setting. There are no preset themes:
+// any other look is made with the color picker and saved as one of your own (features/custom-themes.js).
 const THEMES = {
-  // Parchment and Raven take their colors from the app icon: parchment, espresso brown and the
-  // rust of the raven's beak. They are what "Match system" uses.
-  parchment: {
-    n: 'Parchment',
-    p: '#efe7da',
-    s: '#7a4a30',
-    ink: '#2e231d'
+  light: {
+    n: 'Light',
+    v: 'dedad3 ebe8e2 e4e0d9 fcfbf8 2a2420 6d635a d2ccc2 e2ded7 d9d3c9 7a4a30 ecdccf e2ded7',
+    d: 0,
+    builtin: 1
   },
-  paper: {
-    n: 'Paper',
-    p: '#f7f4ee',
-    s: '#4f6378',
-    ink: '#2b2925'
-  },
-  stone: {
-    n: 'Stone',
-    p: '#f4f4f3',
-    s: '#555555',
-    ink: '#262626'
-  },
-  sage: {
-    n: 'Sage',
-    p: '#f2f4f0',
-    s: '#5c6e58',
-    ink: '#262b25'
-  },
-  mist: {
-    n: 'Mist',
-    p: '#f2f4f6',
-    s: '#52677d',
-    ink: '#242a31'
-  },
-  blush: {
-    n: 'Blush',
-    p: '#f6f2f1',
-    s: '#7d5f66',
-    ink: '#2d2726'
-  },
-  raven: {
-    n: 'Raven',
-    p: '#1e1814',
-    s: '#c4977a',
-    ink: '#eadfcf'
-  },
-  charcoal: {
-    n: 'Charcoal',
-    p: '#1b1c1d',
-    s: '#9db4cc',
-    ink: '#e6e6e3'
-  },
-  graphite: {
-    n: 'Graphite',
-    p: '#1c1c1c',
-    s: '#bdbdbd',
-    ink: '#e4e4e4'
-  },
-  ink: {
-    n: 'Ink',
-    p: '#161b22',
-    s: '#9fb4cc',
-    ink: '#dfe5ec'
-  },
-  forest: {
-    n: 'Forest',
-    p: '#171c18',
-    s: '#a6bc9f',
-    ink: '#e0e7df'
-  },
-  espresso: {
-    n: 'Espresso',
-    p: '#1d1a17',
-    s: '#c9b393',
-    ink: '#ebe4da'
+  dark: {
+    n: 'Dark',
+    v: '141210 1a1815 151311 201d19 ddd4c5 9a8f80 2e2a25 25221e 2f2a24 c99475 3e2b20 2a2622',
+    d: 1,
+    builtin: 1
   }
 };
+const systemIsDark = () =>
+  typeof matchMedia === 'function' && matchMedia('(prefers-color-scheme: dark)').matches;
+// A saved choice that no longer exists (a preset theme from before December 2026, or a deleted theme of
+// your own) falls back to Match system.
+function settleThemeId() {
+  if (themeId !== 'auto' && !THEMES[themeId]) {
+    themeId = 'auto';
+    try {
+      localStorage.setItem('skaldry-skin', 'auto');
+    } catch (e) {}
+  }
+}
 function applyTheme() {
   const r = document.documentElement,
-    // "Match system" uses Parchment or Raven, whichever matches the system's light or dark setting.
-    t = THEMES[themeId] || THEMES[matchMedia('(prefers-color-scheme: dark)').matches ? 'raven' : 'parchment'];
+    t = THEMES[themeId];
   THEME_KEYS.concat('sh', 'onacc').forEach(k => r.style.removeProperty('--' + k));
   r.style.removeProperty('color-scheme');
-  if (!t) {
-    delete r.dataset.theme;
+  if (!t || t.builtin) {
+    // Light, Dark and Match system take their colors from app.css.
+    r.dataset.theme = t ? (t.d ? 'dark' : 'light') : systemIsDark() ? 'dark' : 'light';
     return;
   }
   t.v.split(' ').forEach((c, i) => r.style.setProperty('--' + THEME_KEYS[i], '#' + c));
   if (t.oa) r.style.setProperty('--onacc', '#' + t.oa);
   r.style.setProperty(
     '--sh',
-    t.d ? '0 1px 2px #0006,0 2px 8px #0004' : '0 1px 2px #0000000f,0 2px 8px #0000000a'
+    t.d ? '0 1px 2px #0006,0 3px 10px #0004' : '0 1px 2px #0000000f,0 3px 10px #0000000a'
   );
   r.style.colorScheme = t.d ? 'dark' : 'light';
   r.dataset.theme = t.d ? 'dark' : 'light';
 }
-function themesView(main) {
-  const page = h('div', {
-    className: 'page'
-  });
-  main.append(h('section', {}, page));
-  const card = (k, t) => {
-    const sw = h(
-        'div',
-        {
-          className: 'swatch'
-        },
-        h('i', {
-          className: 's1'
-        }),
-        h('i', {
-          className: 's2'
-        }),
-        h('i', {
-          className: 's3'
-        }),
-        h('i', {
-          className: 's4'
-        })
-      ),
-      c = (t || THEMES.parchment).v.split(' ').map(x => '#' + x),
-      dk = THEMES.raven.v.split(' ').map(x => '#' + x);
-    sw.style.background = t ? c[2] : 'linear-gradient(135deg,' + c[2] + ' 50%,' + dk[2] + ' 50%)';
-    [
-      [1, c[1]],
-      [2, c[4]],
-      [3, c[5]],
-      [4, c[9]]
-    ].forEach(([i, col]) => {
-      sw.children[i - 1].style.background = col;
-    });
-    return h(
-      'button',
-      {
-        className: 'theme-card' + (themeId === k ? ' on' : ''),
-        'aria-pressed': String(themeId === k),
-        onclick: () => {
-          themeId = k;
-          try {
-            localStorage.setItem('skaldry-skin', k);
-          } catch (e) {}
-          applyTheme();
-          render();
-        }
-      },
-      sw,
-      h('span', {}, t ? t.n : 'Match system')
-    );
-  };
-  const grp = d =>
+function chooseTheme(k, after) {
+  themeId = k;
+  try {
+    localStorage.setItem('skaldry-skin', k);
+  } catch (e) {}
+  applyTheme();
+  after();
+}
+// A small picture of a theme: the bar beside a sheet with three lines of text.
+function themePreview(v) {
+  const c = v.split(' ').map(x => '#' + x),
+    lines = h('span', { className: 'tp-sheet' }, h('i'), h('i'), h('i'));
+  lines.style.background = c[3];
+  lines.querySelectorAll('i').forEach(i => (i.style.background = c[4]));
+  const bar = h('span', { className: 'tp-bar' });
+  bar.style.background = c[0];
+  return h('span', { className: 'tp', 'aria-hidden': 'true' }, bar, lines);
+}
+// Match system, Light and Dark, each a small preview with a radio button under it.
+function themeCard(k, after) {
+  const on = themeId === k || (k === 'auto' && !THEMES[themeId]),
+    pic =
+      k === 'auto'
+        ? h(
+            'span',
+            { className: 'tp tp-split', 'aria-hidden': 'true' },
+            themePreview(THEMES.light.v),
+            themePreview(THEMES.dark.v)
+          )
+        : themePreview(THEMES[k].v);
+  return h(
+    'label',
+    { className: 'theme-card' + (on ? ' on' : '') },
+    pic,
     h(
-      'div',
-      {
-        className: 'theme-grid'
-      },
-      Object.entries(THEMES)
-        .filter(([, t]) => !!t.d === d)
-        .map(([k, t]) => card(k, t))
-    );
-  page.append(
-    h('h3', {}, 'Theme'),
-    h('p', {}, 'Saved on this device. Page view always shows white paper.'),
-    h(
-      'div',
-      {
-        className: 'theme-grid'
-      },
-      card('auto', null)
-    ),
-    h('h3', {}, 'Light'),
-    grp(false),
-    h('h3', {}, 'Dark'),
-    grp(true)
+      'span',
+      { className: 'theme-card-name' },
+      h('input', {
+        type: 'radio',
+        name: 'theme',
+        checked: on,
+        onchange: () => chooseTheme(k, after)
+      }),
+      k === 'auto' ? 'Match system' : THEMES[k].n
+    )
   );
 }
-function themeCard(k, t, after) {
-  const sw = h(
-      'div',
-      {
-        className: 'swatch'
-      },
-      h('i', {
-        className: 's1'
-      }),
-      h('i', {
-        className: 's2'
-      }),
-      h('i', {
-        className: 's3'
-      }),
-      h('i', {
-        className: 's4'
-      })
-    ),
-    c = (t || THEMES.parchment).v.split(' ').map(x => '#' + x),
-    dk = THEMES.raven.v.split(' ').map(x => '#' + x);
-  sw.style.background = t ? c[2] : 'linear-gradient(135deg,' + c[2] + ' 50%,' + dk[2] + ' 50%)';
-  [
-    [1, c[1]],
-    [2, c[4]],
-    [3, c[5]],
-    [4, c[9]]
-  ].forEach(([i, col]) => {
-    sw.children[i - 1].style.background = col;
-  });
+// One row of a Settings tab: the label and a short note on the left, the controls on the right.
+function settingsRow(label, note, ...controls) {
   return h(
-    'button',
-    {
-      className: 'theme-card' + (themeId === k ? ' on' : ''),
-      'aria-pressed': String(themeId === k),
-      onclick: () => {
-        themeId = k;
-        try {
-          localStorage.setItem('skaldry-skin', k);
-        } catch (e) {}
-        applyTheme();
-        after();
-      }
-    },
-    sw,
-    h('span', {}, t ? t.n : 'Match system')
+    'div',
+    { className: 'set-row' },
+    h('div', { className: 'set-label' }, label, note ? h('p', {}, note) : null),
+    h('div', { className: 'set-ctl' }, controls)
   );
+}
+function appearanceTab(paint) {
+  if (uiState.tedit)
+    return [
+      themeEditor(uiState.tedit === 'new' ? null : uiState.tedit, () => {
+        uiState.tedit = null;
+        paint();
+      })
+    ];
+  const mine = Object.entries(THEMES).filter(([, t]) => t.custom),
+    own = !!(THEMES[themeId] && THEMES[themeId].custom),
+    edit = k => {
+      uiState.tedit = k;
+      paint();
+    };
+  return [
+    settingsRow(
+      'Theme',
+      'Match system follows your computer, switching between Light and Dark.',
+      h(
+        'div',
+        { className: 'theme-grid' },
+        ['auto', 'light', 'dark'].map(k => themeCard(k, paint))
+      )
+    ),
+    settingsRow(
+      'Your own colors',
+      'Pick a background, and Skaldry chooses readable text and the other colors.',
+      h(
+        'label',
+        { className: 'ck' },
+        h('input', {
+          type: 'checkbox',
+          className: 'own-colors',
+          checked: own,
+          onchange: e => {
+            if (!e.target.checked) return chooseTheme('auto', paint);
+            if (mine.length) return chooseTheme(mine[mine.length - 1][0], paint);
+            edit('new');
+          }
+        }),
+        'Use my own colors instead'
+      ),
+      h(
+        'div',
+        { className: 'own-themes' },
+        mine.map(([k, t]) =>
+          h(
+            'div',
+            { className: 'theme-card-wrap' },
+            h(
+              'label',
+              { className: 'own-theme' + (themeId === k ? ' on' : '') },
+              h('input', {
+                type: 'radio',
+                name: 'own-theme',
+                checked: themeId === k,
+                onchange: () => chooseTheme(k, paint)
+              }),
+              h(
+                'span',
+                { className: 'own-swatch', 'aria-hidden': 'true' },
+                ...[2, 9].map(i => {
+                  const sw = h('i');
+                  sw.style.background = '#' + t.v.split(' ')[i];
+                  return sw;
+                })
+              ),
+              t.n
+            ),
+            h('button', { className: 'linkish edit-theme', onclick: () => edit(k) }, 'Edit')
+          )
+        ),
+        h('button', { className: 'linkish new-theme', onclick: () => edit('new') }, 'New colors\u2026')
+      )
+    ),
+    settingsRow(
+      'Zoom',
+      null,
+      selectField(
+        null,
+        String(prefs.ui || 1),
+        ZOOMS.map(z => [String(z), Math.round(z * 100) + '%']),
+        v => {
+          setPref('ui', +v);
+          applyUiZoom();
+        }
+      )
+    )
+  ];
 }
 function openSettings(tab) {
   uiState.tedit = null;
@@ -295,80 +267,7 @@ function openSettings(tab) {
       className: 'seg'
     });
   const T = {
-    Appearance: () =>
-      uiState.tedit
-        ? [
-            themeEditor(uiState.tedit === 'new' ? null : uiState.tedit, () => {
-              uiState.tedit = null;
-              paint();
-            })
-          ]
-        : [
-            h(
-              'div',
-              {
-                className: 'theme-grid'
-              },
-              themeCard('auto', null, paint),
-              Object.entries(THEMES)
-                .filter(([, t]) => !t.custom)
-                .map(([k, t]) => themeCard(k, t, paint))
-            ),
-            h(
-              'h3',
-              {
-                className: 'sec'
-              },
-              'Your themes'
-            ),
-            h(
-              'div',
-              {
-                className: 'theme-grid'
-              },
-              Object.entries(THEMES)
-                .filter(([, t]) => t.custom)
-                .map(([k, t]) =>
-                  h(
-                    'div',
-                    {
-                      className: 'theme-card-wrap'
-                    },
-                    themeCard(k, t, paint),
-                    h(
-                      'button',
-                      {
-                        className: 'linkish edit-theme',
-                        onclick: () => {
-                          uiState.tedit = k;
-                          paint();
-                        }
-                      },
-                      'Edit'
-                    )
-                  )
-                ),
-              h(
-                'button',
-                {
-                  className: 'theme-card new-theme',
-                  onclick: () => {
-                    uiState.tedit = 'new';
-                    paint();
-                  }
-                },
-                h(
-                  'span',
-                  {
-                    className: 'plus-sign',
-                    'aria-hidden': 'true'
-                  },
-                  '+'
-                ),
-                h('span', {}, 'New theme')
-              )
-            )
-          ],
+    Appearance: () => appearanceTab(paint),
     Writing: () => [
       selectField('Writing font', prefs.font, FONT_OPTS, v => setPref('font', v)),
       selectField('Text size', String(prefs.size), SIZE_OPTS, v => setPref('size', +v)),
@@ -395,9 +294,19 @@ function openSettings(tab) {
       ),
       selectField('Scenes on chapter pages', prefs.sb || 'both', SCENE_BREAKS, v => setPref('sb', v)),
       h('small', {}, 'What sits between scenes when you open a chapter as one page.'),
-      selectField('Word counts', countsOn() ? 'show' : 'hide', SHOW_HIDE, v => (showWordCounts(v === 'show'), paint())),
+      selectField(
+        'Word counts',
+        countsOn() ? 'show' : 'hide',
+        SHOW_HIDE,
+        v => (showWordCounts(v === 'show'), paint())
+      ),
       countsOn()
-        ? selectField('Daily goal', goalOn() ? 'show' : 'hide', SHOW_HIDE, v => (showDailyGoal(v === 'show'), paint()))
+        ? selectField(
+            'Daily goal',
+            goalOn() ? 'show' : 'hide',
+            SHOW_HIDE,
+            v => (showDailyGoal(v === 'show'), paint())
+          )
         : null,
       h(
         'small',

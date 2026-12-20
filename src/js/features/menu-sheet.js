@@ -10,7 +10,6 @@ const SHEET_TITLES = {
   Search: 'Search',
   Pages: 'Page view',
   Help: 'Help',
-  Themes: 'Themes',
   Stats: 'Writing statistics'
 };
 

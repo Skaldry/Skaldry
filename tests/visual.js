@@ -36,7 +36,7 @@ const shots = [['write', "openRecord(__.S1)"], ['chapter', "openRecord(__.C1)"],
   // A blinking text cursor would make identical screens differ.
   await page.addStyleTag({ content: '* { caret-color: transparent !important; }' });
   fs.mkdirSync(dir, { recursive: true });
-  for (const theme of ['paper', 'espresso']) {
+  for (const theme of ['light', 'dark']) {
     await page.evaluate(s => eval(s), seed);
     await page.evaluate(t => {
       themeId = t;

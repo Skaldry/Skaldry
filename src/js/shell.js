@@ -165,7 +165,6 @@ function render() {
     Pages: pageView,
     Templates: templatesView,
     Help: helpView,
-    Themes: themesView,
     Stats: statsView,
     'Free write': freeWriteView,
     Tasks: tasksView,
