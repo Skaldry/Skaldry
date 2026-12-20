@@ -58,7 +58,7 @@ function flagSelection() {
   paintRevisitHL();
   markRevisitNav();
   const hit = revisitPassages.find(p => p.flag.id === f.id);
-  if (hit) showRevisitCard(hit, true);
+  if (hit) showRevisitCard(hit, true, true);
   return true;
 }
 // A flag on a whole scene or chapter, from its ⋯ menu.
@@ -128,28 +128,43 @@ const revisitAtCaret = (node, offset) =>
     }
   });
 
-// --- the card: just the note and Resolve ---
+// --- the card: the note, with Done and Cancel (#43) ---
 let revisitCard = null;
 function closeRevisitCard() {
   if (revisitCard) revisitCard.remove();
   revisitCard = null;
 }
-function showRevisitCard(p, focusNote) {
+// Done (or Ctrl+Enter) keeps the note and closes. Cancel puts the note back as it was, and on a flag
+// made a moment ago it takes the flag off again. Esc closes and keeps what was typed.
+function showRevisitCard(p, focusNote, fresh) {
   closeRevisitCard();
+  // Read the flag from its record: a note saved since the shading was drawn lives there, not in p.flag.
+  const live = ((records[p.sid] || {}).revisit || []).find(f => f.id === p.flag.id) || p.flag,
+    before = live.note || '';
   const note = h('textarea', {
     className: 'revisit-note',
     rows: 2,
     placeholder: 'Add a note',
     ariaLabel: 'Note',
-    value: p.flag.note || ''
+    value: before
   });
   note.oninput = () => updRevisit(p.sid, p.flag.id, { note: note.value });
+  const finish = () => {
+      closeRevisitCard();
+      if (p.ed && p.ed.isConnected) p.ed.focus();
+    },
+    cancel = () => {
+      if (fresh) removeRevisit(p.sid, p.flag.id);
+      else if ((note.value || '') !== before) updRevisit(p.sid, p.flag.id, { note: before });
+      paintRevisitHL();
+      markRevisitNav();
+      finish();
+    };
   note.onkeydown = e => {
-    if (e.key === 'Escape') {
+    if (e.key === 'Escape' || (e.key === 'Enter' && (e.ctrlKey || e.metaKey))) {
       e.preventDefault();
       e.stopPropagation();
-      closeRevisitCard();
-      p.ed.focus();
+      finish();
     }
   };
   revisitCard = h(
@@ -159,12 +174,8 @@ function showRevisitCard(p, focusNote) {
     h(
       'div',
       { className: 'revisit-actions' },
-      makeButton('Resolve', () => {
-        updRevisit(p.sid, p.flag.id, { done: true });
-        closeRevisitCard();
-        paintRevisitHL();
-        markRevisitNav();
-      })
+      makeButton('Cancel', cancel),
+      makeButton('Done', finish, 'on')
     )
   );
   document.body.append(revisitCard);
@@ -272,49 +283,110 @@ function revisitView(main) {
   const shown = [...chapters, ...chapters.flatMap(c => chapterScenes(c.id)), ...loose],
     all = shown.reduce((n, x) => n + openFlags(x).length, 0),
     resolved = shown.reduce((n, x) => n + (x.revisit || []).filter(f => f.done).length, 0);
-  const row = (x, f) =>
-    h(
+  // Each flag takes two lines: the flagged passage, then its note. Click one to open it in full.
+  // Icons are drawn from path data, in the same thin stroke as the rail icons.
+  const NS = 'http://www.w3.org/2000/svg',
+    icon = (d, label, fn) => {
+      const b = iconBtn('', label, e => (e.stopPropagation(), fn())),
+        svg = document.createElementNS(NS, 'svg'),
+        path = document.createElementNS(NS, 'path');
+      svg.setAttribute('viewBox', '0 0 20 20');
+      svg.setAttribute('aria-hidden', 'true');
+      path.setAttribute('d', d);
+      for (const [k, v] of Object.entries({ fill: 'none', stroke: 'currentColor', 'stroke-width': '1.5', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }))
+        path.setAttribute(k, v);
+      svg.append(path);
+      b.append(svg);
+      b.classList.add('revisit-icon');
+      return b;
+    },
+    what = (x, f) => (f.a ? '\u201c' + f.q + '\u201d' : x.type === 'chapter' ? 'Whole chapter' : 'Whole scene'),
+    goTo = (x, f) => {
+      if (f.a && !f.done) uiState.jumpFlag = f.id;
+      openRecord(x.id);
+    };
+  const row = (x, f) => {
+    const open = uiState.revisitOpen === f.id,
+      noteLine = h('div', { className: 'revisit-note-line' + (f.note ? '' : ' none') }, f.note || 'No note'),
+      toggle = () => {
+        uiState.revisitOpen = open ? null : f.id;
+        render();
+      };
+    const line = h(
       'div',
-      { className: 'revisit-row' + (f.done ? ' done' : '') },
-      h(
-        'button',
-        {
-          className: 'linkish revisit-where',
-          title: f.a ? 'Show this passage' : 'Open',
-          onclick: () => {
-            if (f.a && !f.done) uiState.jumpFlag = f.id;
-            openRecord(x.id);
+      {
+        className: 'revisit-line',
+        role: 'button',
+        tabIndex: 0,
+        'aria-expanded': String(open),
+        onclick: toggle,
+        onkeydown: e => {
+          if ((e.key === 'Enter' || e.key === ' ') && e.target === line) {
+            e.preventDefault();
+            toggle();
           }
-        },
-        x.type === 'chapter' ? 'Whole chapter' : x.name || 'Untitled scene'
-      ),
-      f.a
-        ? h('div', { className: 'revisit-quote muted' }, '\u201c' + f.q + '\u201d')
-        : x.type === 'scene'
-          ? h('div', { className: 'revisit-quote muted' }, 'Whole scene')
-          : null,
-      (() => {
-        const n = h('textarea', {
-          className: 'revisit-note',
-          rows: 1,
-          placeholder: 'Add a note',
-          ariaLabel: 'Note',
-          value: f.note || ''
-        });
-        n.oninput = () => {
-          updRevisit(x.id, f.id, { note: n.value });
-          autoGrow(n);
-        };
-        return n;
-      })(),
+        }
+      },
+      h('div', { className: 'revisit-text' }, h('div', { className: 'revisit-quote' }, what(x, f)), noteLine),
       h(
         'div',
-        { className: 'revisit-actions' },
-        makeButton(f.done ? 'Reopen' : 'Resolve', () => (updRevisit(x.id, f.id, { done: !f.done }), render())),
-        f.done ? null : makeButton('Make task', () => taskFromFlag(x, f)),
-        f.done ? makeButton('Remove', () => (removeRevisit(x.id, f.id), render())) : null
+        { className: 'revisit-icons' },
+        f.done
+          ? [
+              icon('M7 6.5h5a4 4 0 010 8H7.5M7 6.5L9.5 4M7 6.5L9.5 9', 'Reopen', () => (updRevisit(x.id, f.id, { done: false }), render())),
+              icon('M6 6l8 8M14 6l-8 8', 'Remove flag', () => (removeRevisit(x.id, f.id), render()))
+            ]
+          : [
+              icon('M4.5 10.5l3.5 3.5 7.5-8', 'Resolve', () => (updRevisit(x.id, f.id, { done: true }), render())),
+              icon('M5.5 3.5h9a2 2 0 012 2v9a2 2 0 01-2 2h-9a2 2 0 01-2-2v-9a2 2 0 012-2zM7 10.2l2.1 2.1L13.3 8', 'Make task', () => taskFromFlag(x, f))
+            ]
       )
     );
+    let detail = null;
+    if (open) {
+      const n = h('textarea', { className: 'revisit-note', rows: 2, placeholder: 'Add a note', ariaLabel: 'Note', value: f.note || '' });
+      n.oninput = () => {
+        updRevisit(x.id, f.id, { note: n.value });
+        noteLine.textContent = n.value || 'No note';
+        noteLine.classList.toggle('none', !n.value);
+        autoGrow(n);
+      };
+      detail = h(
+        'div',
+        { className: 'revisit-detail' },
+        f.a ? h('p', { className: 'revisit-full' }, what(x, f)) : null,
+        n,
+        h('div', { className: 'revisit-actions' }, makeButton(f.a ? 'Show in scene' : 'Open', () => goTo(x, f)))
+      );
+      requestAnimationFrame(() => n.isConnected && autoGrow(n));
+    }
+    return h('div', { className: 'revisit-row' + (f.done ? ' done' : '') + (open ? ' open' : ''), 'data-flag': f.id }, line, detail);
+  };
+  // Flags sit under their scene (or the chapter itself), and each can be folded away.
+  const shut = uiState.revisitShut || (uiState.revisitShut = {});
+  const byRecord = rows => {
+    const out = [];
+    for (const [x, f] of rows) {
+      const last = out[out.length - 1];
+      if (last && last[0] === x) last[1].push(f);
+      else out.push([x, [f]]);
+    }
+    return out.map(([x, fs]) => {
+      const d = h(
+        'details',
+        { className: 'revisit-scene', open: !shut[x.id] },
+        h(
+          'summary',
+          {},
+          h('span', { className: 'revisit-scene-name' }, x.type === 'chapter' ? 'Chapter flags' : x.name || 'Untitled scene'),
+          h('span', { className: 'revisit-count' }, String(fs.length))
+        ),
+        fs.map(f => row(x, f))
+      );
+      d.ontoggle = () => (d.open ? delete shut[x.id] : (shut[x.id] = 1));
+      return d;
+    });
+  };
   const page = h(
     'div',
     { className: 'page revisit-page' },
@@ -349,7 +421,7 @@ function revisitView(main) {
             'div',
             { className: 'revisit-group' },
             h('h3', { className: 'sec' }, c ? chapterLabel(c) : 'Not in a chapter'),
-            rows.map(([x, f]) => row(x, f))
+            byRecord(rows)
           )
         )
       : h(

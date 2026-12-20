@@ -181,6 +181,15 @@ function legacyLine(l) {
   return (main[1] || '') + (!main[1] && ESCAPED_LINE_START.test(f) ? '\\' + f : f);
 }
 const legacyText = t => (t || '').split('\n').map(legacyLine).join('\n');
+// Plain text in the stored format, with nothing in it read as formatting (old event notes, #45).
+const plainToStored = t =>
+  (t || '')
+    .split('\n')
+    .map(l => {
+      const f = formatLine([{ t: l, b: false, i: false }]);
+      return ESCAPED_LINE_START.test(f) ? '\\' + f : f;
+    })
+    .join('\n');
 // Footnote placeholders from an export become superscript numbers.
 const inlineHtml = t =>
   footnoteSuperscripts(

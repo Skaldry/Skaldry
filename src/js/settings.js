@@ -9,6 +9,12 @@ let prefs = {
   goal: 0,
   v2: 1
 };
+const SCENE_BREAKS = [
+  ['both', 'Dividers and scene names'],
+  ['lines', 'Dividers only'],
+  ['names', 'Names only'],
+  ['none', 'Neither']
+];
 const FONTS = {
   times: '"Times New Roman",Times,"Liberation Serif",serif',
   georgia: 'Georgia,"DejaVu Serif",serif',
@@ -24,6 +30,8 @@ function applyPrefs() {
   r.setProperty('--ps', prefs.size + 'pt');
   r.setProperty('--pw', prefs.width + 'ch');
   r.setProperty('--pl', prefs.lh);
+  // How scenes are marked on a chapter page: a divider and the scene's name (the default), either one, or neither.
+  document.documentElement.dataset.sceneBreaks = SCENE_BREAKS.some(o => o[0] === prefs.sb) ? prefs.sb : 'both';
 }
 function setPref(k, v) {
   prefs[k] = v;
@@ -367,6 +375,8 @@ function openSettings(tab) {
         ],
         v => setPref('lh', +v)
       ),
+      selectField('Scenes on chapter pages', prefs.sb || 'both', SCENE_BREAKS, v => setPref('sb', v)),
+      h('small', {}, 'What sits between scenes when you open a chapter as one page.'),
       h('small', {}, 'Preview'),
       h(
         'p',
@@ -466,7 +476,6 @@ function openGoal() {
   const i = document.querySelector('.dialog input');
   if (i) i.focus();
 }
-const SKALDRY_VERSION = '0.1.0';
 const ZOOMS = [0.67, 0.75, 0.8, 0.9, 1, 1.1, 1.25, 1.5, 1.75, 2];
 
 // Zooms the whole window: through the desktop webview when available, otherwise with CSS.

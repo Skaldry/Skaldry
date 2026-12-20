@@ -128,6 +128,7 @@ function timelineLanes(events) {
 
 // Stack a lane's events into rows so nothing overlaps, counting the label drawn beside a short bar.
 const BAR_ROW = 30,
+  MIN_BAR = 8, // a short event is drawn as a marker this wide, with its name beside it (#46)
   LABEL_GAP = 6,
   LANE_LABEL = 144; // the pinned lane name column, including its gap
 const labelWidth = name => Math.min(260, String(name || '').length * 7.5 + 8);
@@ -138,7 +139,7 @@ function stackLane(events, x0, ppd) {
     placed = [];
   for (const e of events) {
     const left = (e.start - x0) * ppd,
-      w = Math.max(6, (e.end + 1 - e.start) * ppd),
+      w = Math.max(MIN_BAR, (e.end + 1 - e.start) * ppd),
       reach = left + (barTooShort(barLabel(e), w) ? w + LABEL_GAP + labelWidth(barLabel(e)) : w);
     let row = ends.findIndex(end => end + 4 <= left);
     if (row < 0) row = ends.length;

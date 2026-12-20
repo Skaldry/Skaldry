@@ -379,7 +379,7 @@ function trashRecord(id) {
 function setStatus(s) {
   status = s;
   const e = $('#st');
-  if (e) e.textContent = s;
+  if (e) e.textContent = keyText(s);
   if (!/^(Saving|Saved|Loading|All changes saved)/.test(s)) toast(s);
 }
 async function syncFromDisk() {

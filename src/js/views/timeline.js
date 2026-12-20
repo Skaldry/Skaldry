@@ -238,9 +238,41 @@ function newEvent(line) {
     cast: [],
     plots: [],
     scenes: [],
-    lines: [line || (visibleLines()[0] || timelineLines()[0]).id]
+    lines: [line || (visibleLines()[0] || timelineLines()[0]).id],
+    rich: 1
   });
   render();
+}
+// The chart and the event list show each event's name, so they catch up a moment after you
+// stop typing a title (#47). The title keeps focus and the caret stays where it was.
+let eventNameTimer = 0;
+function redrawAfterNaming(id) {
+  clearTimeout(eventNameTimer);
+  eventNameTimer = setTimeout(() => {
+    if (view !== 'Timeline' || uiState.ev !== id || mentionPicker) return;
+    const sel = 'textarea.title[data-rid="' + id + '"]',
+      el = document.activeElement,
+      mine = !!(el && el.matches && el.matches(sel)),
+      a = mine ? el.selectionStart : 0,
+      z = mine ? el.selectionEnd : 0;
+    render();
+    const t = mine && document.querySelector(sel);
+    if (t) {
+      t.focus();
+      t.setSelectionRange(a, z);
+    }
+  }, 400);
+}
+// Event notes use the same editor as Codex pages, so @ links work in them (#45). Notes from
+// before then were plain text: they are shown escaped and only saved in the new form once
+// edited, so event files nobody touches are never rewritten.
+function eventNotes(ev) {
+  const d = editor(ev.id, ev.rich ? ev.text : plainToStored(ev.text), 'Notes. Type @ to link an entry.', () => {
+    if (records[ev.id]) records[ev.id].rich = 1;
+  });
+  d.classList.add('doc', 'event-notes');
+  d.onkeydown = formatShortcuts;
+  return h('div', { className: 'event-notes-field' }, h('small', {}, 'Notes'), writingSheet(formatToolbar(), d));
 }
 function timelineView(main) {
   const c = timelineConfig(),
@@ -286,6 +318,8 @@ function timelineView(main) {
         (timelineLines().length > 1 ? ' \u00b7 ' + on.join(', ') : '');
       Object.assign(b.style, { left: left + 'px', width: w + 'px', top: 6 + row * BAR_ROW + 'px' });
       if (!barTooShort(barLabel(e), w)) return b;
+      // A marker keeps exactly the width it was given, so it never runs over its own name or the next event.
+      b.classList.add('mark');
       b.textContent = '';
       b.setAttribute('aria-label', barLabel(e));
       const l = h('span', { className: 'blab' }, barLabel(e));
@@ -382,7 +416,10 @@ function timelineView(main) {
         value: ev.name,
         rid: ev.id,
         ariaLabel: 'Event name',
-        oninput: e => rename(ev.id, e.target.value)
+        oninput: e => {
+          rename(ev.id, e.target.value);
+          if (!e.isComposing) redrawAfterNaming(ev.id);
+        }
       }),
       h(
         'p',
@@ -419,9 +456,7 @@ function timelineView(main) {
           )
         )
       ),
-      field(ev, 'text', 'Notes', 'textarea', {
-        rows: 5
-      }),
+      eventNotes(ev),
       customFieldsSection(ev),
       makeButton('Delete event\u2026', () => confirmDelete(ev))
     );

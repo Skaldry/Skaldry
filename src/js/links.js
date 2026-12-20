@@ -144,18 +144,28 @@ function mentionOptions(q) {
   );
   return out.slice(0, 8);
 }
+// Plain text boxes where @ offers names: titles, notes fields and other text inputs, but not
+// search boxes or anything marked data-nomention.
+const mentionField = el =>
+  !!el &&
+  !el.readOnly &&
+  !el.closest('[data-nomention]') &&
+  (el.tagName === 'TEXTAREA' || (el.tagName === 'INPUT' && (el.type === 'text' || !el.getAttribute('type'))));
 function paintMentionPicker() {
-  const s = getSelection();
+  const s = getSelection(),
+    f = mentionPicker && mentionPicker.field;
   if (
     !mentionPicker ||
-    !s.rangeCount ||
-    s.anchorNode !== mentionPicker.node ||
-    s.anchorOffset <= mentionPicker.at
+    (f
+      ? document.activeElement !== f || f.selectionStart !== f.selectionEnd || f.selectionStart <= mentionPicker.at
+      : !s.rangeCount || s.anchorNode !== mentionPicker.node || s.anchorOffset <= mentionPicker.at)
   ) {
     closeMentionPicker();
     return;
   }
-  const q = mentionPicker.node.data.slice(mentionPicker.at + 1, s.anchorOffset);
+  const q = f
+    ? f.value.slice(mentionPicker.at + 1, f.selectionStart)
+    : mentionPicker.node.data.slice(mentionPicker.at + 1, s.anchorOffset);
   if (q.length > 40 || /\s\s/.test(q)) {
     closeMentionPicker();
     return;
@@ -168,7 +178,7 @@ function paintMentionPicker() {
         sub: LABEL[o.x.type] + (o.al ? ', alias ' + o.al : ''),
         name: o.x.name
       })),
-      ...(t && !record.some(o => o.x.name.toLowerCase() === t.toLowerCase())
+      ...(t && !f && !record.some(o => o.x.name.toLowerCase() === t.toLowerCase())
         ? [
             {
               lab: 'Create \u201c' + t + '\u201d',
@@ -202,7 +212,7 @@ function paintMentionPicker() {
   );
   let r = null;
   try {
-    r = s.getRangeAt(0).getBoundingClientRect();
+    r = f ? f.getBoundingClientRect() : s.getRangeAt(0).getBoundingClientRect();
   } catch (e) {}
   mentionPopup.style.left = Math.max(8, Math.min(r ? r.left : 20, innerWidth - 270)) + 'px';
   mentionPopup.style.top = (r ? r.bottom : 60) + 6 + 'px';
@@ -211,6 +221,18 @@ function paintMentionPicker() {
 function chooseMention(k) {
   const o = mentionPicker && mentionPicker.opts && mentionPicker.opts[k];
   if (!o) return closeMentionPicker();
+  const f = mentionPicker.field;
+  if (f) {
+    // A plain box can't hold a link, so the name goes in as text.
+    // A space goes after the name only when a word follows it, so a title never ends in a space.
+    const end = f.selectionStart,
+      next = f.value.slice(end, end + 1),
+      ins = o.name + (next && !/\s/.test(next) ? ' ' : '');
+    f.setRangeText(ins, mentionPicker.at, end, 'end');
+    closeMentionPicker();
+    f.dispatchEvent(new Event('input', { bubbles: true }));
+    return;
+  }
   const s = getSelection(),
     node = mentionPicker.node,
     end = s.anchorNode === node ? s.anchorOffset : node.data.length,

@@ -178,6 +178,11 @@ const doneBtn = () =>
       'on'
     )
   );
+// The writing sheet: every place you write puts its text on this bordered page, set apart from the
+// header and fields around it. Codex entries, scenes, chapters, events, Free write and tasks all use it.
+function writingSheet(...kids) {
+  return h('div', { className: 'writing-sheet' }, ...kids);
+}
 function emptyState(title, label, fn, sub, plus) {
   const go = plus || fn;
   return h(

@@ -54,7 +54,13 @@ function showSelectionBar() {
           tool('Comment', 'Add comment (Ctrl+Alt+M)', () => {
             hideSelectionBar();
             addComment(sceneId);
-          })
+          }),
+          view === 'Write'
+            ? tool('Revisit', 'Flag for revisit (Ctrl+Alt+R)', () => {
+                hideSelectionBar();
+                flagSelection();
+              })
+            : null
         ]
       : editorEl.classList.contains('free-write')
         ? [

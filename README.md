@@ -25,12 +25,13 @@ It runs on Windows, macOS and Linux, works entirely offline, and has no accounts
 
 ### Writing
 
-- Write one scene at a time, or open a chapter to read and edit all its scenes as one continuous page.
+- Write one scene at a time, or open a chapter to read and edit all its scenes as one continuous page. Choose whether a divider, the scene's name, both or neither marks each scene there (Settings > Writing).
+- Everything you write sits on a writing sheet, set apart from the title and fields around it: scenes, chapters, events, Free write, Codex entries, tasks and the split panel all share it.
 - **Free write:** one long page for writing with no scene or chapter. Select a passage (Ctrl+Alt+S), or mark where a scene starts and ends (Ctrl+Alt+B and Ctrl+Alt+E, or right-click), then choose its chapter and place. The text is copied into the new scene and stays on the page, shaded, with a note.
 - Format with bold, italic, underline, strikethrough, headings, alignment and lists. Select text to get a small formatting toolbar, or turn on the full toolbar from the View menu.
 - Give scenes a status (Draft, Revised or Final) and set word targets for scenes and chapters from their ⋯ menu.
 - Leave comments on passages. Hover a highlighted passage to read its comment. Comments never appear in exports.
-- **Revisit flags:** flag a passage (Ctrl+Alt+R), a scene or a chapter to come back to, with an optional note. Revisit in the rail lists every flag in book order, and resolved ones stay behind a Show resolved switch.
+- **Revisit flags:** flag a passage (Ctrl+Alt+R, or Revisit on the selection toolbar), a scene or a chapter to come back to, with an optional note. Revisit in the rail lists every flag in book order, and resolved ones stay behind a Show resolved switch.
 - **Tasks:** a to-do list for everything around the writing, as a board or a table. Columns start as To do, In progress and Done and can be renamed, reordered, added or deleted. Each task has a title, priority, due date and notes with @ links, and entries list the tasks that link to them.
 - Ctrl+N (File > New) makes a new scene, or on a Codex screen, the Timeline or Tasks, a new entry, event or task. Anything new opens with its name selected, ready to type.
 - Find and replace within a page, and search the whole project.
@@ -64,7 +65,7 @@ The Codex holds what you know about your story world:
 
 **Research** keeps PDFs, images, audio, video and web links with your book, each with its own notes, and any of them can sit beside your writing in split view.
 
-Type `@` while writing to link a name to its Codex entry. A name generator (Edit > Name generator) suggests character names in several styles. Organize entries into categories with the button at the top of each sidebar, and add folders inside a category; characters start with Main, Secondary and Supporting Characters categories. Give each category its own template, and add custom fields (text, numbers, yes or no, or a choice from a list) to any kind of record.
+Type `@` while writing, or in a comment, task or event's notes, to link a name to its Codex entry. In a title, `@` fills in a name as plain text. A name generator (Edit > Name generator) suggests character names in several styles. Organize entries into categories with the button at the top of each sidebar, and add folders inside a category; characters start with Main, Secondary and Supporting Characters categories. Give each category its own template, and add custom fields (text, numbers, yes or no, or a choice from a list) to any kind of record.
 
 ![A character page in a dark theme](docs/images/codex-dark.png)
 
@@ -154,8 +155,10 @@ On macOS, use Cmd in place of Ctrl.
 | Ctrl+\\ | Split view on or off |
 | Ctrl+Alt+F | Insert a footnote |
 | Ctrl+Alt+M | Comment on the selected text |
+| Ctrl+Alt+R | Flag the selected text to revisit |
+| Ctrl+Enter | Save and close a revisit note |
 | Ctrl+, | Settings |
-| @ | Link to a Codex entry while writing |
+| @ | Link to a Codex entry while writing; in a title, fill in a name |
 | ↑ ↓, Home, End | Move through sidebars and the Outline |
 | F2 | Rename the selected item |
 | Tab | Next column or card title on the Board |

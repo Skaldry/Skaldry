@@ -45,11 +45,25 @@ function h(tag, props, ...children) {
   const el = document.createElement(tag);
   for (const [name, value] of Object.entries(props || {})) {
     if (name.startsWith('on')) el[name] = value;
+    else if (KEY_PROPS.includes(name)) el.setAttribute(name, keyText(value));
     else if (name in el) el[name] = value;
     else el.setAttribute(name, value);
   }
-  el.append(...children.flat(Infinity).filter(x => x != null && x !== false));
+  el.append(...children.flat(Infinity).filter(x => x != null && x !== false).map(keyText));
   return el;
+}
+
+// Shortcut names follow the system: "Ctrl+Shift+N" on Windows and Linux, the Shift and Command symbols on
+// a Mac (where Command already does what Ctrl does). Only the wording changes; the keys work the same.
+const KEY_PROPS = ['title', 'placeholder', 'aria-label'];
+const isMac = () => /Mac/i.test(navigator.platform || '');
+const MAC_MODS = { Alt: '\u2325', Shift: '\u21e7', Ctrl: '\u2318' };
+function keyText(s) {
+  if (typeof s !== 'string' || !isMac() || !/(Ctrl|Alt|Shift)\+/.test(s)) return s;
+  return s.replace(/\b((?:(?:Ctrl|Alt|Shift)\+)+)([A-Za-z0-9]+|[^\sA-Za-z0-9])/g, (m, mods, key) => {
+    const has = mods.split('+');
+    return ['Alt', 'Shift', 'Ctrl'].filter(k => has.includes(k)).map(k => MAC_MODS[k]).join('') + key;
+  });
 }
 
 // All live (not trashed) records of one type, in their saved order.

@@ -108,7 +108,9 @@ function previewRecordVersion(x, v) {
   d.append(...kids);
   if (x.type !== 'chapter' && v.text) {
     const body = h('div', {});
-    body.innerHTML = markdownToHtml(r.fmt3 ? v.text : escape3(r.fmt2 ? v.text : legacyText(v.text)));
+    body.innerHTML = markdownToHtml(
+      x.type === 'event' && !r.rich ? plainToStored(v.text) : r.fmt3 ? v.text : escape3(r.fmt2 ? v.text : legacyText(v.text))
+    );
     d.append(body);
   }
   openDialog(

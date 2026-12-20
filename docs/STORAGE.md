@@ -50,6 +50,7 @@ Each header line is `key: value`, where the value is written as JSON. JSON value
 | `lines` | The timelines an event sits on, as timeline ids. An event without it is on the first timeline |
 | `start`, `end` | An event's first and last day, as a day number on the project's calendar |
 | `startTime`, `endTime` | An event's optional time of day, as 24-hour `HH:MM` text. Same-day events sort by it |
+| `rich` | `1` when an event's notes are saved in the same Markdown-style form as other records, with `[[Name]]` links. Older events without it have plain-text notes, shown as typed and converted the first time they are edited |
 
 ## Text formatting
 

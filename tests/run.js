@@ -1507,12 +1507,58 @@ test('record pages set the writing area on its own sheet below the header and fi
   const t = boot({ files: project(), project: '/home/u/Book' });
   await t.ready();
   t.ev("window.C1=createRecord('char',{name:'Ada'});view='Characters';uiState.Characters=C1;render()");
-  const sheet = t.q('.record-body')[0];
+  const sheet = t.q('.writing-sheet')[0];
   assert.ok(sheet, 'the writing area has a sheet');
   assert.ok(sheet.querySelector('.prose.doc'), 'the editor is inside the sheet');
   assert.ok(!sheet.querySelector('.record-header, .record-keywords'), 'the header and fields stay above it');
   t.ev("window.L1=createRecord('place',{name:'Quay'});view='Locations';uiState.Locations=L1;render()");
-  assert.equal(t.q('.record-body .prose.doc').length, 1, 'other record types get the same sheet');
+  assert.equal(t.q('.writing-sheet .prose.doc').length, 1, 'other record types get the same sheet');
+});
+test('the writing sheet is everywhere you write: scenes, chapters, split view, events, Free write, focus mode (#51)', async () => {
+  const t = boot({ files: project(), project: '/home/u/Book' });
+  await t.ready();
+  t.ev(`window.CH=createRecord('chapter',{name:'Low Tide'});
+    window.S1=createRecord('scene',{parent:CH,name:'Boat',text:'Nora rowed out.',cast:[]});
+    window.S2=createRecord('scene',{parent:CH,name:'Market',text:'Tomas waited.',cast:[]});
+    openRecord(S1);render()`);
+  const inSheet = sel => t.q(sel).filter(e => e.closest('.writing-sheet'));
+  assert.equal(t.q('main .writing-sheet').length, 1, 'a scene has one sheet');
+  assert.equal(inSheet('main .prose[data-sid="' + t.w.S1 + '"]').length, 1, 'the scene text is on the sheet');
+  assert.ok(!t.q('main .writing-sheet')[0].querySelector('.record-header, .title'), 'the title stays above the sheet');
+  assert.ok(!t.q('main .writing-sheet .fmtbar').length, 'the formatting toolbar stays pinned above the page');
+  t.ev('document.body.classList.add("focus")');
+  assert.equal(t.q('main .writing-sheet').length, 1, 'focus mode keeps the sheet');
+  t.ev('document.body.classList.remove("focus")');
+  t.ev('uiState.split=S2;render()');
+  assert.equal(inSheet('section.split .prose[data-sid="' + t.w.S2 + '"]').length, 1, 'the split panel puts its text on a sheet');
+  t.ev('uiState.split=null;openRecord(CH);render()');
+  assert.equal(t.q('main .writing-sheet').length, 1, 'a chapter is one sheet');
+  assert.equal(inSheet('main .prose.flow').length, 2, 'every scene in the chapter is on it');
+  assert.equal(inSheet('main .sdiv').length, 2, 'scene names divide it');
+  t.ev(`window.E1=createRecord('event',{name:'Storm',start:3,end:3,cast:[],plots:[],scenes:[]});view='Timeline';uiState.ev=E1;render()`);
+  assert.equal(inSheet('.event-notes').length, 1, 'event notes are on a sheet');
+  assert.equal(inSheet('.event-notes-field .fmtbar').length, 1, 'with the formatting toolbar on it, as on Codex pages');
+  t.ev("view='Free write';render()");
+  assert.equal(inSheet('.prose.free-write').length, 1, 'Free write is on a sheet');
+});
+test('Settings chooses how scenes are marked on a chapter page: dividers, names, both or neither (#52)', async () => {
+  const t = boot({ files: project(), project: '/home/u/Book' });
+  await t.ready();
+  assert.equal(t.w.document.documentElement.dataset.sceneBreaks, 'both', 'dividers and names by default');
+  t.ev(`window.CH=createRecord('chapter',{name:'Low Tide'});createRecord('scene',{parent:CH,name:'Boat',cast:[]});createRecord('scene',{parent:CH,name:'Market',cast:[]});openRecord(CH);render()`);
+  assert.equal(t.q('main .writing-sheet .sdiv').length, 2, 'each scene is marked');
+  t.ev("openSettings('Writing')");
+  const pick = t.q('.dialog select').find(s => [...s.options].some(o => o.value === 'names'));
+  assert.ok(pick, 'Settings > Writing has the choice');
+  assert.deepEqual([...pick.options].map(o => o.textContent), ['Dividers and scene names', 'Dividers only', 'Names only', 'Neither']);
+  for (const v of ['lines', 'names', 'none']) {
+    pick.value = v;
+    pick.dispatchEvent(new t.w.Event('change', { bubbles: true }));
+    assert.equal(t.w.document.documentElement.dataset.sceneBreaks, v, v + ' is applied straight away');
+    assert.equal(t.ev('prefs.sb'), v, v + ' is kept');
+  }
+  t.ev("prefs.sb='nonsense';applyPrefs()");
+  assert.equal(t.w.document.documentElement.dataset.sceneBreaks, 'both', 'an unknown value falls back to the default');
 });
 test('timeline time of day: optional, sorts same-day events, saved as HH:MM, older events unchanged', async () => {
   const files = project();
@@ -1589,10 +1635,10 @@ test('revisit: flag selected text, add a note, resolve it; the scene text never 
   assert.equal(flags[0].done, false);
   assert.equal(t.ev('revisitPassages.length'), 1, 'the passage is found in the scene');
   assert.equal(t.ev('revisitPassages[0].range.toString()'), 'The light at Gull Point was out again.');
-  // The card holds only a note box and Resolve.
+  // The card holds only a note box, Cancel and Done (#43).
   const card = t.q('.revisit-card')[0];
   assert.ok(card, 'the card opens');
-  assert.deepEqual([...card.querySelectorAll('button')].map(b => b.textContent), ['Resolve']);
+  assert.deepEqual([...card.querySelectorAll('button')].map(b => b.textContent), ['Cancel', 'Done']);
   assert.equal(card.querySelectorAll('textarea').length, 1);
   assert.ok(!/Revisit|Flagged/.test(card.textContent), 'no title or date on the card');
   t.type(card.querySelector('textarea'), 'Check the lamp schedule');
@@ -1602,7 +1648,10 @@ test('revisit: flag selected text, add a note, resolve it; the scene text never 
   t.ev('writeAllRecords()'); await t.wait(900);
   assert.match(file(), /revisit: /, 'saved beside the scene');
   assert.equal(file().split('\n').filter(l => !/^[a-z0-9]+: /i.test(l)).join('\n'), body, 'scene text untouched');
-  [...t.q('.revisit-card button')].find(b => b.textContent === 'Resolve').click();
+  card.querySelector('textarea').dispatchEvent(new t.w.KeyboardEvent('keydown', { key: 'Enter', ctrlKey: true, bubbles: true, cancelable: true }));
+  assert.ok(!t.q('.revisit-card').length, 'Ctrl+Enter closes the card');
+  assert.equal(t.ev('records[S].revisit[0].note'), 'Check the lamp schedule', 'and keeps the note');
+  t.ev('updRevisit(S, records[S].revisit[0].id, { done: true }); paintRevisitHL(); markRevisitNav()');
   assert.equal(t.ev('records[S].revisit[0].done'), true, 'resolved flags are kept');
   assert.equal(t.ev('revisitPassages.length'), 0, 'and no longer shaded');
   assert.ok(!t.q(`nav [data-id="${t.w.S}"] .revisit-mark`).length, 'marker gone');
@@ -1628,20 +1677,24 @@ test('revisit: whole scene and chapter flags, and the Revisit view with Show res
   assert.equal(t.ev('view'), 'Revisit');
   const groups = () => t.q('.revisit-group h3').map(x => x.textContent);
   assert.deepEqual(groups(), ['Arrival', 'Storm']);
-  assert.deepEqual(t.q('.revisit-where').map(x => x.textContent), ['Harbor', 'Whole chapter']);
-  assert.equal(t.q('.revisit-row textarea')[0].value, 'Too slow');
+  assert.deepEqual(t.q('.revisit-scene-name').map(x => x.textContent), ['Harbor', 'Chapter flags'], 'flags fold under their scene or chapter');
+  assert.deepEqual(t.q('.revisit-quote').map(x => x.textContent), ['Whole scene', 'Whole chapter']);
+  assert.equal(t.q('.revisit-note-line')[0].textContent, 'Too slow', 'the second line is the note');
+  assert.ok(!t.q('.revisit-row textarea').length, 'no note boxes until a flag is opened');
   t.key('5', { ctrlKey: true });
   assert.equal(t.ev('view'), 'Characters', 'Ctrl+5 still opens Characters');
   t.ev("view='Revisit';render()");
-  [...t.q('.revisit-row')[1].querySelectorAll('button')].find(b => b.textContent === 'Resolve').click();
+  t.q('.revisit-row')[1].querySelector('button[aria-label="Resolve"]').click();
   assert.deepEqual(groups(), ['Arrival'], 'resolved flags hide');
   const sw = t.q('.revisit-switch input')[0];
   assert.ok(sw, 'Show resolved switch appears once something is resolved');
   sw.checked = true; sw.dispatchEvent(new t.w.Event('change', { bubbles: true }));
   assert.deepEqual(groups(), ['Arrival', 'Storm']);
   assert.ok(t.q('.revisit-row.done').length === 1);
-  // Clicking a row opens the scene.
-  t.q('.revisit-where')[0].click();
+  // Clicking a flag opens it in full; Open goes to the scene.
+  t.q('.revisit-line')[0].click();
+  assert.equal(t.q('.revisit-row.open textarea')[0].value, 'Too slow', 'the open flag shows its note to edit');
+  t.q('.revisit-row.open button').find(b => b.textContent === 'Open').click();
   assert.equal(t.ev('view'), 'Write');
   assert.equal(t.ev('uiState.Write'), t.w.S);
 });
@@ -1748,7 +1801,7 @@ test('tasks: a revisit flag becomes a task that leads back to the passage', asyn
     window.S=createRecord('scene',{name:'Harbor',parent:C1,order:1,cast:[],text:'The light at Gull Point was out again.'});
     window.F=addRevisit(S,{a:'ThelightatGullPoint',z:'wasoutagain.',n:31,q:'The light at Gull Point was out again.',note:'Check the date'});
     view='Revisit';render()`);
-  [...t.q('.revisit-row button')].find(b => b.textContent === 'Make task').click();
+  t.q('.revisit-row button[aria-label="Make task"]')[0].click();
   assert.equal(t.ev('view'), 'Tasks');
   const task = t.ev("recordsOf('task')[0]");
   assert.equal(task.name, 'Revisit Harbor');
@@ -1760,6 +1813,207 @@ test('tasks: a revisit flag becomes a task that leads back to the passage', asyn
   [...t.q('.task-sheet button')].find(b => /Go to/.test(b.textContent)).click();
   assert.equal(t.ev('view'), 'Write');
   assert.equal(t.ev('uiState.Write'), t.w.S);
+});
+test('event notes take @ links; older plain notes are shown as typed and left alone until edited (#45)', async () => {
+  const files = project();
+  files['/home/u/Book/timeline'] = { dir: 1 };
+  const old = '---\nid: "e0ld000000002"\ntype: "event"\ncast: []\nend: 3\nname: "Arrival"\norder: 1\nplots: []\nscenes: []\nstart: 1\n---\n\n*not bold* and 2 + 2\n# not a heading';
+  files['/home/u/Book/timeline/Arrival.md'] = old;
+  const t = boot({ files, project: '/home/u/Book' });
+  await t.ready();
+  t.ev("window.N=createRecord('char',{name:'Nora Bell'});writeAllRecords();view='Timeline';uiState.ev='e0ld000000002';render()");
+  await t.wait(1200);
+  const box = () => t.q('.event-notes')[0];
+  assert.ok(box() && box().getAttribute('contenteditable') === 'true', 'event notes are a rich text box');
+  assert.equal(box().textContent.includes('*not bold*'), true, 'stars in older notes stay as typed');
+  assert.ok(!box().querySelector('em,strong,h2,h3'), 'older notes gain no formatting');
+  assert.equal(files['/home/u/Book/timeline/Arrival.md'], old, 'opening the event leaves its file untouched');
+  // Type @ and pick a character: the note gets a real link.
+  const last = box().lastChild;
+  const tn = t.w.document.createTextNode(' see @No');
+  (last.nodeType === 1 ? last : box()).append(tn);
+  const r = t.w.document.createRange();
+  r.setStart(tn, tn.data.length);
+  r.collapse(true);
+  t.w.getSelection().removeAllRanges();
+  t.w.getSelection().addRange(r);
+  t.w.__tn = tn;
+  t.ev('mentionPicker={node:__tn,at:5,sel:0};paintMentionPicker()');
+  assert.ok(t.q('.mp button').some(b => /Nora Bell/.test(b.textContent)), 'picker lists the character');
+  t.ev('chooseMention(0)');
+  await t.wait(1200);
+  const saved = files['/home/u/Book/timeline/Arrival.md'];
+  assert.match(saved, /\[\[Nora Bell\]\]/, 'the link is saved in the notes');
+  assert.match(saved, /^rich: 1$/m, 'the event is marked as saved in the new form');
+  assert.match(saved, /\\\*not bold\\\*/, 'the stars are kept as plain characters');
+  assert.match(saved, /^\\# not a heading/m, 'a line that looked like a heading stays plain text');
+  t.ev('render()');
+  assert.ok(box().querySelector('.wl') && !box().querySelector('em'), 'after a redraw the link is a chip and nothing turned italic');
+  assert.ok(t.ev("recordsOf('event').find(e=>e.id==='e0ld000000002').text").includes('[[Nora Bell]]'));
+  t.ev("newEvent()");
+  assert.equal(t.ev('records[uiState.ev].rich'), 1, 'new events start in the new form');
+});
+test('@ in a title suggests names and types the one picked as plain text (#45)', async () => {
+  const t = boot({ files: project(), project: '/home/u/Book' });
+  await t.ready();
+  t.ev("createRecord('place',{name:'Gull Point'});view='Timeline';newEvent()");
+  const title = t.q('.timeline-event textarea.title')[0];
+  title.focus();
+  title.value = 'Storm at @Gu';
+  title.setSelectionRange(title.value.length, title.value.length);
+  title.dispatchEvent(new t.w.InputEvent('input', { bubbles: true, data: 'u' }));
+  t.ev("mentionPicker={field:document.activeElement,at:9,sel:0};paintMentionPicker()");
+  const opts = t.q('.mp button').map(b => b.textContent);
+  assert.ok(opts.some(x => /Gull Point/.test(x)), 'the picker offers the location');
+  assert.ok(!opts.some(x => /Create/.test(x)), 'a title only offers names that already exist');
+  t.ev('chooseMention(0)');
+  assert.equal(title.value, 'Storm at Gull Point', 'the name goes in as plain text with no trailing space');
+  assert.equal(t.ev('records[uiState.ev].name'), 'Storm at Gull Point', 'and is saved as the event name');
+  assert.ok(!t.q('.mp').length || !t.q('.mp')[0].isConnected, 'the picker closes');
+  // Typing @ itself opens it too, and only at the start of a word.
+  title.value = 'mail@x';
+  title.setSelectionRange(5, 5);
+  title.dispatchEvent(new t.w.InputEvent('input', { bubbles: true, data: '@' }));
+  assert.equal(t.ev('mentionPicker'), null, 'an @ inside a word is left alone');
+  title.value = 'Meet @';
+  title.setSelectionRange(6, 6);
+  title.dispatchEvent(new t.w.InputEvent('input', { bubbles: true, data: '@' }));
+  assert.ok(t.ev('!!(mentionPicker && mentionPicker.field)'), 'an @ at the start of a word opens the picker');
+  // Search boxes never open it.
+  assert.equal(t.ev("mentionField(Object.assign(document.createElement('input'),{type:'search'}))"), false);
+});
+test('a new event shows on the chart under the name being typed, and is saved straight away (#47)', async () => {
+  const files = project();
+  const t = boot({ files, project: '/home/u/Book' });
+  await t.ready();
+  t.ev("view='Timeline';render()");
+  t.q('nav button').find(b => b.textContent === 'New event').click();
+  assert.equal(t.q('.tl-lane:not(.tl-axis) .bar').length, 1, 'the new event is on the chart at once');
+  const title = t.q('.timeline-event textarea.title')[0];
+  assert.equal(t.w.document.activeElement, title, 'its name is ready to type');
+  title.value = 'Storm reaches Gull Point';
+  title.setSelectionRange(5, 5);
+  title.dispatchEvent(new t.w.InputEvent('input', { bubbles: true, data: 't' }));
+  await t.wait(600);
+  const shown = t.q('.tl-lane:not(.tl-axis) .bar, .tl-lane:not(.tl-axis) .blab').map(b => b.textContent || b.getAttribute('aria-label')).join('|');
+  assert.match(shown, /Storm reaches Gull Point/, 'the chart shows the name typed, without leaving the event');
+  const again = t.q('.timeline-event textarea.title')[0];
+  assert.equal(t.w.document.activeElement, again, 'the title keeps focus after the chart catches up');
+  assert.equal(again.selectionStart, 5, 'and the caret stays where it was');
+  await t.wait(1200);
+  assert.ok(Object.keys(files).some(k => /\/timeline\/Storm reaches Gull Point\.md$/.test(k)), 'the event is saved to disk without opening another one');
+});
+test('short events are slim markers that keep their width, so they never cover a name (#46)', async () => {
+  const t = boot({ files: project(), project: '/home/u/Book' });
+  await t.ready();
+  t.ev("createRecord('event',{name:'Arrival',start:1,end:1});createRecord('event',{name:'The long crossing',start:2,end:200});view='Timeline';render()");
+  const bars = t.q('.tl-lane:not(.tl-axis) .bar');
+  const mark = bars.find(b => b.getAttribute('aria-label') === 'Arrival');
+  assert.ok(mark && mark.classList.contains('mark'), 'a one-day event on a long chart is a marker');
+  assert.equal(parseFloat(mark.style.width), t.ev('MIN_BAR'), 'drawn at the marker width the layout counted');
+  const label = t.q('.tl-lane:not(.tl-axis) .blab').find(l => l.textContent === 'Arrival');
+  assert.ok(parseFloat(label.style.left) >= parseFloat(mark.style.left) + t.ev('MIN_BAR'), 'its name starts after the marker');
+  const wide = bars.find(b => b.textContent === 'The long crossing');
+  assert.ok(wide && !wide.classList.contains('mark'), 'a long event keeps its name inside the bar');
+});
+test('revisit card: Cancel takes back a new flag or a changed note; the selection toolbar flags text (#43, #44)', async () => {
+  const t = boot({ files: project(), project: '/home/u/Book' }); await t.ready();
+  t.ev(`window.C1=createRecord('chapter',{name:'Arrival',order:1});
+    window.S=createRecord('scene',{name:'Harbor',parent:C1,order:1,cast:[],text:'Nora walked to the end of the pier.\\nThe light at Gull Point was out again.'});
+    openRecord(S)`);
+  const select = () => t.ev(`(() => { const ed = document.querySelector('.prose[data-sid]'), w = document.createTreeWalker(ed, NodeFilter.SHOW_TEXT); let n;
+    while ((n = w.nextNode())) if (n.data.includes('The light')) { const r = document.createRange(); r.setStart(n, 0); r.setEnd(n, n.data.length); const s = getSelection(); s.removeAllRanges(); s.addRange(r); return; } })()`);
+  // #44: the selection toolbar offers Revisit beside Comment. (jsdom has no isContentEditable, so give it one.)
+  t.ev("Object.defineProperty(HTMLElement.prototype,'isContentEditable',{configurable:true,get(){return this.getAttribute('contenteditable')==='true'||!!(this.parentElement&&this.parentElement.isContentEditable)}})");
+  t.ev("Range.prototype.getBoundingClientRect=Range.prototype.getBoundingClientRect||(()=>({left:0,top:0,right:0,bottom:0,width:0,height:0}))");
+  select();
+  t.ev('showSelectionBar()');
+  const labels = t.q('.selection-bar button').map(b => b.textContent);
+  assert.ok(labels.indexOf('Revisit') === labels.indexOf('Comment') + 1, 'Revisit sits right after Comment');
+  t.q('.selection-bar button').find(b => b.textContent === 'Revisit').click();
+  assert.equal(t.ev('records[S].revisit.length'), 1, 'it flags the selected text');
+  assert.ok(t.q('.revisit-card').length, 'and opens the note card');
+  // Cancel on a flag made a moment ago takes it off again.
+  t.q('.revisit-card button').find(b => b.textContent === 'Cancel').click();
+  assert.equal(t.ev('(records[S].revisit || []).length'), 0, 'Cancel removes the new flag');
+  assert.equal(t.ev('revisitPassages.length'), 0, 'and its shading');
+  // On an existing flag, Cancel puts the note back; Done keeps it.
+  select();
+  t.key('r', { ctrlKey: true, altKey: true });
+  t.type(t.q('.revisit-card textarea')[0], 'First note');
+  t.q('.revisit-card button').find(b => b.textContent === 'Done').click();
+  assert.ok(!t.q('.revisit-card').length, 'Done closes the card');
+  t.ev('showRevisitCard(revisitPassages[0], true)');
+  assert.equal(t.q('.revisit-card textarea')[0].value, 'First note', 'reopening the card shows the saved note');
+  t.type(t.q('.revisit-card textarea')[0], 'Changed my mind');
+  t.q('.revisit-card button').find(b => b.textContent === 'Cancel').click();
+  assert.equal(t.ev('records[S].revisit.length'), 1, 'the older flag stays');
+  assert.equal(t.ev('records[S].revisit[0].note'), 'First note', 'with its note as it was');
+});
+test('Revisit page: two lines a flag, scenes fold away, icons say what they do (#49)', async () => {
+  const t = boot({ files: project(), project: '/home/u/Book' }); await t.ready();
+  t.ev(`window.C1=createRecord('chapter',{name:'Arrival',order:1});
+    window.S=createRecord('scene',{name:'Harbor',parent:C1,order:1,cast:[],text:'Nora looked out at the water for a long time.'});
+    addRevisit(S,{a:'Nora',z:'time.',n:40,q:'Nora looked out at the water for a long time.',note:'Slow? Cut half.'});
+    addRevisit(S,{a:'',z:'',q:''});
+    view='Revisit';render()`);
+  const rows = t.q('.revisit-row');
+  assert.equal(rows.length, 2);
+  assert.deepEqual([...rows[0].querySelectorAll('.revisit-text > div')].map(d => d.textContent), ['\u201cNora looked out at the water for a long time.\u201d', 'Slow? Cut half.'], 'passage, then note');
+  assert.equal(rows[1].querySelector('.revisit-note-line').textContent, 'No note');
+  assert.deepEqual([...rows[0].querySelectorAll('.revisit-icons button')].map(b => b.title), ['Resolve', 'Make task'], 'icon buttons carry hover text');
+  // Open a flag, edit its note, and the second line follows.
+  t.q('.revisit-line')[0].click();
+  const n = t.q('.revisit-row.open textarea')[0];
+  t.type(n, 'Keep it, trim the middle');
+  assert.equal(t.q('.revisit-row.open .revisit-note-line')[0].textContent, 'Keep it, trim the middle');
+  assert.equal(t.ev('records[S].revisit[0].note'), 'Keep it, trim the middle');
+  // Fold the scene; it stays folded after a redraw.
+  const d = t.q('details.revisit-scene')[0];
+  d.open = false; d.dispatchEvent(new t.w.Event('toggle'));
+  t.ev('render()');
+  assert.equal(t.q('details.revisit-scene')[0].open, false, 'a folded scene stays folded');
+});
+test('About reads the version from the app, and Mac menus name the Mac keys (#63)', async () => {
+  const t = boot({ files: project(), project: '/home/u/Book' });
+  await t.ready();
+  // No version written into the code: in the browser build About just leaves it out.
+  t.ev('showAbout()');
+  assert.ok(!/Version/.test(t.q('.about-version')[0].textContent), 'no made-up version without the app');
+  t.ev('closeDialog()');
+  t.w.__TAURI__.app = { getVersion: async () => '9.8.7' };
+  t.ev('showAbout()');
+  await t.wait(20);
+  assert.ok(t.q('.about-version')[0].textContent.startsWith('Version 9.8.7. '), 'version comes from the app');
+  t.ev('closeDialog()');
+  // Windows and Linux keep Ctrl.
+  t.ev("openMenu='File';drawHeader()");
+  assert.ok(t.q('.menu-list kbd').map(k => k.textContent).includes('Ctrl+Shift+N'));
+  assert.equal(t.ev("keyText('Ctrl+Alt+M')"), 'Ctrl+Alt+M');
+  // A Mac shows the Command, Option and Shift symbols.
+  Object.defineProperty(t.w.navigator, 'platform', { value: 'MacIntel', configurable: true });
+  t.ev("openMenu='File';drawHeader()");
+  const keys = t.q('.menu-list kbd').map(k => k.textContent);
+  assert.ok(keys.includes('\u2318N') && keys.includes('\u21e7\u2318N') && keys.includes('\u2318,'), keys.join(' '));
+  assert.equal(t.ev("keyText('Ctrl+Alt+M')"), '\u2325\u2318M');
+  assert.equal(t.ev("keyText('Ctrl+1 to Ctrl+9')"), '\u23181 to \u23189');
+  assert.equal(t.ev("keyText('Ctrl+[ and Ctrl+]')"), '\u2318[ and \u2318]');
+  t.ev("openMenu=null;drawHeader();showKeys()");
+  assert.ok(!/Ctrl\+/.test(t.q('.dialog')[0].textContent), 'the shortcuts list has no Ctrl+ left on a Mac');
+  t.ev('closeDialog()');
+  t.ev("view='Help';render()");
+  assert.ok(!/Ctrl\+/.test(t.q('main')[0].textContent), 'Help names the Mac keys too');
+});
+test('selected text has its own neutral color, apart from every highlight (#53)', async () => {
+  const css = require('fs').readFileSync(require('path').join(__dirname, '..', 'src', 'app.css'), 'utf8');
+  const sel = css.match(/::selection\s*\{\s*background:\s*([^;]+);/);
+  assert.ok(sel, 'a ::selection rule');
+  assert.equal(sel[1].trim(), 'var(--hl-select)');
+  const val = n => (css.match(new RegExp('--' + n + ':\\s*([^;]+);')) || [])[1];
+  const select = val('hl-select');
+  assert.ok(select, '--hl-select is defined');
+  for (const n of ['hl-comment', 'hl-revisit', 'hl-moved', 'hl-find', 'accbg']) assert.notEqual(val(n), select, n + ' differs');
+  assert.ok(/:root\[data-theme='dark'\]\s*\{\s*--hl-select/.test(css), 'dark themes get their own selection color');
 });
 (async () => {
   let failed = 0;
@@ -1777,4 +2031,4 @@ test('tasks: a revisit flag becomes a task that leads back to the passage', asyn
   }
   console.log('\n' + (tests.length - failed) + ' of ' + tests.length + ' passed');
   process.exit(failed ? 1 : 0);
-})();
+})();

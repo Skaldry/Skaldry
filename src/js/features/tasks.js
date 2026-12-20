@@ -349,7 +349,7 @@ function taskSheet(t) {
                 }, 'linkish')
               )
             : null,
-          h('div', { className: 'record-body' }, formatToolbar(), notes),
+          writingSheet(formatToolbar(), notes),
           links,
           h(
             'div',

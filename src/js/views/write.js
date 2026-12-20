@@ -100,6 +100,8 @@ function flowKey(e, tas, i) {
 function chapterFlow(c, page) {
   const list = recordsOf('scene').filter(s => s.parent === c.id),
     tas = [],
+    // The whole chapter sits on one sheet, with each scene's name as a divider.
+    sheet = writingSheet(),
     count = h('small'),
     upd = () => {
       count.textContent = list.reduce((n, s) => n + words(records[s.id].text), 0) + ' words in this chapter';
@@ -116,7 +118,7 @@ function chapterFlow(c, page) {
       flowKey(e, tas, i);
     };
     tas.push(t);
-    page.append(
+    sheet.append(
       h(
         'div',
         {
@@ -127,6 +129,7 @@ function chapterFlow(c, page) {
       t
     );
   });
+  if (list.length) page.append(sheet);
   page.append(
     h(
       'div',
@@ -366,7 +369,7 @@ function writeView(main) {
       liveCounts();
     });
   ed.onkeydown = formatShortcuts;
-  page.append(ed, count);
+  page.append(writingSheet(ed), count);
   if (uiState.hist === scene.id) page.append(historyPanel(scene));
   const r = records[uiState.ref];
   if (r && !r.trashed)
@@ -811,8 +814,7 @@ function splitPane(main) {
         },
         s2.name
       ),
-      isScene ? null : formatToolbar(),
-      ed,
+      isScene ? writingSheet(ed) : writingSheet(formatToolbar(), ed),
       count
     );
   } else if (uiState.split !== SPLIT_OUTLINE)

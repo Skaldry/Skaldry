@@ -150,6 +150,8 @@
   --hl-moved: rgba(186, 62, 52, 0.24);
   --hl-revisit: rgba(117, 144, 168, 0.22);
   --hl-revisit-line: rgba(84, 112, 140, 0.75);
+  /* Selected text: a neutral gray, so a selection never looks like a comment, a flag or moved text */
+  --hl-select: rgba(64, 64, 64, 0.2);
   /* Type scale */
   --text-2xs: 11.5px;
   --text-xs: 12.5px;
@@ -244,7 +246,7 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 ::selection {
-  background: var(--accbg);
+  background: var(--hl-select);
 }
 small {
   color: var(--mut);
@@ -5318,8 +5320,9 @@ label[hidden] {
   margin-top: 4px;
 }
 
-/* ===== Record pages: the writing area sits on a sheet below the header and fields ===== */
-.record-body {
+/* ===== Writing sheet: every place you write puts its text on a sheet below the header and fields ===== */
+/* Codex entries, scenes, chapters, events, Free write, the split panel and tasks all use it. */
+.writing-sheet {
   background: var(--ctl);
   border: 1px solid var(--ln);
   border-radius: var(--radius-md);
@@ -5327,16 +5330,43 @@ label[hidden] {
   margin-top: 14px;
   padding: 26px 34px 30px;
 }
-.record-body .prose.doc {
+.writing-sheet .prose {
   padding-left: 0;
   padding-right: 0;
 }
-.record-body .prose.doc > :first-child {
+.writing-sheet .prose > :first-child,
+.writing-sheet > .sdiv:first-child {
   margin-top: 0;
 }
-.record-body .fmtbar {
+.writing-sheet .fmtbar {
   flex-wrap: wrap;
   margin-bottom: 14px;
+}
+/* The page grows by the sheet's padding, so the Writing width setting stays the width of the text. */
+.page:has(> .writing-sheet) {
+  max-width: calc(var(--pw, 68ch) + 70px);
+}
+
+/* Scenes on a chapter page are marked as Settings > Writing > Scenes on chapter pages says (#52). */
+:root[data-scene-breaks='lines'] .sdiv {
+  gap: 0;
+}
+/* A divider alone above the first scene would only underline the top of the sheet. */
+:root[data-scene-breaks='lines'] .writing-sheet > .sdiv:first-child {
+  display: none;
+}
+:root[data-scene-breaks='lines'] .sdiv button,
+:root[data-scene-breaks='none'] .sdiv button {
+  display: none;
+}
+:root[data-scene-breaks='names'] .sdiv {
+  justify-content: center;
+}
+:root[data-scene-breaks='names'] .sdiv:before,
+:root[data-scene-breaks='names'] .sdiv:after,
+:root[data-scene-breaks='none'] .sdiv:before,
+:root[data-scene-breaks='none'] .sdiv:after {
+  display: none;
 }
 
 /* Timeline event: a start or end day with its optional time of day beside it. */
@@ -5602,4 +5632,157 @@ th,
 .filter-group-title,
 .dialog h3.keys-group {
   color: var(--ink);
+}
+
+/* ===== Event notes (#45) ===== */
+/* The notes on an event take formatting and @ links, and sit on the writing sheet under a small label. */
+.event-notes-field > small {
+  display: block;
+  color: var(--ink);
+  margin-bottom: 6px;
+}
+div.prose.doc.event-notes {
+  min-height: 120px;
+}
+.event-notes-field .writing-sheet {
+  margin-top: 0;
+}
+
+/* ===== Timeline markers (#46) ===== */
+/* A short event is a slim marker with its name beside it. Without padding it keeps the width the
+   chart gave it; padded, it grew to about 20px and covered the start of its own name. */
+.bar.mark {
+  padding: 0;
+  min-width: 0;
+}
+
+/* ===== A tidier Revisit page (#49) ===== */
+/* Flags fold under their scene. Each flag is two quiet lines, the passage and then its note,
+   with small icon buttons that brighten on hover. Clicking a flag opens it in full below. */
+.revisit-scene {
+  margin: 4px 0;
+}
+.revisit-scene > summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 6px;
+  border: 0;
+  background: none;
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+.revisit-scene > summary:hover {
+  background: var(--hov);
+}
+.revisit-scene > summary::-webkit-details-marker {
+  display: none;
+}
+.revisit-scene > summary::before {
+  content: '';
+  flex: none;
+  width: 6px;
+  height: 6px;
+  margin: 0 4px 0 2px;
+  border-right: 1.5px solid var(--mut);
+  border-bottom: 1.5px solid var(--mut);
+  transform: rotate(-45deg);
+  transition: transform var(--dur);
+}
+.revisit-scene[open] > summary::before {
+  transform: rotate(45deg);
+}
+.revisit-scene-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.revisit-count {
+  font-size: var(--text-xs);
+  font-weight: 400;
+  color: var(--mut);
+}
+.revisit-row {
+  display: block;
+  margin: 2px 0 2px 18px;
+  padding: 0;
+}
+.revisit-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 4px 4px 8px;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+.revisit-line:hover,
+.revisit-row.open > .revisit-line {
+  background: var(--hov);
+}
+.revisit-text {
+  flex: 1;
+  min-width: 0;
+}
+.revisit-text > div {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.revisit-row .revisit-quote {
+  font-size: var(--text-sm);
+  color: var(--ink);
+}
+.revisit-note-line {
+  font-size: var(--text-xs);
+  color: var(--mut);
+}
+.revisit-note-line.none {
+  font-style: italic;
+}
+.revisit-icons {
+  display: flex;
+  gap: 2px;
+  flex: none;
+}
+.revisit-icon {
+  width: 28px;
+  height: 28px;
+  padding: 5px;
+  border-color: transparent;
+  background: none;
+  opacity: 0.45;
+}
+.revisit-line:hover .revisit-icon,
+.revisit-icon:focus-visible {
+  opacity: 0.8;
+}
+.revisit-icon:hover {
+  opacity: 1;
+  background: var(--sel);
+}
+.revisit-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px 8px 12px;
+}
+.revisit-full {
+  margin: 0;
+  font-size: var(--text-sm);
+  white-space: pre-wrap;
+}
+.revisit-detail .revisit-actions {
+  justify-content: flex-start;
+}
+
+/* ===== Text selection (#53) ===== */
+:root[data-theme='dark'] {
+  --hl-select: rgba(255, 255, 255, 0.17);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --hl-select: rgba(255, 255, 255, 0.17);
+  }
 }

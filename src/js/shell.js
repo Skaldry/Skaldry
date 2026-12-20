@@ -298,9 +298,10 @@ function showKeys() {
       [
         ['Ctrl+N', 'New scene, or a new entry, event or task on those screens'],
         ['Ctrl+Shift+N', 'New chapter'],
-        ['@', 'Link to an entry'],
+        ['@', 'Link to an entry, or fill in a name in a title'],
         ['Ctrl+Alt+M', 'Add a comment'],
         ['Ctrl+Alt+R', 'Flag the selected text to revisit'],
+        ['Ctrl+Enter', 'Save and close a revisit note'],
         ['Ctrl+Alt+F', 'Insert a footnote']
       ]
     ],
@@ -367,12 +368,22 @@ function showAbout() {
     h(
       'p',
       {
-        className: 'muted'
+        className: 'muted about-version'
       },
-      'Version ' + SKALDRY_VERSION + '. Free and open source under the MIT License.'
+      'Free and open source under the MIT License.'
     ),
     doneBtn()
   ]);
+  // The version comes from the app itself (tauri.conf.json), so it can't fall out of step with a release.
+  const app = window.__TAURI__ && window.__TAURI__.app;
+  if (app && app.getVersion)
+    app
+      .getVersion()
+      .then(v => {
+        const p = document.querySelector('.about-version');
+        if (p && v) p.textContent = 'Version ' + v + '. ' + p.textContent;
+      })
+      .catch(() => {});
 }
 let altArm = false;
 function focusItem(n) {

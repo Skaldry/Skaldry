@@ -5,16 +5,16 @@ const HELP_FEATURES = [
   [
     'Writing',
     [
-      'Write one scene at a time. Chapters gather scenes, and opening a chapter shows all of its scenes as one page you can keep writing in. At the top or bottom edge of a scene, the Up and Down arrows move into the scene next to it.',
+      'Write one scene at a time. Chapters gather scenes, and opening a chapter shows all of its scenes as one page you can keep writing in. Settings > Writing > Scenes on chapter pages picks what marks each scene there: a divider and its name, either one, or neither. At the top or bottom edge of a scene, the Up and Down arrows move into the scene next to it.',
       'Press Ctrl+N (or choose File > New) for a new scene in the current chapter, or Ctrl+Shift+N for a new chapter. On a Codex screen, the Timeline or Tasks, Ctrl+N makes a new entry, event or task instead, and the File menu names what it will make.',
       'Click any title to rename it. Long titles wrap onto more lines so you can read the whole name, and Enter leaves the field. Anything new opens with its name selected, so you can type the real name straight away.',
       'Format with bold, italic, underline, strikethrough, headings, alignment and lists from the Format menu, or from the small toolbar that appears when you select text. View > Formatting toolbar keeps a full toolbar above the page.',
       'Give each scene a status (Draft, Revised or Final) in the side panel, and set a word target for a scene or chapter from its \u22ef menu.',
       'Set a point of view on a chapter and every scene in it follows, unless you have picked a different point of view for that scene.',
       'Select text and right-click to add a comment, or press Ctrl+Alt+M. Type @ in a comment to link to an entry, and hover over a commented passage to read its comment. Comments stay out of every export.',
-      'Flag anything you want to come back to. Select text and press Ctrl+Alt+R (or right-click and choose Flag for revisit), or flag a whole scene or chapter from its \u22ef menu. Flagged text is shaded blue; click it to add a note or resolve it. Revisit in the rail lists every flag in book order (Make task turns one into a task), and a small flag marks flagged scenes and chapters in the Write list. Flags never change your text and stay out of every export.',
+      'Flag anything you want to come back to. Select text and press Ctrl+Alt+R (or right-click and choose Flag for revisit), or flag a whole scene or chapter from its \u22ef menu. Flagged text is shaded blue; click it to add a note, then choose Done or press Ctrl+Enter (Cancel takes back a flag you just made). Right-click it to resolve it. Revisit in the rail lists every flag in book order, two lines each and folded under its scene (its icons resolve a flag or make it a task), and a small flag marks flagged scenes and chapters in the Write list. Flags never change your text and stay out of every export.',
       'Free write, second in the rail, is one long page for writing without a scene or chapter. To turn part of it into a scene, select the text and right-click (or press Ctrl+Alt+S), or mark where the scene starts and ends by right-clicking or with Ctrl+Alt+B and Ctrl+Alt+E. Pick a chapter (or make a new one) and where the scene goes. The text is copied, and stays on the page shaded red with a note saying where it went.',
-      'Type @ while writing to link to a character, plot, location, note or fact. Rename the entry later and every @ mention of it updates in your scenes, entries and comments. Skaldry saves a version of each scene before changing it.',
+      'Type @ while writing to link to a character, plot, location, note or fact. Rename the entry later and every @ mention of it updates in your scenes, entries and comments. Skaldry saves a version of each scene before changing it. In a title or another one-line box, @ suggests names too and types the one you pick as plain text.',
       'Show a second record beside the scene you are writing with split view (Ctrl+\\), or open any scene or record in a window of its own with Ctrl+Shift+O.',
       'View > Focus mode hides everything except your writing. Press Esc to come back.',
       'Add pictures to character, plot, location, note and fact pages with Edit > Insert image. Scenes and chapters stay text only.'
@@ -41,6 +41,7 @@ const HELP_FEATURES = [
       'The Timeline places events on your story\u2019s own calendar and links them to scenes. Open Calendar on its toolbar to count days, use real dates or set up an invented calendar.',
       'Add more timelines from the Timelines menu for parallel or overlapping stories, and put an event on as many as you need. Manage timelines adds, renames, reorders and deletes them; deleting a timeline keeps its events.',
       'Give an event a time of day to put several events on one day in order. Events without a time come first, like all-day entries.',
+      'Event notes take bold, italics and @ links, the same as a Codex page.',
       'Switch Lanes to Characters to see each character\u2019s own line, and Order to Manuscript to list events by where the book reaches them. Filter shows one character, plot or location at a time, and Zoom stretches the chart.'
     ]
   ],
@@ -97,9 +98,11 @@ const HELP_FEATURES = [
       'The rail on the left opens every view. Show its labels with the button at the bottom. Ctrl+1 to Ctrl+9 open Write, Board, Outline, Timeline and the first five Codex views in rail order.',
       'Drag the edge of either sidebar to resize it, and double-click the edge to reset it. Hide the left sidebar with Ctrl+[ and the right panel with Ctrl+], or use the arrow on the edge.',
       'Parchment (light) and Raven (dark) are the built-in themes, and Match system switches between them with your computer. Make your own in Settings > Appearance: pick a background and an accent, and Skaldry chooses readable text and the remaining colors.',
+      'Everything you write sits on a writing sheet, a bordered page set apart from the title and fields around it. Scenes, Free write, events, Codex entries, tasks and the split panel each have one, and a chapter is one sheet with its scene names dividing it. In Write and Free write the formatting toolbar stays pinned above the page; elsewhere it sits at the top of the sheet. Focus mode keeps the sheet.',
       'Settings (Ctrl+,) has four tabs: Appearance, Writing, Story and Organize.',
       'Zoom the whole window with Ctrl+= and Ctrl+-, and reset it with Ctrl+0.',
-      'On a Mac, use Cmd wherever Help says Ctrl.'
+      'Selected text shows in gray, so it never looks like a comment (tan), a revisit flag (blue) or text made into a scene (red).',
+      'On a Mac, menus, Help and the shortcuts list name the Mac keys: Command (\u2318) wherever Windows says Ctrl, Option (\u2325) for Alt and \u21e7 for Shift.'
     ]
   ],
   [
@@ -111,7 +114,8 @@ const HELP_FEATURES = [
       'File > Import draft brings in a Word, Markdown or text file. Heading 1 lines start chapters, Heading 2 lines start scenes, and a line of *** or --- starts a new scene.',
       'Press Delete, or right-click and choose Delete, and confirm to move an item to the Trash. File > Trash restores items, and Delete forever or Empty trash removes them for good after a second click.',
       'Every scene and entry keeps its last 30 versions, saved as you work and before a large cut, a replace, a rename or a restore. Right-click any item and choose Version history, or use Edit > Version history.',
-      'If you change project files outside Skaldry, it picks up the changes when you come back to its window.'
+      'If you change project files outside Skaldry, it picks up the changes when you come back to its window.',
+      'Help > About Skaldry shows the version you are running.'
     ]
   ]
 ];
@@ -139,11 +143,11 @@ const HELP_WALKS = [
   [
     'Flag things to revisit',
     [
-      'Select a passage in a scene and press Ctrl+Alt+R, or right-click and choose Flag for revisit.',
+      'Select a passage in a scene and press Ctrl+Alt+R, click Revisit on the small toolbar above the selection, or right-click and choose Flag for revisit.',
       'To flag a whole scene or chapter, open its \u22ef menu and choose Flag scene to revisit or Flag chapter to revisit.',
-      'Click shaded text to add a note to its flag, or to resolve it.',
-      'Revisit in the rail lists every open flag in book order. Click one to jump to it, and turn on Show resolved to see the ones you have finished.',
-      'To turn a flag into a task, choose Make task beside it in Revisit, or right-click the shaded text.'
+      'Type a note in the card that opens and choose Done or press Ctrl+Enter. Click shaded text later to change the note, or right-click it to resolve the flag.',
+      'Revisit in the rail lists every open flag in book order, folded under its scene: the passage on one line and your note below it. Click a flag to read it in full, edit the note or choose Show in scene. The check mark resolves it, and Show resolved brings back the ones you have finished.',
+      'To turn a flag into a task, click the task icon beside it in Revisit, or right-click the shaded text.'
     ]
   ],
   [

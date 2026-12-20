@@ -475,7 +475,7 @@ function freeWriteView(main) {
         h('span', { className: 'muted' }, 'Select text and press Ctrl+Alt+S, or mark a start and end with Ctrl+Alt+B and Ctrl+Alt+E, to make a scene.')
       )
     ),
-    ed
+    writingSheet(ed)
   );
   if (fw && uiState.hist === fw.id) page.append(historyPanel(fw));
   const moved = ((fw && fw.moved) || []).slice().sort((a, b) => b.t - a.t);

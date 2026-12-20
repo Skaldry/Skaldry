@@ -7,7 +7,7 @@ Skaldry's look is set by a small set of CSS custom properties at the top of `src
 | Layer | Tokens | Who sets them |
 | --- | --- | --- |
 | Brand | `--font-ui`, `--font-display`, `--font-mono`, `--brand-parchment`, `--brand-espresso`, `--brand-rust` | `app.css`. Replace these to rebrand. |
-| Fixed marks | `--status-draft`, `--status-revised`, `--status-final`, `--hl-comment`, `--hl-find`, `--hl-find-current` | `app.css`. The same in every theme. |
+| Fixed marks | `--status-draft`, `--status-revised`, `--status-final`, `--hl-comment`, `--hl-find`, `--hl-find-current`, `--hl-select` | `app.css`. The same in every theme, except that dark themes get lighter versions of `--hl-select`, `--hl-moved` and `--hl-revisit`. `--hl-select` (selected text) is a neutral gray so it never looks like a comment, flag or moved text. |
 | Theme colors | `--pg`, `--bar`, `--side`, `--ctl`, `--ink`, `--mut`, `--ln`, `--hov`, `--sel`, `--acc`, `--accbg`, `--trk` | Each theme in `js/settings.js`, derived from three colors by `features/custom-themes.js`. Custom themes set them too. |
 | Scale | `--text-*`, `--radius-*`, `--shadow-dialog`, `--dur` | `app.css`. Shared by every theme. |
 
@@ -105,6 +105,14 @@ Text fields and drop-down lists share one shape: `--field-h` (34px) tall, `--fie
 
 Every dialog opens with the same title bar: centered title, `--side` background and a bottom border. Small dialogs (Settings, confirmations) close with their buttons. Full-size sheets (Statistics, Export, Help, Templates) add a close button and, when you came from another sheet, Back.
 
-## Record pages
+## Writing sheet
 
-Character, plot, location, note, fact and research pages keep the centered header and fields on the plain page. The writing area below them sits on a sheet: `--ctl` background, a 1px `--ln` border, `--radius-md` corners and the `--sh` shadow, so it reads as a page of its own.
+Every place you write puts its text on a sheet, made with `writingSheet()` (ui.js) and styled by `.writing-sheet`: `--ctl` background, a 1px `--ln` border, `--radius-md` corners and the `--sh` shadow, so it reads as a page of its own. Titles, headers and fields stay on the plain page above it.
+
+- Codex entries (character, plot, location, note, fact, research), tasks, event notes and entries in the split panel: the formatting toolbar sits at the top of the sheet.
+- Scenes (also in the split panel) and Free write: the toolbar stays pinned in the bar above the page, and only the text is on the sheet. Word counts sit below it.
+- Chapters: one sheet holds every scene, with a divider line and the scene's name between them. Settings > Writing > Scenes on chapter pages (`prefs.sb`, set as `data-scene-breaks` on the root) can show the divider only, the name only, or neither.
+- Events: the notes sit on a sheet under their Notes label, below the event's fields.
+- Focus mode keeps the sheet.
+
+A page holding a sheet is 70px wider than the Writing width setting, so that setting stays the width of the text itself.

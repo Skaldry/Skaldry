@@ -149,6 +149,9 @@ let themeId = (() => {
 deriveBuiltInThemes();
 loadCustomThemes();
 applyTheme();
+document.addEventListener('focusout', e => {
+  if (mentionPicker && mentionPicker.field === e.target) closeMentionPicker();
+});
 document.addEventListener('selectionchange', () => {
   const s = getSelection();
   if (s && s.rangeCount) {
@@ -202,6 +205,15 @@ document.addEventListener(
   'input',
   e => {
     const t = e.target;
+    if (t && mentionField(t)) {
+      // Titles and other plain boxes: @ suggests names and types the one picked as plain text (#45).
+      if (e.data === '@') {
+        const at = t.selectionStart - 1;
+        if (at >= 0 && (at === 0 || /\s/.test(t.value[at - 1]))) mentionPicker = { field: t, at, sel: 0 };
+      }
+      if (mentionPicker) paintMentionPicker();
+      return;
+    }
     if (!t || !t.isContentEditable) return;
     if (e.data === '@') {
       const s = getSelection();
@@ -505,7 +517,7 @@ document.addEventListener(
   },
   true
 );
-searchInput.placeholder = 'Search (Ctrl+K)';
+searchInput.placeholder = keyText('Search (Ctrl+K)');
 const HIGHLIGHTS_SUPPORTED = typeof CSS !== 'undefined' && CSS.highlights && typeof Highlight !== 'undefined';
 document.addEventListener(
   'keydown',
