@@ -1,6 +1,6 @@
 [package]
 name = "skaldry"
-version = "0.1.1"
+version = "0.1.2"
 description = "Skaldry, a novel-writing app"
 authors = ["Skaldry contributors"]
 license = "MIT"

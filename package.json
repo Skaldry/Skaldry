@@ -1,6 +1,6 @@
 {
   "name": "skaldry",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "private": true,
   "description": "A novel-writing app that keeps your book as plain Markdown files.",
   "license": "MIT",
