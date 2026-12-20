@@ -2162,6 +2162,52 @@ test('the right panel steps aside in narrow windows, and your own choice wins (#
   width(1024);
   assert.ok(hidden(), 'keeps it hidden in a narrow one too');
 });
+test('word counts and the daily goal can be hidden, and hiding counts hides the goal (#65)', async () => {
+  const t = boot({ files: project(), project: '/home/u/Book' });
+  await t.ready();
+  t.ev("window.C=createRecord('chapter',{name:'Low Tide'});window.S=createRecord('scene',{parent:C,name:'The supply boat',cast:[]});records[S].text='Nora kept one hand on the rail.';openRecord(S)");
+  const foot = () => t.q('footer')[0].textContent,
+    seen = () => ({
+      nav: t.q('main nav .item-count').length > 0,
+      total: !!t.q('#novelwc').length,
+      scene: /Scene\s*7/.test(foot()),
+      novel: /Novel\s*7/.test(foot()),
+      today: /Today/.test(foot())
+    }),
+    on = { nav: true, total: true, scene: true, novel: true, today: true },
+    off = { nav: false, total: false, scene: false, novel: false, today: false };
+  assert.deepEqual(seen(), on, 'all counts show by default');
+  // The daily goal goes on its own.
+  t.ev('showDailyGoal(false)');
+  assert.deepEqual(seen(), { ...on, today: false }, 'only Today is gone');
+  t.ev('showDailyGoal(true)');
+  // Word counts off hides every count on the writing screens, and the goal with them.
+  t.ev('showWordCounts(false)');
+  assert.deepEqual(seen(), off);
+  assert.equal(JSON.parse(t.w.localStorage.getItem('skaldry-prefs')).wc, false, 'the choice is saved');
+  t.ev('openRecord(C)');
+  assert.ok(!t.q('.chapter-words').length, 'no count on the chapter page');
+  t.ev("view='Board';group='Chapters';render()");
+  assert.ok(!t.q('.word-total').length, 'none on the Board');
+  t.ev("view='Outline';uiState.om='table';render()");
+  assert.ok(!t.q('th').some(x => /Words/.test(x.textContent)), 'no Words column in the Outline table');
+  t.ev("view='Free write';render()");
+  assert.ok(!/\d\s*words/.test(t.q('main .stats').map(x => x.textContent).join(' ')), 'none in Free write');
+  // Settings offers the goal only while counts show; the View menu grays it out.
+  t.ev("openSettings('Writing')");
+  const labels = () => t.q('.setb label').map(l => l.firstChild.textContent);
+  assert.ok(labels().includes('Word counts') && !labels().includes('Daily goal'));
+  const sel = t.q('.setb label').find(l => l.firstChild.textContent === 'Word counts').querySelector('select');
+  sel.value = 'show';
+  sel.dispatchEvent(new t.w.Event('change', { bubbles: true }));
+  assert.ok(labels().includes('Daily goal'), 'Daily goal returns with word counts');
+  t.ev('closeDialog()');
+  t.ev("view='Outline';render()");
+  assert.ok(t.q('th').some(x => /Words/.test(x.textContent)), 'the Words column is back');
+  // Stats still count with everything hidden.
+  t.ev("showWordCounts(false);view='Stats';render()");
+  assert.ok(/\d/.test(t.q('main')[0].textContent), 'Writing statistics still show numbers');
+});
 (async () => {
   let failed = 0;
   for (const {

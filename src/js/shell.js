@@ -213,7 +213,7 @@ function drawFooter() {
       )
     ];
   if (ready) {
-    if (view === 'Write' && scene && !scene.trashed) {
+    if (view === 'Write' && scene && !scene.trashed && countsOn()) {
       if (scene.type === 'scene')
         p.push(
           h('span', {}, 'Scene ', h('strong', {}, formatNumber(words(scene.text)))),
@@ -223,23 +223,27 @@ function drawFooter() {
     }
     const t = total();
     p.push(
-      h(
-        'button',
-        { className: 'fgoal', title: 'Writing statistics', onclick: () => ((view = 'Stats'), render()) },
-        'Novel ',
-        h('strong', {}, formatNumber(t))
-      ),
-      h(
-        'button',
-        {
-          className: 'fgoal',
-          title: 'Set your daily word goal',
-          onclick: openGoal
-        },
-        'Today ',
-        h('strong', {}, formatNumber(wordsToday())),
-        prefs.goal ? ' of ' + formatNumber(prefs.goal) : ', set a goal'
-      )
+      countsOn()
+        ? h(
+            'button',
+            { className: 'fgoal', title: 'Writing statistics', onclick: () => ((view = 'Stats'), render()) },
+            'Novel ',
+            h('strong', {}, formatNumber(t))
+          )
+        : null,
+      goalOn()
+        ? h(
+            'button',
+            {
+              className: 'fgoal',
+              title: 'Set your daily word goal',
+              onclick: openGoal
+            },
+            'Today ',
+            h('strong', {}, formatNumber(wordsToday())),
+            prefs.goal ? ' of ' + formatNumber(prefs.goal) : ', set a goal'
+          )
+        : null
     );
   }
   footer.replaceChildren(
@@ -527,6 +531,8 @@ function menus() {
       ['Show rail labels', prefs.rail ? '\u2713' : '', () => (setPref('rail', !prefs.rail), render())],
       ['Writing statistics', '', () => ((view = 'Stats'), render())],
       ['Formatting toolbar', prefs.tb ? '\u2713' : '', () => (setPref('tb', !prefs.tb), render())],
+      ['Word counts', countsOn() ? '\u2713' : '', () => showWordCounts(!countsOn())],
+      ['Daily goal', goalOn() ? '\u2713' : '', () => showDailyGoal(!goalOn()), !countsOn()],
       [
         'Open in new window',
         'Ctrl+Shift+O',

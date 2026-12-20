@@ -20,9 +20,9 @@ function outlineTable(main) {
         return e ? e.start : Infinity;
       }
     ],
-    ['Words', s => formatNumber(words(s.text)), s => words(s.text)],
+    countsOn() ? ['Words', s => formatNumber(words(s.text)), s => words(s.text)] : null,
     ...outlineFieldColumns()
-  ];
+  ].filter(Boolean);
   const o = uiState.os || {
       k: -1,
       d: 1
@@ -537,9 +537,8 @@ function outlineView(main) {
               className: 'outline-meta'
             },
             ss.length +
-              (ss.length === 1 ? ' scene, ' : ' scenes, ') +
-              formatNumber(chapterWords(c.id)) +
-              ' words'
+              (ss.length === 1 ? ' scene' : ' scenes') +
+              (countsOn() ? ', ' + formatNumber(chapterWords(c.id)) + ' words' : '')
           )
         ]),
         open
@@ -575,13 +574,15 @@ function outlineView(main) {
                     },
                     s.synopsis || ''
                   ),
-                  h(
-                    'span',
-                    {
-                      className: 'outline-meta'
-                    },
-                    formatNumber(words(s.text))
-                  )
+                  countsOn()
+                    ? h(
+                        'span',
+                        {
+                          className: 'outline-meta'
+                        },
+                        formatNumber(words(s.text))
+                      )
+                    : null
                 ]),
                 ex
                   ? h(
@@ -702,7 +703,7 @@ function outlineView(main) {
         {
           className: 'stats'
         },
-        statItem(formatNumber(chapterWords(sel.id)), 'words')
+        countsOn() ? statItem(formatNumber(chapterWords(sel.id)), 'words') : null
       ),
       h(
         'div',
@@ -737,7 +738,7 @@ function outlineView(main) {
         {
           className: 'stats'
         },
-        statItem(formatNumber(words(sel.text)), 'words')
+        countsOn() ? statItem(formatNumber(words(sel.text)), 'words') : null
       ),
       h(
         'div',

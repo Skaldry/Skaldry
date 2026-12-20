@@ -352,8 +352,8 @@ function recordView(main) {
       o.stats = [
         statItem(formatNumber(inn.length), inn.length === 1 ? 'scene' : 'scenes'),
         h('span', {}, 'First seen ', h('strong', {}, inn[0] ? records[inn[0].parent].name : 'not yet')),
-        statItem(formatNumber(inn.reduce((n, s) => n + words(s.text), 0)), 'words')
-      ];
+        countsOn() ? statItem(formatNumber(inn.reduce((n, s) => n + words(s.text), 0)), 'words') : null
+      ].filter(Boolean);
       o.bars = sceneBars(on, s => words(s.text));
     }
     if (type === 'place') {

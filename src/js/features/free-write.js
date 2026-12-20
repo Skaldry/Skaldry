@@ -468,7 +468,7 @@ function freeWriteView(main) {
       h(
         'div',
         { className: 'stats' },
-        h('span', {}, count, ' words'),
+        countsOn() ? h('span', {}, count, ' words') : null,
         h('span', { className: 'muted' }, 'Select text and press Ctrl+Shift+S, or mark a start and end with Ctrl+Shift+B and Ctrl+Shift+E, to make a scene.')
       )
     ),
