@@ -16,8 +16,12 @@ Source of the design canvas "Skaldry design directions". Open the canvas on clau
 - Timeline: one line per event, a solid diamond for events tied to a scene and a hollow one for the rest, no day gridlines.
 - The binder collapses to the icon rail (`Rail-Light.dc.html`): the same groups in the same order (Planning, Manuscript, Memory) divided by short rules, Trash and the expand button at the bottom, and the app's existing icons.
 
+- Start screen (`Start-Light`): the mark, New project and Open a folder on the left, a table of recent books on the right.
+- Free write (`FreeWrite-Light`): its own tab beside Write. Passages copied into scenes stay on the page with a pale rust shade and a line naming the scene; an open scene-start mark shows as a bracket in the margin. The side panel lists the shortcuts and every scene made from the page.
+- Focus mode (`Focus-Light`): only the sheet on the desk, with the word count and "Esc leaves focus" in small muted type below.
+
 ## Still to design
 
-Start screen, Free write page, chapter page, Focus mode, Tasks, Revisit, Plot grid, other Codex entry types and an empty entry, Research, the dialog sheets (Settings, Statistics, Export, Help), small parts (search palette, menus, popovers, version history). Bring the Codex pages onto the new sidebar, and make dark versions of Board, Outline and Timeline.
+Chapter page, Tasks, Revisit, Plot grid, other Codex entry types and an empty entry, Research, the dialog sheets (Settings, Statistics, Export, Help), small parts (search palette, menus, popovers, version history). Make dark versions of Board, Outline and Timeline.
 
 Round 1 (`Main`, `A-Vellum`, `B-Nightwatch`, `C-Saga`) is the first exploration, kept for reference.
