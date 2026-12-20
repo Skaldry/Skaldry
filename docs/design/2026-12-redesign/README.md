@@ -9,7 +9,12 @@ Source of the design canvas "Skaldry design directions". Open the canvas on clau
 - Fonts: Alegreya and Alegreya SC for titles and labels, Literata for the manuscript, the system UI font for controls. Every number in the interface uses lining figures in the UI font.
 - Sidebar: Planning (Board, Outline, Timeline, Tasks) at the top, then Manuscript, then Memory (the Codex, with Research). Trash at the bottom.
 - Write and Free write are tabs above the page.
-- Scene status shown by shape and word: ○ Draft, ◐ In revision, ● Final.
+- Scene status shown by shape and word: ○ Draft, ◐ In revision, ● Final (PR #67 renames Revised in the app).
+- Corners are soft, never round: 2px marks, 5px buttons, fields and the selected row (inset 6px from the panel edge), 6px cards and the sheet, 8px dialogs (PR #68).
+- Section labels and page titles stay bold small caps. The typeface is still being chosen on `Labels.dc.html`: Alegreya SC now, EB Garamond small caps recommended.
+- No colored rules under titles or chapter headings. Plots show as small square swatches.
+- Timeline: one line per event, a solid diamond for events tied to a scene and a hollow one for the rest, no day gridlines.
+- The binder collapses to the icon rail (`Rail-Light.dc.html`): the same groups in the same order (Planning, Manuscript, Memory) divided by short rules, Trash and the expand button at the bottom, and the app's existing icons.
 
 ## Still to design
 
