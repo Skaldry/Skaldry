@@ -38,6 +38,7 @@ Each header line is `key: value`, where the value is written as JSON. JSON value
 | `status` | A scene's status: `draft`, `revised` or `final` |
 | `target` | A word target for a scene or chapter |
 | `comments` | A scene's comments: quote, text, date, and whether resolved. Never exported |
+| `revisit` | Scenes and chapters: flags to come back to (see Revisit flags below). Never exported |
 | `povOwn` | `true` when a scene chose its own point of view instead of following its chapter |
 | `cat` | The category a character, plot, location, world note or fact is filed under |
 | `parent` | For locations, plots and world notes, the record it sits inside (a sub-plot's parent plot, for example) |
@@ -47,6 +48,8 @@ Each header line is `key: value`, where the value is written as JSON. JSON value
 | `book`, `act` | For chapters, the book (in a series) and act they belong to |
 | `cat`, `folder` | A Codex entry's category, and the folder within that category |
 | `lines` | The timelines an event sits on, as timeline ids. An event without it is on the first timeline |
+| `start`, `end` | An event's first and last day, as a day number on the project's calendar |
+| `startTime`, `endTime` | An event's optional time of day, as 24-hour `HH:MM` text. Same-day events sort by it |
 
 ## Text formatting
 
@@ -100,6 +103,10 @@ The list of timelines is saved with the calendar settings in `skaldry.json` (`ti
 ## Free write
 
 The free write page is one record of type `freewrite`, saved as `freewrite/Free write.md` the first time you type on it. Its `moved` list notes each passage made into a scene: the scene's `sid`, the time `t`, a short readable `q`, and the passage's first and last 60 characters with spaces removed (`a` and `z`) plus its length `n`, which is how the shading finds the passage again. Making a scene only copies text; nothing on the page is removed. Removing a note never touches the scene. The page keeps text versions the same way a scene does.
+
+## Revisit flags
+
+A scene or chapter can hold a `revisit` list. Each flag has an `id`, the time `t`, an optional `note`, and `done` (true once resolved; resolved flags are kept). A flag on a passage also keeps a short readable `q` and the passage's first and last 30 characters with spaces removed (`a` and `z`) plus its length `n`, the same way Free write finds moved text. A flag with an empty `a` covers the whole scene or chapter. Flagging never changes the text. If the start or end of a flagged passage is rewritten, the shading can no longer find it, but the flag stays listed in Open items. Older projects have no `revisit` field and open unchanged.
 
 ## Version history
 

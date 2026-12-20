@@ -10,8 +10,8 @@ function inStoryOrder(sceneList) {
     .map((scene, position) => {
       const first = events
         .filter(e => (e.scenes || []).includes(scene.id))
-        .sort((a, b) => a.start - b.start)[0];
-      if (first) lastTime = first.start;
+        .sort((a, b) => eventMoment(a) - eventMoment(b))[0];
+      if (first) lastTime = eventMoment(first);
       return { scene, position, time: lastTime };
     })
     .sort((a, b) => a.time - b.time || a.position - b.position)
@@ -33,7 +33,7 @@ function manuscriptOrderEvents(events) {
       .sort(
         (a, b) =>
           (a.s ? order.indexOf(a.s.id) : Infinity) - (b.s ? order.indexOf(b.s.id) : Infinity) ||
-          a.e.start - b.e.start
+          eventMoment(a.e) - eventMoment(b.e)
       );
   if (!list.length) return emptyState('No events yet', '', null, 'Add events to see them here.');
   const chosen = uiState.ev,
@@ -59,7 +59,7 @@ function manuscriptOrderEvents(events) {
         h(
           'small',
           { className: 'muted' },
-          ' ' + formatStoryDate(e.start) + (others.length ? ' \u00b7 also in ' + others.map(s => s.name).join(', ') : '')
+          ' ' + formatEventSpan(e) + (others.length ? ' \u00b7 also in ' + others.map(s => s.name).join(', ') : '')
         )
       );
     },

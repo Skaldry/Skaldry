@@ -5,3 +5,4 @@ src-tauri/gen/
 Thumbs.db
 dist/
 tests/screenshots/
+.sf/

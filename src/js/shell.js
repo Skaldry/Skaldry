@@ -154,7 +154,8 @@ function render() {
     Help: helpView,
     Themes: themesView,
     Stats: statsView,
-    'Free write': freeWriteView
+    'Free write': freeWriteView,
+    'Open items': openItemsView
   };
   const drawView = name => SCREENS[name] || recordView;
   if (MENU_SCREENS.has(view)) {
@@ -252,43 +253,82 @@ function refToggle() {
 }
 function showKeys() {
   const K = [
-    ['Ctrl+N', 'New scene in this chapter'],
-    ['Ctrl+Shift+N', 'New chapter'],
-    ['Ctrl+Shift+O', 'Open in a new window'],
-    ['Ctrl+\\', 'Split view on or off'],
-    ['Ctrl+1 to Ctrl+9', 'Go to a view'],
-    ['Ctrl+[ and Ctrl+]', 'Hide or show the sidebars'],
-    ['\u2191 \u2193, Home, End', 'Move through sidebars and the Outline'],
-    ['F2', 'Rename the selected item'],
-    ['Tab', 'Next column or card title on the Board'],
-    ['Ctrl+S', 'Save now'],
-    ['Ctrl+F', 'Find in this page'],
-    ['Ctrl+K', 'Search the whole project'],
-    ['Ctrl+H', 'Find and replace'],
-    ['Ctrl+B, Ctrl+I', 'Bold, italic'],
-    ['Ctrl+Z, Ctrl+Y', 'Undo, redo'],
-    ['Ctrl+,', 'Settings'],
-    ['@', 'Link to an entry while writing'],
-    ['Ctrl+Alt+S', 'Free write: make a scene from the selected text'],
-    ['Ctrl+Alt+B, Ctrl+Alt+E', 'Free write: mark where a scene begins and ends'],
-    ['F10 or Alt', 'Open the menus, then use the arrow keys'],
-    ['Tab', 'Change the filter while searching'],
-    ['Esc', 'Close a menu or window, leave focus mode, or go back'],
-    ['Up, Down', 'Move between scenes at the edge of a scene on a chapter page']
+    [
+      'General',
+      [
+        ['Ctrl+S', 'Save now'],
+        ['Ctrl+Z, Ctrl+Y', 'Undo, redo'],
+        ['Ctrl+O', 'Switch project'],
+        ['Ctrl+,', 'Settings'],
+        ['F10 or Alt', 'Open the menus, then use the arrow keys'],
+        ['Esc', 'Close a menu or window, leave focus mode, or go back'],
+        ['Delete', 'Move the selected item to the Trash']
+      ]
+    ],
+    [
+      'Getting around',
+      [
+        ['Ctrl+1 to Ctrl+9', 'Go to a view, in rail order'],
+        ['Ctrl+[ and Ctrl+]', 'Hide or show the sidebars'],
+        ['Ctrl+\\', 'Split view on or off'],
+        ['Ctrl+Shift+O', 'Open in a new window'],
+        ['\u2191 \u2193, Home, End', 'Move through sidebars and the Outline'],
+        ['F2', 'Rename the selected item'],
+        ['Enter', 'Finish editing a title or name'],
+        ['Tab', 'Next column or card title on the Board'],
+        ['\u2191 \u2193', 'Move between scenes at the edge of a scene on a chapter page'],
+        ['Ctrl+= and Ctrl+-', 'Zoom in or out'],
+        ['Ctrl+0', 'Actual size']
+      ]
+    ],
+    [
+      'Writing',
+      [
+        ['Ctrl+N', 'New scene in this chapter'],
+        ['Ctrl+Shift+N', 'New chapter'],
+        ['@', 'Link to an entry'],
+        ['Ctrl+Alt+M', 'Add a comment'],
+        ['Ctrl+Alt+R', 'Flag the selected text to revisit'],
+        ['Ctrl+Alt+F', 'Insert a footnote']
+      ]
+    ],
+    [
+      'Formatting',
+      [
+        ['Ctrl+B, Ctrl+I, Ctrl+U', 'Bold, italic, underline'],
+        ['Ctrl+L, Ctrl+E, Ctrl+R', 'Align left, center, right'],
+        ['Ctrl+J', 'Justify']
+      ]
+    ],
+    [
+      'Free write',
+      [
+        ['Ctrl+Alt+S', 'Make a scene from the selected text'],
+        ['Ctrl+Alt+B, Ctrl+Alt+E', 'Mark where a scene begins and ends']
+      ]
+    ],
+    [
+      'Finding',
+      [
+        ['Ctrl+F', 'Find in this page'],
+        ['Ctrl+K', 'Search the whole project'],
+        ['Tab', 'Change the filter while searching'],
+        ['Ctrl+H', 'Find and replace']
+      ]
+    ]
   ];
-  openDialog('Keyboard shortcuts', [
-    ...K.map(([k, d]) =>
-      h(
-        'div',
-        {
-          className: 'krow'
-        },
-        h('span', {}, d),
-        h('kbd', {}, k)
-      )
-    ),
-    doneBtn()
-  ]);
+  openDialog(
+    'Keyboard shortcuts',
+    [
+      ...K.flatMap(([group, rows]) => [
+        h('h3', { className: 'keys-group' }, group),
+        ...rows.map(([k, d]) => h('div', { className: 'krow' }, h('span', {}, d), h('kbd', {}, k)))
+      ]),
+      h('p', { className: 'muted keys-note' }, 'On a Mac, use Cmd in place of Ctrl.'),
+      doneBtn()
+    ],
+    true
+  );
 }
 function showAbout() {
   openDialog('About Skaldry', [
@@ -428,6 +468,12 @@ function menus() {
         'Ctrl+Alt+M',
         () => addComment(),
         !(view === 'Write' && records[uiState.Write] && records[uiState.Write].type === 'scene')
+      ],
+      [
+        'Flag for revisit',
+        'Ctrl+Alt+R',
+        flagSelection,
+        !(view === 'Write' && records[uiState.Write] && !records[uiState.Write].trashed)
       ],
       [
         'Insert footnote',
@@ -762,5 +808,6 @@ function decorateView() {
   }
   paintCommentHL();
   paintMovedHL();
+  decorateRevisit();
   if (uiState.find) drawFind();
 }

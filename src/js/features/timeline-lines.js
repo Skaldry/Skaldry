@@ -139,7 +139,7 @@ function stackLane(events, x0, ppd) {
   for (const e of events) {
     const left = (e.start - x0) * ppd,
       w = Math.max(6, (e.end + 1 - e.start) * ppd),
-      reach = left + (barTooShort(e.name, w) ? w + LABEL_GAP + labelWidth(e.name) : w);
+      reach = left + (barTooShort(barLabel(e), w) ? w + LABEL_GAP + labelWidth(barLabel(e)) : w);
     let row = ends.findIndex(end => end + 4 <= left);
     if (row < 0) row = ends.length;
     ends[row] = reach;

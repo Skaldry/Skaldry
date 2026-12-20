@@ -282,6 +282,7 @@ function writeView(main) {
         moreMenu([
           ...order,
           ['Word target\u2026', () => wordTargetDialog(scene)],
+          revisitMenuItem(scene),
           ['Delete chapter\u2026', () => confirmDelete(scene)]
         ]),
         h(
@@ -340,6 +341,7 @@ function writeView(main) {
       moreMenu([
         ...order,
         ['Word target\u2026', () => wordTargetDialog(scene)],
+        revisitMenuItem(scene),
         ['Delete scene\u2026', () => confirmDelete(scene)]
       ]),
       ch

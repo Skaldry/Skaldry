@@ -581,6 +581,7 @@ document.addEventListener(
     const sid = ed.dataset.sid,
       items = [
         ['Add comment', () => addComment(sid), 'Ctrl+Alt+M'],
+        ['Flag for revisit', flagSelection, 'Ctrl+Alt+R'],
         ['Copy', () => document.execCommand('copy'), 'Ctrl+C'],
         ['Cut', () => document.execCommand('cut'), 'Ctrl+X']
       ];

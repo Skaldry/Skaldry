@@ -56,10 +56,63 @@ function formatStoryDate(t) {
   }
   return (c.unit || 'Day') + ' ' + t;
 }
+// Optional time of day on an event, saved as "HH:MM" (24-hour) in startTime and endTime. Events on the
+// same day sort by it; an event with no time comes first, like an all-day entry.
+const minutesOf = t => {
+  const m = /^(\d{1,2}):(\d{2})$/.exec(t || '');
+  return m ? +m[1] * 60 + +m[2] : null;
+};
+const eventMoment = e => e.start + ((minutesOf(e.startTime) ?? -1) + 1) / 1442;
+function formatTimeOfDay(t) {
+  const m = minutesOf(t);
+  if (m == null) return '';
+  try {
+    return new Date(Date.UTC(2000, 0, 1, Math.floor(m / 60), m % 60)).toLocaleTimeString([], {
+      hour: 'numeric',
+      minute: '2-digit',
+      timeZone: 'UTC'
+    });
+  } catch (e) {
+    return t;
+  }
+}
+// "Day 3, 9:00 AM to Day 4, 6:30 PM", leaving out what isn't set.
+function formatEventSpan(e) {
+  const at = (d, t) => formatStoryDate(d) + (minutesOf(t) != null ? ', ' + formatTimeOfDay(t) : ''),
+    a = at(e.start, e.startTime);
+  if (e.end > e.start) return a + ' to ' + at(e.end, e.endTime);
+  return minutesOf(e.endTime) != null && e.endTime !== e.startTime
+    ? a + (minutesOf(e.startTime) != null ? ' to ' : ', until ') + formatTimeOfDay(e.endTime)
+    : a;
+}
+// A bar's text: the name, then the start time when one is set.
+const barLabel = e => e.name + (minutesOf(e.startTime) != null ? ' \u00b7 ' + formatTimeOfDay(e.startTime) : '');
+function timeOfDayField(label, ev, key) {
+  return h(
+    'label',
+    { className: 'time-of-day' },
+    label,
+    h('input', {
+      type: 'time',
+      value: minutesOf(ev[key]) != null ? ev[key] : '',
+      onchange: e => {
+        const v = e.target.value;
+        if (v && minutesOf(v) == null) return;
+        setField(ev.id, key, v);
+        const x = records[ev.id];
+        // On a one-day event, an end time before the start time moves up to meet it.
+        if (x.end === x.start && minutesOf(x.startTime) != null && minutesOf(x.endTime) != null &&
+            minutesOf(x.endTime) < minutesOf(x.startTime))
+          setField(ev.id, key === 'startTime' ? 'endTime' : 'startTime', v);
+        render();
+      }
+    })
+  );
+}
 const storyTime = s => {
   const e = recordsOf('event')
     .filter(x => (x.scenes || []).includes(s.id))
-    .sort((a, b) => a.start - b.start)[0];
+    .sort((a, b) => eventMoment(a) - eventMoment(b))[0];
   return e ? formatStoryDate(e.start) : '';
 };
 const sceneEvents = scene => {
@@ -193,7 +246,7 @@ function timelineView(main) {
   const c = timelineConfig(),
     ev = records[uiState.ev],
     f = uiState.tf || (uiState.tf = {}),
-    all_ = recordsOf('event').sort((a, b) => a.start - b.start || a.order - b.order);
+    all_ = recordsOf('event').sort((a, b) => eventMoment(a) - eventMoment(b) || a.order - b.order);
   const nav = h(
     'nav',
     {},
@@ -218,7 +271,7 @@ function timelineView(main) {
       lanes = timelineLanes(vis);
     const bar = (e, row, left, w) => {
       const b = makeButton(
-        e.name,
+        barLabel(e),
         () => {
           uiState.ev = ev && ev.id === e.id ? null : e.id;
           render();
@@ -229,14 +282,13 @@ function timelineView(main) {
       b.title =
         e.name +
         ': ' +
-        formatStoryDate(e.start) +
-        (e.end > e.start ? ' to ' + formatStoryDate(e.end) : '') +
+        formatEventSpan(e) +
         (timelineLines().length > 1 ? ' \u00b7 ' + on.join(', ') : '');
       Object.assign(b.style, { left: left + 'px', width: w + 'px', top: 6 + row * BAR_ROW + 'px' });
-      if (!barTooShort(e.name, w)) return b;
+      if (!barTooShort(barLabel(e), w)) return b;
       b.textContent = '';
-      b.setAttribute('aria-label', e.name);
-      const l = h('span', { className: 'blab' }, e.name);
+      b.setAttribute('aria-label', barLabel(e));
+      const l = h('span', { className: 'blab' }, barLabel(e));
       Object.assign(l.style, { left: left + w + LABEL_GAP + 'px', top: 11 + row * BAR_ROW + 'px' });
       return [b, l];
     };
@@ -336,10 +388,10 @@ function timelineView(main) {
         {
           className: 'evsub'
         },
-        formatStoryDate(ev.start) + (ev.end > ev.start ? ' to ' + formatStoryDate(ev.end) : '')
+        formatEventSpan(ev)
       ),
-      timeField('Starts', ev, 'start'),
-      timeField('Ends', ev, 'end'),
+      h('div', { className: 'event-when' }, timeField('Starts', ev, 'start'), timeOfDayField('Time', ev, 'startTime')),
+      h('div', { className: 'event-when' }, timeField('Ends', ev, 'end'), timeOfDayField('Time', ev, 'endTime')),
       eventLinesField(ev),
       selectField('Location', ev.loc, placeOpts(), v => setField(ev.id, 'loc', v)),
       checklistItems('Characters', 'char', ev),

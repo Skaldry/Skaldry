@@ -148,6 +148,8 @@
   --hl-find-current: rgba(196, 120, 70, 0.6);
   /* Free write text that was made into a scene: a muted red, translucent so it sits on any theme */
   --hl-moved: rgba(186, 62, 52, 0.24);
+  --hl-revisit: rgba(117, 144, 168, 0.22);
+  --hl-revisit-line: rgba(84, 112, 140, 0.75);
   /* Type scale */
   --text-2xs: 11.5px;
   --text-xs: 12.5px;
@@ -2693,6 +2695,12 @@ nav button,
 }
 ::highlight(moved) {
   background-color: var(--hl-moved);
+}
+::highlight(revisit) {
+  background-color: var(--hl-revisit);
+  text-decoration: underline dashed var(--hl-revisit-line);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
 }
 ::highlight(fwmark) {
   text-decoration: underline dotted var(--acc);
@@ -5329,4 +5337,109 @@ label[hidden] {
 .record-body .fmtbar {
   flex-wrap: wrap;
   margin-bottom: 14px;
+}
+
+/* Timeline event: a start or end day with its optional time of day beside it. */
+.event-when {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 9.5em;
+  gap: 10px;
+  align-items: end;
+}
+.event-when > label {
+  min-width: 0;
+}
+
+/* ===== Revisit flags and Open items ===== */
+:root[data-theme='dark'] {
+  --hl-revisit: rgba(132, 164, 196, 0.3);
+  --hl-revisit-line: rgba(160, 190, 220, 0.8);
+}
+.revisit-card {
+  width: 280px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.revisit-note {
+  width: 100%;
+  box-sizing: border-box;
+  resize: none;
+  padding: 6px 8px;
+  font: inherit;
+  font-size: var(--text-sm);
+  color: var(--ink);
+  background: var(--ctl);
+  border: 1px solid var(--ln);
+  border-radius: var(--radius-sm);
+}
+.revisit-note:focus {
+  outline: none;
+  border-color: var(--acc);
+}
+.revisit-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+}
+.revisit-mark {
+  display: inline-flex;
+  flex: none;
+  margin-left: 4px;
+  color: var(--hl-revisit-line);
+}
+.revisit-mark svg {
+  width: 12px;
+  height: 12px;
+}
+.open-items .stats {
+  justify-content: center;
+}
+.revisit-switch {
+  font-size: var(--text-sm);
+  color: var(--mut);
+}
+.revisit-group h3.sec {
+  margin-top: 24px;
+}
+.revisit-row {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 10px 0;
+  padding-left: 10px;
+  border-left: 3px solid var(--hl-revisit-line);
+}
+.revisit-row.done {
+  opacity: 0.6;
+  border-left-color: var(--ln);
+}
+.revisit-where {
+  align-self: flex-start;
+  font-weight: 600;
+}
+.revisit-quote {
+  font-size: var(--text-sm);
+}
+.revisit-row .revisit-actions {
+  justify-content: flex-start;
+}
+.revisit-empty {
+  text-align: center;
+  margin-top: 32px;
+}
+
+/* ===== Keyboard shortcuts dialog ===== */
+.dialog h3.keys-group {
+  margin: 20px 0 4px;
+  font-size: var(--text-sm);
+  color: var(--mut);
+  text-align: center;
+}
+.dialog h3 + h3.keys-group {
+  margin-top: 8px;
+}
+.keys-note {
+  margin-top: 12px;
+  text-align: center;
 }

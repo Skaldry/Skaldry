@@ -1,13 +1,23 @@
 // The Board view.
 'use strict';
 
+const NOT_ASSIGNED = '__unassigned';
+const unassignedScenes = () =>
+  recordsOf('scene').filter(s => {
+    const c = records[s.parent];
+    return !c || c.trashed || c.type !== 'chapter';
+  });
 function boardView(main) {
   const mt = group === 'Plots' ? 'plot' : group === 'Characters' ? 'char' : null,
     byPlot = !!mt,
     key = group === 'Chapters' ? 'parent' : 'loc';
-  const cols =
+  // Scenes whose chapter is missing (made outside Skaldry, or left behind by an older version) show in a
+  // Not assigned column on the Chapters grouping, so they can be dragged into a chapter.
+  const orphans = group === 'Chapters' ? unassignedScenes() : [],
+    sceneList = group === 'Chapters' ? bookScenes().concat(orphans) : bookScenes();
+  let cols =
     group === 'Chapters'
-      ? bookChapters().map(c => [c.id, c.name])
+      ? [...bookChapters().map(c => [c.id, c.name]), ...(orphans.length ? [[NOT_ASSIGNED, 'Not assigned']] : [])]
       : byPlot
         ? [
             ['', mt === 'plot' ? 'No plot' : 'No characters'],
@@ -15,11 +25,16 @@ function boardView(main) {
           ]
         : placeOpts();
   const inCol = (s, v) =>
-    byPlot
-      ? v
-        ? sceneHas(s, mt, v)
-        : !(s[linkField(mt)] || []).some(p => records[p] && !records[p].trashed)
-      : (s[key] || '') === v;
+    v === NOT_ASSIGNED
+      ? orphans.includes(s)
+      : byPlot
+        ? v
+          ? sceneHas(s, mt, v)
+          : !(s[linkField(mt)] || []).some(p => records[p] && !records[p].trashed)
+        : (s[key] || '') === v;
+  // The built-in No plot, No characters and None columns show only while a scene is in them. Columns for
+  // your own chapters, plots, characters and locations always show, even when empty.
+  if (group !== 'Chapters') cols = cols.filter(([v]) => v !== '' || sceneList.some(s => inCol(s, v)));
   const put = (data, v, before) => {
     const [id, from] = data.split('|');
     if (!records[id] || records[id].type !== 'scene') return;
@@ -142,12 +157,12 @@ function boardView(main) {
                   className: 'word-total'
                 },
                 formatNumber(
-                  bookScenes()
+                  sceneList
                     .filter(s => inCol(s, v))
                     .reduce((t, s) => t + words(s.text), 0)
                 ) + ' words'
               ),
-              bookScenes()
+              sceneList
                 .filter(s => inCol(s, v) && sceneMatchesFilters(s))
                 .map(s =>
                   drop(
@@ -183,7 +198,7 @@ function boardView(main) {
                       cols.length > 1
                         ? moreMenu(
                             cols
-                              .filter(([c]) => c !== v)
+                              .filter(([c]) => c !== v && c !== NOT_ASSIGNED)
                               .map(([c, n]) => ['Move to ' + n.trim(), () => put(s.id + '|' + v, c)])
                           )
                         : null
@@ -191,9 +206,9 @@ function boardView(main) {
                     id => put(id, v, s.id)
                   )
                 ),
-              makeButton('New scene', () => addScene(v))
+              v === NOT_ASSIGNED ? null : makeButton('New scene', () => addScene(v))
             ),
-            id => put(id, v)
+            id => (v === NOT_ASSIGNED ? null : put(id, v))
           )
         ),
         h(

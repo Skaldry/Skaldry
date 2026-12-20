@@ -4,6 +4,7 @@
 const RAIL_ICONS = {
   Write: '<path d="M13.6 3.6l2.8 2.8-8.9 8.9-3.6.8.8-3.6z"/><path d="M11.8 5.4l2.8 2.8"/>',
   'Free write': '<path d="M3 8.5c1.6-2.4 3-2.4 4.5 0s2.9 2.4 4.5 0 2.9-2.4 4.5 0"/><path d="M3 14h9"/>',
+  'Open items': '<path d="M6 16.5V3.5M6 4h8l-2 3 2 3H6"/>',
   Board:
     '<rect x="3" y="3.5" width="4" height="13" rx="1"/><rect x="8.5" y="3.5" width="4" height="9" rx="1"/><rect x="14" y="3.5" width="3" height="6" rx="1"/>',
   Outline: '<path d="M4 5h12M7 10h9M7 15h9"/>',
@@ -27,6 +28,7 @@ const RAIL_VIEWS = [
   'Board',
   'Outline',
   'Timeline',
+  'Open items',
   'Characters',
   'Plots',
   'Locations',
@@ -42,8 +44,9 @@ const RAIL_COUNT = {
   Knowledge: 'fact',
   Research: 'research'
 };
-// Ctrl+1 to Ctrl+9 follow rail order. Free write has no number, so the others keep the ones they had.
-const RAIL_SHORTCUTS = RAIL_VIEWS.filter(v => v !== 'Free write');
+// Ctrl+1 to Ctrl+9 follow rail order. Free write and Open items have no number, so the others keep
+// the ones they had.
+const RAIL_SHORTCUTS = RAIL_VIEWS.filter(v => v !== 'Free write' && v !== 'Open items');
 function goView(v) {
   view = v;
   render();

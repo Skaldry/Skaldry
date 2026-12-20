@@ -396,7 +396,7 @@ test('the rail lists every view, opens them, and Ctrl+number jumps', async () =>
   await t.ready();
   t.ev("createRecord('char',{name:'Nora'});render()");
   assert.ok(!t.q('header .tab').length, 'no tab row');
-  assert.deepEqual(t.q(".rail .rail-button:not(.rail-toggle)").map(b => b.getAttribute('aria-label')), ['Write', 'Free write', 'Board', 'Outline', 'Timeline', 'Characters', 'Plots', 'Locations', 'World Notes', 'Knowledge', 'Research']);
+  assert.deepEqual(t.q(".rail .rail-button:not(.rail-toggle)").map(b => b.getAttribute('aria-label')), ['Write', 'Free write', 'Board', 'Outline', 'Timeline', 'Open items', 'Characters', 'Plots', 'Locations', 'World Notes', 'Knowledge', 'Research']);
   t.q(".rail .rail-button[aria-label=\"Characters\"]")[0].click();
   assert.equal(t.ev('view'), 'Characters');
   assert.ok(t.q(".rail .rail-button.on")[0].getAttribute('aria-label') === 'Characters');
@@ -1485,6 +1485,153 @@ test('record pages set the writing area on its own sheet below the header and fi
   assert.ok(!sheet.querySelector('.record-header, .record-keywords'), 'the header and fields stay above it');
   t.ev("window.L1=createRecord('place',{name:'Quay'});view='Locations';uiState.Locations=L1;render()");
   assert.equal(t.q('.record-body .prose.doc').length, 1, 'other record types get the same sheet');
+});
+test('timeline time of day: optional, sorts same-day events, saved as HH:MM, older events unchanged', async () => {
+  const files = project();
+  let t = boot({ files, project: '/home/u/Book' }); await t.ready();
+  t.ev(`window.A=createRecord('event',{name:'Evening',start:5,end:5,startTime:'19:30',cast:[],plots:[],scenes:[]});
+    window.B=createRecord('event',{name:'Morning',start:5,end:5,startTime:'08:15',cast:[],plots:[],scenes:[]});
+    window.C=createRecord('event',{name:'All day',start:5,end:5,cast:[],plots:[],scenes:[]});
+    view='Timeline';render()`);
+  assert.deepEqual(t.q('nav .item-name').map(x => x.textContent.trim()).filter(n => /Evening|Morning|All day/.test(n)), ['All day', 'Morning', 'Evening'], 'same-day events in time order, untimed first');
+  const tops = n => t.q('.tl-lane .bar').find(b => (b.getAttribute('aria-label') || b.textContent).startsWith(n)).style.top;
+  assert.ok(parseInt(tops('Morning')) < parseInt(tops('Evening')), 'the earlier event stacks above the later one');
+  assert.ok(t.q('.tl-lane .bar, .tl-lane .blab').some(x => /Morning \u00b7 8:15/.test(x.textContent + (x.getAttribute('aria-label') || ''))), 'the time shows on the chart');
+  // Editing: set and clear times; an end before the start on one day moves up to meet it.
+  t.ev("uiState.ev=C;render()");
+  assert.equal(t.q('.event-when input[type=time]').length, 2);
+  t.choose(t.q('.event-when input[type=time]')[0], '14:00');
+  t.choose(t.q('.event-when input[type=time]')[1], '09:00');
+  assert.equal(t.ev('records[C].startTime'), '09:00'); assert.equal(t.ev('records[C].endTime'), '09:00');
+  t.choose(t.q('.event-when input[type=time]')[1], '17:45');
+  assert.match(t.q('.evsub')[0].textContent, /Day 5, 9:00\sAM to 5:45\sPM/);
+  t.choose(t.q('.event-when input[type=time]')[0], '');
+  assert.equal(t.ev('records[C].startTime'), '', 'a time can be cleared');
+  t.ev('writeAllRecords()'); await t.wait(900);
+  const f = Object.keys(files).find(k => k.startsWith('/home/u/Book/timeline/') && /name: "Morning"/.test(files[k]));
+  assert.match(files[f], /^startTime: "08:15"$/m, 'saved as plain 24-hour text');
+  assert.ok(!Object.values(files).some(v => typeof v === 'string' && /name: "Evening"/.test(v) && /endTime/.test(v)), 'events without an end time get no endTime field');
+});
+test('board: empty None columns hide, your own empty columns stay, and chapterless scenes show as Not assigned', async () => {
+  const t = boot({ files: project(), project: '/home/u/Book' }); await t.ready();
+  t.ev(`window.C1=createRecord('chapter',{name:'Arrival',order:1});window.P=createRecord('plot',{name:'Storm'});window.P2=createRecord('plot',{name:'Unused plot'});
+    window.L=createRecord('place',{name:'Gull Point'});window.N=createRecord('char',{name:'Nora'});window.T=createRecord('char',{name:'Tomas'});
+    window.S=createRecord('scene',{name:'Harbor',parent:C1,order:1,cast:[N],plots:[P],loc:L});view='Board';group='Plots';render()`);
+  const heads = () => t.q('.board .col').map(c => { const i = c.querySelector('input.ch'), h3 = c.querySelector(':scope > h3'); return i ? i.value : h3 ? h3.textContent : null; }).filter(Boolean);
+  assert.deepEqual(heads(), ['Storm', 'Unused plot'], 'No plot hidden; an empty plot of your own stays');
+  t.ev("group='Characters';render()");
+  assert.deepEqual(heads(), ['Nora', 'Tomas']);
+  t.ev("group='Locations';render()");
+  assert.deepEqual(heads(), ['Gull Point']);
+  // A scene with no plot brings No plot back.
+  t.ev("createRecord('scene',{name:'Loose',parent:C1,order:2,cast:[]});group='Plots';render()");
+  assert.deepEqual(heads(), ['No plot', 'Storm', 'Unused plot']);
+  // Chapters: Not assigned shows only while a scene has no chapter, and takes no drops.
+  t.ev("group='Chapters';render()");
+  assert.deepEqual(heads(), ['Arrival']);
+  t.ev("window.O=createRecord('scene',{name:'Orphan',parent:'gone',cast:[]});render()");
+  assert.deepEqual(heads(), ['Arrival', 'Not assigned']);
+  const col = t.q('.board .col').find(c => c.querySelector(':scope > h3') && c.querySelector(':scope > h3').textContent === 'Not assigned');
+  assert.ok([...col.querySelectorAll('.card input[data-sid]')].some(i => i.value === 'Orphan'));
+  assert.ok(![...col.querySelectorAll('button')].some(b => b.textContent === 'New scene'), 'no New scene button there');
+  t.ev("placeScene(O, C1);render()");
+  assert.deepEqual(heads(), ['Arrival'], 'gone once the scene has a chapter');
+});
+test('revisit: flag selected text, add a note, resolve it; the scene text never changes', async () => {
+  const files = project();
+  const t = boot({ files, project: '/home/u/Book' }); await t.ready();
+  t.ev(`window.C1=createRecord('chapter',{name:'Arrival',order:1});
+    window.S=createRecord('scene',{name:'Harbor',parent:C1,order:1,cast:[],text:'Nora walked to the end of the pier.\\nThe light at Gull Point was out again.\\nTomas waited by the boats.'});
+    openRecord(S)`);
+  t.ev('writeAllRecords()'); await t.wait(900);
+  const file = () => files[Object.keys(files).find(k => /Harbor\.md$/.test(k))];
+  const body = file().split('\n').filter(l => !/^[a-z0-9]+: /i.test(l)).join('\n');
+  const select = (from, to) => t.ev(`(() => { const ed = document.querySelector('.prose[data-sid]'), w = document.createTreeWalker(ed, NodeFilter.SHOW_TEXT); let n, a, b;
+    while ((n = w.nextNode())) { if (!a && n.data.includes(${JSON.stringify(from)})) a = [n, n.data.indexOf(${JSON.stringify(from)})]; if (n.data.includes(${JSON.stringify(to)})) b = [n, n.data.indexOf(${JSON.stringify(to)}) + ${to.length}]; }
+    const r = document.createRange(); r.setStart(...a); r.setEnd(...b); const s = getSelection(); s.removeAllRanges(); s.addRange(r); })()`);
+  // Right-clicking selected text offers the flag next to Add comment.
+  select('The light', 'out again.');
+  t.q('.prose[data-sid] div, .prose[data-sid] p')[1].dispatchEvent(new t.w.MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 5, clientY: 5 }));
+  assert.ok(t.q('.menu-list.ctx button span').map(x => x.textContent).includes('Flag for revisit'));
+  t.ev('closeContextMenu()');
+  t.key('r', { ctrlKey: true, altKey: true });
+  const flags = t.ev('records[S].revisit');
+  assert.equal(flags.length, 1, 'Ctrl+Alt+R flags the selection');
+  assert.equal(flags[0].q, 'The light at Gull Point was out again.');
+  assert.equal(flags[0].done, false);
+  assert.equal(t.ev('revisitPassages.length'), 1, 'the passage is found in the scene');
+  assert.equal(t.ev('revisitPassages[0].range.toString()'), 'The light at Gull Point was out again.');
+  // The card holds only a note box and Resolve.
+  const card = t.q('.revisit-card')[0];
+  assert.ok(card, 'the card opens');
+  assert.deepEqual([...card.querySelectorAll('button')].map(b => b.textContent), ['Resolve']);
+  assert.equal(card.querySelectorAll('textarea').length, 1);
+  assert.ok(!/Revisit|Flagged/.test(card.textContent), 'no title or date on the card');
+  t.type(card.querySelector('textarea'), 'Check the lamp schedule');
+  assert.equal(t.ev('records[S].revisit[0].note'), 'Check the lamp schedule');
+  // The Write list shows a flag on the scene.
+  assert.ok(t.q(`nav [data-id="${t.w.S}"] .revisit-mark`).length, 'flag marker in the Write list');
+  t.ev('writeAllRecords()'); await t.wait(900);
+  assert.match(file(), /revisit: /, 'saved beside the scene');
+  assert.equal(file().split('\n').filter(l => !/^[a-z0-9]+: /i.test(l)).join('\n'), body, 'scene text untouched');
+  [...t.q('.revisit-card button')].find(b => b.textContent === 'Resolve').click();
+  assert.equal(t.ev('records[S].revisit[0].done'), true, 'resolved flags are kept');
+  assert.equal(t.ev('revisitPassages.length'), 0, 'and no longer shaded');
+  assert.ok(!t.q(`nav [data-id="${t.w.S}"] .revisit-mark`).length, 'marker gone');
+  // Ctrl+Alt+R with nothing selected flags nothing.
+  t.ev("getSelection().collapseToStart()");
+  t.key('r', { ctrlKey: true, altKey: true });
+  assert.equal(t.ev('records[S].revisit.length'), 1);
+});
+test('revisit: whole scene and chapter flags, and Open items with Show resolved', async () => {
+  const t = boot({ files: project(), project: '/home/u/Book' }); await t.ready();
+  t.ev(`window.C1=createRecord('chapter',{name:'Arrival',order:1});window.C2=createRecord('chapter',{name:'Storm',order:2});
+    window.S=createRecord('scene',{name:'Harbor',parent:C1,order:1,cast:[],text:'Nora looked out.'});
+    window.S2=createRecord('scene',{name:'Cliff',parent:C2,order:1,cast:[],text:'Wind.'});openRecord(S)`);
+  assert.equal(t.ev('revisitMenuItem(records[S])[0]'), 'Flag scene to revisit\u2026');
+  t.ev('revisitMenuItem(records[S])[1]()');
+  t.type(t.q('.dialog textarea')[0], 'Too slow');
+  [...t.q('.dialog button')].find(b => b.textContent === 'Flag').click();
+  assert.deepEqual(t.ev('records[S].revisit.map(f => [f.a, f.note])'), [['', 'Too slow']]);
+  assert.equal(t.ev('revisitMenuItem(records[S])[0]'), 'Resolve scene flag', 'the menu offers to resolve it');
+  t.ev(`addRevisit(C2, { a: '', z: '', q: '' })`);
+  // Open items lists both in book order; the rail opens it and Ctrl+number keeps its views.
+  t.q('.rail .rail-button[aria-label="Open items"]')[0].click();
+  assert.equal(t.ev('view'), 'Open items');
+  const groups = () => t.q('.revisit-group h3').map(x => x.textContent);
+  assert.deepEqual(groups(), ['Arrival', 'Storm']);
+  assert.deepEqual(t.q('.revisit-where').map(x => x.textContent), ['Harbor', 'Whole chapter']);
+  assert.equal(t.q('.revisit-row textarea')[0].value, 'Too slow');
+  t.key('5', { ctrlKey: true });
+  assert.equal(t.ev('view'), 'Characters', 'Ctrl+5 still opens Characters');
+  t.ev("view='Open items';render()");
+  [...t.q('.revisit-row')[1].querySelectorAll('button')].find(b => b.textContent === 'Resolve').click();
+  assert.deepEqual(groups(), ['Arrival'], 'resolved flags hide');
+  const sw = t.q('.revisit-switch input')[0];
+  assert.ok(sw, 'Show resolved switch appears once something is resolved');
+  sw.checked = true; sw.dispatchEvent(new t.w.Event('change', { bubbles: true }));
+  assert.deepEqual(groups(), ['Arrival', 'Storm']);
+  assert.ok(t.q('.revisit-row.done').length === 1);
+  // Clicking a row opens the scene.
+  t.q('.revisit-where')[0].click();
+  assert.equal(t.ev('view'), 'Write');
+  assert.equal(t.ev('uiState.Write'), t.w.S);
+});
+test('Help covers Revisit and Open items, and the shortcuts list has every menu shortcut', async () => {
+  const t = boot({ files: project(), project: '/home/u/Book' });
+  await t.ready();
+  t.ev("view='Help';uiState.helpTab='Features';render()");
+  const text = t.q('.help')[0].textContent;
+  assert.ok(/Open items/.test(text) && /Ctrl\+Alt\+R/.test(text), 'Features mention Revisit and Open items');
+  assert.ok(!/\u2014/.test(text), 'no long dashes in Help');
+  t.ev("uiState.helpTab='Walkthroughs';render()");
+  const walks = t.q('.walk summary').map(x => x.textContent);
+  assert.ok(walks.includes('Flag things to revisit') && walks.includes('Get back an earlier version'));
+  t.ev('showKeys()');
+  const keys = t.q('.dialog kbd').map(x => x.textContent).join(' | ');
+  assert.ok(t.q('.dialog h3.keys-group').length >= 5, 'shortcuts are grouped');
+  const menuKeys = t.ev("Object.values(menus()).flat().filter(m => Array.isArray(m) && /^Ctrl/.test(m[1])).map(m => m[1])");
+  for (const k of menuKeys) assert.ok(keys.includes(k), k + ' is in the shortcuts list');
 });
 (async () => {
   let failed = 0;

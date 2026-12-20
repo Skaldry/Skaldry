@@ -5,68 +5,103 @@ const HELP_FEATURES = [
   [
     'Writing',
     [
-      'Write one scene at a time. Chapters gather scenes, and a chapter page shows the whole chapter as one continuous text you can edit.',
-      'Format with bold, italic, underline, strikethrough, headings, alignment and lists from the Format menu, or from the small toolbar that appears when you select text.',
-      'Give each scene a status (Draft, Revised or Final) and set word targets for scenes and chapters from their \u22ef menu.',
-      'Select text and right-click to add a comment. Comments stay out of every export.',
+      'Write one scene at a time. Chapters gather scenes, and opening a chapter shows all of its scenes as one page you can keep writing in. At the top or bottom edge of a scene, the Up and Down arrows move into the scene next to it.',
+      'Press Ctrl+N for a new scene in the current chapter, or Ctrl+Shift+N for a new chapter.',
+      'Click any title to rename it. Long titles wrap onto more lines so you can read the whole name, and Enter leaves the field.',
+      'Format with bold, italic, underline, strikethrough, headings, alignment and lists from the Format menu, or from the small toolbar that appears when you select text. View > Formatting toolbar keeps a full toolbar above the page.',
+      'Give each scene a status (Draft, Revised or Final) in the side panel, and set a word target for a scene or chapter from its \u22ef menu.',
+      'Set a point of view on a chapter and every scene in it follows, unless you have picked a different point of view for that scene.',
+      'Select text and right-click to add a comment, or press Ctrl+Alt+M. Type @ in a comment to link to an entry, and hover over a commented passage to read its comment. Comments stay out of every export.',
+      'Flag anything you want to come back to. Select text and press Ctrl+Alt+R (or right-click and choose Flag for revisit), or flag a whole scene or chapter from its \u22ef menu. Flagged text is shaded blue; click it to add a note or resolve it. Open items in the rail lists every flag in book order, and a small flag marks flagged scenes and chapters in the Write list. Flags never change your text and stay out of every export.',
       'Free write, second in the rail, is one long page for writing without a scene or chapter. To turn part of it into a scene, select the text and right-click (or press Ctrl+Alt+S), or mark where the scene starts and ends by right-clicking or with Ctrl+Alt+B and Ctrl+Alt+E. Pick a chapter (or make a new one) and where the scene goes. The text is copied, and stays on the page shaded red with a note saying where it went.',
-      'Find text in the open page with Ctrl+F, and search the whole project with Ctrl+K.',
-      'Show a second record beside the scene you are writing with split view.',
-      'Every scene and record keeps its last 30 versions, and deleted items wait in the Trash. Right-click any item and choose Version history, or use Edit > Version history.'
+      'Type @ while writing to link to a character, plot, location, note or fact. Rename the entry later and every @ mention of it updates in your scenes, entries and comments. Skaldry saves a version of each scene before changing it.',
+      'Show a second record beside the scene you are writing with split view (Ctrl+\\), or open any scene or record in a window of its own with Ctrl+Shift+O.',
+      'View > Focus mode hides everything except your writing. Press Esc to come back.',
+      'Add pictures to character, plot, location, note and fact pages with Edit > Insert image. Scenes and chapters stay text only.'
     ]
   ],
   [
-    'Planning',
+    'The Board',
     [
-      'The Board shows scenes as cards grouped by chapter, plot, character or location. Drag cards to move them.',
-      'The Outline shows chapters and scenes as a tree, with a panel for editing the selected item.',
-      'The Timeline places events on your story\u2019s own calendar, and links them to scenes. Add more timelines from the Timelines menu, for parallel or overlapping stories, and put any event on as many as you need. Switch Lanes to Characters to see each character\u2019s own line. Switch Order to Manuscript to list events by where the book reaches them.',
-      'Plots can have sub-plots, and the Board shows each sub-plot as its own column.',
-      'Each plot has a color, shown on board cards, in the Outline and in the plot grid. Change it on the plot\u2019s page.',
-      'The Board\u2019s Plot grid layout shows plots as rows and scenes as columns. Click a cell to add or remove a plot from a scene.',
-      'Filter the Board by characters, plots and locations to see who is doing what, and where.',
-      'Tag scenes and records with colored keywords, and save any search as a collection in Search.',
-      'Research keeps PDFs, images, audio, video and web links with your book. Show one, or an outline of the book, beside a scene in split view.',
-      'Edit > Name generator suggests character names, and View > Writing statistics shows how much you write each day and in this session, your history by day, week or month, and how close each scene and chapter is to its word target.',
-      'Group chapters into acts, or make the project a series of books, in Settings > Story. You can turn either on at any time without losing work.'
+      'The Board shows scenes as cards in columns by chapter, plot, character or location. Choose which from Group on the toolbar.',
+      'Drag a card to another column to move the scene there. Drop it above or below another card to change where the scene sits in the book. Hold Ctrl or Alt as you drop to add the scene to a second plot or character and keep the first.',
+      'The No plot, No characters and None columns appear only when a scene belongs in them. Grouped by chapter, a Not assigned column appears if a scene has lost its chapter, so you can drag it back into one.',
+      'Add a scene with New scene at the bottom of a column. Delete a column from the \u22ef in its corner; its scenes stay on the Board.',
+      'Plots can have sub-plots, and each sub-plot gets its own column.',
+      'Each plot has a color, shown on cards, in the Outline and in the plot grid. Change it on the plot\u2019s page.',
+      'The Plot grid layout shows plots as rows and scenes as columns. Click a cell to add or remove a plot from a scene.',
+      'Filter the Board by characters, plots and locations to see who is doing what, and where.'
+    ]
+  ],
+  [
+    'Outline and Timeline',
+    [
+      'The Outline shows chapters and scenes as a tree, or as a table where Columns adds point of view, characters, plots, location, story time, word counts and your own fields. A panel beside it edits whatever you select.',
+      'Drag scenes and chapters in the Outline tree or the Write sidebar to reorder them. The Outline table allows the same while it is unsorted. Scenes are renumbered after every move.',
+      'The Timeline places events on your story\u2019s own calendar and links them to scenes. Open Calendar on its toolbar to count days, use real dates or set up an invented calendar.',
+      'Add more timelines from the Timelines menu for parallel or overlapping stories, and put an event on as many as you need. Manage timelines adds, renames, reorders and deletes them; deleting a timeline keeps its events.',
+      'Give an event a time of day to put several events on one day in order. Events without a time come first, like all-day entries.',
+      'Switch Lanes to Characters to see each character\u2019s own line, and Order to Manuscript to list events by where the book reaches them. Filter shows one character, plot or location at a time, and Zoom stretches the chart.'
     ]
   ],
   [
     'The Codex',
     [
-      'The Codex holds your characters, plots, locations, World Notes and knowledge. Each has its own page and document, and the Codex section of the rail opens them.',
-      'File any Codex entry into categories with the button at the top of its sidebar, add folders inside a category, and drag an entry onto a category or folder to move it there.',
-      'Locations, plots and World Notes nest: drag one onto the middle of another of the same kind to put it inside, or onto empty space in the list to bring it back to the top. Collapse any record with children using its arrow.',
-      'Drag a record onto the top or bottom edge of another to place it above or below. The sort button above each list sorts by name, date created or date edited; your own drag order stays saved until you choose Clear sort order.',
-      'Type @ in any document to link to another entry, and see which pages link back.',
+      'The Codex holds your characters, plots, locations, World Notes, knowledge and research. Each entry has its own page and document, and the Codex section of the rail opens them.',
+      'Make a new entry with the + button at the top of each sidebar. The same row has buttons for New category and for sorting.',
+      'File any entry into a category, add folders inside a category, and drag an entry onto a category or folder to move it there. Drag a category or folder heading to change its order. Folders stay inside their own category.',
+      'Locations, plots and World Notes nest: drag one onto the middle of another of the same kind to put it inside, or onto empty space in the list to bring it back to the top. Collapse any entry with children using its arrow.',
+      'Drag an entry onto the top or bottom edge of another to place it above or below. The sort button sorts by name, date created or date edited; your own drag order stays saved until you choose Clear sort order.',
+      'Give a character a photo by clicking the picture at the top of the page, or by dropping an image on it. Add aliases under the name, and Skaldry counts them as mentions too.',
+      'Character, plot and World Note pages chart where each one appears across your scenes. Click a bar to open that scene.',
       'Knowledge tracks what each character knows as of any scene.',
-      'Character and world note pages show how often each is mentioned across your scenes.'
+      'Edit > Templates sets the headings each new character, location, plot, World Note, fact or research item starts with. World Note categories can have headings of their own.',
+      'Research keeps PDFs, images, audio, video and web links with your book. Show one, or an outline of the book, beside a scene in split view.',
+      'Tag scenes and entries with colored keywords, and save any search as a collection.'
+    ]
+  ],
+  [
+    'Search and tools',
+    [
+      'Find text in the open page with Ctrl+F, and search the whole project with Ctrl+K. Press Tab while searching to change what kinds of entries you search.',
+      'Ctrl+H opens find and replace across every scene. Skaldry saves a version of each scene before replacing anything in it.',
+      'Edit > Name generator suggests character names.',
+      'View > Writing statistics shows how much you write each day and in this session, your history by day, week or month, and how close each scene and chapter is to its word target.',
+      'Group chapters into acts, or make the project a series of books, in Settings > Story. You can turn either on at any time without losing work.',
+      'Add your own fields to any kind of entry in Settings > Organize.'
     ]
   ],
   [
     'Finishing',
     [
       'Page view shows your book as 6 \u00d7 9 inch pages or as a standard manuscript.',
-      'Export a standard manuscript in Word for agents and publishers, or a print interior and an EPUB ebook for self-publishing.',
+      'Export a standard manuscript in Word for agents and publishers, or a print interior and an EPUB ebook for self-publishing. Markdown is there too.',
       'Export an outline: every chapter with its scenes and their summaries, in Word or Markdown.',
       'Choose chapter heading styles and, for the book interior, a font, size, line spacing and page size. Save them as presets.',
-      'Add footnotes with Format > Insert footnote (Ctrl+Alt+F). Click a footnote number to edit it.'
+      'Add footnotes with Edit > Insert footnote (Ctrl+Alt+F). Click a footnote number to edit it.'
     ]
   ],
   [
     'Look and layout',
     [
+      'The rail on the left opens every view. Show its labels with the button at the bottom. Ctrl+1 to Ctrl+9 open Write, Board, Outline, Timeline and the first five Codex views in rail order.',
       'Drag the edge of either sidebar to resize it, and double-click the edge to reset it. Hide the left sidebar with Ctrl+[ and the right panel with Ctrl+], or use the arrow on the edge.',
-      'The rail on the left opens every view. Show its labels with the button at the bottom, or press Ctrl+1 to Ctrl+9.',
-      'Choose a theme in Settings > Appearance, or make your own: pick a background and an accent, and Skaldry picks readable text and the remaining colors.',
-      'Zoom the whole window with Ctrl+= and Ctrl+-, and reset it with Ctrl+0.'
+      'Parchment (light) and Raven (dark) are the built-in themes, and Match system switches between them with your computer. Make your own in Settings > Appearance: pick a background and an accent, and Skaldry chooses readable text and the remaining colors.',
+      'Settings (Ctrl+,) has four tabs: Appearance, Writing, Story and Organize.',
+      'Zoom the whole window with Ctrl+= and Ctrl+-, and reset it with Ctrl+0.',
+      'On a Mac, use Cmd wherever Help says Ctrl.'
     ]
   ],
   [
-    'Your files',
+    'Your files and safety',
     [
-      'Each project is a folder on your computer, with one Markdown file per scene, character and note, so your book stays readable without Skaldry.',
-      'Switch between projects with File > Switch project (Ctrl+O).'
+      'Each project is a folder on your computer, with one Markdown file per scene, character and note, so your book stays readable without Skaldry. Help > Show project folder opens it.',
+      'Skaldry saves as you type. Ctrl+S saves right away.',
+      'Start a new project with File > New project, and switch between projects with File > Switch project (Ctrl+O).',
+      'File > Import draft brings in a Word, Markdown or text file. Heading 1 lines start chapters, Heading 2 lines start scenes, and a line of *** or --- starts a new scene.',
+      'Press Delete, or right-click and choose Delete, and confirm to move an item to the Trash. File > Trash restores items, and Delete forever or Empty trash removes them for good after a second click.',
+      'Every scene and entry keeps its last 30 versions, saved as you work and before a large cut, a replace, a rename or a restore. Right-click any item and choose Version history, or use Edit > Version history.',
+      'If you change project files outside Skaldry, it picks up the changes when you come back to its window.'
     ]
   ]
 ];
@@ -77,24 +112,63 @@ const HELP_WALKS = [
       'Choose File > New project and name it. Skaldry creates a folder for the book.',
       'In Write, click New chapter, then the + beside the chapter to add a scene.',
       'Click the scene title to name it, add a one-line summary under it, and start writing.',
-      'Use the side panel on the right for the point of view, status, location and word target.'
+      'Use the side panel on the right for the point of view, status and location.',
+      'To set a word target, open the \u22ef menu above the scene and choose Word target.'
+    ]
+  ],
+  [
+    'Write freely, then make scenes',
+    [
+      'Open Free write, second in the rail, and write. It saves like any scene.',
+      'When a passage is ready, select it and press Ctrl+Alt+S, or right-click and choose Make scene from selection.',
+      'For a long passage, put the cursor where the scene starts and press Ctrl+Alt+B, then where it ends and press Ctrl+Alt+E.',
+      'Pick a chapter, or make a new one, and choose where the scene goes in it.',
+      'The text is copied into the new scene. On the Free write page it turns red with a note naming the scene, and the side panel lists everything you have moved.'
+    ]
+  ],
+  [
+    'Flag things to revisit',
+    [
+      'Select a passage in a scene and press Ctrl+Alt+R, or right-click and choose Flag for revisit.',
+      'To flag a whole scene or chapter, open its \u22ef menu and choose Flag scene to revisit or Flag chapter to revisit.',
+      'Click shaded text to add a note to its flag, or to resolve it.',
+      'Open items in the rail lists every open flag in book order. Click one to jump to it, and turn on Show resolved to see the ones you have finished.'
     ]
   ],
   [
     'Plan on the Board',
     [
-      'Open the Board and choose how to group the cards, for example by Chapters.',
-      'Drag a card to another column to move the scene. Hold Ctrl or Alt while dropping to add it to a second plot or character instead.',
+      'Open the Board and choose how to group the cards from Group, for example Chapters.',
+      'Drag a card to another column to move the scene, or drop it above or below another card to change its place in the book.',
+      'Hold Ctrl or Alt while dropping to add the scene to a second plot or character instead.',
       'Use New scene at the bottom of a column to add a scene there, and the \u22ef in a column\u2019s corner to delete it.'
+    ]
+  ],
+  [
+    'Reorder scenes and chapters',
+    [
+      'In the Write sidebar or the Outline tree, drag a scene above or below another, or onto a chapter to move it there.',
+      'Drag a chapter next to another chapter to move it. With acts turned on, a chapter dropped on an act heading goes to the end of that act.',
+      'A line shows where the item will land, and a soft highlight shows when it will go inside.',
+      'Skaldry renumbers the scenes in each chapter after every move.'
     ]
   ],
   [
     'Build your Codex',
     [
-      'Open Characters and click New character. Write in the page below the name, which starts from your character template.',
+      'Open Characters and click the + button at the top of the sidebar. Write in the page below the name, which starts from your character template.',
       'Choose a category from the Category field, or New category to make one.',
       'Pick a category, such as Government in World Notes, to start from that category\u2019s headings.',
       'Drag entries between categories and folders in the sidebar, drag a location onto another to put it inside, and double-click a name to rename it.'
+    ]
+  ],
+  [
+    'Set up parallel timelines',
+    [
+      'Open the Timeline, then Calendar on its toolbar, and choose plain counting, real dates or an invented calendar.',
+      'Open the Timelines menu and choose Manage timelines. Add one for each thread of the story, and rename or reorder them.',
+      'Open an event and tick the timelines it belongs to in its Timelines checklist. Add a time if several things happen on one day.',
+      'Use the Timelines menu to show or hide lanes, and switch Lanes to Characters to see the same events laid out by cast.'
     ]
   ],
   [
@@ -109,16 +183,16 @@ const HELP_WALKS = [
   [
     'Add your own fields',
     [
-      'Open Settings > Organize, and under Custom fields choose a kind of record, such as Scenes.',
+      'Open Settings > Organize, and under Custom fields choose a kind of entry, such as Scenes.',
       'Click Add a field, name it (for example Goal), and choose text, a number, yes or no, or a list of choices.',
-      'The field appears in a Fields section on every record of that kind, ready to fill in. For scenes and chapters, that section is in the side panel in Write.',
+      'The field appears in a Fields section on every entry of that kind, ready to fill in. For scenes and chapters, that section is in the side panel in Write.',
       'To see scene or chapter fields side by side, open the Outline table and pick them under Columns.'
     ]
   ],
   [
     'Track what characters know',
     [
-      'Open Knowledge and click New fact. Give it a name such as \u201cThe logbook was stolen\u201d.',
+      'Open Knowledge and click the + button at the top of the sidebar. Give the fact a name such as \u201cThe logbook was stolen\u201d.',
       'For each character, choose the scene where they learn it, or that they knew it before the story.',
       'While writing a scene, the side panel lists what its point-of-view character knows by the end of it.'
     ]
@@ -126,9 +200,36 @@ const HELP_WALKS = [
   [
     'Use comments and split view',
     [
-      'Select a passage in a scene, right-click it and choose Add comment.',
-      'Type your note in the side panel. Click the quoted passage to jump back to it, and Resolve when it is done.',
+      'Select a passage in a scene, right-click it and choose Add comment, or press Ctrl+Alt+M.',
+      'Type your note in the side panel. Type @ to link to an entry. Click the quoted passage to jump back to it, and Resolve when it is done.',
       'Click the split view button above a scene and choose any record to keep it open beside your writing.'
+    ]
+  ],
+  [
+    'Get back an earlier version',
+    [
+      'Right-click a scene or entry in a sidebar and choose Version history, or open it and choose Edit > Version history.',
+      'Each version shows when it was saved and why, for example Before a large cut.',
+      'Click Preview to read a version, then Restore and click again to confirm.',
+      'Skaldry saves the current text as a version before restoring, so you can always step back.',
+      'Something deleted? Open File > Trash and click Restore.'
+    ]
+  ],
+  [
+    'Import an existing draft',
+    [
+      'Make a copy of the draft file first, just in case.',
+      'In your word processor, mark chapter titles as Heading 1 and scene titles as Heading 2. A line of *** or --- also starts a new scene.',
+      'Choose File > Import draft and pick the Word, Markdown or text file.',
+      'Skaldry adds the chapters and scenes to the open project and tells you how many it made.'
+    ]
+  ],
+  [
+    'Make your own theme',
+    [
+      'Open Settings > Appearance and click New theme under Your themes. It starts from the theme you are using.',
+      'Pick a background color. Leave Match the background automatically on to get a matching accent, or turn it off and pick your own.',
+      'Skaldry fills in readable text and the remaining colors. Click Save theme.'
     ]
   ],
   [
