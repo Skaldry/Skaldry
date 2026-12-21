@@ -548,7 +548,7 @@ function menus() {
           render();
         }
       ],
-      ['Focus mode', 'Esc exits', () => document.body.classList.add('focus')],
+      ['Focus mode', 'Esc exits', enterFocus],
       '-',
       ['Left sidebar', 'Ctrl+[', () => togglePane('l')],
       ['Right panel', 'Ctrl+]', () => togglePane('r')],

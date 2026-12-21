@@ -136,7 +136,7 @@ function drawTabStrip() {
       {
         className: 'strip-button focus-button',
         title: 'Only the page (Esc leaves focus)',
-        onclick: () => document.body.classList.add('focus')
+        onclick: () => enterFocus()
       },
       'Focus'
     )

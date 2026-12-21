@@ -6293,3 +6293,33 @@ p.chapter-number {
 .writing-sheet:has(> .prose.free-write) .sheet-head {
   height: 0;
 }
+
+/* ===== Focus mode (December 2026 redesign) ===== */
+/* Only the sheet on the desk; the count and "Esc leaves focus" in small muted type below. */
+body.focus .pane-header,
+body.focus .sheet-head .breadcrumb,
+body.focus .sheet-head .more,
+body.focus .resize-handle,
+body.focus .collapsed-strip {
+  display: none;
+}
+body.focus section {
+  padding-top: 56px;
+  padding-bottom: 64px;
+}
+body.focus #unfocus {
+  top: auto;
+  bottom: 18px;
+  left: 50%;
+  right: auto;
+  transform: translateX(-50%);
+  padding: 2px 8px;
+  border: 0;
+  background: none;
+  opacity: 1;
+  font-size: var(--text-xs);
+  color: var(--mut);
+}
+body.focus #unfocus:hover {
+  color: var(--ink);
+}

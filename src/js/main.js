@@ -64,11 +64,20 @@ document.body.append(
     'button',
     {
       id: 'unfocus',
+      title: 'Leave focus',
       onclick: () => document.body.classList.remove('focus')
     },
-    'Exit focus'
+    'Esc leaves focus'
   )
 );
+// Focus mode: only the sheet on the desk, with the scene's count and how to leave in small type below.
+function enterFocus() {
+  const x = view === 'Write' && records[uiState.Write],
+    n = x ? (x.type === 'chapter' ? chapterWords(x.id) : words(x.text)) : 0,
+    count = x && countsOn() ? formatNumber(n) + (x.target ? ' of ' + formatNumber(x.target) : ' words') + ' \u00b7 ' : '';
+  $('#unfocus').textContent = count + 'Esc leaves focus';
+  document.body.classList.add('focus');
+}
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape') document.body.classList.remove('focus');
 });
