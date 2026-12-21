@@ -26,7 +26,8 @@ test('a new project is created as a folder with skaldry.json', async () => {
     }
   });
   await t.ready();
-  assert.match(t.q('main h3')[0].textContent, /Welcome to Skaldry/);
+  assert.match(t.q('main h3')[0].textContent, /Welcome to Skaldry/, 'with no recent books the start screen welcomes you');
+  assert.equal(t.q('main .start-title')[0].textContent, 'Skaldry');
   const p = await t.ev("store.createProject('My Novel')");
   assert.ok(t.files['/home/u/Books/My Novel/skaldry.json'], 'project file written');
   assert.equal(t.w.localStorage.getItem('skaldry-project'), p);
