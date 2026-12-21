@@ -6016,7 +6016,11 @@ nav.binder .binder-trash:hover {
   background: none;
   color: var(--mut);
 }
+/* The chosen tab is marked by weight and a thin accent underline only. Without the explicit
+   background and border, the general button.on rule filled it with the accent color. */
 .wtab.on {
+  border-color: transparent;
+  background: none;
   color: var(--ink);
   font-weight: 600;
   box-shadow: inset 0 -2px 0 var(--acc);
