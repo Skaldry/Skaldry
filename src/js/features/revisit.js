@@ -489,6 +489,14 @@ function revisitView(main) {
     h(
       'div',
       { className: 'record-header compact page-strip' },
+      makeButton(
+        '\u2039 Back',
+        () => {
+          view = uiState.revisitFrom && uiState.revisitFrom !== 'Revisit' ? uiState.revisitFrom : 'Write';
+          render();
+        },
+        'linkish revisit-back'
+      ),
       h('h1', { className: 'title view-title' }, 'Revisit'),
       h(
         'div',

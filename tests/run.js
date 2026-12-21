@@ -1719,6 +1719,9 @@ test('revisit: whole scene and chapter flags, and the Revisit view with Show res
   t.ev("view='Write';render()");
   t.q('.tabstrip .strip-button').find(b => /^Revisit/.test(b.textContent)).click();
   assert.equal(t.ev('view'), 'Revisit');
+  t.q('.revisit-back')[0].click();
+  assert.equal(t.ev('view'), 'Write', 'Back returns to the page Revisit was opened from');
+  t.q('.tabstrip .strip-button').find(b => /^Revisit/.test(b.textContent)).click();
   const groups = () => t.q('.revisit-group').map(x => t.ev(`records['${x.dataset.chapter}'].name`));
   assert.deepEqual(groups(), ['Arrival', 'Storm']);
   assert.deepEqual(t.q('.revisit-scene-name').map(x => x.textContent), ['Harbor', 'Storm'], 'flags fold under their scene or chapter');

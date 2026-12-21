@@ -7247,3 +7247,12 @@ section > .wide:has(> .tl-lanes) {
 .dd > button.hl {
   background: var(--sel);
 }
+/* Revisit's Back button, before the page's name in the strip. */
+.revisit-page .page-strip .revisit-back {
+  align-self: center;
+  padding: 2px 6px 2px 0;
+  color: var(--mut);
+}
+.revisit-page .page-strip .revisit-back:hover {
+  color: var(--ink);
+}

@@ -133,6 +133,8 @@ function render() {
   if (view !== lastView) {
     noteSheetHistory(lastView, view);
     if (MENU_SCREENS.has(view) && !MENU_SCREENS.has(lastView)) backTo = lastView;
+    // Revisit's Back button returns to the page it was opened from.
+    if (view === 'Revisit' && lastView && !MENU_SCREENS.has(lastView)) uiState.revisitFrom = lastView;
     lastView = view;
   }
   searchInput.value = uiState.q || '';
