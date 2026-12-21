@@ -88,7 +88,7 @@ Padding, margins and gaps use this scale: 2, 4, 6, 8, 10, 12, 14, 16, 20, 24, 32
 | `--radius-sm` | 5px | Buttons, fields, drop-down lists |
 | `--radius-md` | 6px | Cards, menus, rows |
 | `--radius-lg` | 8px | Dialogs, sheets, board columns |
-| `--radius-pill` | 999px | Chips and keyword pills |
+| `--radius-pill` | 5px | Chips, keywords and the search field: the button corner, never round |
 
 ## Fields and drop-downs
 
@@ -103,16 +103,24 @@ Text fields and drop-down lists share one shape: `--field-h` (32px) tall, `--fie
 
 ## Dialogs
 
-Every dialog opens with the same title bar: centered title, `--side` background and a bottom border. Small dialogs (Settings, confirmations) close with their buttons. Full-size sheets (Statistics, Export, Help, Templates) add a close button and, when you came from another sheet, Back.
+Every dialog has one shape: the `--ctl` sheet color, a small-caps title (`--font-label`, 21px) set left, underlined tabs where it has them (Settings), `--radius-lg` corners and `--shadow-dialog`, the app's only large shadow. Buttons sit in a footer on `--side` with a hairline above. Full-size sheets (Statistics, Export, Help, Templates) add a close button and, when you came from another sheet, Back.
+
+## Popovers
+
+Menus, the right-click menu, the selection toolbar, comment and Revisit cards, the @ list and search share one shape: `--ctl`, a 1px `--ln` border, `--radius-md` corners and `--shadow-pop`. Rows inside are rounded (`--radius-sm`) and take `--sel` when chosen or hovered.
+
+## Page strips
+
+Planning pages (Board, Outline, Timeline, Tasks) and Revisit open with a 38px strip on `--side`: the page's name in `--font-label` at 19px, then its tools. View switches in the strip (Columns / Plot grid, Table / Tree, Board / Table, Open / Resolved) read as tabs: plain words, the chosen one in semibold over a 2px `--acc` underline. The Write and Free write tabs above the page use the same underline, with Revisit, Split and Focus at the right.
 
 ## Writing sheet
 
-Every place you write puts its text on a sheet, made with `writingSheet()` (ui.js) and styled by `.writing-sheet`: `--ctl` background, a 1px `--ln` border, `--radius-md` corners and the `--sh` shadow, so it reads as a page of its own. Titles, headers and fields stay on the plain page above it.
+Every place you write puts its text on a sheet, made with `writingSheet()` (ui.js) and styled by `.writing-sheet`: `--ctl` background, a 1px `--ln` border, `--radius-md` corners and the `--sh` shadow, so it reads as a page of its own. Scenes, chapters and Free write set it as a book's page: a double rule (the border and an inner hairline 7px in), a small-caps running head with the chapter and "Scene 2 of 3" (or the word count), the scene's title centered in Alegreya italic under "Chapter One", a quiet diamond divider, and a drop cap on the first paragraph. Codex entries keep their name and Details column beside the sheet.
 
 - Codex entries (character, plot, location, note, fact, research), tasks, event notes and entries in the split panel: the formatting toolbar sits at the top of the sheet.
 - Scenes (also in the split panel) and Free write: the toolbar stays pinned in the bar above the page, and only the text is on the sheet. Word counts sit below it.
 - Chapters: one sheet holds every scene, with a divider line and the scene's name between them. Settings > Writing > Scenes on chapter pages (`prefs.sb`, set as `data-scene-breaks` on the root) can show the divider only, the name only, or neither.
 - Events: the notes sit on a sheet under their Notes label, below the event's fields.
-- Focus mode keeps the sheet.
+- Focus mode shows only the sheet, with the count and "Esc leaves focus" in small muted type below it.
 
 A page holding a sheet is 70px wider than the Writing width setting, so that setting stays the width of the text itself.

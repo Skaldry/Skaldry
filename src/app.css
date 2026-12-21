@@ -173,7 +173,8 @@
   --radius-sm: 5px;
   --radius-md: 6px;
   --radius-lg: 8px;
-  --radius-pill: 999px;
+  /* Corners are soft, never round: chips and the search field take the button corner. */
+  --radius-pill: 5px;
   /* Fields and drop-downs */
   --field-h: 32px;
   --field-pad-x: 10px;
