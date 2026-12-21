@@ -60,8 +60,11 @@ function drawBinder() {
   // Manuscript: the full tree on the Write screens, the chapters alone elsewhere.
   const writing = view === 'Write' && own,
     tree = writing ? own : manuscriptNav(false);
+  // Free write opens from any screen, without going through a chapter or scene first.
+  const fw = typeof freeWriteRecord === 'function' ? freeWriteRecord() : null;
   binder.append(
     binderLabel('Manuscript', countsOn() ? (seriesOn() ? bookWords() : total()) : null),
+    binderRow('Free write', countsOn() && fw ? words(fw.text) : 0),
     h('div', { className: 'binder-manuscript' + (writing ? '' : ' chapters-only') }, ...tree.childNodes)
   );
   // Memory: the Codex, one row per kind of entry; the one on screen opens with its list.

@@ -400,7 +400,9 @@ test('the rail lists every view, opens them, and Ctrl+number jumps', async () =>
   // The binder: Planning, Manuscript and Memory, with Trash at the bottom.
   const binder = () => t.q('nav.binder')[0];
   assert.deepEqual(t.q('nav.binder .binder-label').map(p => p.firstChild.textContent), ['Planning', 'Manuscript', 'Memory']);
-  assert.deepEqual(t.q('nav.binder .binder-row').map(b => b.querySelector('.binder-name').textContent), ['Board', 'Outline', 'Timeline', 'Tasks', 'Characters', 'Plots', 'Locations', 'World notes', 'Knowledge', 'Research', 'Trash']);
+  assert.deepEqual(t.q('nav.binder .binder-row').map(b => b.querySelector('.binder-name').textContent), ['Board', 'Outline', 'Timeline', 'Tasks', 'Free write', 'Characters', 'Plots', 'Locations', 'World notes', 'Knowledge', 'Research', 'Trash']);
+  t.q('nav.binder .binder-row[data-view="Free write"]')[0].click();
+  assert.equal(t.ev('view'), 'Free write', 'Free write opens from the binder on any screen');
   assert.equal(binder().lastElementChild.textContent, 'Trash', 'Trash is pinned at the bottom');
   t.q('nav.binder .binder-row[data-view="Characters"]')[0].click();
   assert.equal(t.ev('view'), 'Characters');
@@ -414,7 +416,7 @@ test('the rail lists every view, opens them, and Ctrl+number jumps', async () =>
   // Collapsed, the binder becomes the rail: the same groups in the same order, divided by rules.
   assert.ok(!t.q('.rail').length, 'no rail while the binder shows');
   t.key('[', { ctrlKey: true });
-  assert.deepEqual(t.q('.rail > *').map(b => b.getAttribute('aria-label') || b.className), ['Board', 'Outline', 'Timeline', 'Tasks', 'rail-divider', 'Manuscript', 'rail-divider', 'Characters', 'Plots', 'Locations', 'World notes', 'Knowledge', 'Research', 'rail-spacer', 'Trash', 'Show the binder']);
+  assert.deepEqual(t.q('.rail > *').map(b => b.getAttribute('aria-label') || b.className), ['Board', 'Outline', 'Timeline', 'Tasks', 'rail-divider', 'Manuscript', 'Free write', 'rail-divider', 'Characters', 'Plots', 'Locations', 'World notes', 'Knowledge', 'Research', 'rail-spacer', 'Trash', 'Show the binder']);
   assert.ok(t.q('.rail .rail-button.on')[0].getAttribute('aria-label') === 'Outline');
   t.q('.rail .rail-toggle')[0].click();
   assert.ok(!t.q('.rail').length && !t.ev('prefs.lhide'), 'the button at the bottom brings the binder back');

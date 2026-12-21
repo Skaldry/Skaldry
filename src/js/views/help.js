@@ -13,7 +13,7 @@ const HELP_FEATURES = [
       'Set a point of view on a chapter and every scene in it follows, unless you have picked a different point of view for that scene.',
       'Select text and right-click to add a comment, or press Ctrl+Shift+M. Type @ in a comment to link to an entry, and hover over a commented passage to read its comment. Comments stay out of every export.',
       'Flag anything you want to come back to. Select text and press Ctrl+Shift+R (or right-click and choose Flag for revisit), or flag a whole scene or chapter from its \u22ef menu. Flagged text is shaded blue; click it to add a note, then choose Done or press Ctrl+Enter (Cancel takes back a flag you just made). Right-click it to resolve it. Revisit, at the right of the tabs above the page, lists every flag in book order, folded under its scene (it can resolve a flag or make it a task), and a small flag marks flagged scenes and chapters in the binder. Flags never change your text and stay out of every export.',
-      'Free write, the tab beside Write above the page, is one long page for writing without a scene or chapter. To turn part of it into a scene, select the text and right-click (or press Ctrl+Shift+S), or mark where the scene starts and ends by right-clicking or with Ctrl+Shift+B and Ctrl+Shift+E. Pick a chapter (or make a new one) and where the scene goes. The text is copied, and stays on the page shaded red with a note saying where it went.',
+      'Free write, at the top of the Manuscript in the binder and the tab beside Write above the page, is one long page for writing without a scene or chapter. To turn part of it into a scene, select the text and right-click (or press Ctrl+Shift+S), or mark where the scene starts and ends by right-clicking or with Ctrl+Shift+B and Ctrl+Shift+E. Pick a chapter (or make a new one) and where the scene goes. The text is copied, and stays on the page shaded red with a note saying where it went.',
       'Type @ while writing to link to a character, plot, location, note or fact. Rename the entry later and every @ mention of it updates in your scenes, entries and comments. Skaldry saves a version of each scene before changing it. In a title or another one-line box, @ suggests names too and types the one you pick as plain text.',
       'Show a second record beside the scene you are writing with split view (Ctrl+\\), or open any scene or record in a window of its own with Ctrl+Shift+O.',
       'View > Focus mode hides everything except your writing. Press Esc to come back.',
@@ -136,7 +136,7 @@ const HELP_WALKS = [
   [
     'Write freely, then make scenes',
     [
-      'Open the Free write tab above the page, and write. It saves like any scene.',
+      'Click Free write at the top of the Manuscript in the binder, or its tab above the page, and write. It saves like any scene.',
       'When a passage is ready, select it and press Ctrl+Shift+S, or right-click and choose Make scene from selection.',
       'For a long passage, put the cursor where the scene starts and press Ctrl+Shift+B, then where it ends and press Ctrl+Shift+E.',
       'Pick a chapter, or make a new one, and choose where the scene goes in it.',
