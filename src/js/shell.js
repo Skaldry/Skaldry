@@ -801,11 +801,6 @@ function decorateView() {
     const x = records[b.dataset.id];
     if (x && x.type === 'scene' && x.status && !b.querySelector('.status-dot')) b.prepend(statusDot(x));
   });
-  m.querySelectorAll('.card .card-title').forEach(r => {
-    const i = r.querySelector('[data-sid]'),
-      x = i && records[i.dataset.sid];
-    if (x && x.status && !r.querySelector('.status-dot')) r.prepend(statusDot(x));
-  });
   m.querySelectorAll('.outline-row[data-id]').forEach(r => {
     const x = records[r.dataset.id];
     if (!x) return;
@@ -850,6 +845,7 @@ function decorateView() {
     }
   }
   drawTabStrip();
+  titlePlanningPages();
   paintCommentHL();
   paintMovedHL();
   decorateRevisit();

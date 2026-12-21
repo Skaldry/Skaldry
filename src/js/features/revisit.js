@@ -395,8 +395,8 @@ function revisitView(main) {
     { className: 'page revisit-page' },
     h(
       'div',
-      { className: 'record-header compact' },
-      h('h1', { className: 'title' }, 'Revisit'),
+      { className: 'record-header compact page-strip' },
+      h('h1', { className: 'title view-title' }, 'Revisit'),
       h(
         'div',
         { className: 'stats' },

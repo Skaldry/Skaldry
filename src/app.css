@@ -6323,3 +6323,162 @@ body.focus #unfocus {
 body.focus #unfocus:hover {
   color: var(--ink);
 }
+
+/* ===== Planning pages (December 2026 redesign) ===== */
+/* Each opens with a strip: the page's name in small caps, then its tools, on the binder's color. */
+section .view-toolbar.page-strip {
+  position: sticky;
+  top: -32px;
+  z-index: 5;
+  margin: -32px -28px 16px;
+  padding: 0 14px 0 20px;
+  min-height: 38px;
+  background: var(--side);
+  border-bottom: 1px solid var(--ln);
+}
+.view-title,
+.record-header.page-strip h1.view-title {
+  margin: 0 14px 0 0;
+  font-family: var(--font-label);
+  font-weight: 600;
+  font-size: 19px;
+  letter-spacing: 0.02em;
+  line-height: 1.2;
+}
+.record-header.compact.page-strip {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px 14px;
+  padding-bottom: 10px;
+  margin-bottom: 16px;
+  border-bottom: 1px solid var(--ln);
+  text-align: left;
+}
+.record-header.page-strip .stats {
+  margin: 0;
+  flex: 1;
+}
+
+/* Board: columns are plain, separated by space; cards are sheets with a hairline edge. */
+.board {
+  gap: 0;
+  margin-top: 4px;
+}
+.col {
+  width: 290px;
+  padding: 0 14px;
+  background: none;
+  border: 0;
+  border-radius: 0;
+}
+.column-header {
+  align-items: baseline;
+  gap: 6px;
+  padding-bottom: 4px;
+}
+.col-number {
+  font-family: var(--font-label);
+  font-weight: 600;
+  font-size: 18px;
+  color: var(--acc);
+}
+.col input.ch,
+.col h3 {
+  margin: 0;
+  padding: 0;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 20px;
+}
+.col > .word-total {
+  margin: 0 0 10px;
+  font-size: var(--text-xs);
+}
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  margin-bottom: 10px;
+  padding: 12px 14px 11px;
+  border-color: color-mix(in srgb, var(--ln), var(--ctl) 35%);
+  border-radius: var(--radius-md);
+}
+.card .card-title {
+  padding-right: 54px;
+}
+.card-title input {
+  padding: 0;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 18px;
+  line-height: 1.2;
+}
+.card .card-title > button {
+  left: auto;
+  right: 32px;
+  top: 8px;
+  bottom: auto;
+}
+.card .more {
+  top: 6px;
+  bottom: auto;
+  right: 4px;
+}
+.card textarea.sum {
+  margin: 0;
+  padding: 0;
+  font-family: var(--pf, Literata, Georgia, serif);
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--ink);
+  text-align: left;
+}
+/* Plots named on their own line, each with its color square. No colored rule on the card. */
+.card-plots {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  font-size: 13px;
+}
+.card-plots[hidden] {
+  display: none;
+}
+.card-plot {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.plot-square {
+  width: 9px;
+  height: 9px;
+  flex: none;
+  border-radius: var(--radius-xs);
+}
+.card-meta {
+  display: flex;
+  gap: 6px;
+  margin-top: 2px;
+  font-size: var(--text-xs);
+  color: var(--mut);
+}
+.card-meta .status-mark {
+  color: var(--ink);
+}
+.card-where {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.card .word-total {
+  margin: 0;
+}
+.col > button {
+  padding: 6px 2px;
+}
+.col > button::before {
+  content: none;
+}

@@ -403,8 +403,8 @@ function tasksView(main) {
         { className: 'page tasks-page' },
         h(
           'div',
-          { className: 'record-header compact' },
-          h('h1', { className: 'title' }, 'Tasks'),
+          { className: 'record-header compact page-strip' },
+          h('h1', { className: 'title view-title' }, 'Tasks'),
           h(
             'div',
             { className: 'stats' },

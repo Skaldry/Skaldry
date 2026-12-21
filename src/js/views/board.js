@@ -17,7 +17,10 @@ function boardView(main) {
     sceneList = group === 'Chapters' ? bookScenes().concat(orphans) : bookScenes();
   let cols =
     group === 'Chapters'
-      ? [...bookChapters().map(c => [c.id, c.name]), ...(orphans.length ? [[NOT_ASSIGNED, 'Not assigned']] : [])]
+      ? [
+          ...bookChapters().map(c => [c.id, c.name]),
+          ...(orphans.length ? [[NOT_ASSIGNED, 'Not assigned']] : [])
+        ]
       : byPlot
         ? [
             ['', mt === 'plot' ? 'No plot' : 'No characters'],
@@ -125,6 +128,13 @@ function boardView(main) {
                       {
                         className: 'column-header'
                       },
+                      records[v].type === 'chapter'
+                        ? h(
+                            'span',
+                            { className: 'col-number' },
+                            roman(bookChapters().indexOf(records[v]) + 1) + '.'
+                          )
+                        : null,
                       h('input', {
                         className: 'ch',
                         'data-sid': v,
@@ -157,11 +167,8 @@ function boardView(main) {
                     {
                       className: 'word-total'
                     },
-                    formatNumber(
-                      sceneList
-                        .filter(s => inCol(s, v))
-                        .reduce((t, s) => t + words(s.text), 0)
-                    ) + ' words'
+                    formatNumber(sceneList.filter(s => inCol(s, v)).reduce((t, s) => t + words(s.text), 0)) +
+                      ' words'
                   )
                 : null,
               sceneList
@@ -186,19 +193,28 @@ function boardView(main) {
                           ariaLabel: 'Scene title',
                           oninput: e => setField(s.id, 'name', e.target.value)
                         }),
-                        s.pov && records[s.pov] ? miniAvatar(records[s.pov]) : null,
                         makeButton('Open', () => openRecord(s.id))
                       ),
                       summaryField(s),
-                      countsOn()
-                        ? h(
-                            'small',
-                            {
-                              className: 'word-total'
-                            },
-                            formatNumber(words(s.text)) + ' words'
-                          )
-                        : null,
+                      // Plots are named on their own line, each with its color square (plot-colors.js).
+                      h('div', { className: 'card-plots' }),
+                      // Status by mark and word, then point of view and place, then the count.
+                      h(
+                        'div',
+                        { className: 'card-meta' },
+                        statusMark(s),
+                        h(
+                          'span',
+                          { className: 'card-where' },
+                          [records[s.pov], records[s.loc]]
+                            .filter(x => x && !x.trashed)
+                            .map(x => '\u00b7 ' + x.name)
+                            .join(' ')
+                        ),
+                        countsOn()
+                          ? h('span', { className: 'word-total num' }, formatNumber(words(s.text)))
+                          : null
+                      ),
                       cols.length > 1
                         ? moreMenu(
                             cols

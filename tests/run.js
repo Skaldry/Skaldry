@@ -663,7 +663,7 @@ test('plot colors, board filters and the plot grid', async () => {
   t.ev("window.P1=createRecord('plot',{name:'Storm'});window.P2=createRecord('plot',{name:'Romance'});window.E=createRecord('char',{name:'Nora'});const c=createRecord('chapter',{name:'One'});window.S1=createRecord('scene',{parent:c,name:'Docks',cast:[E],plots:[P1]});window.S2=createRecord('scene',{parent:c,name:'Market',cast:[],plots:[P2]})");
   assert.notEqual(t.ev('plotColor(records[P1])'), t.ev('plotColor(records[P2])'), 'plots get different colors');
   t.ev("view='Board';group='Chapters';render()");
-  assert.equal(t.q('.card .plot-stripe').length, 2, 'cards show their plot color');
+  assert.equal(t.q('.card .card-plot .plot-square').length, 2, 'cards name their plots, each with its color');
   t.ev("boardFilters().char=[E];render()");
   assert.equal(t.q('.card').length, 1, 'filtering by Nora leaves her one scene');
   t.ev("uiState.boardFilters={char:[],plot:[],place:[]};uiState.boardLayout='grid';render()");

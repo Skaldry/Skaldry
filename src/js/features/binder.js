@@ -149,3 +149,13 @@ function drawTabStrip() {
     (header || pt).classList.add('emptied');
   }
 }
+
+// Planning pages open with a strip: the page's name in small caps, then its tools.
+function titlePlanningPages() {
+  const m = $('main');
+  if (!m || !PLANNING_VIEWS.includes(view)) return;
+  const bar = m.querySelector('section .view-toolbar');
+  if (!bar || bar.querySelector('.view-title')) return;
+  bar.classList.add('page-strip');
+  bar.prepend(h('h1', { className: 'view-title' }, view));
+}

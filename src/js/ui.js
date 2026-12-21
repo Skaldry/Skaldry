@@ -207,6 +207,28 @@ function numberWord(n) {
   if (n < 20) return NUMBER_WORDS[n];
   return TENS_WORDS[Math.floor(n / 10)] + (n % 10 ? '-' + NUMBER_WORDS[n % 10].toLowerCase() : '');
 }
+// Roman numerals for chapter numbers on the Board's columns.
+function roman(n) {
+  if (n < 1 || n > 3999) return String(n);
+  const R = [
+    [1000, 'M'],
+    [900, 'CM'],
+    [500, 'D'],
+    [400, 'CD'],
+    [100, 'C'],
+    [90, 'XC'],
+    [50, 'L'],
+    [40, 'XL'],
+    [10, 'X'],
+    [9, 'IX'],
+    [5, 'V'],
+    [4, 'IV'],
+    [1, 'I']
+  ];
+  let out = '';
+  for (const [v, r] of R) while (n >= v) ((out += r), (n -= v));
+  return out;
+}
 // The quiet divider under a title on the sheet: two short hairlines and a small open diamond.
 const sheetOrnament = () =>
   h('div', { className: 'sheet-ornament', 'aria-hidden': 'true' }, h('span'), h('i'), h('span'));

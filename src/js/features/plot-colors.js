@@ -67,25 +67,17 @@ function paintPlotColors() {
   const main = $('main');
   main.querySelectorAll('.card').forEach(card => {
     const input = card.querySelector('[data-sid]'),
-      scene = input && records[input.dataset.sid];
-    if (!scene || card.querySelector('.plot-stripe')) return;
+      scene = input && records[input.dataset.sid],
+      line = card.querySelector('.card-plots');
+    if (!scene || !line || line.childNodes.length) return;
     const plots = scenePlots(scene);
-    if (!plots.length) return;
-    card.append(
-      h(
-        'div',
-        {
-          className: 'plot-stripe',
-          'aria-hidden': 'true'
-        },
-        plots.map(p => {
-          const seg = h('span', {
-            title: p.name
-          });
-          seg.style.background = plotColor(p);
-          return seg;
-        })
-      )
+    line.hidden = !plots.length;
+    line.append(
+      ...plots.map(p => {
+        const sq = h('i', { className: 'plot-square', 'aria-hidden': 'true' });
+        sq.style.background = plotColor(p);
+        return h('span', { className: 'card-plot' }, sq, p.name);
+      })
     );
   });
   main.querySelectorAll('.outline-row[data-id]').forEach(row => {
