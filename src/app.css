@@ -6861,3 +6861,128 @@ section > .wide:has(> .tl-lanes) {
 .page-strip .seg.compact > button:hover {
   background: var(--hov);
 }
+
+/* ===== Codex entries (December 2026 redesign) ===== */
+/* Every type shares the character page's layout: the kind in small caps over the name, set left; a
+   Details column at the right; the writing sheet under the name, its section headings in small caps. */
+.page.codex-page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 240px;
+  column-gap: 28px;
+  align-items: start;
+  grid-auto-flow: row dense;
+  max-width: calc(var(--page-max, 760px) + 268px);
+}
+.page.codex-page > * {
+  grid-column: 1;
+  min-width: 0;
+}
+.page.codex-page > .entry-details {
+  grid-column: 2;
+  grid-row: 1 / span 4;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  font-size: var(--text-sm);
+}
+.entry-details > h3.sec,
+.entry-details .record-keywords > h3.sec,
+.entry-details .custom-fields h3.sec {
+  margin: 0 0 4px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--ln);
+  font-size: 15px;
+}
+.entry-details .nfields {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.entry-details .nfields label {
+  display: grid;
+  grid-template-columns: 88px minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-weight: 400;
+  color: var(--mut);
+}
+.entry-details .nfields label > :is(input, select) {
+  margin: 0;
+}
+.codex-page .record-header {
+  align-items: flex-start;
+  text-align: left;
+  gap: 2px;
+  margin-bottom: 18px;
+}
+.codex-page .record-header .more {
+  right: 0;
+}
+.entry-kind {
+  margin: 0;
+  font-family: var(--font-label);
+  font-weight: 600;
+  font-size: 15px;
+  letter-spacing: 0.02em;
+  color: var(--acc);
+}
+.record-header > .avatar + .entry-kind,
+.record-header > .avatar + .more + .entry-kind {
+  display: block;
+}
+.codex-page .record-header .title {
+  margin: 0;
+  text-align: left;
+  font-family: var(--font-label);
+  font-weight: 600;
+  font-size: 38px;
+  letter-spacing: 0.02em;
+  line-height: 1.05;
+}
+.codex-page .record-header .sub,
+.codex-page .record-header > textarea:not(.title) {
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: 17px;
+  color: var(--mut);
+  text-align: left;
+}
+.codex-page .record-header .chips,
+.codex-page .record-header .stats,
+.codex-page .record-header .kind-line {
+  justify-content: flex-start;
+}
+.codex-page .avatar {
+  border-radius: var(--radius-md);
+  background: var(--accbg);
+  color: var(--acc);
+}
+.codex-page .writing-sheet .prose :is(h1, h2, h3) {
+  font-family: var(--font-label);
+  font-weight: 600;
+  font-size: 17px;
+  letter-spacing: 0.02em;
+  color: var(--acc);
+}
+/* A section with nothing under it yet says so: "Unwritten." in quiet italics. */
+.codex-page .writing-sheet .prose :is(h2, h3):is(:has(+ :is(h1, h2, h3)), :last-child)::after {
+  content: 'Unwritten.';
+  display: block;
+  margin-top: 6px;
+  font-family: var(--pf, Literata, Georgia, serif);
+  font-size: 15px;
+  font-style: italic;
+  font-weight: 400;
+  letter-spacing: 0;
+  color: var(--mut);
+}
+@media (max-width: 980px) {
+  .page.codex-page {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .page.codex-page > .entry-details {
+    grid-column: 1;
+    grid-row: auto;
+  }
+}

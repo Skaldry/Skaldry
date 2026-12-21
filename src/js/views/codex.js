@@ -104,13 +104,7 @@ function characterHeader(record, name) {
       },
       (record.name || '?').trim().charAt(0).toUpperCase()
     ),
-    h(
-      'small',
-      {
-        className: 'kind'
-      },
-      'Character'
-    ),
+    h('p', { className: 'entry-kind' }, 'Character'),
     name,
     h(
       'small',
@@ -188,6 +182,7 @@ function recordHeader(record, name, o) {
       className: 'record-header'
     },
     o.more,
+    o.label ? h('p', { className: 'entry-kind' }, o.label) : null,
     name,
     o.sub || null,
     o.chips || null,
@@ -445,19 +440,22 @@ function recordView(main) {
     }
     head = recordHeader(record, name, o);
   }
+  // Every entry shares the character page's layout: kind and name at the top, a Details column at the
+  // right with its fields, color, keywords and custom fields, and the writing sheet below the name.
+  page.classList.add('codex-page', 'entry-' + type);
   page.append(head);
-  page.append(recordFields(record, choose));
-  if (type === 'plot') page.append(plotColorPicker(record));
   if (type === 'research') page.append(researchPreview(record));
   page.append(
     h(
       'div',
-      { className: 'record-keywords' },
-      h('h3', { className: 'sec' }, 'Keywords'),
-      keywordField(record)
+      { className: 'entry-details' },
+      h('h3', { className: 'sec' }, 'Details'),
+      recordFields(record, choose),
+      type === 'plot' ? plotColorPicker(record) : null,
+      h('div', { className: 'record-keywords' }, h('h3', { className: 'sec' }, 'Keywords'), keywordField(record)),
+      customFieldsSection(record)
     )
   );
-  page.append(customFieldsSection(record));
   {
     const fb = formatToolbar(),
       d = editor(record.id, record.text, 'Start writing', null);
