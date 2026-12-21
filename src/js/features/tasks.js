@@ -140,10 +140,23 @@ function deleteTaskColumn(id) {
 }
 
 // --- the board ---
+// A card can be dragged anywhere in a column, the empty space below the cards too. While it moves, the
+// column is shaded and a line shows where it will land: before the first card whose middle is below the
+// pointer, or at the end. The same moves work without the mouse: right-click a card, or Ctrl+arrow keys.
 let taskDrag = null;
+const taskDropLine = h('div', { className: 'task-drop-line', 'aria-hidden': 'true' });
 function clearTaskDrop() {
-  document.querySelectorAll('.task-board .drop-before, .task-board .drop-after, .task-board .drop-target').forEach(el =>
-    el.classList.remove('drop-before', 'drop-after', 'drop-target')
+  taskDropLine.remove();
+  document.querySelectorAll('.task-board .drop-target').forEach(el => el.classList.remove('drop-target'));
+}
+function taskDropBefore(col, e) {
+  return (
+    [...col.querySelectorAll('.task-card')]
+      .filter(c => c.dataset.task !== taskDrag)
+      .find(c => {
+        const r = c.getBoundingClientRect();
+        return e.clientY < r.top + r.height / 2;
+      }) || null
   );
 }
 // The scene a task is about: the first scene its notes link to. Tasks with none are for the whole book.
@@ -183,6 +196,71 @@ function taskDoneBox(t) {
     }
   });
 }
+// Moves a task one place up or down in its column. Returns false at the top or bottom.
+function nudgeTask(id, step) {
+  const t = records[id],
+    list = tasksIn(taskColOf(t)),
+    i = list.findIndex(x => x.id === id),
+    j = i + step;
+  if (i < 0 || j < 0 || j >= list.length) return false;
+  moveTask(id, taskColOf(t), step < 0 ? list[j].id : (list[j + 1] || {}).id || null);
+  return true;
+}
+// Moves a task to the end of the column beside it. Returns false at the first or last column.
+function shiftTask(id, step) {
+  const cols = taskCols(),
+    i = cols.findIndex(c => c.id === taskColOf(records[id])),
+    c = cols[i + step];
+  if (!c) return false;
+  moveTask(id, c.id, null);
+  return true;
+}
+// After a move from the keyboard or the menu, keep focus on the card that moved.
+function focusTaskCard(id) {
+  const b = document.querySelector('.task-card[data-task="' + id + '"] .task-title');
+  if (b) {
+    b.focus();
+    if (b.scrollIntoView) b.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }
+}
+function moveTaskBy(id, how, step) {
+  if (how(id, step)) {
+    render();
+    focusTaskCard(id);
+  }
+}
+function taskCardMenu(t, e) {
+  const cols = taskCols(),
+    ci = cols.findIndex(c => c.id === taskColOf(t)),
+    list = tasksIn(taskColOf(t)),
+    i = list.findIndex(x => x.id === t.id),
+    to = colId => () => {
+      moveTask(t.id, colId, null);
+      render();
+      focusTaskCard(t.id);
+    };
+  textMenu(e, [
+    ['Open', () => openTask(t.id)],
+    '-',
+    ['Move up', () => moveTaskBy(t.id, nudgeTask, -1), 'Ctrl+\u2191', i <= 0],
+    ['Move down', () => moveTaskBy(t.id, nudgeTask, 1), 'Ctrl+\u2193', i >= list.length - 1],
+    '-',
+    ...cols.map((c, j) => [
+      'Move to ' + c.name,
+      to(c.id),
+      j === ci - 1 ? 'Ctrl+\u2190' : j === ci + 1 ? 'Ctrl+\u2192' : '',
+      j === ci
+    ])
+  ]);
+  const first = contextMenu && contextMenu.querySelector('button:not(:disabled)');
+  if (first) first.focus();
+}
+const TASK_KEYS = {
+  ArrowUp: [nudgeTask, -1],
+  ArrowDown: [nudgeTask, 1],
+  ArrowLeft: [shiftTask, -1],
+  ArrowRight: [shiftTask, 1]
+};
 function taskCard(t) {
   const card = h(
     'div',
@@ -191,13 +269,14 @@ function taskCard(t) {
     h(
       'div',
       { className: 'task-card-body' },
-      h('button', { className: 'task-title', onclick: () => openTask(t.id) }, t.name || 'Untitled task'),
+      h('button', { className: 'task-title', title: 'Open, or drag to move', onclick: () => openTask(t.id) }, t.name || 'Untitled task'),
       taskMeta(t)
     )
   );
   card.ondragstart = e => {
     taskDrag = t.id;
-    card.classList.add('dragging');
+    // Hidden a moment later, as on the Board: hiding it during dragstart would cancel the drag.
+    setTimeout(() => taskDrag === t.id && card.classList.add('dragging'));
     if (e.dataTransfer) {
       e.dataTransfer.effectAllowed = 'move';
       e.dataTransfer.setData('text/plain', t.name || '');
@@ -208,24 +287,22 @@ function taskCard(t) {
     card.classList.remove('dragging');
     clearTaskDrop();
   };
-  card.ondragover = e => {
-    if (!taskDrag || taskDrag === t.id) return;
+  card.oncontextmenu = e => {
     e.preventDefault();
-    e.stopPropagation();
-    clearTaskDrop();
-    card.classList.add(dropHalf(e, card) === 'after' ? 'drop-after' : 'drop-before');
+    let at = e;
+    // The menu key (or Shift+F10) gives no pointer position; open the menu at the card instead.
+    if (!e.clientX && !e.clientY) {
+      const r = card.getBoundingClientRect();
+      at = { clientX: r.left + 24, clientY: r.top + r.height / 2 };
+    }
+    taskCardMenu(t, at);
   };
-  card.ondrop = e => {
-    if (!taskDrag || taskDrag === t.id) return;
+  card.onkeydown = e => {
+    const move = TASK_KEYS[e.key];
+    if (!move || !(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey) return;
     e.preventDefault();
     e.stopPropagation();
-    const col = taskColOf(t),
-      list = tasksIn(col).filter(x => x.id !== taskDrag),
-      i = list.findIndex(x => x.id === t.id),
-      before = dropHalf(e, card) === 'after' ? (list[i + 1] || {}).id || null : t.id;
-    moveTask(taskDrag, col, before);
-    taskDrag = null;
-    render();
+    moveTaskBy(t.id, move[0], move[1]);
   };
   return card;
 }
@@ -236,6 +313,7 @@ function taskBoard() {
     { className: 'board task-board' },
     cols.map((c, i) => {
       const list = tasksIn(c.id),
+        newBtn = makeButton('New task', () => newTask(c.id), 'task-new'),
         col = h(
           'div',
           { className: 'col task-col', 'data-col': c.id },
@@ -253,22 +331,32 @@ function taskBoard() {
             )
           ),
           list.map(taskCard),
-          makeButton('New task', () => newTask(c.id))
+          newBtn
         );
       col.ondragover = e => {
         if (!taskDrag) return;
         e.preventDefault();
-        clearTaskDrop();
-        col.classList.add('drop-target');
+        if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
+        if (!col.classList.contains('drop-target')) {
+          clearTaskDrop();
+          col.classList.add('drop-target');
+        }
+        const before = taskDropBefore(col, e) || newBtn;
+        if (taskDropLine.nextSibling !== before || taskDropLine.parentNode !== col) col.insertBefore(taskDropLine, before);
       };
       col.ondragleave = e => {
-        if (!col.contains(e.relatedTarget)) col.classList.remove('drop-target');
+        if (col.contains(e.relatedTarget)) return;
+        col.classList.remove('drop-target');
+        if (taskDropLine.parentNode === col) taskDropLine.remove();
       };
       col.ondrop = e => {
         if (!taskDrag) return;
         e.preventDefault();
-        moveTask(taskDrag, c.id, null);
+        const before = taskDropBefore(col, e),
+          id = taskDrag;
         taskDrag = null;
+        clearTaskDrop();
+        moveTask(id, c.id, before ? before.dataset.task : null);
         render();
       };
       return col;

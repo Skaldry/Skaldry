@@ -1,26 +1,17 @@
 // The Board view.
 'use strict';
 
-const NOT_ASSIGNED = '__unassigned';
-const unassignedScenes = () =>
-  recordsOf('scene').filter(s => {
-    const c = records[s.parent];
-    return !c || c.trashed || c.type !== 'chapter';
-  });
 function boardView(main) {
   const mt = group === 'Plots' ? 'plot' : group === 'Characters' ? 'char' : null,
     byPlot = !!mt,
     key = group === 'Chapters' ? 'parent' : 'loc';
-  // Scenes whose chapter is missing (made outside Skaldry, or left behind by an older version) show in a
-  // Not assigned column on the Chapters grouping, so they can be dragged into a chapter.
-  const orphans = group === 'Chapters' ? unassignedScenes() : [],
-    sceneList = group === 'Chapters' ? bookScenes().concat(orphans) : bookScenes();
+  // Scenes with no chapter show on every grouping. On Chapters they have their own No chapter
+  // column at the end, which is always there so a card can be dragged into it to leave its chapter.
+  const orphans = unassignedScenes(),
+    sceneList = bookScenes().concat(orphans);
   let cols =
     group === 'Chapters'
-      ? [
-          ...bookChapters().map(c => [c.id, c.name]),
-          ...(orphans.length ? [[NOT_ASSIGNED, 'Not assigned']] : [])
-        ]
+      ? [...bookChapters().map(c => [c.id, c.name]), [NOT_ASSIGNED, 'No chapter']]
       : byPlot
         ? [
             ['', mt === 'plot' ? 'No plot' : 'No characters'],
@@ -51,7 +42,9 @@ function boardView(main) {
     // In the other groupings, dropping a card onto another card also moves the scene to just before
     // that card in the book (taking that scene's chapter). Dropping below the cards, or Ctrl/Alt
     // dropping to link a second column, only changes the grouping.
-    if (group !== 'Chapters' && before && before !== id && !boardCopy) moveSceneNextTo(id, before);
+    // A card with no chapter never pulls the dropped scene out of its chapter this way.
+    if (group !== 'Chapters' && before && before !== id && !boardCopy && inChapter(records[before]))
+      moveSceneNextTo(id, before);
     render();
   };
   const GT = {
@@ -215,12 +208,13 @@ function boardView(main) {
                           ? h('span', { className: 'word-total num' }, formatNumber(words(s.text)))
                           : null
                       ),
-                      cols.length > 1
-                        ? moreMenu(
-                            cols
+                      cols.length > 1 || inChapter(s)
+                        ? moreMenu([
+                            ...cols
                               .filter(([c]) => c !== v && c !== NOT_ASSIGNED)
-                              .map(([c, n]) => ['Move to ' + n.trim(), () => put(s.id + '|' + v, c)])
-                          )
+                              .map(([c, n]) => ['Move to ' + n.trim(), () => put(s.id + '|' + v, c)]),
+                            ...(inChapter(s) ? [['Remove from chapter', () => unassignScene(s.id)]] : [])
+                          ])
                         : null
                     ),
                     id => put(id, v, s.id)
@@ -228,7 +222,7 @@ function boardView(main) {
                 ),
               v === NOT_ASSIGNED ? null : makeButton('New scene', () => addScene(v))
             ),
-            id => (v === NOT_ASSIGNED ? null : put(id, v))
+            id => put(id, v)
           )
         ),
         h(

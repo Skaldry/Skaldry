@@ -406,8 +406,11 @@ document.addEventListener('contextmenu', e => {
     ['Open', () => goToRecord(x)],
     ['Open in new window', () => openInNewWindow(x)],
     ['Version history\u2026', () => openHistoryFor(x)],
+    ...(x.type === 'scene' && inChapter(x)
+      ? ['-', ['Remove from chapter', () => unassignScene(x.id), keyText('Ctrl+Shift+U')]]
+      : []),
     '-',
-    ['Delete\u2026', () => confirmDelete(x), 'del']
+    ['Delete\u2026', () => confirmDelete(x), 'Del', true]
   ];
   contextMenu = h(
     'div',
@@ -422,14 +425,14 @@ document.addEventListener('contextmenu', e => {
             'button',
             {
               role: 'menuitem',
-              className: record[2] ? 'dangerItem' : '',
+              className: record[3] ? 'dangerItem' : '',
               onclick: () => {
                 closeContextMenu();
                 record[1]();
               }
             },
             h('span', {}, record[0]),
-            h('kbd', {}, record[2] ? 'Del' : '')
+            h('kbd', {}, record[2] || '')
           )
     )
   );
@@ -539,6 +542,11 @@ document.addEventListener(
     if (appKey(e, 'm')) {
       e.preventDefault();
       addComment();
+    }
+    if (appKey(e, 'u')) {
+      e.preventDefault();
+      const x = sceneToUnassign();
+      x ? unassignScene(x.id) : toast('Select a scene that is in a chapter first');
     }
   },
   true

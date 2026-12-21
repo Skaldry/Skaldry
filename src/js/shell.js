@@ -305,6 +305,8 @@ function showKeys() {
         ['F2', 'Rename the selected item'],
         ['Enter', 'Finish editing a title or name'],
         ['Tab', 'Next column or card title on the Board'],
+        ['Ctrl+\u2191 \u2193', 'Move a task up or down in its column'],
+        ['Ctrl+\u2190 \u2192', 'Move a task to the next column'],
         ['\u2191 \u2193', 'Move between scenes at the edge of a scene on a chapter page'],
         ['Ctrl+= and Ctrl+-', 'Zoom in or out'],
         ['Ctrl+0', 'Actual size']
@@ -315,6 +317,7 @@ function showKeys() {
       [
         ['Ctrl+N', 'New scene, or a new entry, event or task on those screens'],
         ['Ctrl+Shift+N', 'New chapter'],
+        ['Ctrl+Shift+U', 'Take the scene out of its chapter'],
         ['@', 'Link to an entry, or fill in a name in a title'],
         ['Ctrl+Shift+M', 'Add a comment'],
         ['Ctrl+Shift+R', 'Flag the selected text to revisit'],
@@ -526,6 +529,16 @@ function menus() {
           if (editorEl) insertFootnote(editorEl);
         },
         !(view === 'Write' && records[uiState.Write] && records[uiState.Write].type === 'scene')
+      ],
+      '-',
+      [
+        'Remove from chapter',
+        'Ctrl+Shift+U',
+        () => {
+          const x = sceneToUnassign();
+          if (x) unassignScene(x.id);
+        },
+        !sceneToUnassign()
       ]
     ],
     View: [

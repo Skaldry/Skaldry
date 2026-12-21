@@ -3,7 +3,11 @@
 
 function outlineTable(main) {
   const cols = [
-    ['Chapter', s => records[s.parent].name, s => bookChapters().indexOf(records[s.parent])],
+    [
+      'Chapter',
+      s => (inChapter(s) ? records[s.parent].name : 'No chapter'),
+      s => (inChapter(s) ? bookChapters().indexOf(records[s.parent]) : Infinity)
+    ],
     ['Scene', s => s.name],
     // Status by mark and word; sorts Draft, In revision, Final.
     ['Status', s => statusName(s) || '', s => STATUS.findIndex(x => x[0] === (s.status || ''))],
@@ -29,10 +33,12 @@ function outlineTable(main) {
       k: -1,
       d: 1
     },
-    rows = bookScenes().map((s, i) => ({
-      s,
-      i
-    }));
+    rows = bookScenes()
+      .concat(unassignedScenes())
+      .map((s, i) => ({
+        s,
+        i
+      }));
   if (o.k >= 0) {
     const c = cols[o.k],
       key = c[2] || c[1];
@@ -231,7 +237,7 @@ function outlineColumnsMenu() {
 
 // How the Outline table can group its rows. Chapter grouping is the default.
 const OUTLINE_GROUPS = [
-  ['chapter', 'Chapter', s => s.parent, s => records[s.parent] && records[s.parent].name],
+  ['chapter', 'Chapter', s => chapterKey(s), s => (inChapter(s) ? records[s.parent].name : 'No chapter')],
   [
     'pov',
     'Point of view',
@@ -489,6 +495,123 @@ function outlineView(main) {
       },
       kids
     );
+  const sceneItem = s => {
+    const ex = !!uiState.osx[s.id],
+      recs = sceneLinks(s);
+    return [
+      row(s, 'sc', [
+        caret(
+          ex,
+          () => {
+            uiState.osx[s.id] = ex ? 0 : 1;
+            render();
+          },
+          recs.length
+        ),
+        s.pov && records[s.pov]
+          ? miniAvatar(records[s.pov])
+          : h('span', {
+              className: 'mini blank'
+            }),
+        h(
+          'span',
+          {
+            className: 'outline-name'
+          },
+          s.name
+        ),
+        h(
+          'span',
+          {
+            className: 'outline-summary'
+          },
+          s.synopsis || ''
+        ),
+        countsOn()
+          ? h(
+              'span',
+              {
+                className: 'outline-meta'
+              },
+              formatNumber(words(s.text))
+            )
+          : null
+      ]),
+      ex
+        ? h(
+            'div',
+            {
+              className: 'outline-links'
+            },
+            recs.map(r =>
+              h(
+                'button',
+                {
+                  className: 'chip link sm' + (isSel(r) ? ' cur' : ''),
+                  onclick: () => {
+                    uiState.oprev = s.id;
+                    uiState.osel = r.id;
+                    render();
+                  }
+                },
+                h(
+                  'small',
+                  {
+                    className: 'link-type'
+                  },
+                  LABEL[r.type]
+                ),
+                ' ' + r.name
+              )
+            )
+          )
+        : null
+    ];
+  };
+  // Scenes with no chapter, after the last chapter, under a heading that takes dropped scenes.
+  const noChapterRows = () => {
+    const loose = unassignedScenes();
+    if (!loose.length) return null;
+    const open = uiState.ox[NOT_ASSIGNED] !== 0;
+    return [
+      h(
+        'div',
+        {
+          className: 'outline-row ch no-chapter',
+          'data-id': NOT_ASSIGNED,
+          tabIndex: 0,
+          title:
+            'Scenes that are not in a chapter. They are left out of export and the book\u2019s word count.',
+          onkeydown: e => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              uiState.ox[NOT_ASSIGNED] = open ? 0 : 1;
+              render();
+            }
+          }
+        },
+        caret(
+          open,
+          () => {
+            uiState.ox[NOT_ASSIGNED] = open ? 0 : 1;
+            render();
+          },
+          true
+        ),
+        h('span', { className: 'outline-number' }, ''),
+        h('span', { className: 'outline-name' }, 'No chapter'),
+        h('span', { className: 'outline-summary' }, 'Left out of export and the book\u2019s word count'),
+        h(
+          'span',
+          { className: 'outline-meta' },
+          loose.length +
+            (loose.length === 1 ? ' scene' : ' scenes') +
+            (countsOn() ? ', ' + formatNumber(loose.reduce((n, x) => n + words(x.text), 0)) + ' words' : '')
+        )
+      ),
+      open ? loose.map(sceneItem) : null
+    ];
+  };
   const tree = h(
     'div',
     {
@@ -541,83 +664,10 @@ function outlineView(main) {
               (countsOn() ? ', ' + formatNumber(chapterWords(c.id)) + ' words' : '')
           )
         ]),
-        open
-          ? ss.map(s => {
-              const ex = !!uiState.osx[s.id],
-                recs = sceneLinks(s);
-              return [
-                row(s, 'sc', [
-                  caret(
-                    ex,
-                    () => {
-                      uiState.osx[s.id] = ex ? 0 : 1;
-                      render();
-                    },
-                    recs.length
-                  ),
-                  s.pov && records[s.pov]
-                    ? miniAvatar(records[s.pov])
-                    : h('span', {
-                        className: 'mini blank'
-                      }),
-                  h(
-                    'span',
-                    {
-                      className: 'outline-name'
-                    },
-                    s.name
-                  ),
-                  h(
-                    'span',
-                    {
-                      className: 'outline-summary'
-                    },
-                    s.synopsis || ''
-                  ),
-                  countsOn()
-                    ? h(
-                        'span',
-                        {
-                          className: 'outline-meta'
-                        },
-                        formatNumber(words(s.text))
-                      )
-                    : null
-                ]),
-                ex
-                  ? h(
-                      'div',
-                      {
-                        className: 'outline-links'
-                      },
-                      recs.map(r =>
-                        h(
-                          'button',
-                          {
-                            className: 'chip link sm' + (isSel(r) ? ' cur' : ''),
-                            onclick: () => {
-                              uiState.oprev = s.id;
-                              uiState.osel = r.id;
-                              render();
-                            }
-                          },
-                          h(
-                            'small',
-                            {
-                              className: 'link-type'
-                            },
-                            LABEL[r.type]
-                          ),
-                          ' ' + r.name
-                        )
-                      )
-                    )
-                  : null
-              ];
-            })
-          : null
+        open ? ss.map(sceneItem) : null
       ];
-    })
+    }),
+    noChapterRows()
   );
   const d = h('aside', {
     className: 'outline-panel'
@@ -714,15 +764,7 @@ function outlineView(main) {
   else if (sel.type === 'scene') {
     d.append(
       sum(sel),
-      selectField(
-        'Chapter',
-        sel.parent,
-        bookChapters().map(c => [c.id, c.name]),
-        v => {
-          setField(sel.id, 'parent', v);
-          render();
-        }
-      ),
+      chapterPick(sel),
       scenePovPick(sel),
       sceneStatusPick(sel),
       targetField(sel),

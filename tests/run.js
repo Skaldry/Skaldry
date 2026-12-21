@@ -1302,7 +1302,7 @@ test('drag and drop: chapters, acts, categories, folders and research', async ()
   t.ev("window.R=createRecord('research',{name:'Lighthouses',kind:'link',url:'https://example.com'});view='Research';uiState.Research=R;render()");
   assert.ok(t.q('main nav [data-id]').every(b => b.draggable), 'research items drag');
 });
-const CHrows = t => t.q('main nav [data-id]').filter(b => t.ev(`records['${b.dataset.id}'].type`) === 'chapter');
+const CHrows = t => t.q('main nav [data-id]').filter(b => t.ev(`(records['${b.dataset.id}'] || {}).type`) === 'chapter');
 test('@ links in comments: saved as links, shown as chips, kept out of exports', async () => {
   const t = boot({ files: project(), project: '/home/u/Book' });
   await t.ready();
@@ -1659,7 +1659,7 @@ test('timeline time of day: optional, sorts same-day events, saved as HH:MM, old
   assert.match(files[f], /^startTime: "08:15"$/m, 'saved as plain 24-hour text');
   assert.ok(!Object.values(files).some(v => typeof v === 'string' && /name: "Evening"/.test(v) && /endTime/.test(v)), 'events without an end time get no endTime field');
 });
-test('board: empty None columns hide, your own empty columns stay, and chapterless scenes show as Not assigned', async () => {
+test('board: empty None columns hide, your own empty columns stay, and scenes with no chapter show under No chapter', async () => {
   const t = boot({ files: project(), project: '/home/u/Book' }); await t.ready();
   t.ev(`window.C1=createRecord('chapter',{name:'Arrival',order:1});window.P=createRecord('plot',{name:'Storm'});window.P2=createRecord('plot',{name:'Unused plot'});
     window.L=createRecord('place',{name:'Gull Point'});window.N=createRecord('char',{name:'Nora'});window.T=createRecord('char',{name:'Tomas'});
@@ -1673,16 +1673,101 @@ test('board: empty None columns hide, your own empty columns stay, and chapterle
   // A scene with no plot brings No plot back.
   t.ev("createRecord('scene',{name:'Loose',parent:C1,order:2,cast:[]});group='Plots';render()");
   assert.deepEqual(heads(), ['No plot', 'Storm', 'Unused plot']);
-  // Chapters: Not assigned shows only while a scene has no chapter, and takes no drops.
+  // Chapters: the No chapter column is always last, holds scenes whose chapter is missing, and takes drops.
   t.ev("group='Chapters';render()");
-  assert.deepEqual(heads(), ['Arrival']);
+  assert.deepEqual(heads(), ['Arrival', 'No chapter']);
   t.ev("window.O=createRecord('scene',{name:'Orphan',parent:'gone',cast:[]});render()");
-  assert.deepEqual(heads(), ['Arrival', 'Not assigned']);
-  const col = t.q('.board .col').find(c => c.querySelector(':scope > h3') && c.querySelector(':scope > h3').textContent === 'Not assigned');
-  assert.ok([...col.querySelectorAll('.card input[data-sid]')].some(i => i.value === 'Orphan'));
-  assert.ok(![...col.querySelectorAll('button')].some(b => b.textContent === 'New scene'), 'no New scene button there');
+  const col = () => t.q('.board .col').find(c => c.querySelector(':scope > h3') && c.querySelector(':scope > h3').textContent === 'No chapter');
+  assert.ok([...col().querySelectorAll('.card input[data-sid]')].some(i => i.value === 'Orphan'));
+  assert.ok(![...col().querySelectorAll('button')].some(b => b.textContent === 'New scene'), 'no New scene button there');
+  // Other groupings show it too.
+  t.ev("group='Plots';render()");
+  assert.ok(t.q('.card input[data-sid]').some(i => i.value === 'Orphan'), 'a scene with no chapter still shows by plot');
+  t.ev("group='Chapters';render()");
   t.ev("placeScene(O, C1);render()");
-  assert.deepEqual(heads(), ['Arrival'], 'gone once the scene has a chapter');
+  assert.equal(t.ev('records[O].parent'), t.w.C1);
+  assert.deepEqual(heads(), ['Arrival', 'No chapter'], 'the column stays, empty');
+  // Dropping a card on the No chapter column takes it out of its chapter.
+  const card = t.q('.card').find(c => c.querySelector('input[data-sid]').value === 'Harbor');
+  const dt = { data: {}, setData(k, v) { this.data[k] = v; }, getData(k) { return this.data[k]; } };
+  const ev = type => { const e = new t.w.Event(type, { bubbles: true, cancelable: true }); e.dataTransfer = dt; return e; };
+  card.dispatchEvent(ev('dragstart'));
+  col().dispatchEvent(ev('dragover'));
+  col().dispatchEvent(ev('drop'));
+  assert.equal(t.ev('records[S].parent'), '', 'dropped into No chapter');
+  // The card menu offers Remove from chapter for scenes in a chapter.
+  const menuItems = name => [...t.q('.card').find(c => c.querySelector('input[data-sid]').value === name).querySelectorAll('.more button')].map(b => b.textContent);
+  assert.ok(menuItems('Orphan').includes('Remove from chapter'));
+  assert.ok(!menuItems('Harbor').includes('Remove from chapter'), 'not for a scene already out');
+});
+test('scenes can be taken out of a chapter from the panel, list, menus and keyboard, and come back', async () => {
+  const files = project();
+  const t = boot({ files, project: '/home/u/Book' }); await t.ready();
+  t.ev(`window.C1=createRecord('chapter',{name:'Arrival',order:1});window.C2=createRecord('chapter',{name:'Departure',order:2});
+    window.S1=createRecord('scene',{name:'Harbor',parent:C1,order:1,cast:[],text:'The boats came in.'});
+    window.S2=createRecord('scene',{name:'Pier',parent:C1,order:2,cast:[],text:'One two three.'});
+    window.S3=createRecord('scene',{name:'Road',parent:C2,order:1,cast:[],text:'Away.'});
+    openRecord(S1)`);
+  t.ev('writeAllRecords()'); await t.wait(900);
+  const before = t.ev('total()');
+  // The Write list always ends with a No chapter heading.
+  assert.equal(t.q('nav .no-chapter .item-name')[0].textContent, 'No chapter');
+  // The Chapter picker starts with No chapter.
+  const pick = () => t.q('aside label').find(l => l.firstChild && l.firstChild.textContent === 'Chapter').querySelector('select');
+  assert.equal(pick().options[0].textContent, 'No chapter');
+  t.choose(pick(), '');
+  assert.equal(t.ev('records[S1].parent'), '');
+  assert.ok(t.ev('unassignedScenes().map(s => s.name)').includes('Harbor'));
+  assert.ok(t.q('nav [data-id]').some(b => b.dataset.id === t.w.S1), 'listed under No chapter');
+  assert.equal(t.ev('records[S2].order'), 1, 'the chapter closes the gap');
+  assert.equal(pick().value, '', 'the picker shows No chapter');
+  assert.ok(t.ev('total()') < before, 'left out of the book word count');
+  assert.ok(!t.ev('scenes().some(s => s.id === S1)'), 'left out of the book (and so of export)');
+  t.ev('writeAllRecords()'); await t.wait(900);
+  assert.ok(Object.keys(files).some(k => /manuscript\/00 Unfiled\/01 Harbor\.md$/.test(k)), 'filed in 00 Unfiled');
+  assert.ok(Object.keys(files).some(k => k.startsWith('/home/u/Book/.skaldry/versions/' + t.w.S1 + '/')), 'a version was kept first');
+  assert.equal(files[Object.keys(files).find(k => /00 Unfiled\/01 Harbor\.md$/.test(k))].trim().split('\n').pop(), 'The boats came in.', 'text intact');
+  // Undo puts it back where it was.
+  t.q('.toast button')[0].click();
+  assert.equal(t.ev('records[S1].parent'), t.w.C1);
+  assert.deepEqual(t.ev('chapterScenes(C1).map(s => s.name)'), ['Harbor', 'Pier']);
+  // Picking a chapter puts it at that chapter's end.
+  t.choose(pick(), t.w.C2);
+  assert.deepEqual(t.ev('chapterScenes(C2).map(s => s.name)'), ['Road', 'Harbor']);
+  // Edit > Remove from chapter, and Ctrl+Shift+U on the open scene.
+  t.ev('openRecord(S2)');
+  const item = t.ev("menus().Edit.find(i => i[0] === 'Remove from chapter')");
+  assert.equal(item[1], 'Ctrl+Shift+U');
+  assert.ok(!item[3], 'enabled for a scene in a chapter');
+  t.key('U', { ctrlKey: true, shiftKey: true });
+  assert.equal(t.ev('records[S2].parent'), '');
+  assert.ok(t.ev("menus().Edit.find(i => i[0] === 'Remove from chapter')[3]"), 'disabled once it is out');
+  // Right-click on a scene in the list.
+  t.ev('openRecord(S3)');
+  t.q('nav [data-id="' + t.w.S3 + '"]')[0].dispatchEvent(new t.w.MouseEvent('contextmenu', { bubbles: true, cancelable: true }));
+  const rm = t.q('.ctx button').find(b => b.textContent.startsWith('Remove from chapter'));
+  assert.ok(rm, 'offered in the right-click menu');
+  rm.click();
+  assert.equal(t.ev('records[S3].parent'), '');
+  // Dragging a scene onto the No chapter heading, and a No chapter scene onto a chapter.
+  t.ev('placeScene(S3, C2);render()');
+  const dt = { data: {}, setData(k, v) { this.data[k] = v; }, getData(k) { return this.data[k]; } };
+  const drag = (src, dst) => {
+    dst.getBoundingClientRect = () => ({ top: 0, height: 100 });
+    const ev = type => { const e = new t.w.Event(type, { bubbles: true, cancelable: true }); e.dataTransfer = dt; e.clientY = 50; return e; };
+    src.dispatchEvent(ev('dragstart')); dst.dispatchEvent(ev('dragover')); dst.dispatchEvent(ev('drop'));
+  };
+  const el = id => t.q('nav [data-id="' + id + '"]')[0];
+  drag(el(t.w.S3), el('__unassigned'));
+  assert.equal(t.ev('records[S3].parent'), '', 'dropped on No chapter');
+  drag(el(t.w.S3), el(t.w.C1));
+  assert.equal(t.ev('records[S3].parent'), t.w.C1, 'dragged back into a chapter');
+  // The Outline shows them in a No chapter group, in the tree and the table.
+  t.ev("view='Outline';uiState.om='tree';render()");
+  assert.ok(t.q('.outline-row.no-chapter').length, 'tree group');
+  t.ev("uiState.om='table';uiState.og='chapter';render()");
+  assert.ok(t.q('tr.outline-group th').some(th => th.textContent === 'No chapter'), 'table group');
+  assert.ok(!t.errors.length, t.errors.join('\n'));
 });
 test('revisit: flag selected text, add a note, resolve it; the scene text never changes', async () => {
   const files = project();
@@ -1843,6 +1928,73 @@ test('tasks: board with default columns, new task window, fields saved, drag bet
   // A reload finds it again.
   const t2 = boot({ files, project: '/home/u/Book' }); await t2.ready();
   assert.equal(t2.ev("recordsOf('task')[0].name"), 'Research tide tables');
+});
+test('tasks: drag anywhere in a column, drop line, right-click Move to, Ctrl+arrow moves', async () => {
+  const t = boot({ files: project(), project: '/home/u/Book' }); await t.ready();
+  t.ev(`window.A=createRecord('task',{name:'Map Gull Point',col:'todo',order:1});window.B=createRecord('task',{name:'Check tide tables',col:'todo',order:2});window.C=createRecord('task',{name:'Redraft scene 1',col:'todo',order:3});window.D=createRecord('task',{name:'Name the ferry',col:'doing',order:1});view='Tasks';render()`);
+  const names = col => t.q('.task-col[data-col="' + col + '"] .task-title').map(x => x.textContent);
+  const card = id => t.q('.task-card[data-task="' + id + '"]')[0];
+  const col = id => t.q('.task-col[data-col="' + id + '"]')[0];
+  // Cards stacked 60px apart, so the drop spot can be worked out from the pointer.
+  const place = () => t.q('.task-card').forEach(c => {
+    const i = [...c.parentNode.querySelectorAll('.task-card')].indexOf(c);
+    c.getBoundingClientRect = () => ({ top: 40 + i * 60, height: 50, left: 0, width: 250, bottom: 90 + i * 60, right: 250 });
+  });
+  const drag = (id, target, y, drop = true) => {
+    place();
+    const ev = type => { const e = new t.w.Event(type, { bubbles: true, cancelable: true }); e.dataTransfer = { setData() {}, effectAllowed: '', dropEffect: '' }; e.clientY = y; return e; };
+    card(id).dispatchEvent(ev('dragstart'));
+    target.dispatchEvent(ev('dragover'));
+    if (drop) target.dispatchEvent(ev('drop'));
+  };
+  // The empty space at the foot of a column takes a drop, with a line at the end first.
+  drag(t.w.A, col('doing'), 900, false);
+  assert.ok(col('doing').classList.contains('drop-target'), 'the column lights up');
+  const line = col('doing').querySelector('.task-drop-line');
+  assert.ok(line && line.nextElementSibling.classList.contains('task-new'), 'the line sits after the last card');
+  col('doing').dispatchEvent(Object.assign(new t.w.Event('drop', { bubbles: true, cancelable: true }), { clientY: 900 }));
+  assert.deepEqual(names('doing'), ['Name the ferry', 'Map Gull Point'], 'dropped in empty space goes to the end');
+  assert.ok(!t.q('.task-drop-line').length && !t.q('.task-col.drop-target').length, 'marks cleared after the drop');
+  // Over the top half of a card, it lands before that card, even dropped on the card itself.
+  drag(t.w.C, card(t.w.D), 50, false);
+  assert.equal(col('doing').querySelector('.task-drop-line').nextElementSibling.dataset.task, t.w.D, 'the line is above the card');
+  card(t.w.D).dispatchEvent(Object.assign(new t.w.Event('drop', { bubbles: true, cancelable: true }), { clientY: 50 }));
+  assert.deepEqual(names('doing'), ['Redraft scene 1', 'Name the ferry', 'Map Gull Point']);
+  assert.deepEqual(names('todo'), ['Check tide tables']);
+  // Dropping a card where it already is writes nothing.
+  const edited = t.ev('records[D].rev');
+  drag(t.w.D, col('doing'), 100);
+  assert.deepEqual(names('doing'), ['Redraft scene 1', 'Name the ferry', 'Map Gull Point']);
+  assert.equal(t.ev('records[D].rev'), edited, 'no change saved');
+  // Ctrl+arrows move the focused card and keep focus on it.
+  const press = (id, key) => t.q('.task-card[data-task="' + id + '"] .task-title')[0].dispatchEvent(new t.w.KeyboardEvent('keydown', { key, ctrlKey: true, bubbles: true, cancelable: true }));
+  press(t.w.A, 'ArrowUp');
+  assert.deepEqual(names('doing'), ['Redraft scene 1', 'Map Gull Point', 'Name the ferry'], 'Ctrl+Up moves it up');
+  assert.equal(t.w.document.activeElement.closest('.task-card').dataset.task, t.w.A, 'focus follows the card');
+  press(t.w.A, 'ArrowLeft');
+  assert.deepEqual(names('todo'), ['Check tide tables', 'Map Gull Point'], 'Ctrl+Left moves it to the end of the column before');
+  press(t.w.A, 'ArrowLeft');
+  assert.deepEqual(names('todo'), ['Check tide tables', 'Map Gull Point'], 'nothing happens at the first column');
+  press(t.w.B, 'ArrowDown');
+  assert.deepEqual(names('todo'), ['Map Gull Point', 'Check tide tables'], 'Ctrl+Down moves it down');
+  press(t.w.B, 'ArrowRight');
+  assert.deepEqual(names('doing'), ['Redraft scene 1', 'Name the ferry', 'Check tide tables']);
+  // Right-click offers Open, Move up/down and Move to each other column.
+  card(t.w.D).dispatchEvent(new t.w.MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 5, clientY: 5 }));
+  const items = () => t.q('.menu-list.ctx button').map(b => [b.querySelector('span').textContent, b.disabled]);
+  assert.deepEqual(items(), [['Open', false], ['Move up', false], ['Move down', false], ['Move to To do', false], ['Move to In progress', true], ['Move to Done', false]]);
+  t.q('.menu-list.ctx button').find(b => /Move to Done/.test(b.textContent)).click();
+  assert.deepEqual(names('done'), ['Name the ferry'], 'Move to puts it in that column');
+  assert.ok(!t.q('.menu-list.ctx').length, 'the menu closes');
+  card(t.w.D).dispatchEvent(new t.w.MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 5, clientY: 5 }));
+  assert.deepEqual(items().slice(1, 3), [['Move up', true], ['Move down', true]], 'a lone card cannot move up or down');
+  t.ev('closeContextMenu()');
+  // Order is saved: a reload shows the same columns.
+  t.ev('writeAllRecords()'); await t.wait(900);
+  const t2 = boot({ files: t.files, project: '/home/u/Book' }); await t2.ready();
+  t2.ev("view='Tasks';render()");
+  assert.deepEqual(t2.q('.task-col[data-col="doing"] .task-title').map(x => x.textContent), ['Redraft scene 1', 'Check tide tables']);
+  assert.deepEqual(t2.q('.task-col[data-col="todo"] .task-title').map(x => x.textContent), ['Map Gull Point']);
 });
 test('tasks: columns can be added, renamed, reordered, and deleted without losing tasks; table view', async () => {
   const t = boot({ files: project(), project: '/home/u/Book' }); await t.ready();
@@ -2307,4 +2459,4 @@ test('word counts and the daily goal can be hidden, and hiding counts hides the 
   }
   console.log('\n' + (tests.length - failed) + ' of ' + tests.length + ' passed');
   process.exit(failed ? 1 : 0);
-})();
+})();

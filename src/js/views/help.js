@@ -11,6 +11,7 @@ const HELP_FEATURES = [
       'Format with bold, italic, underline, strikethrough, headings, alignment and lists from the Format menu, or from the small toolbar that appears when you select text. View > Formatting toolbar keeps a full toolbar above the page.',
       'Give each scene a status (Draft, In revision or Final) in the side panel, and set a word target for a scene or chapter from its \u22ef menu.',
       'Set a point of view on a chapter and every scene in it follows, unless you have picked a different point of view for that scene.',
+      'A scene does not have to be in a chapter. Take it out with Edit > Remove from chapter (Ctrl+Shift+U), by right-clicking it, by picking No chapter in its side panel, or by dragging it onto No chapter at the foot of the Write list. It stays in your project under No chapter in Write, the Board and the Outline, but export and the book\u2019s word count leave it out until you put it back in a chapter.',
       'Select text and right-click to add a comment, or press Ctrl+Shift+M. Type @ in a comment to link to an entry, and hover over a commented passage to read its comment. Comments stay out of every export.',
       'Flag anything you want to come back to. Select text and press Ctrl+Shift+R (or right-click and choose Flag for revisit), or flag a whole scene or chapter from its \u22ef menu. Flagged text is shaded blue; click it to add a note, then choose Done or press Ctrl+Enter (Cancel takes back a flag you just made). Right-click it to resolve it. Revisit, at the right of the tabs above the page, lists every flag in book order, folded under its scene (it can resolve a flag or make it a task), and a small flag marks flagged scenes and chapters in the Write sidebar. Flags never change your text and stay out of every export.',
       'Free write, under Manuscript in the rail and the tab beside Write above the page, is one long page for writing without a scene or chapter. To turn part of it into a scene, select the text and right-click (or press Ctrl+Shift+S), or mark where the scene starts and ends by right-clicking or with Ctrl+Shift+B and Ctrl+Shift+E. Pick a chapter (or make a new one) and where the scene goes. The text is copied, and stays on the page shaded red with a note saying where it went.',
@@ -25,7 +26,7 @@ const HELP_FEATURES = [
     [
       'The Board shows scenes as cards in columns by chapter, plot, character or location. Choose which from Group on the toolbar.',
       'Drag a card to another column to move the scene there. Drop it above or below another card to change where the scene sits in the book. Hold Ctrl or Alt as you drop to add the scene to a second plot or character and keep the first.',
-      'The No plot, No characters and None columns appear only when a scene belongs in them. Grouped by chapter, a Not assigned column appears if a scene has lost its chapter, so you can drag it back into one.',
+      'The No plot, No characters and None columns appear only when a scene belongs in them. Grouped by chapter, the last column is No chapter: drag a card there to take the scene out of its chapter, or drag it from there into a chapter.',
       'Add a scene with New scene at the bottom of a column. Delete a column from the \u22ef in its corner; its scenes stay on the Board.',
       'Plots can have sub-plots, and each sub-plot gets its own column.',
       'Each plot has a color, shown on cards, in the Outline and in the plot grid. Change it on the plot\u2019s page.',
@@ -50,7 +51,7 @@ const HELP_FEATURES = [
     [
       'Tasks, with the Planning views in the rail, is a to-do list for the work around the writing, such as research or a redraft. Show it as a board or a table.',
       'Columns start as To do, In progress and Done. Rename, move or delete one from its \u22ef menu, or click Add column. Deleting a column moves its tasks to another column first; no task is deleted.',
-      'Drag cards to reorder them or move them between columns, or change Status in the table.',
+      'Drag a card anywhere in a column, the empty space below the cards too, to reorder it or move it to another column; a line shows where it will land. Without the mouse, right-click a card for Move up, Move down and Move to, or press Ctrl+\u2191 and Ctrl+\u2193 to move it in its column and Ctrl+\u2190 and Ctrl+\u2192 to move it to the next column. In the table, change Status instead.',
       'Click a task to open it. Set a priority and a due date, and write notes with @ links to entries. An entry\u2019s page lists the tasks that link to it.',
       'A revisit flag can become a task with Make task, and the task keeps a link back to the passage.'
     ]
@@ -159,7 +160,7 @@ const HELP_WALKS = [
       'Open Tasks from the rail and click New task or press Ctrl+N, or use New task at the bottom of a column.',
       'Type a title, then set the status, a priority and a due date if you want them.',
       'Write notes or steps below. Type @ to link a character, place or other entry.',
-      'Close the window with Esc or the \u00d7. Drag the card to another column as the work moves along.',
+      'Close the window with Esc or the \u00d7. Drag the card to another column as the work moves along, or right-click it and choose Move to.',
       'To change the columns, open a column\u2019s \u22ef menu, or click Add column. Switch to Table to see every task in one list.'
     ]
   ],
@@ -179,6 +180,15 @@ const HELP_WALKS = [
       'Drag a chapter next to another chapter to move it. With acts turned on, a chapter dropped on an act heading goes to the end of that act.',
       'A line shows where the item will land, and a soft highlight shows when it will go inside.',
       'Skaldry renumbers the scenes in each chapter after every move.'
+    ]
+  ],
+  [
+    'Take a scene out of its chapter',
+    [
+      'Right-click the scene in the Write list, the Outline or the Board and choose Remove from chapter, or open it and press Ctrl+Shift+U (Edit > Remove from chapter).',
+      'Or drag it onto No chapter at the foot of the Write list, or into the No chapter column on the Board grouped by chapter. Picking No chapter in the scene\u2019s side panel does the same.',
+      'The scene keeps its text, notes and links. Skaldry saves a copy in its version history first, and Undo on the message puts it straight back.',
+      'To put it back later, drag it onto a chapter or pick the chapter in its side panel. It goes to the end of that chapter.'
     ]
   ],
   [

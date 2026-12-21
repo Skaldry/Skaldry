@@ -7270,3 +7270,45 @@ section > .wide:has(> .tl-lanes) {
 .revisit-page .page-strip .revisit-back:hover {
   color: var(--ink);
 }
+
+/* ===== Task drag and drop ===== */
+/* Columns run to the foot of the page, so the empty space below the cards takes a drop too. While a
+   card is dragged, the column is shaded and a line marks where the card will land. */
+.task-board {
+  flex: 1;
+  align-items: stretch;
+}
+.task-card,
+.task-card .task-title {
+  cursor: grab;
+}
+.task-card .task-done,
+.task-card .task-scene.linkish {
+  cursor: pointer;
+}
+.task-drop-line {
+  height: 2px;
+  margin: -6px 0 4px;
+  border-radius: 1px;
+  background: var(--acc);
+  pointer-events: none;
+}
+/* No chapter: scenes outside the book, under a quieter heading at the foot of the Write list and
+   the Outline. */
+nav .no-chapter-row {
+  margin-top: 10px;
+  padding-top: 6px;
+  border-top: 1px solid var(--ln);
+}
+.binder-manuscript .nav-row > .no-chapter,
+.outline-row.no-chapter .outline-name {
+  color: var(--mut);
+  font-weight: 600;
+}
+.outline-row.no-chapter {
+  margin-top: 10px;
+  border-top: 1px solid var(--ln);
+}
+.outline-row.no-chapter .outline-summary {
+  color: var(--mut);
+}

@@ -154,6 +154,44 @@ function chapterFlow(c, page, top) {
 }
 // The Write sidebar: the book's chapters and their scenes. With full = false it lists the chapters
 // only.
+// Scenes with no chapter, at the foot of the Write list. The heading is always there (once the book
+// has a chapter) so a scene can be dragged onto it to leave its chapter; it folds like a chapter.
+function noChapterGroup() {
+  const list = unassignedScenes(),
+    open = !(uiState.ncl && uiState.ncl[NOT_ASSIGNED]),
+    toggle = () => {
+      uiState.ncl = uiState.ncl || {};
+      uiState.ncl[NOT_ASSIGNED] = open;
+      render();
+    },
+    head = navItem(
+      { id: NOT_ASSIGNED, name: 'No chapter' },
+      '',
+      false,
+      toggle,
+      countsOn() && list.length ? list.reduce((n, s) => n + words(s.text), 0) : null
+    );
+  head.classList.add('no-chapter');
+  head.title = list.length
+    ? 'Scenes that are not in a chapter. They are left out of export and the book\u2019s word count.'
+    : 'Drag a scene here to take it out of its chapter';
+  head.setAttribute('aria-expanded', String(open));
+  head.prepend(
+    h(
+      'span',
+      { className: 'tree-toggle' + (list.length ? '' : ' tree-spacer'), 'aria-hidden': 'true' },
+      list.length ? (open ? '\u25be' : '\u25b8') : ''
+    )
+  );
+  return [
+    h('div', { className: 'nav-row no-chapter-row' }, head),
+    ...(open
+      ? list.map(s =>
+          navItem(s, '\u2003', uiState.Write === s.id, () => openRecord(s.id), countsOn() ? words(s.text) : null)
+        )
+      : [])
+  ];
+}
 function manuscriptNav(full) {
   const nav = h(
     'nav',
@@ -209,6 +247,7 @@ function manuscriptNav(full) {
   // A series shows one book at a time; acts with no chapters yet still get a heading.
   nav.prepend(bookPicker());
   nav.append(...emptyActs().map(a => actRow(a)));
+  if (full && (allChapters().length || unassignedScenes().length)) nav.append(...noChapterGroup());
   // Scenes and chapters drag to reorder; a chapter dropped on an act heading moves into that act.
   if (full) wireSceneRowDrag(nav, '[data-id]');
   return nav;
@@ -500,15 +539,7 @@ function writeView(main) {
   side.append(
     ...[
       panelSection('scene', 'Scene', [
-        selectField(
-          'Chapter',
-          scene.parent,
-          bookChapters().map(c => [c.id, c.name]),
-          v => {
-            setField(scene.id, 'parent', v);
-            render();
-          }
-        ),
+        chapterPick(scene),
         scenePovPick(scene),
         sceneStatusPick(scene),
         selectField('Location', scene.loc, placeOpts(), v => setField(scene.id, 'loc', v)),
