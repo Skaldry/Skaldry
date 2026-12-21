@@ -1733,6 +1733,10 @@ test('scenes can be taken out of a chapter from the panel, list, menus and keybo
   assert.ok(Object.keys(files).some(k => /manuscript\/00 Unfiled\/01 Harbor\.md$/.test(k)), 'filed in 00 Unfiled');
   assert.ok(Object.keys(files).some(k => k.startsWith('/home/u/Book/.skaldry/versions/' + t.w.S1 + '/')), 'a version was kept first');
   assert.equal(files[Object.keys(files).find(k => /00 Unfiled\/01 Harbor\.md$/.test(k))].trim().split('\n').pop(), 'The boats came in.', 'text intact');
+  // Reopening the project keeps it unassigned; 00 Unfiled never turns into a chapter.
+  const t2 = boot({ files, project: '/home/u/Book' }); await t2.ready();
+  assert.equal(t2.ev(`records['${t.w.S1}'].parent`), '', 'still unassigned after reload');
+  assert.deepEqual(t2.ev("recordsOf('chapter').map(c => c.name)"), ['Arrival', 'Departure'], 'no Unfiled chapter');
   // Undo puts it back where it was.
   t.q('.toast button')[0].click();
   assert.equal(t.ev('records[S1].parent'), t.w.C1);
@@ -1797,6 +1801,13 @@ test('scenes can be taken out of a chapter from the panel, list, menus and keybo
   assert.equal(t.ev('chapterScenes(C3).at(-1).id'), t.w.S3, 'at the end');
   assert.ok(!t.q('.dialog').length, 'the window closes');
   t.ev('uiState.addCh = null');
+  // Deleting a chapter can keep its scenes as Unassigned.
+  t.ev('confirmChapterDelete(records[C3])');
+  t.choose(t.q('.dialog select')[0], '__unassigned');
+  t.q('.dialog .danger-btn')[0].click();
+  assert.ok(t.ev('records[C3].trashed'), 'chapter deleted');
+  assert.equal(t.ev('records[S3].parent'), '', 'its scene kept, unassigned');
+  assert.ok(!t.ev('records[S3].trashed'));
   // The Outline shows them in a Unassigned group, in the tree and the table.
   t.ev("view='Outline';uiState.om='tree';render()");
   assert.ok(t.q('.outline-row.no-chapter').length, 'tree group');

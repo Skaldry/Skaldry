@@ -182,14 +182,17 @@ class FolderStore {
       } catch (e) {
         ch = {};
       }
+      // "00 Unfiled" is where Skaldry keeps scenes that are in no chapter (see want()). It is not a
+      // chapter, so its scenes load with no chapter instead of being gathered into a new one.
+      const unfiled = !ch.id && /^00 unfiled$/i.test(d.name);
       if (!ch.id) {
         ch.name = d.name.replace(/^\d+\s+/, '');
       }
-      this.adopt(ch, base, 'chapter', d.name);
+      if (!unfiled) this.adopt(ch, base, 'chapter', d.name);
       for (const f of await this.dir(base)) {
         if (f.isDirectory || f.name === '_chapter.md' || !/\.md$/i.test(f.name)) continue;
         const sc = await this.readMd(base + '/' + f.name);
-        if (!sc.parent) sc.parent = ch.id;
+        if (!sc.parent) sc.parent = unfiled ? '' : ch.id;
         this.adopt(sc, base + '/' + f.name, 'scene', f.name);
         if (!sc.cast) sc.cast = [];
       }

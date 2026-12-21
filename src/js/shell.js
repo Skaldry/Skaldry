@@ -687,6 +687,7 @@ function confirmChapterDelete(x) {
         'Move them to \u201c' + c.name + '\u201d'
       )
     ),
+    h('option', { value: NOT_ASSIGNED }, 'Keep them as Unassigned scenes'),
     h(
       'option',
       {
@@ -715,6 +716,11 @@ function confirmChapterDelete(x) {
           onclick: () => {
             const to = where.value;
             closeDialog();
+            if (to === NOT_ASSIGNED) {
+              ss.forEach(s => placeScene(s.id, ''));
+              deleteRecord(x);
+              return;
+            }
             if (to) {
               const last = recordsOf('scene')
                 .filter(s => s.parent === to)
