@@ -50,15 +50,24 @@ function researchPreview(record) {
   return h(
     'div',
     { className: 'research-preview research-' + kind },
-    view,
-    kind !== 'link' && record.asset
-      ? h(
-          'div',
-          { className: 'research-actions' },
-          h('small', { className: 'muted' }, record.fileName || ''),
-          makeButton('Show in folder', () => revealResearchFile(record), 'linkish')
-        )
-      : null
+    // Above the file: its name, Show in folder, and Open beside a scene (the split view).
+    h(
+      'div',
+      { className: 'research-actions' },
+      kind !== 'link' && record.asset ? h('small', { className: 'research-file-name' }, record.fileName || '') : null,
+      h('span', { className: 'research-actions-gap' }),
+      kind !== 'link' && record.asset ? makeButton('Show in folder', () => revealResearchFile(record), 'linkish') : null,
+      makeButton(
+        'Open beside a scene',
+        () => {
+          uiState.ref = record.id;
+          view = 'Write';
+          render();
+        },
+        'linkish'
+      )
+    ),
+    view
   );
 }
 

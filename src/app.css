@@ -6986,3 +6986,79 @@ section > .wide:has(> .tl-lanes) {
     grid-row: auto;
   }
 }
+
+/* ===== Research (December 2026 redesign) ===== */
+/* The file on the left on a darker desk, with its name and actions above; the entry, its details and
+   its notes on the right. */
+.page.codex-page.entry-research {
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  max-width: none;
+}
+.page.entry-research > * {
+  grid-column: 2;
+}
+.page.entry-research > .research-preview {
+  grid-column: 1;
+  grid-row: 1 / span 6;
+  align-self: stretch;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--ln);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  background: color-mix(in srgb, var(--pg), var(--ink) 5%);
+}
+.page.entry-research > .entry-details {
+  grid-row: auto;
+}
+.research-actions {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 8px 14px;
+  border-bottom: 1px solid var(--ln);
+  background: var(--side);
+  font-size: var(--text-sm);
+  color: var(--mut);
+}
+.research-actions-gap {
+  flex: 1;
+}
+.research-actions .linkish {
+  padding: 0;
+  color: var(--mut);
+}
+.research-actions .linkish:hover {
+  color: var(--ink);
+}
+.research-preview > :not(.research-actions) {
+  margin: 22px;
+}
+.research-preview .research-pdf {
+  width: auto;
+  height: 72vh;
+  border: 0;
+  border-radius: 0;
+  box-shadow: var(--shadow-sm, 0 2px 6px rgba(42, 36, 32, 0.12));
+}
+.research-preview .research-image {
+  margin: 22px auto;
+  border-radius: 0;
+  box-shadow: 0 2px 6px rgba(42, 36, 32, 0.12);
+}
+.entry-research .record-header .title {
+  font-family: var(--font-display);
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: 0;
+}
+@media (max-width: 980px) {
+  .page.codex-page.entry-research > .research-preview {
+    grid-column: 1;
+    grid-row: auto;
+  }
+  .page.entry-research > * {
+    grid-column: 1;
+  }
+}
