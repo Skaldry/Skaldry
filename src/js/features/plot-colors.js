@@ -1,8 +1,11 @@
-// Plotline colors: each plot has a color, shown as a stripe on board cards, dots in the Outline,
-// and its row in the plot grid. Colors are muted so they read on light and dark themes.
+// Plotline colors: each plot has a color, shown as a square beside its name on board cards, dots in the
+// Outline, and its row in the plot grid. New plots take one of six earth pigments of similar weight, which
+// read on Light and Dark alike; a color the writer set is kept as it is.
 'use strict';
 
-const PLOT_COLORS = [
+const PLOT_COLORS = ['#9a4a3a', '#a8743a', '#6b7a3e', '#3f6b70', '#45597e', '#74506f'];
+// The palette before December 2026. Plots saved without a color of their own keep the one it gave them.
+const OLD_PLOT_COLORS = [
   '#5b84b1',
   '#b5655f',
   '#5f9c6b',
@@ -19,11 +22,11 @@ const PLOT_COLORS = [
 function plotColor(plot) {
   if (plot.color) return plot.color;
   const byAge = [...recordsOf('plot')].sort((a, b) => createdAt(a) - createdAt(b));
-  return PLOT_COLORS[
+  return OLD_PLOT_COLORS[
     Math.max(
       0,
       byAge.findIndex(p => p.id === plot.id)
-    ) % PLOT_COLORS.length
+    ) % OLD_PLOT_COLORS.length
   ];
 }
 const nextPlotColor = () => PLOT_COLORS[recordsOf('plot').length % PLOT_COLORS.length];

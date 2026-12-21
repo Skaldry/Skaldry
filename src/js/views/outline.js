@@ -5,6 +5,8 @@ function outlineTable(main) {
   const cols = [
     ['Chapter', s => records[s.parent].name, s => bookChapters().indexOf(records[s.parent])],
     ['Scene', s => s.name],
+    // Status by mark and word; sorts Draft, In revision, Final.
+    ['Status', s => statusName(s) || '', s => STATUS.findIndex(x => x[0] === (s.status || ''))],
     ['Summary', s => s.synopsis || ''],
     ['Point of view', s => names([s.pov])],
     ['Characters', s => names(s.cast)],
@@ -141,7 +143,9 @@ function outlineTable(main) {
                               item.s.name
                             )
                           )
-                        : h('td', {}, String(c[1](item.s) ?? ''))
+                        : c[0] === 'Status'
+                          ? h('td', { className: 'outline-status' }, statusMark(item.s))
+                          : h('td', {}, String(c[1](item.s) ?? ''))
                     )
                   )
             )
@@ -188,45 +192,41 @@ function outlineColumnsMenu() {
   const choices = outlineFieldChoices(),
     chosen = outlineColumnKeys(),
     shown = choices.filter(c => chosen.includes(c[0])).length;
-  return toolbarMenu(
-    'outline-columns',
-    'Columns' + (shown ? ' (' + shown + ')' : ''),
-    [
-      choices.length
-        ? choices.map(([key, , label]) => {
-            const on = chosen.includes(key);
-            return h(
-              'button',
-              {
-                className: 'menu-choice' + (on ? ' chosen' : ''),
-                role: 'menuitemcheckbox',
-                'aria-checked': String(on),
-                onclick: () => {
-                  projectSettings().outlineCols = on ? chosen.filter(k => k !== key) : [...chosen, key];
-                  saveRecord('project');
-                  // Columns moved, so a sort by position would point at the wrong one.
-                  uiState.os = { k: -1, d: 1 };
-                  uiState.openToolbarMenu = 'outline-columns';
-                  render();
-                }
-              },
-              h('span', { className: 'check', 'aria-hidden': 'true' }, on ? '\u2713' : ''),
-              label
-            );
-          })
-        : h('small', { className: 'muted' }, 'No custom fields for scenes or chapters yet.'),
-      h('hr'),
-      makeButton(
-        'Manage custom fields\u2026',
-        () => {
-          uiState.openToolbarMenu = null;
-          uiState.fieldType = fieldsFor('scene').length || !fieldsFor('chapter').length ? 'scene' : 'chapter';
-          openSettings('Organize');
-        },
-        'linkish'
-      )
-    ]
-  );
+  return toolbarMenu('outline-columns', 'Columns' + (shown ? ' (' + shown + ')' : ''), [
+    choices.length
+      ? choices.map(([key, , label]) => {
+          const on = chosen.includes(key);
+          return h(
+            'button',
+            {
+              className: 'menu-choice' + (on ? ' chosen' : ''),
+              role: 'menuitemcheckbox',
+              'aria-checked': String(on),
+              onclick: () => {
+                projectSettings().outlineCols = on ? chosen.filter(k => k !== key) : [...chosen, key];
+                saveRecord('project');
+                // Columns moved, so a sort by position would point at the wrong one.
+                uiState.os = { k: -1, d: 1 };
+                uiState.openToolbarMenu = 'outline-columns';
+                render();
+              }
+            },
+            h('span', { className: 'check', 'aria-hidden': 'true' }, on ? '\u2713' : ''),
+            label
+          );
+        })
+      : h('small', { className: 'muted' }, 'No custom fields for scenes or chapters yet.'),
+    h('hr'),
+    makeButton(
+      'Manage custom fields\u2026',
+      () => {
+        uiState.openToolbarMenu = null;
+        uiState.fieldType = fieldsFor('scene').length || !fieldsFor('chapter').length ? 'scene' : 'chapter';
+        openSettings('Organize');
+      },
+      'linkish'
+    )
+  ]);
 }
 
 // How the Outline table can group its rows. Chapter grouping is the default.
