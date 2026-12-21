@@ -6781,7 +6781,8 @@ section > .wide:has(> .tl-lanes) {
 
 /* ===== Plot grid (December 2026 redesign) ===== */
 /* On a sheet with hairline rows. Scene columns are headed by their number in small caps and their name;
-   a plot row is named in the title face beside its color square, and its scenes carry a smaller square. */
+   a plot row is named in the title face beside its color square, and its scenes fill their cells with
+   the plot's color. */
 .plot-grid-wrap {
   background: var(--ctl);
   border-color: color-mix(in srgb, var(--ln), var(--ctl) 35%);
@@ -6821,25 +6822,6 @@ section > .wide:has(> .tl-lanes) {
   height: 10px;
   border-radius: var(--radius-xs);
   margin-right: 9px;
-}
-.grid-cell {
-  display: flex;
-  align-items: center;
-  padding-left: 6px;
-}
-.grid-cell.on {
-  background: none;
-}
-.grid-cell.on::before {
-  content: '';
-  width: 8px;
-  height: 8px;
-  border-radius: var(--radius-xs);
-  background: var(--plot);
-}
-.grid-cell.on:hover {
-  opacity: 1;
-  background: var(--hov);
 }
 
 /* View switches in a page strip (Columns / Plot grid, Table / Tree, Board / Table) read as tabs:

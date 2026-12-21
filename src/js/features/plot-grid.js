@@ -138,8 +138,8 @@ function plotGrid(main) {
                 render();
               }
             });
-          // A part of the plot shows as a small square in its color.
-          if (on) cell.style.setProperty('--plot', color);
+          // A scene in the plot fills its cell with the plot's color.
+          if (on) cell.style.background = color;
           return h('td', {}, cell);
         })
       );
