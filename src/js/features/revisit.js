@@ -447,10 +447,10 @@ function revisitView(main) {
   };
   // Where a scene sits: its chapter's number and name. A chapter's own flags say Whole chapter.
   const whereOf = x => {
-    if (x.type === 'chapter') return 'Chapter ' + roman(chapters.indexOf(x) + 1) + ' \u00b7 Whole chapter';
+    if (x.type === 'chapter') return chapterShortLabel(x) + ' \u00b7 Whole chapter';
     const c = records[x.parent];
     return c && chapters.includes(c)
-      ? 'Chapter ' + roman(chapters.indexOf(c) + 1) + ' \u00b7 ' + chapterLabel(c)
+      ? chapterShortLabel(c) + (chapterKind(c) === 'chapter' ? ' \u00b7 ' + chapterLabel(c) : '')
       : 'Not in a chapter';
   };
   // Flags sit under their scene (or the chapter itself), and each can be folded away.

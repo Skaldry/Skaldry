@@ -162,9 +162,9 @@ function blocks() {
   put('Center', o.dedication);
   bookChapters()
     .filter(c => !(o.skip || []).includes(c.id))
-    .forEach((c, chapterIndex) => {
+    .forEach(c => {
       brk = true;
-      if (o.chapters) put('Heading1', chapterHeading(c, chapterIndex + 1));
+      if (o.chapters) put('Heading1', chapterHeading(c, chapterNumber(c)));
       recordsOf('scene')
         .filter(s => s.parent === c.id)
         .forEach((s, i) => {

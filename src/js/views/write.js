@@ -102,11 +102,8 @@ function chapterFlow(c, page, top) {
     tas = [],
     // The whole chapter sits on one sheet, with each scene's name as a divider.
     sheet = writingSheet(...(top || [])),
-    // The chapter's word count lives in its header and the status bar; typing keeps the header's up to date.
-    upd = () => {
-      const w = page.querySelector('.chapter-words strong');
-      if (w) w.textContent = formatNumber(list.reduce((n, s) => n + words(records[s.id].text), 0));
-    };
+    // The chapter's word count lives in the status bar alone; typing keeps it up to date.
+    upd = () => liveCounts();
   list.forEach((s, i) => {
     const t = editor(s.id, s.text, 'Continue writing', () => {
       upd();
@@ -283,10 +280,9 @@ function writeView(main) {
       ['Move down', () => move(records[scene.id], 1)]
     ];
   if (!isScene) {
-    const n = bookChapters().indexOf(scene) + 1,
-      ss = recordsOf('scene').filter(s => s.parent === scene.id);
-    // One sheet for the whole chapter: its running head, number and title, then every scene with its
-    // name in small caps between hairlines. The chapter's settings and scene list sit in the side panel.
+    const ss = recordsOf('scene').filter(s => s.parent === scene.id);
+    // One sheet for the whole chapter: its number (or Prologue, Epilogue) and title, then every scene with
+    // its name in small caps between hairlines. The chapter's settings and scene list sit in the side panel.
     const head = h(
       'div',
       { className: 'record-header compact page-head' },
@@ -296,29 +292,20 @@ function writeView(main) {
         revisitMenuItem(scene),
         ['Delete chapter\u2026', () => confirmDelete(scene)]
       ]),
-      h('p', { className: 'breadcrumb chapter-number' }, 'Chapter ' + numberWord(n)),
+      h('p', { className: 'breadcrumb chapter-number' }, chapterTitleLine(scene)),
       name,
       sheetOrnament()
     );
     chapterFlow(scene, page, [
-      h(
-        'div',
-        { className: 'running-head' },
-        h('span', {}, scene.name),
-        countsOn()
-          ? h(
-              'span',
-              { className: 'chapter-words num' },
-              h('strong', {}, formatNumber(chapterWords(scene.id))),
-              ' words'
-            )
-          : null
-      ),
       head
     ]);
     side.append(
       ...[
         panelSection('chapter', 'Chapter', [
+          selectField('Type', chapterKind(scene), CHAPTER_KINDS, v => {
+            setField(scene.id, 'kind', v);
+            render();
+          }),
           chapterPovPick(scene),
           selectField('Between scenes', prefs.sb || 'both', SCENE_BREAKS, v => {
             setPref('sb', v);
@@ -354,32 +341,14 @@ function writeView(main) {
     requestAnimationFrame(() => main.querySelectorAll('textarea.sum').forEach(autoGrow));
     return;
   }
-  const ch = records[scene.parent],
-    sibs = ch ? recordsOf('scene').filter(s => s.parent === ch.id) : [],
-    at = sibs.indexOf(scene) + 1;
-  // The scene is set as a page of a book: a small-caps running head, the chapter's number, the title in
-  // italic, a quiet diamond, then the text with a drop cap, all on one double-ruled sheet.
+  const ch = records[scene.parent];
+  // The scene is set as a page of a book: the chapter's number, the title in italic, a quiet diamond,
+  // then the text with a drop cap, all on one double-ruled sheet. Nothing else: the chapter's name and
+  // the counts are in the binder and the status bar already.
   const ed = editor(scene.id, scene.text, 'Start writing', () => liveCounts());
   ed.onkeydown = formatShortcuts;
   page.append(
     writingSheet(
-      ch
-        ? h(
-            'div',
-            { className: 'running-head' },
-            h('span', {}, ch.name),
-            at
-              ? h(
-                  'span',
-                  {},
-                  'Scene ',
-                  h('span', { className: 'num' }, at),
-                  ' of ',
-                  h('span', { className: 'num' }, sibs.length)
-                )
-              : null
-          )
-        : null,
       h(
         'div',
         {
@@ -399,7 +368,7 @@ function writeView(main) {
                 title: 'Open this chapter',
                 onclick: () => openRecord(ch.id)
               },
-              'Chapter ' + numberWord(bookChapters().indexOf(ch) + 1)
+              chapterTitleLine(ch)
             )
           : null,
         name,

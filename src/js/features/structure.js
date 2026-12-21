@@ -50,6 +50,38 @@ function bookChapters() {
   const book = currentBook();
   return seriesOn() && book ? allChapters().filter(c => c.book === book.id) : allChapters();
 }
+// A chapter can be a numbered chapter, a prologue or an epilogue. Prologues and epilogues take no number,
+// so "Chapter One" is the first numbered chapter after them. A chapter with no type set counts as a
+// prologue or epilogue when that is its name.
+const CHAPTER_KINDS = [
+  ['chapter', 'Chapter'],
+  ['prologue', 'Prologue'],
+  ['epilogue', 'Epilogue']
+];
+function chapterKind(c) {
+  if (!c) return 'chapter';
+  if (c.kind === 'prologue' || c.kind === 'epilogue' || c.kind === 'chapter') return c.kind;
+  const n = (c.name || '').trim().toLowerCase();
+  return n === 'prologue' || n === 'epilogue' ? n : 'chapter';
+}
+// The chapter's number among the numbered chapters of its book, or 0 for a prologue or epilogue.
+function chapterNumber(c) {
+  if (chapterKind(c) !== 'chapter') return 0;
+  const list = (seriesOn() && c.book ? allChapters().filter(x => x.book === c.book) : allChapters()).filter(
+    x => chapterKind(x) === 'chapter'
+  );
+  return list.indexOf(c) + 1;
+}
+// How the chapter is named over its page: "Chapter One", "Prologue" or "Epilogue".
+function chapterTitleLine(c) {
+  const k = chapterKind(c);
+  return k === 'chapter' ? 'Chapter ' + numberWord(chapterNumber(c)) : k === 'prologue' ? 'Prologue' : 'Epilogue';
+}
+// The short form for columns and lists: "Chapter IV", "Prologue" or "Epilogue".
+function chapterShortLabel(c) {
+  const k = chapterKind(c);
+  return k === 'chapter' ? 'Chapter ' + roman(chapterNumber(c)) : k === 'prologue' ? 'Prologue' : 'Epilogue';
+}
 function enableSeries() {
   const p = projectSettings();
   p.series = true;

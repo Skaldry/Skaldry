@@ -1568,8 +1568,16 @@ test('the writing sheet is everywhere you write: scenes, chapters, split view, e
   assert.equal(t.q('main .writing-sheet').length, 1, 'a scene has one sheet');
   assert.equal(inSheet('main .prose[data-sid="' + t.w.S1 + '"]').length, 1, 'the scene text is on the sheet');
   const sh = t.q('main .writing-sheet')[0];
-  assert.ok(sh.querySelector('.title') && sh.querySelector('.running-head').textContent === 'Low TideScene 1 of 2', 'a scene sets its title on the sheet, under a running head');
+  assert.ok(sh.querySelector('.title') && !sh.querySelector('.running-head'), 'a scene sets its title on the sheet, with no running head above it');
   assert.equal(sh.querySelector('.breadcrumb').textContent, 'Chapter One');
+  // A prologue takes no number, so the chapter after it is still Chapter One.
+  t.ev("window.PRO=createRecord('chapter',{name:'Prologue',order:0});openRecord(S1);render()");
+  assert.equal(t.q('main .writing-sheet .breadcrumb')[0].textContent, 'Chapter One', 'a prologue does not count as Chapter One');
+  assert.equal(t.ev('chapterTitleLine(records[PRO])'), 'Prologue');
+  t.ev("setField(PRO,'kind','chapter');render()");
+  assert.equal(t.q('main .writing-sheet .breadcrumb')[0].textContent, 'Chapter Two', 'set as a chapter, it is numbered');
+  t.ev("setField(PRO,'kind','epilogue');render()");
+  assert.equal(t.ev('chapterTitleLine(records[PRO])'), 'Epilogue');
   assert.ok(!t.q('main .writing-sheet .fmtbar').length, 'the formatting toolbar stays pinned above the page');
   t.ev('document.body.classList.add("focus")');
   assert.equal(t.q('main .writing-sheet').length, 1, 'focus mode keeps the sheet');
@@ -2084,12 +2092,13 @@ test('the Write screen shows a scene or chapter word count once, and the chapter
   t.ev('openRecord(C)');
   assert.equal(under().length, 0, 'no count under a chapter page');
   assert.ok(!/words in this chapter/.test(t.q('main')[0].textContent));
-  assert.equal(t.q('.chapter-words strong')[0].textContent, '7');
+  assert.ok(!t.q('main .chapter-words').length, 'the chapter page repeats no count of its own');
+  assert.match(t.q('footer')[0].textContent, /Chapter\s*7/, 'the status bar has the chapter count');
   const ed = t.q('.prose[data-sid]')[0];
   ed.textContent = 'Nora kept one hand on the rail as the boat turned.';
   ed.dispatchEvent(new t.w.Event('input', { bubbles: true }));
-  await t.wait(50);
-  assert.equal(t.q('.chapter-words strong')[0].textContent, '11', 'the header count follows typing');
+  await t.wait(400);
+  assert.match(t.q('footer')[0].textContent, /Chapter\s*11/, 'the status bar count follows typing');
   // The split panel's second scene has no count under it either.
   t.ev("window.S2=createRecord('scene',{parent:C,name:'The keeper\\'s cottage',cast:[]});records[S2].text='Two words.';openRecord(S);uiState.split=S2;render()");
   assert.ok(t.q('.split-title').length, 'split panel is open');

@@ -185,18 +185,18 @@
   --dur: 0.12s;
   /* Vellum (light). Four surface steps, darkest at the window's edge and brightest on the sheet. */
   color-scheme: light;
-  --bar: #dedad3;
-  --side: #ebe8e2;
-  --pg: #e4e0d9;
-  --ctl: #fcfbf8;
+  --bar: #e0d9cd;
+  --side: #ede7dd;
+  --pg: #e6dfd2;
+  --ctl: #fcfaf5;
   --ink: #2a2420;
-  --mut: #6d635a;
-  --ln: #d2ccc2;
-  --hov: #e2ded7;
-  --sel: #d9d3c9;
+  --mut: #6e6156;
+  --ln: #d6cdbf;
+  --hov: #e4ddd1;
+  --sel: #dcd3c4;
   --acc: #7a4a30;
-  --accbg: #ecdccf;
-  --trk: #e2ded7;
+  --accbg: #edd9c8;
+  --trk: #e4ddd1;
   --sh: 0 1px 2px #2a24200f, 0 3px 10px #2a24200d;
   box-sizing: border-box;
   padding: env(safe-area-inset-top, 0) 0 env(safe-area-inset-bottom, 0);
@@ -5907,8 +5907,31 @@ nav.binder .nav-row > .group-add {
 }
 .binder-row {
   display: flex;
-  align-items: baseline;
-  gap: 6px;
+  align-items: center;
+  gap: 8px;
+}
+/* The row's icon, as on the collapsed rail: quiet until the row is chosen or hovered. */
+.binder-icon {
+  display: inline-flex;
+  flex: none;
+  color: var(--mut);
+}
+.binder-icon svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.binder-row:hover .binder-icon,
+.binder-row.on .binder-icon {
+  color: var(--ink);
+}
+nav.binder .binder-row {
+  padding-top: 5px;
+  padding-bottom: 5px;
 }
 .binder-arrow {
   width: 12px;
@@ -6144,23 +6167,10 @@ aside .panel-body textarea.sum {
 .page:has(> :is(.scene-sheet, .chapter-sheet, .writing-sheet > .prose.free-write)) {
   max-width: calc(var(--pw, 68ch) + 152px);
 }
-/* The running head: the chapter on the left, where this scene falls on the right, in small caps. */
-.running-head {
-  display: flex;
-  justify-content: space-between;
-  gap: 16px;
-  margin-bottom: 44px;
-  padding-bottom: 8px;
-  border-bottom: 1px solid color-mix(in srgb, var(--ln), var(--ctl) 35%);
-  font-family: var(--font-label);
-  font-size: 14px;
-  color: var(--mut);
-}
-.running-head .num {
-  font-size: 13px;
-}
+/* No running head: the sheet opens with the chapter's number (or Prologue, Epilogue) and the title. */
 .page-head {
   position: relative;
+  padding-top: 20px;
   text-align: center;
 }
 .page-head .breadcrumb {
@@ -6280,11 +6290,10 @@ p.chapter-number {
   margin: 0;
   color: var(--mut);
 }
-.writing-sheet:has(> .prose.free-write) .running-head {
-  margin-bottom: 30px;
-}
 .writing-sheet:has(> .prose.free-write) .page-head {
   height: 0;
+  padding: 0;
+  margin: 0;
 }
 
 /* ===== Focus mode (December 2026 redesign) ===== */
@@ -6851,7 +6860,7 @@ section > .wide:has(> .tl-lanes) {
 }
 
 /* ===== Codex entries (December 2026 redesign) ===== */
-/* Every type shares the character page's layout: the kind in small caps over the name, set left; a
+/* Every type shares the character page's layout: the kind in small caps over the name, centered; a
    Details column at the right; the writing sheet under the name, its section headings in small caps. */
 .page.codex-page {
   display: grid;
@@ -6898,9 +6907,10 @@ section > .wide:has(> .tl-lanes) {
 .entry-details .nfields label > :is(input, select) {
   margin: 0;
 }
+/* Titles are centered by default: the portrait, kind, name, aliases, counts and graph sit on one axis. */
 .codex-page .record-header {
-  align-items: flex-start;
-  text-align: left;
+  align-items: center;
+  text-align: center;
   gap: 2px;
   margin-bottom: 18px;
 }
@@ -6921,7 +6931,7 @@ section > .wide:has(> .tl-lanes) {
 }
 .codex-page .record-header .title {
   margin: 0;
-  text-align: left;
+  text-align: center;
   font-family: var(--font-label);
   font-weight: 600;
   font-size: 38px;
@@ -6934,12 +6944,12 @@ section > .wide:has(> .tl-lanes) {
   font-style: italic;
   font-size: 17px;
   color: var(--mut);
-  text-align: left;
+  text-align: center;
 }
 .codex-page .record-header .chips,
 .codex-page .record-header .stats,
 .codex-page .record-header .kind-line {
-  justify-content: flex-start;
+  justify-content: center;
 }
 .codex-page .avatar {
   border-radius: var(--radius-md);

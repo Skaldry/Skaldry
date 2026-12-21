@@ -19,18 +19,18 @@ Settings > Appearance offers **Match system** (the default), **Light** and **Dar
 
 | Token | Role | Vellum (light) | Nightwatch (dark) |
 | --- | --- | --- | --- |
-| `--bar` | Menu and status bars | #dedad3 | #141210 |
-| `--side` | Binder, inspector, tab strip | #ebe8e2 | #1a1815 |
-| `--pg` | The desk behind the sheet | #e4e0d9 | #151311 |
-| `--ctl` | Writing sheet, fields, dialogs | #fcfbf8 | #201d19 |
+| `--bar` | Menu and status bars | #e0d9cd | #141210 |
+| `--side` | Binder, inspector, tab strip | #ede7dd | #1a1815 |
+| `--pg` | The desk behind the sheet | #e6dfd2 | #151311 |
+| `--ctl` | Writing sheet, fields, dialogs | #fcfaf5 | #201d19 |
 | `--ink` | Text | #2a2420 | #ddd4c5 |
-| `--mut` | Labels, counts, hints | #6d635a | #9a8f80 |
-| `--ln` | Hairlines between regions | #d2ccc2 | #2e2a25 |
-| `--hov` | Hover background | #e2ded7 | #25221e |
-| `--sel` | Selected row, solid | #d9d3c9 | #2f2a24 |
+| `--mut` | Labels, counts, hints | #6e6156 | #9a8f80 |
+| `--ln` | Hairlines between regions | #d6cdbf | #2e2a25 |
+| `--hov` | Hover background | #e4ddd1 | #25221e |
+| `--sel` | Selected row, solid | #dcd3c4 | #2f2a24 |
 | `--acc` | Rust: current tab, focus, targets, primary buttons | #7a4a30 | #c99475 |
-| `--accbg` | Soft rust: focus halo | #ecdccf | #3e2b20 |
-| `--trk` | Progress tracks | #e2ded7 | #2a2622 |
+| `--accbg` | Soft rust: focus halo | #edd9c8 | #3e2b20 |
+| `--trk` | Progress tracks | #e4ddd1 | #2a2622 |
 | `--hl-comment` | Commented passage | #ecdcbc | #46392a |
 
 Four surface steps, darkest at the edge of the window and brightest on the sheet. In Nightwatch the order holds: the sheet is the lightest dark. Rust is the only color in the chrome.
@@ -41,6 +41,7 @@ Status is shown by shape and word: ○ Draft, ◐ In revision, ● Final, so it 
 
 - Hairlines divide regions. No floating cards in the chrome.
 - Selection is a solid row, rounded and inset 6px from the panel's edge. No colored edge stripes.
+- Titles are centered by default: record pages, the writing sheet and the start of a chapter set their title on the page's center line. Toolbar strips and side panels, which read left to right, set their labels left.
 - No uppercase letter-spaced labels, no pill chips, no colored rules under titles or headings, no gradients or glows.
 - Labels are words. Icons only where the meaning is universal, and only the app's own icons.
 - Empty fields ask a question in the manuscript face.

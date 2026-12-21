@@ -74,9 +74,13 @@ function plotGrid(main) {
   // Each scene column is headed by its number in the book (chapter in Roman numerals, then the scene)
   // and its name; the number stands in for a row of chapter headings.
   const sceneNumber = s => {
-    const c = chapterOf(s),
-      ci = bookChapters().indexOf(c);
-    return ci < 0 ? '' : roman(ci + 1) + '.' + (chapterScenes(c.id).indexOf(s) + 1);
+    const c = chapterOf(s);
+    if (!c || !bookChapters().includes(c)) return '';
+    const k = chapterKind(c),
+      i = chapterScenes(c.id).indexOf(s) + 1,
+      many = chapterScenes(c.id).length > 1;
+    if (k === 'chapter') return roman(chapterNumber(c)) + '.' + i;
+    return (k === 'prologue' ? 'Prologue' : 'Epilogue') + (many ? ' ' + i : '');
   };
   head.append(
     h(

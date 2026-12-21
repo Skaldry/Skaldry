@@ -24,6 +24,9 @@ function binderLabel(text, count) {
 }
 // A row for a view. Memory rows, and the Timeline while it is open, carry an arrow: open, they hold
 // that view's own list.
+// Each row carries its view's icon (the same one as on the collapsed rail), so the rows read as places to go.
+const binderIcon = v =>
+  RAIL_ICONS[v] ? h('span', { className: 'binder-icon', 'aria-hidden': 'true' }, railIcon(RAIL_ICONS[v])) : null;
 function binderRow(v, count, open, arrow) {
   return h(
     'button',
@@ -37,6 +40,7 @@ function binderRow(v, count, open, arrow) {
     arrow
       ? h('span', { className: 'binder-arrow', 'aria-hidden': 'true' }, open ? '\u25be' : '\u25b8')
       : null,
+    binderIcon(v),
     h('span', { className: 'binder-name' }, binderName(v)),
     count ? h('span', { className: 'num binder-count' }, formatNumber(count)) : null
   );
@@ -84,6 +88,7 @@ function drawBinder() {
         className: 'binder-row binder-trash' + (view === 'Trash' ? ' on' : ''),
         onclick: () => goView('Trash')
       },
+      binderIcon('Trash'),
       h('span', { className: 'binder-name' }, 'Trash')
     )
   );
