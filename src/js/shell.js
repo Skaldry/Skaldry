@@ -317,7 +317,7 @@ function showKeys() {
       [
         ['Ctrl+N', 'New scene, or a new entry, event or task on those screens'],
         ['Ctrl+Shift+N', 'New chapter'],
-        ['Ctrl+Shift+U', 'Take the scene out of its chapter'],
+        ['Ctrl+Shift+U', 'Unassign the scene from its chapter'],
         ['@', 'Link to an entry, or fill in a name in a title'],
         ['Ctrl+Shift+M', 'Add a comment'],
         ['Ctrl+Shift+R', 'Flag the selected text to revisit'],
@@ -532,7 +532,7 @@ function menus() {
       ],
       '-',
       [
-        'Remove from chapter',
+        'Unassign scene',
         'Ctrl+Shift+U',
         () => {
           const x = sceneToUnassign();

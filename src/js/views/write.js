@@ -165,7 +165,7 @@ function noChapterGroup() {
       render();
     },
     head = navItem(
-      { id: NOT_ASSIGNED, name: 'No chapter' },
+      { id: NOT_ASSIGNED, name: 'Unassigned' },
       '',
       false,
       toggle,

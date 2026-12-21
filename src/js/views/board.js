@@ -5,13 +5,13 @@ function boardView(main) {
   const mt = group === 'Plots' ? 'plot' : group === 'Characters' ? 'char' : null,
     byPlot = !!mt,
     key = group === 'Chapters' ? 'parent' : 'loc';
-  // Scenes with no chapter show on every grouping. On Chapters they have their own No chapter
+  // Scenes with no chapter show on every grouping. On Chapters they have their own Unassigned
   // column at the end, which is always there so a card can be dragged into it to leave its chapter.
   const orphans = unassignedScenes(),
     sceneList = bookScenes().concat(orphans);
   let cols =
     group === 'Chapters'
-      ? [...bookChapters().map(c => [c.id, c.name]), [NOT_ASSIGNED, 'No chapter']]
+      ? [...bookChapters().map(c => [c.id, c.name]), [NOT_ASSIGNED, 'Unassigned']]
       : byPlot
         ? [
             ['', mt === 'plot' ? 'No plot' : 'No characters'],
@@ -173,6 +173,11 @@ function boardView(main) {
                       {
                         className: 'card',
                         draggable: true,
+                        // Double-click a card (anywhere but its text boxes) to open the scene.
+                        ondblclick: e => {
+                          if (!(e.target.closest && e.target.closest('input,textarea,select,button,summary')))
+                            openRecord(s.id);
+                        },
                         ondragstart: e => e.dataTransfer.setData('text', s.id + '|' + v)
                       },
                       h(
@@ -185,8 +190,7 @@ function boardView(main) {
                           value: s.name,
                           ariaLabel: 'Scene title',
                           oninput: e => setField(s.id, 'name', e.target.value)
-                        }),
-                        makeButton('Open', () => openRecord(s.id))
+                        })
                       ),
                       summaryField(s),
                       // Plots are named on their own line, each with its color square (plot-colors.js).
@@ -208,14 +212,10 @@ function boardView(main) {
                           ? h('span', { className: 'word-total num' }, formatNumber(words(s.text)))
                           : null
                       ),
-                      cols.length > 1 || inChapter(s)
-                        ? moreMenu([
-                            ...cols
-                              .filter(([c]) => c !== v && c !== NOT_ASSIGNED)
-                              .map(([c, n]) => ['Move to ' + n.trim(), () => put(s.id + '|' + v, c)]),
-                            ...(inChapter(s) ? [['Remove from chapter', () => unassignScene(s.id)]] : [])
-                          ])
-                        : null
+                      moreMenu([
+                        ['Add to chapter\u2026', () => openAddToChapter(s.id)],
+                        ...(inChapter(s) ? [['Unassign scene', () => unassignScene(s.id)]] : [])
+                      ])
                     ),
                     id => put(id, v, s.id)
                   )

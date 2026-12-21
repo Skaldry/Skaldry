@@ -1659,7 +1659,7 @@ test('timeline time of day: optional, sorts same-day events, saved as HH:MM, old
   assert.match(files[f], /^startTime: "08:15"$/m, 'saved as plain 24-hour text');
   assert.ok(!Object.values(files).some(v => typeof v === 'string' && /name: "Evening"/.test(v) && /endTime/.test(v)), 'events without an end time get no endTime field');
 });
-test('board: empty None columns hide, your own empty columns stay, and scenes with no chapter show under No chapter', async () => {
+test('board: empty None columns hide, your own empty columns stay, and scenes with no chapter show under Unassigned', async () => {
   const t = boot({ files: project(), project: '/home/u/Book' }); await t.ready();
   t.ev(`window.C1=createRecord('chapter',{name:'Arrival',order:1});window.P=createRecord('plot',{name:'Storm'});window.P2=createRecord('plot',{name:'Unused plot'});
     window.L=createRecord('place',{name:'Gull Point'});window.N=createRecord('char',{name:'Nora'});window.T=createRecord('char',{name:'Tomas'});
@@ -1673,11 +1673,11 @@ test('board: empty None columns hide, your own empty columns stay, and scenes wi
   // A scene with no plot brings No plot back.
   t.ev("createRecord('scene',{name:'Loose',parent:C1,order:2,cast:[]});group='Plots';render()");
   assert.deepEqual(heads(), ['No plot', 'Storm', 'Unused plot']);
-  // Chapters: the No chapter column is always last, holds scenes whose chapter is missing, and takes drops.
+  // Chapters: the Unassigned column is always last, holds scenes whose chapter is missing, and takes drops.
   t.ev("group='Chapters';render()");
-  assert.deepEqual(heads(), ['Arrival', 'No chapter']);
+  assert.deepEqual(heads(), ['Arrival', 'Unassigned']);
   t.ev("window.O=createRecord('scene',{name:'Orphan',parent:'gone',cast:[]});render()");
-  const col = () => t.q('.board .col').find(c => c.querySelector(':scope > h3') && c.querySelector(':scope > h3').textContent === 'No chapter');
+  const col = () => t.q('.board .col').find(c => c.querySelector(':scope > h3') && c.querySelector(':scope > h3').textContent === 'Unassigned');
   assert.ok([...col().querySelectorAll('.card input[data-sid]')].some(i => i.value === 'Orphan'));
   assert.ok(![...col().querySelectorAll('button')].some(b => b.textContent === 'New scene'), 'no New scene button there');
   // Other groupings show it too.
@@ -1686,19 +1686,25 @@ test('board: empty None columns hide, your own empty columns stay, and scenes wi
   t.ev("group='Chapters';render()");
   t.ev("placeScene(O, C1);render()");
   assert.equal(t.ev('records[O].parent'), t.w.C1);
-  assert.deepEqual(heads(), ['Arrival', 'No chapter'], 'the column stays, empty');
-  // Dropping a card on the No chapter column takes it out of its chapter.
+  assert.deepEqual(heads(), ['Arrival', 'Unassigned'], 'the column stays, empty');
+  // Dropping a card on the Unassigned column takes it out of its chapter.
   const card = t.q('.card').find(c => c.querySelector('input[data-sid]').value === 'Harbor');
   const dt = { data: {}, setData(k, v) { this.data[k] = v; }, getData(k) { return this.data[k]; } };
   const ev = type => { const e = new t.w.Event(type, { bubbles: true, cancelable: true }); e.dataTransfer = dt; return e; };
   card.dispatchEvent(ev('dragstart'));
   col().dispatchEvent(ev('dragover'));
   col().dispatchEvent(ev('drop'));
-  assert.equal(t.ev('records[S].parent'), '', 'dropped into No chapter');
-  // The card menu offers Remove from chapter for scenes in a chapter.
+  assert.equal(t.ev('records[S].parent'), '', 'dropped into Unassigned');
+  // The card menu offers Unassign scene for scenes in a chapter.
   const menuItems = name => [...t.q('.card').find(c => c.querySelector('input[data-sid]').value === name).querySelectorAll('.more button')].map(b => b.textContent);
-  assert.ok(menuItems('Orphan').includes('Remove from chapter'));
-  assert.ok(!menuItems('Harbor').includes('Remove from chapter'), 'not for a scene already out');
+  assert.ok(menuItems('Orphan').includes('Unassign scene'));
+  assert.ok(!menuItems('Harbor').includes('Unassign scene'), 'not for a scene already out');
+  assert.ok(menuItems('Harbor').includes('Add to chapter\u2026') && !menuItems('Harbor').some(x => /^Move to/.test(x)), 'Add to chapter replaces the Move to list');
+  // No Open button on cards; double-click opens the scene.
+  assert.ok(!t.q('.card .card-title button').length, 'no Open button');
+  t.q('.card').find(c => c.querySelector('input[data-sid]').value === 'Harbor').querySelector('.card-meta').dispatchEvent(new t.w.MouseEvent('dblclick', { bubbles: true }));
+  assert.equal(t.ev('view'), 'Write');
+  assert.equal(t.ev('uiState.Write'), t.w.S, 'double-click opens the scene');
 });
 test('scenes can be taken out of a chapter from the panel, list, menus and keyboard, and come back', async () => {
   const files = project();
@@ -1710,17 +1716,17 @@ test('scenes can be taken out of a chapter from the panel, list, menus and keybo
     openRecord(S1)`);
   t.ev('writeAllRecords()'); await t.wait(900);
   const before = t.ev('total()');
-  // The Write list always ends with a No chapter heading.
-  assert.equal(t.q('nav .no-chapter .item-name')[0].textContent, 'No chapter');
-  // The Chapter picker starts with No chapter.
+  // The Write list always ends with a Unassigned heading.
+  assert.equal(t.q('nav .no-chapter .item-name')[0].textContent, 'Unassigned');
+  // The Chapter picker starts with Unassigned.
   const pick = () => t.q('aside label').find(l => l.firstChild && l.firstChild.textContent === 'Chapter').querySelector('select');
-  assert.equal(pick().options[0].textContent, 'No chapter');
+  assert.equal(pick().options[0].textContent, 'Unassigned');
   t.choose(pick(), '');
   assert.equal(t.ev('records[S1].parent'), '');
   assert.ok(t.ev('unassignedScenes().map(s => s.name)').includes('Harbor'));
-  assert.ok(t.q('nav [data-id]').some(b => b.dataset.id === t.w.S1), 'listed under No chapter');
+  assert.ok(t.q('nav [data-id]').some(b => b.dataset.id === t.w.S1), 'listed under Unassigned');
   assert.equal(t.ev('records[S2].order'), 1, 'the chapter closes the gap');
-  assert.equal(pick().value, '', 'the picker shows No chapter');
+  assert.equal(pick().value, '', 'the picker shows Unassigned');
   assert.ok(t.ev('total()') < before, 'left out of the book word count');
   assert.ok(!t.ev('scenes().some(s => s.id === S1)'), 'left out of the book (and so of export)');
   t.ev('writeAllRecords()'); await t.wait(900);
@@ -1734,22 +1740,22 @@ test('scenes can be taken out of a chapter from the panel, list, menus and keybo
   // Picking a chapter puts it at that chapter's end.
   t.choose(pick(), t.w.C2);
   assert.deepEqual(t.ev('chapterScenes(C2).map(s => s.name)'), ['Road', 'Harbor']);
-  // Edit > Remove from chapter, and Ctrl+Shift+U on the open scene.
+  // Edit > Unassign scene, and Ctrl+Shift+U on the open scene.
   t.ev('openRecord(S2)');
-  const item = t.ev("menus().Edit.find(i => i[0] === 'Remove from chapter')");
+  const item = t.ev("menus().Edit.find(i => i[0] === 'Unassign scene')");
   assert.equal(item[1], 'Ctrl+Shift+U');
   assert.ok(!item[3], 'enabled for a scene in a chapter');
   t.key('U', { ctrlKey: true, shiftKey: true });
   assert.equal(t.ev('records[S2].parent'), '');
-  assert.ok(t.ev("menus().Edit.find(i => i[0] === 'Remove from chapter')[3]"), 'disabled once it is out');
+  assert.ok(t.ev("menus().Edit.find(i => i[0] === 'Unassign scene')[3]"), 'disabled once it is out');
   // Right-click on a scene in the list.
   t.ev('openRecord(S3)');
   t.q('nav [data-id="' + t.w.S3 + '"]')[0].dispatchEvent(new t.w.MouseEvent('contextmenu', { bubbles: true, cancelable: true }));
-  const rm = t.q('.ctx button').find(b => b.textContent.startsWith('Remove from chapter'));
+  const rm = t.q('.ctx button').find(b => b.textContent.startsWith('Unassign scene'));
   assert.ok(rm, 'offered in the right-click menu');
   rm.click();
   assert.equal(t.ev('records[S3].parent'), '');
-  // Dragging a scene onto the No chapter heading, and a No chapter scene onto a chapter.
+  // Dragging a scene onto the Unassigned heading, and a Unassigned scene onto a chapter.
   t.ev('placeScene(S3, C2);render()');
   const dt = { data: {}, setData(k, v) { this.data[k] = v; }, getData(k) { return this.data[k]; } };
   const drag = (src, dst) => {
@@ -1759,14 +1765,43 @@ test('scenes can be taken out of a chapter from the panel, list, menus and keybo
   };
   const el = id => t.q('nav [data-id="' + id + '"]')[0];
   drag(el(t.w.S3), el('__unassigned'));
-  assert.equal(t.ev('records[S3].parent'), '', 'dropped on No chapter');
+  assert.equal(t.ev('records[S3].parent'), '', 'dropped on Unassigned');
   drag(el(t.w.S3), el(t.w.C1));
   assert.equal(t.ev('records[S3].parent'), t.w.C1, 'dragged back into a chapter');
-  // The Outline shows them in a No chapter group, in the tree and the table.
+  // Add to chapter: filter by point of view and plot, then pick with the keyboard.
+  t.ev(`window.N=createRecord('char',{name:'Nora'});window.T=createRecord('char',{name:'Tomas'});window.P=createRecord('plot',{name:'Storm'});
+    window.C3=createRecord('chapter',{name:'Crossing',order:3,pov:N});
+    createRecord('scene',{name:'Deck',parent:C2,order:2,cast:[],pov:T,plots:[P]});render()`);
+  t.ev('openAddToChapter(S3)');
+  const items = () => t.q('.add-chapter-item').map(b => b.querySelector('.add-chapter-name').childNodes[1].textContent);
+  assert.deepEqual(items(), ['Arrival', 'Departure', 'Crossing']);
+  assert.ok(t.q('.add-chapter-item')[0].disabled, 'its own chapter cannot be picked');
+  const sel = label => t.q('.add-chapter-filters select').find(x => x.getAttribute('aria-label') === label);
+  assert.deepEqual([...sel('Point of view').options].map(o => o.textContent), ['Any point of view', 'Nora', 'Tomas'], 'only points of view some chapter has');
+  t.choose(sel('Point of view'), t.w.N);
+  assert.deepEqual(items(), ['Crossing'], 'chapter point of view');
+  t.choose(sel('Point of view'), t.w.T);
+  assert.deepEqual(items(), ['Departure'], 'a scene’s point of view counts for its chapter');
+  t.choose(sel('Point of view'), '');
+  t.choose(sel('Plot'), t.w.P);
+  assert.deepEqual(items(), ['Departure'], 'plots come from the chapter’s scenes');
+  t.choose(sel('Plot'), '');
+  const search = t.q('.add-chapter-search')[0];
+  t.type(search, 'cross');
+  assert.deepEqual(items(), ['Crossing'], 'search by name');
+  t.type(search, '');
+  assert.ok(t.q('.add-chapter-item')[1].classList.contains('on'), 'the first chapter it can go to is marked');
+  search.dispatchEvent(new t.w.KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
+  search.dispatchEvent(new t.w.KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+  assert.equal(t.ev('records[S3].parent'), t.w.C3, 'Enter adds it to the marked chapter');
+  assert.equal(t.ev('chapterScenes(C3).at(-1).id'), t.w.S3, 'at the end');
+  assert.ok(!t.q('.dialog').length, 'the window closes');
+  t.ev('uiState.addCh = null');
+  // The Outline shows them in a Unassigned group, in the tree and the table.
   t.ev("view='Outline';uiState.om='tree';render()");
   assert.ok(t.q('.outline-row.no-chapter').length, 'tree group');
   t.ev("uiState.om='table';uiState.og='chapter';render()");
-  assert.ok(t.q('tr.outline-group th').some(th => th.textContent === 'No chapter'), 'table group');
+  assert.ok(t.q('tr.outline-group th').some(th => th.textContent === 'Unassigned'), 'table group');
   assert.ok(!t.errors.length, t.errors.join('\n'));
 });
 test('revisit: flag selected text, add a note, resolve it; the scene text never changes', async () => {

@@ -5,7 +5,7 @@ function outlineTable(main) {
   const cols = [
     [
       'Chapter',
-      s => (inChapter(s) ? records[s.parent].name : 'No chapter'),
+      s => (inChapter(s) ? records[s.parent].name : 'Unassigned'),
       s => (inChapter(s) ? bookChapters().indexOf(records[s.parent]) : Infinity)
     ],
     ['Scene', s => s.name],
@@ -237,7 +237,7 @@ function outlineColumnsMenu() {
 
 // How the Outline table can group its rows. Chapter grouping is the default.
 const OUTLINE_GROUPS = [
-  ['chapter', 'Chapter', s => chapterKey(s), s => (inChapter(s) ? records[s.parent].name : 'No chapter')],
+  ['chapter', 'Chapter', s => chapterKey(s), s => (inChapter(s) ? records[s.parent].name : 'Unassigned')],
   [
     'pov',
     'Point of view',
@@ -599,7 +599,7 @@ function outlineView(main) {
           true
         ),
         h('span', { className: 'outline-number' }, ''),
-        h('span', { className: 'outline-name' }, 'No chapter'),
+        h('span', { className: 'outline-name' }, 'Unassigned'),
         h('span', { className: 'outline-summary' }, 'Left out of export and the book\u2019s word count'),
         h(
           'span',

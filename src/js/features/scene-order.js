@@ -5,7 +5,7 @@
 // equal or fractional numbers, and only scenes whose number actually changes are saved.
 'use strict';
 
-// A scene can also have no chapter. It stays in the project and shows under "No chapter" in the
+// A scene can also have no chapter. It stays in the project and shows under "Unassigned" in the
 // Write list, the Board and the Outline, but not in the book: export and the book's word count
 // leave it out. On disk it lives in manuscript/00 Unfiled. Its parent is '' (or, for scenes made
 // outside Skaldry, a chapter that no longer exists). NOT_ASSIGNED stands for that group wherever a
@@ -23,7 +23,7 @@ function chapterScenes(chapterId) {
 }
 
 // Put a scene into a chapter, just before another scene of that chapter, or at the end when no
-// scene is given (or the given one is not in that chapter). A chapterId of '' means No chapter.
+// scene is given (or the given one is not in that chapter). A chapterId of '' means Unassigned.
 function placeScene(id, chapterId, beforeId) {
   if (chapterId === NOT_ASSIGNED) chapterId = '';
   const scene = records[id],
@@ -58,8 +58,8 @@ function moveSceneNextTo(id, otherId, after) {
   return placeScene(id, ch, next ? next.id : null);
 }
 
-// Take a scene out of its chapter (to the end of No chapter), with Undo. Used by the scene's
-// right-click menu, Edit > Remove from chapter (Ctrl+Shift+U) and the Board card's menu.
+// Take a scene out of its chapter (to the end of Unassigned), with Undo. Used by the scene's
+// right-click menu, Edit > Unassign scene (Ctrl+Shift+U) and the Board card's menu.
 function unassignScene(id) {
   const s = records[id];
   if (!s || s.type !== 'scene' || s.trashed || !inChapter(s)) return false;
@@ -68,19 +68,19 @@ function unassignScene(id) {
     next = sibs[sibs.findIndex(x => x.id === id) + 1];
   placeScene(id, '');
   render();
-  toast((s.name || 'Scene') + ' moved to No chapter', 'Undo', () => {
+  toast((s.name || 'Scene') + ' moved to Unassigned', 'Undo', () => {
     if (records[from] && !records[from].trashed) placeScene(id, from, next && next.id);
     render();
   });
   return true;
 }
-// The Chapter picker in a scene's panel (Write and Outline). No chapter comes first; picking a
+// The Chapter picker in a scene's panel (Write and Outline). Unassigned comes first; picking a
 // chapter puts the scene at its end.
 function chapterPick(scene) {
   return selectField(
     'Chapter',
     chapterKey(scene),
-    [['', 'No chapter'], ...bookChapters().map(c => [c.id, c.name])],
+    [['', 'Unassigned'], ...bookChapters().map(c => [c.id, c.name])],
     v => {
       if (v === chapterKey(scene)) return;
       if (!v) return unassignScene(scene.id);
@@ -89,7 +89,7 @@ function chapterPick(scene) {
     }
   );
 }
-// The scene that Remove from chapter acts on: the focused list row or card, else the open scene.
+// The scene that Unassign scene acts on: the focused list row or card, else the open scene.
 function sceneToUnassign() {
   const f = recordFrom(document.activeElement),
     x = f && f.type === 'scene' ? f : currentRecord();
@@ -149,7 +149,7 @@ let rowDrag = null;
 function rowDropMode(e, row) {
   const x = records[row.dataset.id],
     y = records[rowDrag];
-  // The No chapter heading takes scenes, the same as a chapter does.
+  // The Unassigned heading takes scenes, the same as a chapter does.
   if (row.dataset.id === NOT_ASSIGNED) return y && y.type === 'scene' ? 'inside' : null;
   if (!x || !y || x.id === y.id) return null;
   if (y.type === 'scene') return x.type === 'scene' ? dropHalf(e, row) : x.type === 'chapter' ? 'inside' : null;

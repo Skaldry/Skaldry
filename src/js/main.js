@@ -406,8 +406,12 @@ document.addEventListener('contextmenu', e => {
     ['Open', () => goToRecord(x)],
     ['Open in new window', () => openInNewWindow(x)],
     ['Version history\u2026', () => openHistoryFor(x)],
-    ...(x.type === 'scene' && inChapter(x)
-      ? ['-', ['Remove from chapter', () => unassignScene(x.id), keyText('Ctrl+Shift+U')]]
+    ...(x.type === 'scene'
+      ? [
+          '-',
+          ['Add to chapter\u2026', () => openAddToChapter(x.id)],
+          ...(inChapter(x) ? [['Unassign scene', () => unassignScene(x.id), keyText('Ctrl+Shift+U')]] : [])
+        ]
       : []),
     '-',
     ['Delete\u2026', () => confirmDelete(x), 'Del', true]

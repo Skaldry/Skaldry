@@ -2905,17 +2905,6 @@ nav .newb:hover {
 .card-title input {
   text-align: left;
 }
-.card .card-title > button {
-  position: absolute;
-  left: 6px;
-  bottom: 3px;
-  padding: 1px 6px;
-  font-size: var(--text-sm);
-  color: var(--mut);
-}
-.card .card-title > button:hover {
-  color: var(--ink);
-}
 
 /* Record headers: a modest portrait instead of a hero badge. */
 .avatar {
@@ -4868,13 +4857,6 @@ div.prose.doc h3 {
 .col:not(:hover):not(:focus-within) textarea.sum::placeholder {
   color: transparent;
 }
-.card .card-title > button {
-  opacity: 0;
-}
-.card:hover .card-title > button,
-.card:focus-within .card-title > button {
-  opacity: 1;
-}
 
 /* Search results: one line each, name on the left, excerpt in between, type on the right. */
 div.row.search-hit {
@@ -6412,7 +6394,7 @@ section .view-toolbar.page-strip {
   border-radius: var(--radius-md);
 }
 .card .card-title {
-  padding-right: 54px;
+  padding-right: 28px;
 }
 .card-title input {
   padding: 0;
@@ -6420,12 +6402,6 @@ section .view-toolbar.page-strip {
   font-weight: 700;
   font-size: 18px;
   line-height: 1.2;
-}
-.card .card-title > button {
-  left: auto;
-  right: 32px;
-  top: 8px;
-  bottom: auto;
 }
 .card .more {
   top: 6px;
@@ -7293,7 +7269,7 @@ section > .wide:has(> .tl-lanes) {
   background: var(--acc);
   pointer-events: none;
 }
-/* No chapter: scenes outside the book, under a quieter heading at the foot of the Write list and
+/* Unassigned: scenes outside the book, under a quieter heading at the foot of the Write list and
    the Outline. */
 nav .no-chapter-row {
   margin-top: 10px;
@@ -7311,4 +7287,64 @@ nav .no-chapter-row {
 }
 .outline-row.no-chapter .outline-summary {
   color: var(--mut);
+}
+/* Add to chapter: search and two filters on one line, then the chapters, each with its point of
+   view and plots underneath. */
+.add-chapter-filters {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr 1fr;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.add-chapter-filters label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.add-chapter-list {
+  display: flex;
+  flex-direction: column;
+  max-height: 46vh;
+  overflow-y: auto;
+  border: 1px solid var(--ln);
+  border-radius: var(--radius-md);
+  padding: 4px;
+}
+.add-chapter-list .add-chapter-item {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  width: 100%;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  text-align: left;
+  font-weight: 400;
+}
+.add-chapter-list .add-chapter-item.on {
+  background: var(--sel);
+}
+.add-chapter-list .add-chapter-item:disabled {
+  opacity: 0.55;
+}
+.add-chapter-name {
+  font-weight: 600;
+}
+.add-chapter-number {
+  display: inline-block;
+  min-width: 2em;
+  color: var(--mut);
+  font-weight: 400;
+}
+.add-chapter-meta {
+  padding-left: 2em;
+  color: var(--mut);
+  font-size: var(--text-sm);
+}
+.add-chapter-empty {
+  padding: 10px;
+  margin: 0;
 }
