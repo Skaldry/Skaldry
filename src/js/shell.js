@@ -678,6 +678,7 @@ function confirmChapterDelete(x) {
     {
       ariaLabel: 'What happens to its scenes'
     },
+    h('option', { value: NOT_ASSIGNED }, 'Keep them as Unassigned scenes'),
     others.map(c =>
       h(
         'option',
@@ -687,7 +688,6 @@ function confirmChapterDelete(x) {
         'Move them to \u201c' + c.name + '\u201d'
       )
     ),
-    h('option', { value: NOT_ASSIGNED }, 'Keep them as Unassigned scenes'),
     h(
       'option',
       {

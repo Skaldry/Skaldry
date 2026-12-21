@@ -1803,7 +1803,7 @@ test('scenes can be taken out of a chapter from the panel, list, menus and keybo
   t.ev('uiState.addCh = null');
   // Deleting a chapter can keep its scenes as Unassigned.
   t.ev('confirmChapterDelete(records[C3])');
-  t.choose(t.q('.dialog select')[0], '__unassigned');
+  assert.equal(t.q('.dialog select')[0].value, '__unassigned', 'keeping them as Unassigned is the default');
   t.q('.dialog .danger-btn')[0].click();
   assert.ok(t.ev('records[C3].trashed'), 'chapter deleted');
   assert.equal(t.ev('records[S3].parent'), '', 'its scene kept, unassigned');
