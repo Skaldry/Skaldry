@@ -264,7 +264,8 @@ function openSettings(tab) {
       className: 'setb'
     }),
     tabs = h('div', {
-      className: 'seg'
+      className: 'seg dialog-tabs',
+      role: 'tablist'
     });
   const T = {
     Appearance: () => appearanceTab(paint),
