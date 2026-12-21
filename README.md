@@ -26,7 +26,7 @@ It runs on Windows, macOS and Linux, works entirely offline, and has no accounts
 ### Writing
 
 - Write one scene at a time, or open a chapter to read and edit all its scenes as one continuous page. Choose whether a divider, the scene's name, both or neither marks each scene there (Settings > Writing).
-- Everything you write sits on a writing sheet, set apart from the title and fields around it: scenes, chapters, events, Free write, Codex entries, tasks and the split panel all share it.
+- Everything you write sits on a writing sheet, set apart from the title and fields around it: scenes, chapters, events, Free write, Codex entries, tasks and the reference panel all share it.
 - **Free write:** one long page for writing with no scene or chapter. Select a passage (Ctrl+Shift+S), or mark where a scene starts and ends (Ctrl+Shift+B and Ctrl+Shift+E, or right-click), then choose its chapter and place. The text is copied into the new scene and stays on the page, shaded, with a note.
 - Format with bold, italic, underline, strikethrough, headings, alignment and lists. Select text to get a small formatting toolbar, or turn on the full toolbar from the View menu.
 - Give scenes a status (Draft, In revision or Final) and set word targets for scenes and chapters from their ⋯ menu.
@@ -35,7 +35,7 @@ It runs on Windows, macOS and Linux, works entirely offline, and has no accounts
 - **Tasks:** a to-do list for everything around the writing, as a board or a table. Columns start as To do, In progress and Done and can be renamed, reordered, added or deleted. Each task has a title, priority, due date and notes with @ links, and entries list the tasks that link to them.
 - Ctrl+N (File > New) makes a new scene, or on a Codex screen, the Timeline or Tasks, a new entry, event or task. Anything new opens with its name selected, ready to type.
 - Find and replace within a page, and search the whole project.
-- Split view (the Split button above your text, or Ctrl+\\) shows a second record, or an outline of the book, beside the one you are writing, and you can open any record in its own window for a second monitor.
+- The reference panel (View > Reference panel) keeps a second record beside the one you are writing, and you can open any record in its own window for a second monitor.
 - Add footnotes with Edit > Insert footnote (Ctrl+Shift+F). They export as real footnotes in Word.
 - Focus mode hides everything but the page.
 - Every scene keeps its last 30 versions, and deleted items wait in the Trash until you empty it.
@@ -63,7 +63,7 @@ The Codex holds what you know about your story world:
 - **World Notes** for history, culture, technology and anything else.
 - **Knowledge**: facts and who learns them when, so you can check what a character knows in any scene.
 
-**Research** keeps PDFs, images, audio, video and web links with your book, each with its own notes, and any of them can sit beside your writing in split view.
+**Research** keeps PDFs, images, audio, video and web links with your book, each with its own notes, and any of them can sit beside your writing in the reference panel.
 
 Type `@` while writing, or in a comment, task or event's notes, to link a name to its Codex entry. In a title, `@` fills in a name as plain text. A name generator (Edit > Name generator) suggests character names in several styles. Organize entries into categories with the button at the top of each sidebar, and add folders inside a category; characters start with Main, Secondary and Supporting Characters categories. Give each category its own template, and add custom fields (text, numbers, yes or no, or a choice from a list) to any kind of record.
 
@@ -152,7 +152,6 @@ On macOS, use Cmd in place of Ctrl.
 | Ctrl+S | Save now |
 | Ctrl+[ and Ctrl+] | Hide or show the sidebars |
 | Ctrl+Shift+O | Open in a new window |
-| Ctrl+\\ | Split view on or off |
 | Ctrl+Shift+F | Insert a footnote |
 | Ctrl+Shift+M | Comment on the selected text |
 | Ctrl+Shift+R | Flag the selected text to revisit |

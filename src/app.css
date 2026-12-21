@@ -185,18 +185,18 @@
   --dur: 0.12s;
   /* Vellum (light). Four surface steps, darkest at the window's edge and brightest on the sheet. */
   color-scheme: light;
-  --bar: #dedad3;
-  --side: #ebe8e2;
-  --pg: #e4e0d9;
-  --ctl: #fcfbf8;
+  --bar: #e0d9cd;
+  --side: #ede7dd;
+  --pg: #e6dfd2;
+  --ctl: #fcfaf5;
   --ink: #2a2420;
-  --mut: #6d635a;
-  --ln: #d2ccc2;
-  --hov: #e2ded7;
-  --sel: #d9d3c9;
+  --mut: #6e6156;
+  --ln: #d6cdbf;
+  --hov: #e4ddd1;
+  --sel: #dcd3c4;
   --acc: #7a4a30;
-  --accbg: #ecdccf;
-  --trk: #e2ded7;
+  --accbg: #edd9c8;
+  --trk: #e4ddd1;
   --sh: 0 1px 2px #2a24200f, 0 3px 10px #2a24200d;
   box-sizing: border-box;
   padding: env(safe-area-inset-top, 0) 0 env(safe-area-inset-bottom, 0);
@@ -1870,12 +1870,12 @@ nav [draggable='true'] {
   cursor: grab;
 }
 .ib {
-  width: 30px;
-  height: 30px;
+  width: 34px;
+  height: 34px;
   padding: 6px;
   display: grid;
   place-items: center;
-  opacity: 0.65;
+  opacity: 0.8;
 }
 .fmtbar:not(.open) > *:not(.tgl) {
   display: none;
@@ -1929,8 +1929,8 @@ button.addmark:focus-visible {
   opacity: 1;
 }
 .ib svg {
-  width: 18px;
-  height: 18px;
+  width: 20px;
+  height: 20px;
 }
 button.ib.on {
   background: none;
@@ -5843,7 +5843,7 @@ h3.sec {
   border-radius: var(--radius-xs);
 }
 
-/* ===== The sidebar, the rail and the tab strip (December 2026 redesign) ===== */
+/* ===== The binder, the rail and the tab strip (December 2026 redesign) ===== */
 /* Selection is a solid row, rounded and set 6px in from the panel's edge. No colored edge stripes. */
 nav button.on,
 .rail .rail-button.on,
@@ -5877,7 +5877,7 @@ nav.binder {
   color: var(--mut);
   letter-spacing: 0;
 }
-/* Every row in the sidebar: 6px in from each edge, so its text lines up 14px from the panel's edge. */
+/* Every row in the binder: 6px in from each edge, so its text lines up 14px from the panel's edge. */
 nav.binder button,
 nav.binder .nav-row,
 nav.binder .act-heading {
@@ -5905,6 +5905,48 @@ nav.binder .nav-row > .group-add {
   margin: 0;
   padding: 2px 8px;
 }
+.binder-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+/* The row's icon, as on the collapsed rail: quiet until the row is chosen or hovered. */
+.binder-icon {
+  display: inline-flex;
+  flex: none;
+  color: var(--mut);
+}
+.binder-icon svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.binder-row:hover .binder-icon,
+.binder-row.on .binder-icon {
+  color: var(--ink);
+}
+nav.binder .binder-row {
+  padding-top: 5px;
+  padding-bottom: 5px;
+}
+.binder-arrow {
+  width: 12px;
+  flex: none;
+  color: var(--mut);
+  font-size: var(--text-xs);
+}
+.binder-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.binder-count,
 nav.binder .item-count {
   color: var(--mut);
   font-size: var(--text-sm);
@@ -5920,7 +5962,39 @@ nav.binder .item-count {
 .binder-manuscript .newb {
   color: var(--mut);
 }
-/* The rail, on every screen. Short rules divide the groups. */
+/* A view's own list, under its row: the open Codex type, or the Timeline's events. */
+.binder-sub {
+  position: relative;
+  margin: 2px 0 6px;
+  padding-left: 12px;
+}
+.binder-sub .nav-header {
+  padding: 0 6px 4px 6px;
+  justify-content: flex-end;
+}
+.binder-sub .nav-title {
+  display: none;
+}
+.binder-sub .group-heading {
+  margin: 8px 6px 2px;
+  font-size: 14px;
+  color: var(--mut);
+}
+.binder-spacer {
+  flex: 1;
+  min-height: 16px;
+}
+nav.binder .binder-trash {
+  margin-top: 6px;
+  padding-top: 6px;
+  color: var(--mut);
+}
+nav.binder .binder-trash.on,
+nav.binder .binder-trash:hover {
+  color: var(--ink);
+}
+
+/* The rail: the binder collapsed. Short rules divide the groups. */
 .rail {
   width: 52px;
   align-items: center;
@@ -6003,9 +6077,21 @@ nav.binder .item-count {
   color: var(--ink);
   background: none;
 }
+/* The reference and side panel buttons: full-strength icons at a size you can hit, muted until used. */
+.tab-tools > .ib {
+  width: auto;
+  height: auto;
+  padding: 0 9px;
+  opacity: 1;
+  color: var(--mut);
+}
+.tab-tools > .ib:hover,
+.tab-tools > .ib.on {
+  color: var(--ink);
+}
 .tab-tools svg {
-  width: 18px;
-  height: 18px;
+  width: 22px;
+  height: 22px;
 }
 .pane-header.emptied,
 .page-tools.emptied {
@@ -6093,23 +6179,10 @@ aside .panel-body textarea.sum {
 .page:has(> :is(.scene-sheet, .chapter-sheet, .writing-sheet > .prose.free-write)) {
   max-width: calc(var(--pw, 68ch) + 152px);
 }
-/* The running head: the chapter on the left, where this scene falls on the right, in small caps. */
-.running-head {
-  display: flex;
-  justify-content: space-between;
-  gap: 16px;
-  margin-bottom: 44px;
-  padding-bottom: 8px;
-  border-bottom: 1px solid color-mix(in srgb, var(--ln), var(--ctl) 35%);
-  font-family: var(--font-label);
-  font-size: 14px;
-  color: var(--mut);
-}
-.running-head .num {
-  font-size: 13px;
-}
+/* No running head: the sheet opens with the chapter's number (or Prologue, Epilogue) and the title. */
 .page-head {
   position: relative;
+  padding-top: 20px;
   text-align: center;
 }
 .page-head .breadcrumb {
@@ -6229,11 +6302,10 @@ p.chapter-number {
   margin: 0;
   color: var(--mut);
 }
-.writing-sheet:has(> .prose.free-write) .running-head {
-  margin-bottom: 30px;
-}
 .writing-sheet:has(> .prose.free-write) .page-head {
   height: 0;
+  padding: 0;
+  margin: 0;
 }
 
 /* ===== Focus mode (December 2026 redesign) ===== */
@@ -6800,7 +6872,7 @@ section > .wide:has(> .tl-lanes) {
 }
 
 /* ===== Codex entries (December 2026 redesign) ===== */
-/* Every type shares the character page's layout: the kind in small caps over the name, set left; a
+/* Every type shares the character page's layout: the kind in small caps over the name, centered; a
    Details column at the right; the writing sheet under the name, its section headings in small caps. */
 .page.codex-page {
   display: grid;
@@ -6847,9 +6919,10 @@ section > .wide:has(> .tl-lanes) {
 .entry-details .nfields label > :is(input, select) {
   margin: 0;
 }
+/* Titles are centered by default: the portrait, kind, name, aliases, counts and graph sit on one axis. */
 .codex-page .record-header {
-  align-items: flex-start;
-  text-align: left;
+  align-items: center;
+  text-align: center;
   gap: 2px;
   margin-bottom: 18px;
 }
@@ -6870,7 +6943,7 @@ section > .wide:has(> .tl-lanes) {
 }
 .codex-page .record-header .title {
   margin: 0;
-  text-align: left;
+  text-align: center;
   font-family: var(--font-label);
   font-weight: 600;
   font-size: 38px;
@@ -6883,12 +6956,12 @@ section > .wide:has(> .tl-lanes) {
   font-style: italic;
   font-size: 17px;
   color: var(--mut);
-  text-align: left;
+  text-align: center;
 }
 .codex-page .record-header .chips,
 .codex-page .record-header .stats,
 .codex-page .record-header .kind-line {
-  justify-content: flex-start;
+  justify-content: center;
 }
 .codex-page .avatar {
   border-radius: var(--radius-md);

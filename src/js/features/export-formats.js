@@ -50,7 +50,14 @@ function numberInWords(n) {
 }
 
 function chapterHeading(chapter, number) {
-  const style = exportOptions().headingStyle || 'title';
+  const style = exportOptions().headingStyle || 'title',
+    kind = chapterKind(chapter);
+  // A prologue or epilogue takes no number: it's headed by its name, or by Prologue or Epilogue.
+  if (kind !== 'chapter') {
+    const word = kind === 'prologue' ? 'Prologue' : 'Epilogue',
+      named = chapter.name && chapter.name.trim().toLowerCase() !== kind;
+    return style === 'title' ? chapter.name || word : named && /title/.test(style) ? word + ': ' + chapter.name : word;
+  }
   return {
     title: chapter.name,
     number: 'Chapter ' + number,

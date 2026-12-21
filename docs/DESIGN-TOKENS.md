@@ -19,18 +19,18 @@ Settings > Appearance offers **Match system** (the default), **Light** and **Dar
 
 | Token | Role | Vellum (light) | Nightwatch (dark) |
 | --- | --- | --- | --- |
-| `--bar` | Menu and status bars | #dedad3 | #141210 |
-| `--side` | Binder, inspector, tab strip | #ebe8e2 | #1a1815 |
-| `--pg` | The desk behind the sheet | #e4e0d9 | #151311 |
-| `--ctl` | Writing sheet, fields, dialogs | #fcfbf8 | #201d19 |
+| `--bar` | Menu and status bars | #e0d9cd | #141210 |
+| `--side` | Binder, inspector, tab strip | #ede7dd | #1a1815 |
+| `--pg` | The desk behind the sheet | #e6dfd2 | #151311 |
+| `--ctl` | Writing sheet, fields, dialogs | #fcfaf5 | #201d19 |
 | `--ink` | Text | #2a2420 | #ddd4c5 |
-| `--mut` | Labels, counts, hints | #6d635a | #9a8f80 |
-| `--ln` | Hairlines between regions | #d2ccc2 | #2e2a25 |
-| `--hov` | Hover background | #e2ded7 | #25221e |
-| `--sel` | Selected row, solid | #d9d3c9 | #2f2a24 |
+| `--mut` | Labels, counts, hints | #6e6156 | #9a8f80 |
+| `--ln` | Hairlines between regions | #d6cdbf | #2e2a25 |
+| `--hov` | Hover background | #e4ddd1 | #25221e |
+| `--sel` | Selected row, solid | #dcd3c4 | #2f2a24 |
 | `--acc` | Rust: current tab, focus, targets, primary buttons | #7a4a30 | #c99475 |
-| `--accbg` | Soft rust: focus halo | #ecdccf | #3e2b20 |
-| `--trk` | Progress tracks | #e2ded7 | #2a2622 |
+| `--accbg` | Soft rust: focus halo | #edd9c8 | #3e2b20 |
+| `--trk` | Progress tracks | #e4ddd1 | #2a2622 |
 | `--hl-comment` | Commented passage | #ecdcbc | #46392a |
 
 Four surface steps, darkest at the edge of the window and brightest on the sheet. In Nightwatch the order holds: the sheet is the lightest dark. Rust is the only color in the chrome.
@@ -41,6 +41,7 @@ Status is shown by shape and word: ○ Draft, ◐ In revision, ● Final, so it 
 
 - Hairlines divide regions. No floating cards in the chrome.
 - Selection is a solid row, rounded and inset 6px from the panel's edge. No colored edge stripes.
+- Titles are centered by default: record pages, the writing sheet and the start of a chapter set their title on the page's center line. Toolbar strips and side panels, which read left to right, set their labels left.
 - No uppercase letter-spaced labels, no pill chips, no colored rules under titles or headings, no gradients or glows.
 - Labels are words. Icons only where the meaning is universal, and only the app's own icons.
 - Empty fields ask a question in the manuscript face.
@@ -111,14 +112,14 @@ Menus, the right-click menu, the selection toolbar, comment and Revisit cards, t
 
 ## Page strips
 
-Planning pages (Board, Outline, Timeline, Tasks) and Revisit open with a 38px strip on `--side`: the page's name in `--font-label` at 19px, then its tools. View switches in the strip (Columns / Plot grid, Table / Tree, Board / Table, Open / Resolved) read as tabs: plain words, the chosen one in semibold over a 2px `--acc` underline. The Write and Free write tabs above the page use the same underline, with Revisit, Split and Focus at the right.
+Planning pages (Board, Outline, Timeline, Tasks) and Revisit open with a 38px strip on `--side`: the page's name in `--font-label` at 19px, then its tools. View switches in the strip (Columns / Plot grid, Table / Tree, Board / Table, Open / Resolved) read as tabs: plain words, the chosen one in semibold over a 2px `--acc` underline. The Write and Free write tabs above the page use the same underline, with Revisit and the panel buttons at the right. Focus mode is in the View menu.
 
 ## Writing sheet
 
 Every place you write puts its text on a sheet, made with `writingSheet()` (ui.js) and styled by `.writing-sheet`: `--ctl` background, a 1px `--ln` border, `--radius-md` corners and the `--sh` shadow, so it reads as a page of its own. Scenes, chapters and Free write set it as a book's page: a double rule (the border and an inner hairline 7px in), a small-caps running head with the chapter and "Scene 2 of 3" (or the word count), the scene's title centered in Alegreya italic under "Chapter One", a quiet diamond divider, and a drop cap on the first paragraph. Codex entries keep their name and Details column beside the sheet.
 
-- Codex entries (character, plot, location, note, fact, research), tasks, event notes and entries in the split panel: the formatting toolbar sits at the top of the sheet.
-- Scenes (also in the split panel) and Free write: the toolbar stays pinned in the bar above the page, and only the text is on the sheet. Word counts sit below it.
+- Codex entries (character, plot, location, note, fact, research), tasks, event notes and entries in the reference panel: the formatting toolbar sits at the top of the sheet.
+- Scenes and Free write: the toolbar stays pinned in the bar above the page, and only the text is on the sheet. Word counts sit below it.
 - Chapters: one sheet holds every scene, with a divider line and the scene's name between them. Settings > Writing > Scenes on chapter pages (`prefs.sb`, set as `data-scene-breaks` on the root) can show the divider only, the name only, or neither.
 - Events: the notes sit on a sheet under their Notes label, below the event's fields.
 - Focus mode shows only the sheet, with the count and "Esc leaves focus" in small muted type below it.

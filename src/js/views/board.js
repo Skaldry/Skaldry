@@ -128,11 +128,11 @@ function boardView(main) {
                       {
                         className: 'column-header'
                       },
-                      records[v].type === 'chapter'
+                      records[v].type === 'chapter' && chapterNumber(records[v])
                         ? h(
                             'span',
                             { className: 'col-number' },
-                            roman(bookChapters().indexOf(records[v]) + 1) + '.'
+                            roman(chapterNumber(records[v])) + '.'
                           )
                         : null,
                       h('input', {

@@ -12,10 +12,10 @@ const HELP_FEATURES = [
       'Give each scene a status (Draft, In revision or Final) in the side panel, and set a word target for a scene or chapter from its \u22ef menu.',
       'Set a point of view on a chapter and every scene in it follows, unless you have picked a different point of view for that scene.',
       'Select text and right-click to add a comment, or press Ctrl+Shift+M. Type @ in a comment to link to an entry, and hover over a commented passage to read its comment. Comments stay out of every export.',
-      'Flag anything you want to come back to. Select text and press Ctrl+Shift+R (or right-click and choose Flag for revisit), or flag a whole scene or chapter from its \u22ef menu. Flagged text is shaded blue; click it to add a note, then choose Done or press Ctrl+Enter (Cancel takes back a flag you just made). Right-click it to resolve it. Revisit, at the right of the tabs above the page, lists every flag in book order, folded under its scene (it can resolve a flag or make it a task), and a small flag marks flagged scenes and chapters in the Write sidebar. Flags never change your text and stay out of every export.',
-      'Free write, the icon below Manuscript in the rail and the tab beside Write above the page, is one long page for writing without a scene or chapter. To turn part of it into a scene, select the text and right-click (or press Ctrl+Shift+S), or mark where the scene starts and ends by right-clicking or with Ctrl+Shift+B and Ctrl+Shift+E. Pick a chapter (or make a new one) and where the scene goes. The text is copied, and stays on the page shaded red with a note saying where it went.',
+      'Flag anything you want to come back to. Select text and press Ctrl+Shift+R (or right-click and choose Flag for revisit), or flag a whole scene or chapter from its \u22ef menu. Flagged text is shaded blue; click it to add a note, then choose Done or press Ctrl+Enter (Cancel takes back a flag you just made). Right-click it to resolve it. Revisit, at the right of the tabs above the page, lists every flag in book order, folded under its scene (it can resolve a flag or make it a task), and a small flag marks flagged scenes and chapters in the binder. Flags never change your text and stay out of every export.',
+      'Free write, at the top of the Manuscript in the binder and the tab beside Write above the page, is one long page for writing without a scene or chapter. To turn part of it into a scene, select the text and right-click (or press Ctrl+Shift+S), or mark where the scene starts and ends by right-clicking or with Ctrl+Shift+B and Ctrl+Shift+E. Pick a chapter (or make a new one) and where the scene goes. The text is copied, and stays on the page shaded red with a note saying where it went.',
       'Type @ while writing to link to a character, plot, location, note or fact. Rename the entry later and every @ mention of it updates in your scenes, entries and comments. Skaldry saves a version of each scene before changing it. In a title or another one-line box, @ suggests names too and types the one you pick as plain text.',
-      'Show a second record beside the scene you are writing with split view (Ctrl+\\), or open any scene or record in a window of its own with Ctrl+Shift+O.',
+      'Keep a record open beside the scene you are writing in the reference panel (View > Reference panel), or open any scene or record in a window of its own with Ctrl+Shift+O.',
       'View > Focus mode hides everything except your writing. Press Esc to come back.',
       'Add pictures to character, plot, location, note and fact pages with Edit > Insert image. Scenes and chapters stay text only.'
     ]
@@ -48,7 +48,7 @@ const HELP_FEATURES = [
   [
     'Tasks',
     [
-      'Tasks, with the Planning icons in the rail, is a to-do list for the work around the writing, such as research or a redraft. Show it as a board or a table.',
+      'Tasks, under Planning in the binder, is a to-do list for the work around the writing, such as research or a redraft. Show it as a board or a table.',
       'Columns start as To do, In progress and Done. Rename, move or delete one from its \u22ef menu, or click Add column. Deleting a column moves its tasks to another column first; no task is deleted.',
       'Drag cards to reorder them or move them between columns, or change Status in the table.',
       'Click a task to open it. Set a priority and a due date, and write notes with @ links to entries. An entry\u2019s page lists the tasks that link to it.',
@@ -58,7 +58,7 @@ const HELP_FEATURES = [
   [
     'The Codex',
     [
-      'The Codex holds your characters, plots, locations, World Notes, knowledge and research. Each entry has its own page and document, and the Memory icons in the rail open them, with each type’s entries listed beside the rail.',
+      'The Codex holds your characters, plots, locations, World Notes, knowledge and research. Each entry has its own page and document, and the Memory section of the binder opens them.',
       'Make a new entry with the + button at the top of each sidebar, or press Ctrl+N. The same row has buttons for New category and for sorting. On Research, Ctrl+N opens Add files.',
       'File any entry into a category, add folders inside a category, and drag an entry onto a category or folder to move it there. Drag a category or folder heading to change its order. Folders stay inside their own category.',
       'Locations, plots and World Notes nest: drag one onto the middle of another of the same kind to put it inside, or onto empty space in the list to bring it back to the top. Collapse any entry with children using its arrow.',
@@ -67,7 +67,7 @@ const HELP_FEATURES = [
       'Character, plot and World Note pages chart where each one appears across your scenes. Click a bar to open that scene.',
       'Knowledge tracks what each character knows as of any scene.',
       'Edit > Templates sets the headings each new character, location, plot, World Note, fact or research item starts with. World Note categories can have headings of their own.',
-      'Research keeps PDFs, images, audio, video and web links with your book. Show one, or an outline of the book, beside a scene in split view.',
+      'Research keeps PDFs, images, audio, video and web links with your book. Open beside a scene shows one in the reference panel while you write.',
       'Tag scenes and entries with colored keywords, and save any search as a collection.'
     ]
   ],
@@ -95,10 +95,10 @@ const HELP_FEATURES = [
   [
     'Look and layout',
     [
-      'The rail of icons on the left opens every view: Planning (Board, Outline, Timeline, Tasks), the Manuscript and Free write, and Memory (the Codex), with Trash at the bottom. Beside it, the sidebar lists what is on the open screen: chapters and scenes on Write, a Codex type’s entries, or the Timeline’s events. Ctrl+[ hides that list and keeps the rail; the arrow at the bottom of the rail brings it back, and so does clicking a Memory icon. Write and Free write are tabs above the page, beside Revisit, Split and Focus. Ctrl+1 to Ctrl+9 open Write, Board, Outline, Timeline and the first five Codex views.',
+      'The binder on the left opens every view: Planning (Board, Outline, Timeline, Tasks), the Manuscript, and Memory (the Codex), with Trash at the bottom. Hide it with Ctrl+[ and it becomes a slim rail of icons in the same order; the arrow at the bottom brings it back. Write and Free write are tabs above the page, beside Revisit; Focus mode is in the View menu. Ctrl+1 to Ctrl+9 open Write, Board, Outline, Timeline and the first five Codex views.',
       'Drag the edge of either sidebar to resize it, and double-click the edge to reset it. Hide the left sidebar with Ctrl+[ and the right panel with Ctrl+], or use the arrow on the edge. In a window narrower than about 1,200 pixels the right panel steps aside on its own and comes back when the window is wider; showing or hiding it yourself always wins.',
       'Choose Match system, Light or Dark in Settings > Appearance. Match system switches between Light and Dark with your computer. For another look, use your own colors: pick a background and an accent, and Skaldry chooses readable text and the remaining colors.',
-      'Everything you write sits on a writing sheet, a bordered page set apart from the title and fields around it. Scenes, Free write, events, Codex entries, tasks and the split panel each have one, and a chapter is one sheet with its scene names dividing it. In Write and Free write the formatting toolbar stays pinned above the page; elsewhere it sits at the top of the sheet. Focus mode keeps the sheet.',
+      'Everything you write sits on a writing sheet, a bordered page set apart from the title and fields around it. Scenes, Free write, events, Codex entries, tasks and the reference panel each have one, and a chapter is one sheet with its scene names dividing it. In Write and Free write the formatting toolbar stays pinned above the page; elsewhere it sits at the top of the sheet. Focus mode keeps the sheet.',
       'Settings (Ctrl+,) has four tabs: Appearance, Writing, Story and Organize.',
       'Zoom the whole window with Ctrl+= and Ctrl+-, and reset it with Ctrl+0.',
       'Selected text shows in gray, so it never looks like a comment (tan), a revisit flag (blue) or text made into a scene (red).',
@@ -136,7 +136,7 @@ const HELP_WALKS = [
   [
     'Write freely, then make scenes',
     [
-      'Click the Free write icon in the rail, or its tab above the page, and write. It saves like any scene.',
+      'Click Free write at the top of the Manuscript in the binder, or its tab above the page, and write. It saves like any scene.',
       'When a passage is ready, select it and press Ctrl+Shift+S, or right-click and choose Make scene from selection.',
       'For a long passage, put the cursor where the scene starts and press Ctrl+Shift+B, then where it ends and press Ctrl+Shift+E.',
       'Pick a chapter, or make a new one, and choose where the scene goes in it.',
@@ -156,7 +156,7 @@ const HELP_WALKS = [
   [
     'Keep a task list',
     [
-      'Open Tasks from the rail and click New task or press Ctrl+N, or use New task at the bottom of a column.',
+      'Open Tasks in the binder and click New task or press Ctrl+N, or use New task at the bottom of a column.',
       'Type a title, then set the status, a priority and a due date if you want them.',
       'Write notes or steps below. Type @ to link a character, place or other entry.',
       'Close the window with Esc or the \u00d7. Drag the card to another column as the work moves along.',
@@ -175,7 +175,7 @@ const HELP_WALKS = [
   [
     'Reorder scenes and chapters',
     [
-      'In the Write sidebar or the Outline tree, drag a scene above or below another, or onto a chapter to move it there.',
+      'In the binder or the Outline tree, drag a scene above or below another, or onto a chapter to move it there.',
       'Drag a chapter next to another chapter to move it. With acts turned on, a chapter dropped on an act heading goes to the end of that act.',
       'A line shows where the item will land, and a soft highlight shows when it will go inside.',
       'Skaldry renumbers the scenes in each chapter after every move.'
@@ -226,11 +226,11 @@ const HELP_WALKS = [
     ]
   ],
   [
-    'Use comments and split view',
+    'Use comments and the reference panel',
     [
       'Select a passage in a scene, right-click it and choose Add comment, or press Ctrl+Shift+M.',
       'Type your note in the side panel. Type @ to link to an entry. Click the quoted passage to jump back to it, and Resolve when it is done.',
-      'Click the split view button above a scene and choose any record to keep it open beside your writing.'
+      'Choose View > Reference panel and pick any record to keep it open beside your writing.'
     ]
   ],
   [

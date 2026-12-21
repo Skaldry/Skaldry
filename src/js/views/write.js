@@ -1,4 +1,4 @@
-// The Write view: scenes, chapter pages, status, targets, point of view and split view.
+// The Write view: scenes, chapter pages, status, targets and point of view.
 'use strict';
 
 function historyPanel(scene) {
@@ -102,11 +102,8 @@ function chapterFlow(c, page, top) {
     tas = [],
     // The whole chapter sits on one sheet, with each scene's name as a divider.
     sheet = writingSheet(...(top || [])),
-    // The chapter's word count lives in its header and the status bar; typing keeps the header's up to date.
-    upd = () => {
-      const w = page.querySelector('.chapter-words strong');
-      if (w) w.textContent = formatNumber(list.reduce((n, s) => n + words(records[s.id].text), 0));
-    };
+    // The chapter's word count lives in the status bar alone; typing keeps it up to date.
+    upd = () => liveCounts();
   list.forEach((s, i) => {
     const t = editor(s.id, s.text, 'Continue writing', () => {
       upd();
@@ -283,10 +280,9 @@ function writeView(main) {
       ['Move down', () => move(records[scene.id], 1)]
     ];
   if (!isScene) {
-    const n = bookChapters().indexOf(scene) + 1,
-      ss = recordsOf('scene').filter(s => s.parent === scene.id);
-    // One sheet for the whole chapter: its running head, number and title, then every scene with its
-    // name in small caps between hairlines. The chapter's settings and scene list sit in the side panel.
+    const ss = recordsOf('scene').filter(s => s.parent === scene.id);
+    // One sheet for the whole chapter: its number (or Prologue, Epilogue) and title, then every scene with
+    // its name in small caps between hairlines. The chapter's settings and scene list sit in the side panel.
     const head = h(
       'div',
       { className: 'record-header compact page-head' },
@@ -296,29 +292,20 @@ function writeView(main) {
         revisitMenuItem(scene),
         ['Delete chapter\u2026', () => confirmDelete(scene)]
       ]),
-      h('p', { className: 'breadcrumb chapter-number' }, 'Chapter ' + numberWord(n)),
+      h('p', { className: 'breadcrumb chapter-number' }, chapterTitleLine(scene)),
       name,
       sheetOrnament()
     );
     chapterFlow(scene, page, [
-      h(
-        'div',
-        { className: 'running-head' },
-        h('span', {}, scene.name),
-        countsOn()
-          ? h(
-              'span',
-              { className: 'chapter-words num' },
-              h('strong', {}, formatNumber(chapterWords(scene.id))),
-              ' words'
-            )
-          : null
-      ),
       head
     ]);
     side.append(
       ...[
         panelSection('chapter', 'Chapter', [
+          selectField('Type', chapterKind(scene), CHAPTER_KINDS, v => {
+            setField(scene.id, 'kind', v);
+            render();
+          }),
           chapterPovPick(scene),
           selectField('Between scenes', prefs.sb || 'both', SCENE_BREAKS, v => {
             setPref('sb', v);
@@ -354,32 +341,14 @@ function writeView(main) {
     requestAnimationFrame(() => main.querySelectorAll('textarea.sum').forEach(autoGrow));
     return;
   }
-  const ch = records[scene.parent],
-    sibs = ch ? recordsOf('scene').filter(s => s.parent === ch.id) : [],
-    at = sibs.indexOf(scene) + 1;
-  // The scene is set as a page of a book: a small-caps running head, the chapter's number, the title in
-  // italic, a quiet diamond, then the text with a drop cap, all on one double-ruled sheet.
+  const ch = records[scene.parent];
+  // The scene is set as a page of a book: the chapter's number, the title in italic, a quiet diamond,
+  // then the text with a drop cap, all on one double-ruled sheet. Nothing else: the chapter's name and
+  // the counts are in the binder and the status bar already.
   const ed = editor(scene.id, scene.text, 'Start writing', () => liveCounts());
   ed.onkeydown = formatShortcuts;
   page.append(
     writingSheet(
-      ch
-        ? h(
-            'div',
-            { className: 'running-head' },
-            h('span', {}, ch.name),
-            at
-              ? h(
-                  'span',
-                  {},
-                  'Scene ',
-                  h('span', { className: 'num' }, at),
-                  ' of ',
-                  h('span', { className: 'num' }, sibs.length)
-                )
-              : null
-          )
-        : null,
       h(
         'div',
         {
@@ -399,7 +368,7 @@ function writeView(main) {
                 title: 'Open this chapter',
                 onclick: () => openRecord(ch.id)
               },
-              'Chapter ' + numberWord(bookChapters().indexOf(ch) + 1)
+              chapterTitleLine(ch)
             )
           : null,
         name,
@@ -708,183 +677,4 @@ function targetField(x) {
     ),
     progress(x)
   );
-}
-const SPLIT_VIEW_ICON =
-  '<svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2.5" y="3.5" width="15" height="13" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 3.5v13" stroke="currentColor" stroke-width="1.5"/></svg>';
-function toggleSplit() {
-  uiState.split = uiState.split ? null : 'pick';
-  render();
-}
-// The split panel can show the book's outline instead of a record.
-const SPLIT_OUTLINE = '@outline';
-
-// A compact outline for the split panel: chapters, then scenes with status and summary.
-// Clicking a scene opens it in the main editor; the scene being written is highlighted.
-function splitOutline(current) {
-  return h(
-    'div',
-    { className: 'split-outline' },
-    bookChapters().map((chapter, i) =>
-      h(
-        'div',
-        { className: 'split-outline-chapter' },
-        h('h4', {}, i + 1 + '. ' + chapter.name),
-        recordsOf('scene')
-          .filter(s => s.parent === chapter.id)
-          .map(s =>
-            h(
-              'div',
-              { className: 'split-outline-scene' + (s.id === current.id ? ' current' : '') },
-              statusDot(s),
-              h(
-                'div',
-                {},
-                h(
-                  'button',
-                  { className: 'outline-link', title: 'Open ' + s.name, onclick: () => openRecord(s.id) },
-                  s.name
-                ),
-                s.synopsis ? h('p', { className: 'muted' }, s.synopsis) : null
-              )
-            )
-          )
-      )
-    )
-  );
-}
-
-function splitPane(main) {
-  const scene = records[uiState.Write];
-  if (records[uiState.split] && (records[uiState.split].trashed || uiState.split === scene.id))
-    uiState.split = 'pick';
-  const s2 = records[uiState.split],
-    opt = x =>
-      h(
-        'option',
-        {
-          value: x.id
-        },
-        x.name
-      ),
-    group = (label, list) =>
-      list.length
-        ? h(
-            'optgroup',
-            {
-              label
-            },
-            list.map(opt)
-          )
-        : null;
-  const sel = h(
-    'select',
-    {
-      ariaLabel: 'Record to show beside this scene',
-      onchange: e => {
-        uiState.split = e.target.value || 'pick';
-        render();
-      }
-    },
-    h(
-      'option',
-      {
-        value: ''
-      },
-      'Choose what to show\u2026'
-    ),
-    h('option', { value: SPLIT_OUTLINE }, 'Outline of the book'),
-    bookChapters().map(c =>
-      group(
-        c.name,
-        recordsOf('scene').filter(s => s.parent === c.id && s.id !== scene.id)
-      )
-    ),
-    group('Characters', recordsOf('char')),
-    group(
-      'Plots',
-      treeOf('plot').map(([x]) => x)
-    ),
-    group(
-      'Locations',
-      treeOf('place').map(([x]) => x)
-    ),
-    group(
-      'World Notes',
-      treeOf('note').map(([x]) => x)
-    ),
-    group('Knowledge', recordsOf('fact')),
-    group('Timeline events', recordsOf('event')),
-    group('Research', recordsOf('research'))
-  );
-  sel.value = uiState.split === SPLIT_OUTLINE ? SPLIT_OUTLINE : s2 ? s2.id : '';
-  const page = h(
-    'div',
-    {
-      className: 'page'
-    },
-    h(
-      'div',
-      {
-        className: 'page-tools split-header'
-      },
-      sel,
-      h(
-        'div',
-        {
-          className: 'tools-end'
-        },
-        s2 ? makeButton('Open', () => goToRecord(s2)) : null,
-        iconText('\u00d7', 'Close split view', toggleSplit)
-      )
-    )
-  );
-  if (uiState.split === SPLIT_OUTLINE) page.append(splitOutline(scene));
-  // Research items show their file or link above their notes.
-  if (s2 && s2.type === 'research') page.append(researchPreview(s2));
-  if (s2) {
-    // No word count under this page either, the same as the main one; the sidebar shows the scene's count.
-    const isScene = s2.type === 'scene',
-      ed = editor(s2.id, s2.text, 'Start writing', () => liveCounts());
-    if (!isScene) {
-      ed.classList.add('doc');
-      if (s2.type !== 'event') ed.dataset.images = '1';
-    }
-    page.append(
-      h(
-        'small',
-        {
-          className: 'kind'
-        },
-        LABEL[s2.type]
-      ),
-      h(
-        'h2',
-        {
-          className: 'title split-title'
-        },
-        s2.name
-      ),
-      isScene ? writingSheet(ed) : writingSheet(formatToolbar(), ed)
-    );
-  } else if (uiState.split !== SPLIT_OUTLINE)
-    page.append(
-      emptyState(
-        'Pick something to show',
-        '',
-        null,
-        'Choose a scene, character, plot, location, note or fact to keep open beside this scene.'
-      )
-    );
-  const sec = h(
-    'section',
-    {
-      className: 'split'
-    },
-    page
-  );
-  // The writing section may already sit in a text pane (see pane-headers.js); place the split beside that.
-  const anchor = main.parentElement.classList.contains('text-pane') ? main.parentElement : main;
-  anchor.after(sec);
-  anchor.parentElement.classList.add('splitting');
-  liftPaneHeaders($('main'));
 }

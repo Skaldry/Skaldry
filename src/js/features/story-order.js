@@ -67,7 +67,7 @@ function manuscriptOrderEvents(events) {
   for (const x of list) {
     const ch = x.s && records[x.s.parent],
       heading = x.s
-        ? 'Chapter ' + (allChapters().indexOf(ch) + 1) + ': ' + ch.name + ' \u203a ' + x.s.name
+        ? (chapterKind(ch) === 'chapter' ? 'Chapter ' + chapterNumber(ch) + ': ' + ch.name : ch.name) + ' \u203a ' + x.s.name
         : 'Not linked to a scene';
     const last = groups[groups.length - 1];
     if (last && last.heading === heading) last.items.push(x);

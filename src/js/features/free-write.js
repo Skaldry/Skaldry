@@ -508,15 +508,8 @@ function freeWriteView(main) {
         iconBtn(ICONS.panel, so ? 'Hide the side panel' : 'Show the side panel', () => setSide(!so), so)
       )
     ),
-    // The page names itself in a small-caps running head with its word count; the Write and Free write
-    // tabs above say where you are, and the side panel lists how to make a scene.
+    // Only the text on the sheet: the tab above and the binder already name the page and give its count.
     writingSheet(
-      h(
-        'div',
-        { className: 'running-head' },
-        h('span', {}, 'Free write'),
-        countsOn() ? h('span', { className: 'num' }, count, ' words') : null
-      ),
       fw
         ? h(
             'div',

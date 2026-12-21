@@ -68,7 +68,7 @@ const THEME_KEYS = ['bar', 'side', 'pg', 'ctl', 'ink', 'mut', 'ln', 'hov', 'sel'
 const THEMES = {
   light: {
     n: 'Light',
-    v: 'dedad3 ebe8e2 e4e0d9 fcfbf8 2a2420 6d635a d2ccc2 e2ded7 d9d3c9 7a4a30 ecdccf e2ded7',
+    v: 'e0d9cd ede7dd e6dfd2 fcfaf5 2a2420 6e6156 d6cdbf e4ddd1 dcd3c4 7a4a30 edd9c8 e4ddd1',
     d: 0,
     builtin: 1
   },

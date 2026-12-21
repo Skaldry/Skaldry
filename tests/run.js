@@ -174,7 +174,7 @@ test('the type filter narrows search results', async () => {
   assert.equal(rows(), 1);
   assert.match(t.q('.view-toolbar summary')[0].textContent, /Type \(1\)/, 'the menu shows how many types are chosen');
 });
-test('status, word targets, comments, find and split view', async () => {
+test('status, word targets, comments and find', async () => {
   const t = boot({
     files: project(),
     project: '/home/u/Book'
@@ -203,9 +203,6 @@ test('status, word targets, comments, find and split view', async () => {
   });
   t.type(t.q('.findbar input')[0], 'docks');
   assert.equal(t.q('.findbar .fcount')[0].textContent, '1 of 2');
-  t.q(".split-button")[0].click();
-  t.choose(t.q('.split-pane select')[0], t.w.B);
-  assert.equal(t.q('main .prose').length, 2);
 });
 test('world notes: category template, sub-notes and mentions', async () => {
   const t = boot({
@@ -344,16 +341,14 @@ test('double-click renames in place, and plots show sub-plots', async () => {
   t.ev("view='Board';group='Plots';render()");
   assert.ok(t.q(".subplot-label").some(x => /Sub-plot of The storm/.test(x.textContent)));
 });
-test('split view opens any record, and right-clicking selected text adds a comment', async () => {
+test('right-clicking selected text adds a comment', async () => {
   const t = boot({
     files: project(),
     project: '/home/u/Book'
   });
   await t.ready();
   t.ev("const c=createRecord('chapter',{name:'One'});window.A=createRecord('scene',{parent:c,name:'A',cast:[]});records[A].text='Nora walked the docks.';window.E=createRecord('char',{name:'Nora'});openRecord(A)");
-  t.q(".split-button")[0].click();
-  t.choose(t.q('.split-pane select')[0], t.w.E);
-  assert.equal(t.q("section.split .split-title")[0].textContent, 'Nora');
+  assert.ok(!t.q('.split-button').length, 'there is no split view; the reference panel keeps a record beside the scene');
   const ed = t.q('.prose[data-sid="' + t.w.A + '"]')[0],
     r = t.w.document.createRange(),
     n = ed.querySelector('div').firstChild;
@@ -816,15 +811,15 @@ test('board toolbar: one View menu, one Filter menu, removable filter chips', as
   t.q('.filter-chip button')[0].click(); assert.equal(t.q('.card').length, 2, 'removing the chip removes the filter');
 });
 
-test('research: links and files, previews, and split view', async () => {
+test('research: links and files, previews, and the reference panel', async () => {
   const t = boot({ files: project(), project: '/home/u/Book' }); await t.ready();
   t.ev("window.L=createRecord('research',{name:'Lighthouse history',kind:'link',url:'https://example.com/lighthouses'});window.P=createRecord('research',{name:'Map',kind:'file',mime:'application/pdf',asset:'',fileName:'map.pdf'})");
   assert.equal(t.ev('researchKind(records[L])'), 'link'); assert.equal(t.ev('researchKind(records[P])'), 'pdf');
   t.ev("view='Research';uiState.Research=L;render()");
   assert.ok(t.q('.research-link').length && /example\.com/.test(t.q('.research-url')[0].textContent), 'a link shows its address and an Open button');
   assert.deepEqual(t.q('nav .nav-header .research-add').map(b => b.getAttribute('aria-label')), ['Add files', 'Add a web link'], 'the sidebar offers Add files and Add link');
-  t.ev("const c=createRecord('chapter',{name:'One'});const s=createRecord('scene',{parent:c,name:'A',cast:[]});openRecord(s);uiState.split=L;render()");
-  assert.ok(t.q('.research-preview').length, 'research shows beside a scene in split view');
+  t.ev("const c=createRecord('chapter',{name:'One'});const s=createRecord('scene',{parent:c,name:'A',cast:[]});openRecord(s);uiState.ref=L;render()");
+  assert.ok(t.q('main .ref').length, 'research shows beside a scene in the reference panel');
 });
 
 test('keywords: add, dots, board filter, search, and saved collections', async () => {
@@ -912,16 +907,6 @@ test('writing statistics: first day, footer, session, weeks, months and targets'
   assert.deepEqual(t.errors, []);
 });
 
-test('the split panel can show the outline, and clicking a scene opens it', async () => {
-  const t = boot({ files: project(), project: '/home/u/Book' }); await t.ready();
-  t.ev("const c=createRecord('chapter',{name:'Low Tide'});window.A=createRecord('scene',{parent:c,name:'Boat',synopsis:'Nora arrives.',cast:[]});window.B=createRecord('scene',{parent:c,name:'Market',cast:[]});openRecord(A);uiState.split='@outline';render()");
-  assert.ok(t.q('.split-outline h4')[0].textContent.includes('Low Tide'), 'chapters are listed');
-  assert.ok(t.q('.split-outline-scene.current')[0].textContent.includes('Boat'), 'the current scene is highlighted');
-  t.q('.split-outline .outline-link').find(b => b.textContent === 'Market').click();
-  assert.equal(t.ev('uiState.Write'), t.w.B, 'clicking a scene opens it in the main editor');
-  assert.equal(t.ev('uiState.split'), '@outline', 'and the outline stays in the split panel');
-});
-
 test('timeline toolbar: one row of menus, single-choice filters, removable chips', async () => {
   const t = boot({ files: project(), project: '/home/u/Book' }); await t.ready();
   t.ev("window.E=createRecord('char',{name:'Nora'});const c=createRecord('chapter',{name:'One'});const s=createRecord('scene',{parent:c,name:'Docks',cast:[E]});createRecord('event',{name:'Arrival',start:1,end:1,scenes:[s]});createRecord('event',{name:'Storm',start:5,end:5,scenes:[]});view='Timeline';render()");
@@ -959,14 +944,13 @@ test('categories stay when empty, characters start with three, and every Codex t
   assert.ok(t.q('nav .nav-group').some(g => /Main plots/.test(g.textContent)), 'plots group by folder');
 });
 
-test('split view has a labeled button and Ctrl+\\; the writing area has no empty band over the text', async () => {
+test('there is no split view, and the writing area has no empty band over the text', async () => {
   const t = boot({ files: project(), project: '/home/u/Book' }); await t.ready();
   t.ev("const c=createRecord('chapter',{name:'One'});window.A=createRecord('scene',{parent:c,name:'A',cast:[]});openRecord(A)");
-  assert.equal(t.q('.split-button .split-label')[0].textContent, 'Split');
+  assert.ok(!t.q('.split-button').length, 'no Split button');
+  assert.ok(!t.q('.tabstrip .focus-button').length, 'Focus is in the View menu, not on the strip');
   assert.ok(!t.q('.page-tools.with-toolbar').length, 'without the formatting toolbar there is no toolbar band');
-  t.key('\\', { ctrlKey: true }); assert.ok(t.ev('uiState.split'), 'Ctrl+\\ opens split view');
-  assert.ok(t.q('.page-tools.split-header').length, 'the split panel has a header bar');
-  t.key('\\', { ctrlKey: true }); assert.ok(!t.ev('uiState.split'), 'and closes it');
+  t.key('\\', { ctrlKey: true }); assert.ok(!t.q('section.split').length, 'Ctrl+\\ opens nothing');
   t.ev("setPref('tb',true);render()"); assert.ok(t.q('.page-tools.with-toolbar').length, 'with the formatting toolbar on, the row is a real toolbar');
 });
 
@@ -1570,7 +1554,7 @@ test('record pages set the writing area on its own sheet below the header and fi
   t.ev("window.L1=createRecord('place',{name:'Quay'});view='Locations';uiState.Locations=L1;render()");
   assert.equal(t.q('.writing-sheet .prose.doc').length, 1, 'other record types get the same sheet');
 });
-test('the writing sheet is everywhere you write: scenes, chapters, split view, events, Free write, focus mode (#51)', async () => {
+test('the writing sheet is everywhere you write: scenes, chapters, events, Free write, focus mode (#51)', async () => {
   const t = boot({ files: project(), project: '/home/u/Book' });
   await t.ready();
   t.ev(`window.CH=createRecord('chapter',{name:'Low Tide'});
@@ -1581,15 +1565,21 @@ test('the writing sheet is everywhere you write: scenes, chapters, split view, e
   assert.equal(t.q('main .writing-sheet').length, 1, 'a scene has one sheet');
   assert.equal(inSheet('main .prose[data-sid="' + t.w.S1 + '"]').length, 1, 'the scene text is on the sheet');
   const sh = t.q('main .writing-sheet')[0];
-  assert.ok(sh.querySelector('.title') && sh.querySelector('.running-head').textContent === 'Low TideScene 1 of 2', 'a scene sets its title on the sheet, under a running head');
+  assert.ok(sh.querySelector('.title') && !sh.querySelector('.running-head'), 'a scene sets its title on the sheet, with no running head above it');
   assert.equal(sh.querySelector('.breadcrumb').textContent, 'Chapter One');
+  // A prologue takes no number, so the chapter after it is still Chapter One.
+  t.ev("window.PRO=createRecord('chapter',{name:'Prologue',order:0});openRecord(S1);render()");
+  assert.equal(t.q('main .writing-sheet .breadcrumb')[0].textContent, 'Chapter One', 'a prologue does not count as Chapter One');
+  assert.equal(t.ev('chapterTitleLine(records[PRO])'), 'Prologue');
+  t.ev("setField(PRO,'kind','chapter');render()");
+  assert.equal(t.q('main .writing-sheet .breadcrumb')[0].textContent, 'Chapter Two', 'set as a chapter, it is numbered');
+  t.ev("setField(PRO,'kind','epilogue');render()");
+  assert.equal(t.ev('chapterTitleLine(records[PRO])'), 'Epilogue');
   assert.ok(!t.q('main .writing-sheet .fmtbar').length, 'the formatting toolbar stays pinned above the page');
   t.ev('document.body.classList.add("focus")');
   assert.equal(t.q('main .writing-sheet').length, 1, 'focus mode keeps the sheet');
   t.ev('document.body.classList.remove("focus")');
-  t.ev('uiState.split=S2;render()');
-  assert.equal(inSheet('section.split .prose[data-sid="' + t.w.S2 + '"]').length, 1, 'the split panel puts its text on a sheet');
-  t.ev('uiState.split=null;openRecord(CH);render()');
+  t.ev('openRecord(CH);render()');
   assert.equal(t.q('main .writing-sheet').length, 1, 'a chapter is one sheet');
   assert.equal(inSheet('main .prose.flow').length, 2, 'every scene in the chapter is on it');
   assert.equal(inSheet('main .sdiv').length, 2, 'scene names divide it');
@@ -2097,16 +2087,13 @@ test('the Write screen shows a scene or chapter word count once, and the chapter
   t.ev('openRecord(C)');
   assert.equal(under().length, 0, 'no count under a chapter page');
   assert.ok(!/words in this chapter/.test(t.q('main')[0].textContent));
-  assert.equal(t.q('.chapter-words strong')[0].textContent, '7');
+  assert.ok(!t.q('main .chapter-words').length, 'the chapter page repeats no count of its own');
+  assert.match(t.q('footer')[0].textContent, /Chapter\s*7/, 'the status bar has the chapter count');
   const ed = t.q('.prose[data-sid]')[0];
   ed.textContent = 'Nora kept one hand on the rail as the boat turned.';
   ed.dispatchEvent(new t.w.Event('input', { bubbles: true }));
-  await t.wait(50);
-  assert.equal(t.q('.chapter-words strong')[0].textContent, '11', 'the header count follows typing');
-  // The split panel's second scene has no count under it either.
-  t.ev("window.S2=createRecord('scene',{parent:C,name:'The keeper\\'s cottage',cast:[]});records[S2].text='Two words.';openRecord(S);uiState.split=S2;render()");
-  assert.ok(t.q('.split-title').length, 'split panel is open');
-  assert.equal(t.q('main small').filter(x => /^\S+ words$/.test(x.textContent.trim())).length, 0, 'no count under either page');
+  await t.wait(400);
+  assert.match(t.q('footer')[0].textContent, /Chapter\s*11/, 'the status bar count follows typing');
 });
 test('right-click menus start with Cut, Copy, Paste and Select all, then Skaldry\'s own (#56)', async () => {
   const t = boot({ files: project(), project: '/home/u/Book' });
