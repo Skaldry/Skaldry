@@ -2,7 +2,8 @@
 // bottom. Each view still builds its own list (the manuscript tree, a Codex type's entries, the
 // Timeline's events); the binder places that list under its own row and fills in the rest. Collapsed,
 // the binder becomes the icon rail (rail.js), with the same groups in the same order.
-// Write and Free write are tabs above the page, with Revisit, Split and Focus at the right of that strip.
+// Write and Free write are tabs above the page, with Revisit and the panel buttons at the right of that strip.
+// Focus mode is in the View menu.
 'use strict';
 
 const PLANNING_VIEWS = ['Board', 'Outline', 'Timeline', 'Tasks'];
@@ -119,7 +120,7 @@ function drawTabStrip() {
       ),
     flags = openRevisitCount(),
     tools = h('div', { className: 'tab-tools' });
-  // The page's own tools (Split, the reference and panel buttons) move up into the strip.
+  // The page's own tools (the reference and side panel buttons) move up into the strip.
   const ends = pane.querySelector('.page-tools > .tools-end');
   if (ends) tools.append(...ends.childNodes);
   const strip = h(
@@ -138,16 +139,7 @@ function drawTabStrip() {
       flags ? 'Revisit (' + formatNumber(flags) + ')' : 'Revisit'
     ),
     h('span', { className: 'strip-rule', 'aria-hidden': 'true' }),
-    tools,
-    h(
-      'button',
-      {
-        className: 'strip-button focus-button',
-        title: 'Only the page (Esc leaves focus)',
-        onclick: () => enterFocus()
-      },
-      'Focus'
-    )
+    tools
   );
   pane.prepend(strip);
   // With the formatting toolbar off, the row the tools came from has nothing left to show.

@@ -1,6 +1,6 @@
 // Research: PDFs, images, audio, video and web links kept with the project, each with its own notes.
 // Files are copied into the project's assets folder; links store their address. Any research item can
-// sit beside a scene in split view.
+// sit beside a scene in the reference panel.
 'use strict';
 
 const RESEARCH_FILE_TYPES = 'image/*,application/pdf,audio/*,video/*';
@@ -50,7 +50,7 @@ function researchPreview(record) {
   return h(
     'div',
     { className: 'research-preview research-' + kind },
-    // Above the file: its name, Show in folder, and Open beside a scene (the split view).
+    // Above the file: its name, Show in folder, and Open beside a scene (the reference panel).
     h(
       'div',
       { className: 'research-actions' },

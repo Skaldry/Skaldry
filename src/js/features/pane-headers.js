@@ -1,5 +1,5 @@
-// Keeps toolbars out of the way of the text. The page tools (formatting toolbar, Split and panel buttons),
-// the split panel's header and the Find bar are moved out of the scrolling area into a row above it, so
+// Keeps toolbars out of the way of the text. The page tools (formatting toolbar and panel buttons)
+// and the Find bar are moved out of the scrolling area into a row above it, so
 // text scrolls beneath them without ever passing under a bar. Runs after every redraw, and again when
 // the Find bar opens.
 'use strict';

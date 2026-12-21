@@ -112,14 +112,14 @@ Menus, the right-click menu, the selection toolbar, comment and Revisit cards, t
 
 ## Page strips
 
-Planning pages (Board, Outline, Timeline, Tasks) and Revisit open with a 38px strip on `--side`: the page's name in `--font-label` at 19px, then its tools. View switches in the strip (Columns / Plot grid, Table / Tree, Board / Table, Open / Resolved) read as tabs: plain words, the chosen one in semibold over a 2px `--acc` underline. The Write and Free write tabs above the page use the same underline, with Revisit, Split and Focus at the right.
+Planning pages (Board, Outline, Timeline, Tasks) and Revisit open with a 38px strip on `--side`: the page's name in `--font-label` at 19px, then its tools. View switches in the strip (Columns / Plot grid, Table / Tree, Board / Table, Open / Resolved) read as tabs: plain words, the chosen one in semibold over a 2px `--acc` underline. The Write and Free write tabs above the page use the same underline, with Revisit and the panel buttons at the right. Focus mode is in the View menu.
 
 ## Writing sheet
 
 Every place you write puts its text on a sheet, made with `writingSheet()` (ui.js) and styled by `.writing-sheet`: `--ctl` background, a 1px `--ln` border, `--radius-md` corners and the `--sh` shadow, so it reads as a page of its own. Scenes, chapters and Free write set it as a book's page: a double rule (the border and an inner hairline 7px in), a small-caps running head with the chapter and "Scene 2 of 3" (or the word count), the scene's title centered in Alegreya italic under "Chapter One", a quiet diamond divider, and a drop cap on the first paragraph. Codex entries keep their name and Details column beside the sheet.
 
-- Codex entries (character, plot, location, note, fact, research), tasks, event notes and entries in the split panel: the formatting toolbar sits at the top of the sheet.
-- Scenes (also in the split panel) and Free write: the toolbar stays pinned in the bar above the page, and only the text is on the sheet. Word counts sit below it.
+- Codex entries (character, plot, location, note, fact, research), tasks, event notes and entries in the reference panel: the formatting toolbar sits at the top of the sheet.
+- Scenes and Free write: the toolbar stays pinned in the bar above the page, and only the text is on the sheet. Word counts sit below it.
 - Chapters: one sheet holds every scene, with a divider line and the scene's name between them. Settings > Writing > Scenes on chapter pages (`prefs.sb`, set as `data-scene-breaks` on the root) can show the divider only, the name only, or neither.
 - Events: the notes sit on a sheet under their Notes label, below the event's fields.
 - Focus mode shows only the sheet, with the count and "Esc leaves focus" in small muted type below it.

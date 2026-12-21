@@ -299,7 +299,6 @@ function showKeys() {
       [
         ['Ctrl+1 to Ctrl+9', 'Go to a view, in rail order'],
         ['Ctrl+[ and Ctrl+]', 'Hide or show the sidebars'],
-        ['Ctrl+\\', 'Split view on or off'],
         ['Ctrl+Shift+O', 'Open in a new window'],
         ['\u2191 \u2193, Home, End', 'Move through sidebars and the Outline'],
         ['F2', 'Rename the selected item'],
@@ -555,15 +554,6 @@ function menus() {
       ['Left sidebar', 'Ctrl+[', () => togglePane('l')],
       ['Right panel', 'Ctrl+]', () => togglePane('r')],
       ['Reference panel', records[uiState.ref] ? '\u2713' : '', refToggle],
-      [
-        'Split view',
-        uiState.split ? '\u2713' : '',
-        () => {
-          if (view !== 'Write' || !records[uiState.Write] || records[uiState.Write].type !== 'scene')
-            return toast('Open a scene first');
-          toggleSplit();
-        }
-      ],
       '-',
       ['Zoom in', 'Ctrl+=', () => uiZoom(1)],
       ['Zoom out', 'Ctrl+-', () => uiZoom(-1)],
@@ -813,20 +803,6 @@ function decorateView() {
   });
   const scene = records[uiState.Write];
   if (view === 'Write' && scene && !scene.trashed && scene.type === 'scene') {
-    const tr = m.querySelector('.page-tools .tools-end');
-    if (tr && !tr.querySelector('.split-button')) {
-      const b = iconBtn(
-        SPLIT_VIEW_ICON,
-        (uiState.split ? 'Close split view' : 'Show a scene, entry or the outline beside this one') +
-          ' (Ctrl+\\)',
-        toggleSplit,
-        !!uiState.split
-      );
-      // Labeled, so split view is easy to find without the menu.
-      b.classList.add('split-button');
-      b.append(h('span', { className: 'split-label' }, uiState.split ? 'Close split' : 'Split'));
-      tr.prepend(b);
-    }
     const fb = m.querySelector('.fmtbar');
     if (fb && !fb.querySelector('.comment-button'))
       fb.append(
@@ -841,10 +817,6 @@ function decorateView() {
           'Comment'
         )
       );
-    if (uiState.split) {
-      const main = m.querySelector('section');
-      if (main && !m.querySelector('section.split')) splitPane(main);
-    }
   }
   drawTabStrip();
   titlePlanningPages();

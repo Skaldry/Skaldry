@@ -83,7 +83,6 @@ function newHere() {
 }
 
 // Ctrl+N: new record of the kind on screen (newHere). Ctrl+Shift+N: new chapter. Ctrl+Shift+O: open in a new window.
-// Ctrl+\: split view on or off.
 document.addEventListener(
   'keydown',
   e => {
@@ -93,11 +92,6 @@ document.addEventListener(
       e.preventDefault();
       if (e.shiftKey) return openRecord(createRecord('chapter'));
       newHere()[1]();
-    } else if (e.key === '\\' && !e.shiftKey) {
-      // Ctrl+\ turns split view on or off, as in most editors.
-      e.preventDefault();
-      const here = records[uiState.Write];
-      if (view === 'Write' && here && here.type === 'scene') toggleSplit();
     } else if (key === 'o' && e.shiftKey) {
       e.preventDefault();
       const r = currentRecord();
