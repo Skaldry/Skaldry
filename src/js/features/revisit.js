@@ -24,7 +24,13 @@ function removeRevisit(id, fid) {
   );
 }
 function addRevisit(id, flag) {
-  const f = { id: 'v' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), note: '', t: Date.now(), done: false, ...flag };
+  const f = {
+    id: 'v' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5),
+    note: '',
+    t: Date.now(),
+    done: false,
+    ...flag
+  };
   setField(id, 'revisit', [...(records[id].revisit || []), f]);
   return f;
 }
@@ -33,9 +39,10 @@ function addRevisit(id, flag) {
 // Flags the selected text in a scene. Returns false when there is nothing to flag.
 function flagSelection() {
   const sl = getSelection(),
-    ed = sl && sl.rangeCount && sl.anchorNode && sl.anchorNode.parentElement
-      ? sl.anchorNode.parentElement.closest('.prose[data-sid]')
-      : null,
+    ed =
+      sl && sl.rangeCount && sl.anchorNode && sl.anchorNode.parentElement
+        ? sl.anchorNode.parentElement.closest('.prose[data-sid]')
+        : null,
     scene = ed && records[ed.dataset.sid];
   if (view !== 'Write' || !scene || scene.type !== 'scene' || ed.classList.contains('free-write')) {
     toast('Select text in a scene to flag it.');
@@ -63,7 +70,12 @@ function flagSelection() {
 }
 // A flag on a whole scene or chapter, from its ⋯ menu.
 function flagWholeDialog(x) {
-  const note = h('textarea', { className: 'revisit-note', rows: 3, placeholder: 'Add a note (optional)', ariaLabel: 'Note' });
+  const note = h('textarea', {
+    className: 'revisit-note',
+    rows: 3,
+    placeholder: 'Add a note (optional)',
+    ariaLabel: 'Note'
+  });
   const done = () => {
     addRevisit(x.id, { a: '', z: '', q: '', note: note.value.trim() });
     closeDialog();
@@ -72,12 +84,7 @@ function flagWholeDialog(x) {
   };
   openDialog('Flag \u201c' + clip(x.name || '', 40) + '\u201d to revisit', [
     note,
-    h(
-      'div',
-      { className: 'dact' },
-      makeButton('Cancel', closeDialog),
-      makeButton('Flag', done, 'on')
-    )
+    h('div', { className: 'dact' }, makeButton('Cancel', closeDialog), makeButton('Flag', done, 'on'))
   ]);
   requestAnimationFrame(() => note.focus());
 }
@@ -105,7 +112,10 @@ function paintRevisitHL() {
         if (range) revisitPassages.push({ range, flag, sid: x.id, ed });
       }
     });
-  setHL('revisit', revisitPassages.map(p => p.range));
+  setHL(
+    'revisit',
+    revisitPassages.map(p => p.range)
+  );
   if (uiState.jumpFlag) {
     const p = revisitPassages.find(q => q.flag.id === uiState.jumpFlag);
     uiState.jumpFlag = null;
@@ -116,7 +126,8 @@ function paintRevisitHL() {
       s.addRange(p.range.cloneRange());
       const el = p.range.startContainer.parentElement;
       if (el && el.scrollIntoView) el.scrollIntoView({ block: 'center' });
-    } else toast('That passage has changed, so it can\u2019t be found. The flag is still listed under Revisit.');
+    } else
+      toast('That passage has changed, so it can\u2019t be found. The flag is still listed under Revisit.');
   }
 }
 const revisitAtCaret = (node, offset) =>
@@ -169,14 +180,14 @@ function showRevisitCard(p, focusNote, fresh) {
   };
   revisitCard = h(
     'div',
-    { className: 'comment-card revisit-card', role: 'dialog', 'aria-label': 'Revisit flag', 'data-id': p.flag.id },
+    {
+      className: 'comment-card revisit-card',
+      role: 'dialog',
+      'aria-label': 'Revisit flag',
+      'data-id': p.flag.id
+    },
     note,
-    h(
-      'div',
-      { className: 'revisit-actions' },
-      makeButton('Cancel', cancel),
-      makeButton('Done', finish, 'on')
-    )
+    h('div', { className: 'revisit-actions' }, makeButton('Cancel', cancel), makeButton('Done', finish, 'on'))
   );
   document.body.append(revisitCard);
   const r = p.range.getBoundingClientRect ? p.range.getBoundingClientRect() : { left: 0, bottom: 0 },
@@ -202,9 +213,13 @@ document.addEventListener(
   },
   true
 );
-document.addEventListener('scroll', e => {
-  if (revisitCard && !revisitCard.contains(e.target)) closeRevisitCard();
-}, true);
+document.addEventListener(
+  'scroll',
+  e => {
+    if (revisitCard && !revisitCard.contains(e.target)) closeRevisitCard();
+  },
+  true
+);
 
 // Right-click on a flagged passage, with no text selected, offers the usual edit commands and then
 // the flag's options.
@@ -223,7 +238,10 @@ document.addEventListener(
       ...editMenuItems(ed),
       '-',
       [p.flag.note ? 'Edit note' : 'Add note', () => showRevisitCard(p, true)],
-      ['Resolve flag', () => (updRevisit(p.sid, p.flag.id, { done: true }), paintRevisitHL(), markRevisitNav())],
+      [
+        'Resolve flag',
+        () => (updRevisit(p.sid, p.flag.id, { done: true }), paintRevisitHL(), markRevisitNav())
+      ],
       ['Remove flag', () => (removeRevisit(p.sid, p.flag.id), paintRevisitHL(), markRevisitNav())],
       '-',
       ['Make task\u2026', () => taskFromFlag(records[p.sid], p.flag)]
@@ -245,7 +263,8 @@ document.addEventListener(
 );
 
 // --- the flag beside flagged scenes and chapters in the Write list ---
-const REVISIT_ICON = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5.5 17V3.5M5.5 4h8.5l-2 3.25 2 3.25H5.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/></svg>';
+const REVISIT_ICON =
+  '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5.5 17V3.5M5.5 4h8.5l-2 3.25 2 3.25H5.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/></svg>';
 function markRevisitNav() {
   const m = $('main');
   if (!m || view !== 'Write') return;
@@ -272,7 +291,8 @@ function decorateRevisit() {
 // Everything flagged to revisit, in book order.
 function revisitView(main) {
   const showDone = !!uiState.revisitDone,
-    pick = x => ((x && x.revisit) || []).filter(f => showDone || !f.done),
+    // Two views, like the board's tabs: the flags still open, and the ones resolved.
+    pick = x => ((x && x.revisit) || []).filter(f => !!f.done === showDone),
     chapters = bookChapters(),
     groups = [];
   for (const c of chapters) {
@@ -296,14 +316,21 @@ function revisitView(main) {
       svg.setAttribute('viewBox', '0 0 20 20');
       svg.setAttribute('aria-hidden', 'true');
       path.setAttribute('d', d);
-      for (const [k, v] of Object.entries({ fill: 'none', stroke: 'currentColor', 'stroke-width': '1.5', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }))
+      for (const [k, v] of Object.entries({
+        fill: 'none',
+        stroke: 'currentColor',
+        'stroke-width': '1.5',
+        'stroke-linecap': 'round',
+        'stroke-linejoin': 'round'
+      }))
         path.setAttribute(k, v);
       svg.append(path);
       b.append(svg);
       b.classList.add('revisit-icon');
       return b;
     },
-    what = (x, f) => (f.a ? '\u201c' + f.q + '\u201d' : x.type === 'chapter' ? 'Whole chapter' : 'Whole scene'),
+    what = (x, f) =>
+      f.a ? '\u201c' + f.q + '\u201d' : x.type === 'chapter' ? 'Whole chapter' : 'Whole scene',
     goTo = (x, f) => {
       if (f.a && !f.done) uiState.jumpFlag = f.id;
       openRecord(x.id);
@@ -330,24 +357,68 @@ function revisitView(main) {
           }
         }
       },
-      h('div', { className: 'revisit-text' }, h('div', { className: 'revisit-quote' }, what(x, f)), noteLine),
+      h(
+        'div',
+        { className: 'revisit-text' },
+        h('div', { className: 'revisit-quote' }, what(x, f)),
+        noteLine,
+        h(
+          'p',
+          { className: 'revisit-when' },
+          f.t
+            ? h(
+                'span',
+                { className: 'num' },
+                'Flagged ' + new Date(f.t).toLocaleDateString(undefined, { day: 'numeric', month: 'long' })
+              )
+            : null,
+          h(
+            'button',
+            { className: 'linkish', onclick: e => (e.stopPropagation(), goTo(x, f)) },
+            x.type === 'chapter' ? 'Open the chapter' : 'Open in the scene'
+          )
+        )
+      ),
       h(
         'div',
         { className: 'revisit-icons' },
         f.done
           ? [
-              icon('M7 6.5h5a4 4 0 010 8H7.5M7 6.5L9.5 4M7 6.5L9.5 9', 'Reopen', () => (updRevisit(x.id, f.id, { done: false }), render())),
+              icon(
+                'M7 6.5h5a4 4 0 010 8H7.5M7 6.5L9.5 4M7 6.5L9.5 9',
+                'Reopen',
+                () => (updRevisit(x.id, f.id, { done: false }), render())
+              ),
               icon('M6 6l8 8M14 6l-8 8', 'Remove flag', () => (removeRevisit(x.id, f.id), render()))
             ]
           : [
-              icon('M4.5 10.5l3.5 3.5 7.5-8', 'Resolve', () => (updRevisit(x.id, f.id, { done: true }), render())),
-              icon('M5.5 3.5h9a2 2 0 012 2v9a2 2 0 01-2 2h-9a2 2 0 01-2-2v-9a2 2 0 012-2zM7 10.2l2.1 2.1L13.3 8', 'Make task', () => taskFromFlag(x, f))
+              h(
+                'button',
+                {
+                  className: 'revisit-resolve',
+                  'aria-label': 'Resolve',
+                  title: 'Resolve',
+                  onclick: e => (e.stopPropagation(), updRevisit(x.id, f.id, { done: true }), render())
+                },
+                'Resolve'
+              ),
+              icon(
+                'M5.5 3.5h9a2 2 0 012 2v9a2 2 0 01-2 2h-9a2 2 0 01-2-2v-9a2 2 0 012-2zM7 10.2l2.1 2.1L13.3 8',
+                'Make task',
+                () => taskFromFlag(x, f)
+              )
             ]
       )
     );
     let detail = null;
     if (open) {
-      const n = h('textarea', { className: 'revisit-note', rows: 2, placeholder: 'Add a note', ariaLabel: 'Note', value: f.note || '' });
+      const n = h('textarea', {
+        className: 'revisit-note',
+        rows: 2,
+        placeholder: 'Add a note',
+        ariaLabel: 'Note',
+        value: f.note || ''
+      });
       n.oninput = () => {
         updRevisit(x.id, f.id, { note: n.value });
         noteLine.textContent = n.value || 'No note';
@@ -359,11 +430,28 @@ function revisitView(main) {
         { className: 'revisit-detail' },
         f.a ? h('p', { className: 'revisit-full' }, what(x, f)) : null,
         n,
-        h('div', { className: 'revisit-actions' }, makeButton(f.a ? 'Show in scene' : 'Open', () => goTo(x, f)))
+        h(
+          'div',
+          { className: 'revisit-actions' },
+          makeButton(f.a ? 'Show in scene' : 'Open', () => goTo(x, f))
+        )
       );
       requestAnimationFrame(() => n.isConnected && autoGrow(n));
     }
-    return h('div', { className: 'revisit-row' + (f.done ? ' done' : '') + (open ? ' open' : ''), 'data-flag': f.id }, line, detail);
+    return h(
+      'div',
+      { className: 'revisit-row' + (f.done ? ' done' : '') + (open ? ' open' : ''), 'data-flag': f.id },
+      line,
+      detail
+    );
+  };
+  // Where a scene sits: its chapter's number and name. A chapter's own flags say Whole chapter.
+  const whereOf = x => {
+    if (x.type === 'chapter') return 'Chapter ' + roman(chapters.indexOf(x) + 1) + ' \u00b7 Whole chapter';
+    const c = records[x.parent];
+    return c && chapters.includes(c)
+      ? 'Chapter ' + roman(chapters.indexOf(c) + 1) + ' \u00b7 ' + chapterLabel(c)
+      : 'Not in a chapter';
   };
   // Flags sit under their scene (or the chapter itself), and each can be folded away.
   const shut = uiState.revisitShut || (uiState.revisitShut = {});
@@ -381,8 +469,13 @@ function revisitView(main) {
         h(
           'summary',
           {},
-          h('span', { className: 'revisit-scene-name' }, x.type === 'chapter' ? 'Chapter flags' : x.name || 'Untitled scene'),
-          h('span', { className: 'revisit-count' }, String(fs.length))
+          h(
+            'span',
+            { className: 'revisit-scene-name' },
+            x.type === 'chapter' ? x.name : x.name || 'Untitled scene'
+          ),
+          h('span', { className: 'revisit-where' }, whereOf(x)),
+          h('span', { className: 'revisit-count num' }, String(fs.length))
         ),
         fs.map(f => row(x, f))
       );
@@ -399,39 +492,43 @@ function revisitView(main) {
       h('h1', { className: 'title view-title' }, 'Revisit'),
       h(
         'div',
-        { className: 'stats' },
-        h('span', {}, h('strong', {}, String(all)), all === 1 ? ' flag to revisit' : ' flags to revisit'),
-        resolved
-          ? h(
-              'label',
-              { className: 'ck revisit-switch' },
-              h('input', {
-                type: 'checkbox',
-                checked: showDone,
-                onchange: e => {
-                  uiState.revisitDone = e.target.checked;
-                  render();
-                }
-              }),
-              'Show resolved (' + resolved + ')'
-            )
-          : null
-      )
-    ),
-    groups.length
-      ? groups.map(([c, rows]) =>
+        { className: 'wtabs revisit-tabs', role: 'tablist', 'aria-label': 'Revisit' },
+        [
+          [false, 'Open'],
+          [true, 'Resolved']
+        ].map(([done, label]) =>
           h(
-            'div',
-            { className: 'revisit-group' },
-            h('h3', { className: 'sec' }, c ? chapterLabel(c) : 'Not in a chapter'),
-            byRecord(rows)
+            'button',
+            {
+              className: 'wtab' + (showDone === done ? ' on' : ''),
+              role: 'tab',
+              'aria-selected': String(showDone === done),
+              onclick: () => {
+                uiState.revisitDone = done;
+                render();
+              }
+            },
+            label
           )
         )
-      : h(
-          'p',
-          { className: 'muted revisit-empty' },
-          'Nothing to revisit. Select text in a scene and press Ctrl+Shift+R, or right-click it, to flag it. A whole scene or chapter can be flagged from its \u22ef menu.'
+      ),
+      h('span', { className: 'revisit-counts num' }, all + ' open \u00b7 ' + resolved + ' resolved')
+    ),
+    groups.length
+      ? h(
+          'div',
+          { className: 'revisit-sheet' },
+          groups.map(([c, rows]) =>
+            h('div', { className: 'revisit-group', 'data-chapter': c ? c.id : '' }, byRecord(rows))
+          )
         )
+      : showDone
+        ? h('p', { className: 'muted revisit-empty' }, 'Nothing resolved yet.')
+        : h(
+            'p',
+            { className: 'muted revisit-empty' },
+            'Nothing to revisit. Select text in a scene and press Ctrl+Shift+R, or right-click it, to flag it. A whole scene or chapter can be flagged from its \u22ef menu.'
+          )
   );
   main.append(h('section', {}, page));
   requestAnimationFrame(() => page.querySelectorAll('textarea.revisit-note').forEach(autoGrow));

@@ -5317,21 +5317,8 @@ label[hidden] {
 .revisit-group h3.sec {
   margin-top: 24px;
 }
-.revisit-row {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  margin: 10px 0;
-  padding-left: 10px;
-  border-left: 3px solid var(--hl-revisit-line);
-}
 .revisit-row.done {
   opacity: 0.6;
-  border-left-color: var(--ln);
-}
-.revisit-where {
-  align-self: flex-start;
-  font-weight: 600;
 }
 .revisit-quote {
   font-size: var(--text-sm);
@@ -6663,4 +6650,125 @@ section > .wide:has(> .tl-lanes) {
 }
 .tasks-page .record-header .stats {
   justify-content: flex-start;
+}
+
+/* ===== Revisit (December 2026 redesign) ===== */
+/* Open and Resolved tabs in the strip. Flags sit on a sheet under their scene, which names its chapter;
+   each gives the passage in the manuscript face, the note, when it was flagged and a link back, and a
+   plain Resolve button. */
+.revisit-page {
+  max-width: 820px;
+}
+.revisit-page .record-header.page-strip {
+  align-items: stretch;
+  min-height: 38px;
+  padding-bottom: 0;
+}
+.revisit-page .page-strip .view-title {
+  align-self: center;
+}
+.revisit-tabs {
+  display: flex;
+  gap: 2px;
+}
+.revisit-counts {
+  margin-left: auto;
+  align-self: center;
+  font-size: var(--text-sm);
+  color: var(--mut);
+}
+.revisit-sheet {
+  background: var(--ctl);
+  border: 1px solid color-mix(in srgb, var(--ln), var(--ctl) 35%);
+  border-radius: var(--radius-md);
+  padding: 20px 26px 6px;
+}
+.revisit-scene {
+  margin: 0 0 22px;
+}
+.revisit-scene > summary {
+  align-items: baseline;
+  gap: 10px;
+  padding: 0 0 6px;
+}
+.revisit-scene > summary:hover {
+  background: none;
+}
+.revisit-scene > summary::before {
+  align-self: center;
+}
+.revisit-scene-name {
+  flex: none;
+  max-width: 60%;
+  font-family: var(--font-display);
+  font-size: 19px;
+  font-weight: 700;
+}
+.revisit-where {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--text-xs);
+  font-weight: 400;
+  color: var(--mut);
+}
+.revisit-row {
+  margin: 0;
+  border-top: 1px solid color-mix(in srgb, var(--ln), var(--ctl) 40%);
+}
+.revisit-line {
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 0;
+  border-radius: 0;
+}
+.revisit-line:hover,
+.revisit-row.open > .revisit-line {
+  background: none;
+}
+.revisit-text > div {
+  white-space: normal;
+}
+.revisit-row .revisit-quote {
+  font-family: var(--pf, Literata, Georgia, serif);
+  font-size: 15px;
+  line-height: 1.5;
+}
+.revisit-note-line {
+  margin-top: 4px;
+  font-size: var(--text-md);
+  line-height: 1.45;
+  color: var(--ink);
+}
+.revisit-note-line.none {
+  color: var(--mut);
+}
+.revisit-when {
+  display: flex;
+  gap: 14px;
+  margin: 6px 0 0;
+  font-size: var(--text-xs);
+  color: var(--mut);
+}
+.revisit-when .linkish {
+  padding: 0;
+  color: var(--mut);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.revisit-icons {
+  align-items: center;
+  gap: 4px;
+}
+.revisit-resolve {
+  padding: 4px 10px;
+  border: 1px solid var(--ln);
+  border-radius: var(--radius-sm);
+  background: var(--ctl);
+  color: var(--ink);
+}
+.revisit-resolve:hover {
+  background: var(--hov);
+}
+.revisit-detail {
+  padding: 0 0 14px;
 }

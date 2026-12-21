@@ -1718,9 +1718,10 @@ test('revisit: whole scene and chapter flags, and the Revisit view with Show res
   t.ev("view='Write';render()");
   t.q('.tabstrip .strip-button').find(b => /^Revisit/.test(b.textContent)).click();
   assert.equal(t.ev('view'), 'Revisit');
-  const groups = () => t.q('.revisit-group h3').map(x => x.textContent);
+  const groups = () => t.q('.revisit-group').map(x => t.ev(`records['${x.dataset.chapter}'].name`));
   assert.deepEqual(groups(), ['Arrival', 'Storm']);
-  assert.deepEqual(t.q('.revisit-scene-name').map(x => x.textContent), ['Harbor', 'Chapter flags'], 'flags fold under their scene or chapter');
+  assert.deepEqual(t.q('.revisit-scene-name').map(x => x.textContent), ['Harbor', 'Storm'], 'flags fold under their scene or chapter');
+  assert.deepEqual(t.q('.revisit-where').map(x => x.textContent), ['Chapter I \u00b7 Arrival', 'Chapter II \u00b7 Whole chapter'], 'each scene names its chapter');
   assert.deepEqual(t.q('.revisit-quote').map(x => x.textContent), ['Whole scene', 'Whole chapter']);
   assert.equal(t.q('.revisit-note-line')[0].textContent, 'Too slow', 'the second line is the note');
   assert.ok(!t.q('.revisit-row textarea').length, 'no note boxes until a flag is opened');
@@ -1729,11 +1730,11 @@ test('revisit: whole scene and chapter flags, and the Revisit view with Show res
   t.ev("view='Revisit';render()");
   t.q('.revisit-row')[1].querySelector('button[aria-label="Resolve"]').click();
   assert.deepEqual(groups(), ['Arrival'], 'resolved flags hide');
-  const sw = t.q('.revisit-switch input')[0];
-  assert.ok(sw, 'Show resolved switch appears once something is resolved');
-  sw.checked = true; sw.dispatchEvent(new t.w.Event('change', { bubbles: true }));
-  assert.deepEqual(groups(), ['Arrival', 'Storm']);
+  assert.match(t.q('.revisit-counts')[0].textContent, /1 open · 1 resolved/);
+  t.q('.revisit-tabs .wtab').find(b => b.textContent === 'Resolved').click();
+  assert.deepEqual(groups(), ['Storm'], 'the Resolved tab lists resolved flags');
   assert.ok(t.q('.revisit-row.done').length === 1);
+  t.q('.revisit-tabs .wtab').find(b => b.textContent === 'Open').click();
   // Clicking a flag opens it in full; Open goes to the scene.
   t.q('.revisit-line')[0].click();
   assert.equal(t.q('.revisit-row.open textarea')[0].value, 'Too slow', 'the open flag shows its note to edit');
