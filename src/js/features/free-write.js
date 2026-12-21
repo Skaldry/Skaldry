@@ -520,7 +520,7 @@ function freeWriteView(main) {
       fw
         ? h(
             'div',
-            { className: 'record-header compact sheet-head' },
+            { className: 'record-header compact page-head' },
             moreMenu([
               [
                 'Version history',

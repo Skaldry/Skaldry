@@ -289,7 +289,7 @@ function writeView(main) {
     // name in small caps between hairlines. The chapter's settings and scene list sit in the side panel.
     const head = h(
       'div',
-      { className: 'record-header compact sheet-head' },
+      { className: 'record-header compact page-head' },
       moreMenu([
         ...order,
         ['Word target\u2026', () => wordTargetDialog(scene)],
@@ -383,7 +383,7 @@ function writeView(main) {
       h(
         'div',
         {
-          className: 'record-header compact sheet-head'
+          className: 'record-header compact page-head'
         },
         moreMenu([
           ...order,

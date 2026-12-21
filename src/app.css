@@ -5239,7 +5239,7 @@ label[hidden] {
 }
 /* A divider alone above the first scene would only underline the top of the sheet. */
 :root[data-scene-breaks='lines'] .writing-sheet > .sdiv:first-child,
-:root[data-scene-breaks='lines'] .writing-sheet > .sheet-head + .sdiv {
+:root[data-scene-breaks='lines'] .writing-sheet > .page-head + .sdiv {
   display: none;
 }
 :root[data-scene-breaks='lines'] .sdiv button,
@@ -6159,23 +6159,23 @@ aside .panel-body textarea.sum {
 .running-head .num {
   font-size: 13px;
 }
-.sheet-head {
+.page-head {
   position: relative;
   text-align: center;
 }
-.sheet-head .breadcrumb {
+.page-head .breadcrumb {
   margin: 0 auto;
   font-family: var(--font-label);
   font-size: 16px;
   letter-spacing: 0.04em;
   color: var(--acc);
 }
-.sheet-head .breadcrumb:hover {
+.page-head .breadcrumb:hover {
   background: none;
   text-decoration: underline;
   text-underline-offset: 3px;
 }
-.sheet-head .title {
+.page-head .title {
   margin: 6px 0 18px;
   text-align: center;
   font-family: var(--font-display);
@@ -6184,7 +6184,7 @@ aside .panel-body textarea.sum {
   font-size: 34px;
   line-height: 1.15;
 }
-.sheet-head .more {
+.page-head .more {
   position: absolute;
   top: -6px;
   right: -40px;
@@ -6210,7 +6210,7 @@ aside .panel-body textarea.sum {
 }
 /* A drop cap on the scene's first letter, in the title face and the accent. */
 .scene-sheet .prose > :first-child::first-letter,
-.chapter-sheet > .sheet-head + .sdiv + .prose > :first-child::first-letter {
+.chapter-sheet > .page-head + .sdiv + .prose > :first-child::first-letter {
   float: left;
   padding: 8px 8px 0 0;
   font-family: var(--font-display);
@@ -6224,7 +6224,7 @@ aside .panel-body textarea.sum {
   gap: 14px;
   margin: 34px 0 22px;
 }
-.chapter-sheet > .sheet-head + .sdiv {
+.chapter-sheet > .page-head + .sdiv {
   margin-top: 0;
 }
 .chapter-sheet > .sdiv:before,
@@ -6283,15 +6283,15 @@ p.chapter-number {
 .writing-sheet:has(> .prose.free-write) .running-head {
   margin-bottom: 30px;
 }
-.writing-sheet:has(> .prose.free-write) .sheet-head {
+.writing-sheet:has(> .prose.free-write) .page-head {
   height: 0;
 }
 
 /* ===== Focus mode (December 2026 redesign) ===== */
 /* Only the sheet on the desk; the count and "Esc leaves focus" in small muted type below. */
 body.focus .pane-header,
-body.focus .sheet-head .breadcrumb,
-body.focus .sheet-head .more,
+body.focus .page-head .breadcrumb,
+body.focus .page-head .more,
 body.focus .resize-handle,
 body.focus .collapsed-strip {
   display: none;
