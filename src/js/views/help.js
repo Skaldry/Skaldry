@@ -76,7 +76,7 @@ const HELP_FEATURES = [
     [
       'Find text in the open page with Ctrl+F, and search the whole project with Ctrl+K. Press Tab while searching to change what kinds of entries you search.',
       'Ctrl+H opens find and replace across every scene. Skaldry saves a version of each scene before replacing anything in it.',
-      'Edit > Name generator suggests character names.',
+      'Edit > Name generator suggests character names. Choose an origin, such as Celtic or Slavic, or one culture within it, such as Irish or Polish. A first name and surname always come from the same culture, and More names skips names you saw in the last few batches. Invented gives new names for fantasy and science fiction.',
       'View > Writing statistics shows how much you write each day and in this session, your history by day, week or month, and how close each scene and chapter is to its word target.',
       'Group chapters into acts, or make the project a series of books, in Settings > Story. You can turn either on at any time without losing work.',
       'Add your own fields to any kind of entry in Settings > Organize.'

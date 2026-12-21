@@ -873,10 +873,23 @@ test('export formats: heading styles, page size and presets', async () => {
 
 test('name generator and writing statistics', async () => {
   const files = project(), t = boot({ files, project: '/home/u/Book' }); await t.ready();
-  for (const style of ['anglo', 'celtic', 'norse', 'mediterranean', 'invented']) {
+  for (const style of ['anglo', 'celtic', 'germanic', 'norse', 'slavic', 'mediterranean', 'eastAsian', 'invented']) {
     const names = t.ev("generateNames('" + style + "','any',8)");
     assert.equal(names.length, 8, style + ' gives 8 names'); assert.ok(names.every(n => /^\S+ \S+$/.test(n)));
   }
+  const sizes = t.ev("Object.values(NAME_STYLES).filter(s=>s.groups).map(s=>['feminine','masculine','surnames'].map(k=>new Set(Object.values(s.groups).flatMap(g=>g[k])).size))");
+  assert.ok(sizes.every(([f, m, s]) => f >= 200 && m >= 200 && s >= 300), 'each origin has 200 first names of each kind and 300 surnames');
+  const mixed = t.ev("generateNames('eastAsian','any',60).filter(n=>{const [a,b]=n.split(' ');return !Object.values(NAME_STYLES.eastAsian.groups).some(g=>(g.feminine.includes(a)||g.masculine.includes(a))&&g.surnames.includes(b))})");
+  assert.deepEqual(mixed, [], 'first name and surname come from the same culture');
+  const women = t.ev("generateNames('slavic.russian','feminine',20).concat(generateNames('slavic.polish','feminine',20))");
+  assert.ok(women.every(n => !/(ov|ev|in|ski|cki)$/.test(n)), 'women get the feminine surname form');
+  assert.match(t.ev("czechFeminine('Novotny')+' '+czechFeminine('Svoboda')+' '+czechFeminine('Jelinek')+' '+greekFeminine('Papadopoulos')"), /^Novotna Svobodova Jelinkova Papadopoulou$/);
+  const first = t.ev("generateNames('celtic.irish','any',10)"), next = t.ev("generateNames('celtic.irish','any',10,new Set(" + JSON.stringify(first) + "))");
+  assert.ok(next.length === 10 && next.every(n => !first.includes(n)), 'More names skips names just shown');
+  t.ev('openNameGenerator()');
+  assert.equal(t.q('.dialog label')[0].firstChild.textContent, 'Origin');
+  assert.ok(t.q('.dialog option').some(o => o.value === 'celtic.irish' && o.textContent === 'Irish'), 'one culture can be picked');
+  t.ev('closeDialog()');
   t.ev("const d=new Date();d.setDate(d.getDate()-1);projectSettings().history={[d.toLocaleDateString('en-CA')]:100};const c=createRecord('chapter',{name:'One'});const s=createRecord('scene',{parent:c,name:'A',cast:[]});records[s].text='one two three four five';recordWritingHistory()");
   assert.equal(t.ev('wordsPerDay(1)[0].words'), 0, 'today: total fell below yesterday, so nothing counted as written');
   t.ev("projectSettings().history[new Date().toLocaleDateString('en-CA')]=160"); assert.equal(t.ev('wordsPerDay(1)[0].words'), 60);

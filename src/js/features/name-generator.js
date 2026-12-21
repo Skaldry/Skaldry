@@ -1,208 +1,6 @@
-// Name generator: suggests character names in a few styles, with a one-click "Create character".
+// Name generator: suggests character names by origin, with a one-click "Create character".
+// The real-world lists live in name-lists.js.
 'use strict';
-
-const NAME_STYLES = {
-  anglo: {
-    label: 'English',
-    feminine: [
-      'Alice',
-      'Beatrice',
-      'Clara',
-      'Edith',
-      'Eleanor',
-      'Florence',
-      'Grace',
-      'Harriet',
-      'Ivy',
-      'Josephine',
-      'Margaret',
-      'Matilda',
-      'Rose',
-      'Ruth',
-      'Violet',
-      'Winifred'
-    ],
-    masculine: [
-      'Albert',
-      'Arthur',
-      'Edmund',
-      'Frederick',
-      'George',
-      'Harold',
-      'Henry',
-      'Hugh',
-      'Jasper',
-      'Leonard',
-      'Oliver',
-      'Rupert',
-      'Thomas',
-      'Walter',
-      'William',
-      'Edwin'
-    ],
-    surnames: [
-      'Ashford',
-      'Blackwood',
-      'Carrow',
-      'Dunmore',
-      'Ellery',
-      'Fairfax',
-      'Hale',
-      'Hollis',
-      'Lockwood',
-      'Marsh',
-      'Pemberton',
-      'Radcliffe',
-      'Thorne',
-      'Wren',
-      'Whitlock',
-      'Yardley'
-    ]
-  },
-  celtic: {
-    label: 'Celtic',
-    feminine: [
-      'Aoife',
-      'Brigid',
-      'Caoimhe',
-      'Deirdre',
-      'Eilidh',
-      'Fionnuala',
-      'Isla',
-      'Maeve',
-      'Niamh',
-      'Orla',
-      'Rhiannon',
-      'Saoirse',
-      'Siobhan',
-      'Una'
-    ],
-    masculine: [
-      'Aodhan',
-      'Bran',
-      'Cathal',
-      'Cormac',
-      'Declan',
-      'Eamon',
-      'Fergus',
-      'Lorcan',
-      'Niall',
-      'Oisin',
-      'Ronan',
-      'Tadhg',
-      'Calum',
-      'Ewan'
-    ],
-    surnames: [
-      'Byrne',
-      'Callaghan',
-      'Doyle',
-      'Fitzgerald',
-      'Gallagher',
-      'Kerrigan',
-      'MacLeod',
-      'Mulroney',
-      'Nolan',
-      'Quinlan',
-      'Sheridan',
-      'Tierney'
-    ]
-  },
-  norse: {
-    label: 'Norse',
-    feminine: [
-      'Astrid',
-      'Brynja',
-      'Dagny',
-      'Freydis',
-      'Gudrun',
-      'Helga',
-      'Ingrid',
-      'Liv',
-      'Ragna',
-      'Sigrid',
-      'Solveig',
-      'Thora',
-      'Ylva'
-    ],
-    masculine: [
-      'Arne',
-      'Bjorn',
-      'Einar',
-      'Erik',
-      'Gunnar',
-      'Halvard',
-      'Ivar',
-      'Leif',
-      'Ragnar',
-      'Sigurd',
-      'Torvald',
-      'Ulf',
-      'Vidar'
-    ],
-    surnames: [
-      'Arnesen',
-      'Berg',
-      'Dahl',
-      'Eriksson',
-      'Haugen',
-      'Lindqvist',
-      'Nyberg',
-      'Solberg',
-      'Strand',
-      'Vik',
-      'Holm',
-      'Lund'
-    ]
-  },
-  mediterranean: {
-    label: 'Mediterranean',
-    feminine: [
-      'Alessia',
-      'Beatriz',
-      'Chiara',
-      'Daria',
-      'Elena',
-      'Giulia',
-      'Ines',
-      'Livia',
-      'Lucia',
-      'Marisol',
-      'Paola',
-      'Serena',
-      'Valentina'
-    ],
-    masculine: [
-      'Alessandro',
-      'Cosimo',
-      'Dario',
-      'Emilio',
-      'Fabio',
-      'Joaquin',
-      'Lorenzo',
-      'Matteo',
-      'Nico',
-      'Rafael',
-      'Stefano',
-      'Tomas'
-    ],
-    surnames: [
-      'Albero',
-      'Bellini',
-      'Costa',
-      'Ferrante',
-      'Galvan',
-      'Lombardi',
-      'Marino',
-      'Navarro',
-      'Ortega',
-      'Rinaldi',
-      'Serrano',
-      'Vidal'
-    ]
-  },
-  invented: { label: 'Invented (fantasy and science fiction)' }
-};
 
 // Invented names are built from syllables, so every one is new.
 const SYLLABLES = {
@@ -222,41 +20,149 @@ const SYLLABLES = {
     'Quil',
     'Ash',
     'Dra',
-    'Lio'
+    'Lio',
+    'Bel',
+    'Cor',
+    'Dae',
+    'Eri',
+    'Fen',
+    'Gal',
+    'Hal',
+    'Ith',
+    'Jor',
+    'Kel',
+    'Lor',
+    'Mae',
+    'Nor',
+    'Oth',
+    'Rhi',
+    'Syl'
   ],
-  middle: ['ra', 'len', 'vi', 'an', 'or', 'is', 'ae', 'th', 'ri', 'on', 'el', 'ys'],
-  end: ['n', 'ra', 'th', 'ys', 'el', 'is', 'or', 'a', 'en', 'ix', 'ar', 'iel']
+  middle: [
+    'ra',
+    'len',
+    'vi',
+    'an',
+    'or',
+    'is',
+    'ae',
+    'th',
+    'ri',
+    'on',
+    'el',
+    'ys',
+    'ma',
+    'de',
+    'lo',
+    'ne',
+    'ka',
+    'sha',
+    'mi',
+    're',
+    'to',
+    'va',
+    'li',
+    'du'
+  ],
+  end: [
+    'n',
+    'ra',
+    'th',
+    'ys',
+    'el',
+    'is',
+    'or',
+    'a',
+    'en',
+    'ix',
+    'ar',
+    'iel',
+    'wyn',
+    'as',
+    'on',
+    'ir',
+    'ah',
+    'us',
+    'eth',
+    'ine',
+    'ael',
+    'ok',
+    'ane',
+    'und'
+  ]
 };
 const pickOne = list => list[Math.floor(Math.random() * list.length)];
-const inventedName = () =>
-  pickOne(SYLLABLES.start) + (Math.random() < 0.55 ? pickOne(SYLLABLES.middle) : '') + pickOne(SYLLABLES.end);
+// Short, medium or long: no middle syllable, one, or two.
+const inventedName = () => {
+  const roll = Math.random(),
+    middles = roll < 0.3 ? 0 : roll < 0.8 ? 1 : 2;
+  let name = pickOne(SYLLABLES.start);
+  for (let i = 0; i < middles; i++) name += pickOne(SYLLABLES.middle);
+  return (name + pickOne(SYLLABLES.end)).replace(/(.)\1\1/g, '$1$1');
+};
 
-function generateNames(styleKey, gender, count = 10) {
-  const style = NAME_STYLES[styleKey] || NAME_STYLES.anglo,
+// An origin is a style ("celtic") or one group in it ("celtic.irish").
+function nameGroups(origin) {
+  const [styleKey, groupKey] = String(origin || '').split('.'),
+    style = NAME_STYLES[styleKey] || NAME_STYLES.anglo;
+  if (!style.groups) return null;
+  return groupKey && style.groups[groupKey] ? [style.groups[groupKey]] : Object.values(style.groups);
+}
+
+// First name and surname always come from the same group, so cultures never mix.
+function realName(groups, gender) {
+  const group = pickOne(groups),
+    sex = gender === 'feminine' || gender === 'masculine' ? gender : pickOne(['feminine', 'masculine']),
+    surname = pickOne(group.surnames);
+  return (
+    pickOne(group[sex]) + ' ' + (sex === 'feminine' && group.womanSurname ? group.womanSurname(surname) : surname)
+  );
+}
+
+// `avoid` holds names shown recently, so "More names" brings new ones.
+function generateNames(origin, gender, count = 10, avoid = new Set()) {
+  const groups = nameGroups(origin),
     names = new Set();
-  for (let tries = 0; names.size < count && tries < count * 20; tries++) {
-    if (styleKey === 'invented') {
-      names.add(inventedName() + ' ' + inventedName());
-      continue;
-    }
-    const pool =
-      gender === 'feminine'
-        ? style.feminine
-        : gender === 'masculine'
-          ? style.masculine
-          : [...style.feminine, ...style.masculine];
-    names.add(pickOne(pool) + ' ' + pickOne(style.surnames));
+  for (let tries = 0; names.size < count && tries < count * 40; tries++) {
+    const name = groups ? realName(groups, gender) : inventedName() + ' ' + inventedName();
+    if (!avoid.has(name)) names.add(name);
   }
   return [...names];
+}
+
+// The Origin menu: single-group styles as plain choices, the rest as a heading
+// with "Any ..." followed by each culture.
+function originField(value, onPick) {
+  const select = h(
+    'select',
+    { onchange: e => onPick(e.target.value) },
+    Object.entries(NAME_STYLES).map(([key, style]) => {
+      const groups = Object.entries(style.groups || {});
+      if (groups.length < 2) return h('option', { value: key }, style.label);
+      return h(
+        'optgroup',
+        { label: style.label },
+        h('option', { value: key }, 'Any ' + style.label),
+        ...groups.map(([g, group]) => h('option', { value: key + '.' + g }, group.label))
+      );
+    })
+  );
+  select.value = value;
+  if (select.value !== value) select.value = 'anglo';
+  return h('label', {}, 'Origin', select);
 }
 
 function openNameGenerator() {
   uiState.nameStyle = uiState.nameStyle || 'anglo';
   uiState.nameGender = uiState.nameGender || 'any';
+  uiState.nameRecent = uiState.nameRecent || [];
   const list = h('div', { className: 'name-list' });
-  const fill = () =>
+  const fill = () => {
+    const names = generateNames(uiState.nameStyle, uiState.nameGender, 10, new Set(uiState.nameRecent));
+    // Remember the last five batches.
+    uiState.nameRecent = [...uiState.nameRecent, ...names].slice(-50);
     list.replaceChildren(
-      ...generateNames(uiState.nameStyle, uiState.nameGender).map(name =>
+      ...names.map(name =>
         h(
           'div',
           { className: 'name-line' },
@@ -280,19 +186,15 @@ function openNameGenerator() {
         )
       )
     );
+  };
   openDialog('Name generator', [
     h(
       'div',
       { className: 'format-grid' },
-      selectField(
-        'Style',
-        uiState.nameStyle,
-        Object.entries(NAME_STYLES).map(([k, s]) => [k, s.label]),
-        v => {
-          uiState.nameStyle = v;
-          fill();
-        }
-      ),
+      originField(uiState.nameStyle, v => {
+        uiState.nameStyle = v;
+        fill();
+      }),
       selectField(
         'Names',
         uiState.nameGender,
