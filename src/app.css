@@ -5238,7 +5238,8 @@ label[hidden] {
   gap: 0;
 }
 /* A divider alone above the first scene would only underline the top of the sheet. */
-:root[data-scene-breaks='lines'] .writing-sheet > .sdiv:first-child {
+:root[data-scene-breaks='lines'] .writing-sheet > .sdiv:first-child,
+:root[data-scene-breaks='lines'] .writing-sheet > .sheet-head + .sdiv {
   display: none;
 }
 :root[data-scene-breaks='lines'] .sdiv button,
@@ -6146,10 +6147,10 @@ aside .panel-body textarea.sum {
   outline: 1px solid color-mix(in srgb, var(--ln), var(--ctl) 35%);
   outline-offset: -7px;
 }
-.writing-sheet.scene-sheet {
+.writing-sheet:is(.scene-sheet, .chapter-sheet) {
   padding: 28px 76px 48px;
 }
-.page:has(> .scene-sheet) {
+.page:has(> :is(.scene-sheet, .chapter-sheet)) {
   max-width: calc(var(--pw, 68ch) + 152px);
 }
 /* The running head: the chapter on the left, where this scene falls on the right, in small caps. */
@@ -6217,7 +6218,8 @@ aside .panel-body textarea.sum {
   transform: rotate(45deg);
 }
 /* A drop cap on the scene's first letter, in the title face and the accent. */
-.scene-sheet .prose > :first-child::first-letter {
+.scene-sheet .prose > :first-child::first-letter,
+.chapter-sheet > .sheet-head + .sdiv + .prose > :first-child::first-letter {
   float: left;
   padding: 8px 8px 0 0;
   font-family: var(--font-display);
@@ -6225,4 +6227,54 @@ aside .panel-body textarea.sum {
   font-size: 4em;
   line-height: 0.8;
   color: var(--acc);
+}
+/* A chapter page: each scene's name in small caps between hairlines. */
+.chapter-sheet > .sdiv {
+  gap: 14px;
+  margin: 34px 0 22px;
+}
+.chapter-sheet > .sheet-head + .sdiv {
+  margin-top: 0;
+}
+.chapter-sheet > .sdiv:before,
+.chapter-sheet > .sdiv:after {
+  border-top-color: color-mix(in srgb, var(--ln), var(--ctl) 35%);
+}
+.chapter-sheet > .sdiv button {
+  padding: 0;
+  font-family: var(--font-label);
+  font-weight: 600;
+  font-size: 15px;
+  color: var(--mut);
+}
+.chapter-sheet > .sdiv button:hover {
+  background: none;
+  color: var(--ink);
+}
+p.chapter-number {
+  margin: 0 auto;
+  text-align: center;
+}
+.chapter-scene-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.chapter-scene-list li {
+  display: flex;
+  align-items: baseline;
+  gap: 2px;
+}
+.chapter-scene-list .linkish {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  text-align: left;
+  color: var(--ink);
+}
+.chapter-scene-list .num {
+  color: var(--mut);
 }

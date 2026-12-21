@@ -105,7 +105,11 @@ function decoratePanes() {
   if (nav) setupPane(nav, 'l');
   // Write keeps the panel off when no scene is open; only offer it where it has content.
   const hasPanel =
-    side && !(view === 'Write' && !(records[uiState.Write] && records[uiState.Write].type === 'scene'));
+    side &&
+    !(
+      view === 'Write' &&
+      !(records[uiState.Write] && ['scene', 'chapter'].includes(records[uiState.Write].type))
+    );
   if (hasPanel) setupPane(side, 'r');
   if (ref) setupPane(ref, 'f');
 }

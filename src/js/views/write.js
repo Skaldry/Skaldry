@@ -97,11 +97,11 @@ function flowKey(e, tas, i) {
     caret(tas[i - 1], true);
   }
 }
-function chapterFlow(c, page) {
+function chapterFlow(c, page, top) {
   const list = recordsOf('scene').filter(s => s.parent === c.id),
     tas = [],
     // The whole chapter sits on one sheet, with each scene's name as a divider.
-    sheet = writingSheet(),
+    sheet = writingSheet(...(top || [])),
     // The chapter's word count lives in its header and the status bar; typing keeps the header's up to date.
     upd = () => {
       const w = page.querySelector('.chapter-words strong');
@@ -130,7 +130,8 @@ function chapterFlow(c, page) {
       t
     );
   });
-  if (list.length) page.append(sheet);
+  sheet.classList.add('chapter-sheet');
+  if (list.length || top) page.append(sheet);
   page.append(
     h(
       'div',
@@ -283,64 +284,72 @@ function writeView(main) {
     ];
   if (!isScene) {
     const n = bookChapters().indexOf(scene) + 1,
-      ss = recordsOf('scene').filter(s => s.parent === scene.id),
-      mx = Math.max(1, ...ss.map(s => words(s.text)));
-    page.append(
+      ss = recordsOf('scene').filter(s => s.parent === scene.id);
+    // One sheet for the whole chapter: its running head, number and title, then every scene with its
+    // name in small caps between hairlines. The chapter's settings and scene list sit in the side panel.
+    const head = h(
+      'div',
+      { className: 'record-header compact sheet-head' },
+      moreMenu([
+        ...order,
+        ['Word target\u2026', () => wordTargetDialog(scene)],
+        revisitMenuItem(scene),
+        ['Delete chapter\u2026', () => confirmDelete(scene)]
+      ]),
+      h('p', { className: 'breadcrumb chapter-number' }, 'Chapter ' + numberWord(n)),
+      name,
+      sheetOrnament()
+    );
+    chapterFlow(scene, page, [
       h(
         'div',
-        {
-          className: 'record-header compact'
-        },
-        moreMenu([
-          ...order,
-          ['Word target\u2026', () => wordTargetDialog(scene)],
-          revisitMenuItem(scene),
-          ['Delete chapter\u2026', () => confirmDelete(scene)]
-        ]),
-        h(
-          'small',
-          {
-            className: 'kind'
-          },
-          'Chapter ' + n
-        ),
-        name,
-        subtitleSummary(scene),
-        h(
-          'div',
-          {
-            className: 'stats'
-          },
-          countsOn() ? statItem(formatNumber(chapterWords(scene.id)), 'words', 'chapter-words') : null,
-          statItem(ss.length, ss.length === 1 ? 'scene' : 'scenes'),
-          chapterPovPick(scene),
-          chapterPlacement(scene),
-          scene.target ? progress(scene) : null
-        ),
-        ss.length > 1
+        { className: 'running-head' },
+        h('span', {}, scene.name),
+        countsOn()
           ? h(
-              'div',
-              {
-                className: 'bars short'
-              },
-              ss.map(s => {
-                const b = h('button', {
-                  className: 'bar2 on',
-                  title: s.name + ', ' + formatNumber(words(s.text)) + ' words',
-                  ariaLabel: 'Open ' + s.name,
-                  onclick: () => openRecord(s.id)
-                });
-                b.style.height = Math.max(6, Math.round((words(s.text) / mx) * 44)) + 'px';
-                return b;
-              })
+              'span',
+              { className: 'chapter-words num' },
+              h('strong', {}, formatNumber(chapterWords(scene.id))),
+              ' words'
             )
           : null
-      )
-    );
-    chapterFlow(scene, page);
-    // A chapter's side panel holds its custom fields, the same way a scene's does.
+      ),
+      head
+    ]);
     side.append(
-      panelSection('chapter-fields', 'Fields', customFieldsSection(scene) || noFieldsYet('chapter'))
+      ...[
+        panelSection('chapter', 'Chapter', [
+          chapterPovPick(scene),
+          selectField('Between scenes', prefs.sb || 'both', SCENE_BREAKS, v => {
+            setPref('sb', v);
+            render();
+          }),
+          chapterPlacement(scene),
+          scene.target ? progress(scene) : null
+        ]),
+        panelSection('chapter-synopsis', 'Synopsis', subtitleSummary(scene)),
+        panelSection(
+          'chapter-scenes',
+          'Scenes',
+          ss.length
+            ? h(
+                'ol',
+                { className: 'chapter-scene-list' },
+                ss.map(s =>
+                  h(
+                    'li',
+                    {},
+                    statusDot(s) || h('span', { className: 'status-dot' }),
+                    h('button', { className: 'linkish', onclick: () => openRecord(s.id) }, s.name),
+                    countsOn() ? h('span', { className: 'num' }, formatNumber(words(s.text))) : null
+                  )
+                )
+              )
+            : h('p', { className: 'muted' }, 'No scenes yet.')
+        ),
+        // A chapter's side panel holds its custom fields, the same way a scene's does.
+        panelSection('chapter-fields', 'Fields', customFieldsSection(scene) || noFieldsYet('chapter'))
+      ].filter(Boolean)
     );
     requestAnimationFrame(() => main.querySelectorAll('textarea.sum').forEach(autoGrow));
     return;
