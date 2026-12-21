@@ -62,7 +62,10 @@ function paintMovedHL() {
     const range = movedRange(ed, m, map);
     if (range) movedPassages.push({ range, moved: m });
   }
-  setHL('moved', movedPassages.map(p => p.range));
+  setHL(
+    'moved',
+    movedPassages.map(p => p.range)
+  );
   paintFreeWriteMarks();
 }
 const movedAt = (x, y) =>
@@ -91,7 +94,11 @@ function showMovedCard(e) {
     'div',
     { className: 'comment-card moved-card', role: 'tooltip', 'data-id': hit.moved.id },
     h('p', {}, movedNote(hit.moved)),
-    h('small', { className: 'muted' }, new Date(hit.moved.t).toLocaleDateString() + '. Right-click for options.')
+    h(
+      'small',
+      { className: 'muted' },
+      new Date(hit.moved.t).toLocaleDateString() + '. Right-click for options.'
+    )
   );
   document.body.append(movedCard);
   const r = hit.range.getBoundingClientRect(),
@@ -106,7 +113,11 @@ document.addEventListener('mousemove', e => {
 function removeMoved(id) {
   const fw = freeWriteRecord();
   if (!fw) return;
-  setField(fw.id, 'moved', (fw.moved || []).filter(m => m.id !== id));
+  setField(
+    fw.id,
+    'moved',
+    (fw.moved || []).filter(m => m.id !== id)
+  );
   render();
 }
 
@@ -187,7 +198,12 @@ function selectionMarkdown(range) {
   return htmlToMarkdown(box).replace(/^\n+|\n+$/g, '');
 }
 function suggestedSceneName(md) {
-  const words = plainText(md).replace(/\[\[([^\]\n]+)\]\]/g, '$1').trim().split(/\s+/).slice(0, 6).join(' ');
+  const words = plainText(md)
+    .replace(/\[\[([^\]\n]+)\]\]/g, '$1')
+    .trim()
+    .split(/\s+/)
+    .slice(0, 6)
+    .join(' ');
   return (words.length > 48 ? words.slice(0, 48).trim() + '\u2026' : words) || 'New scene';
 }
 function makeSceneDialog(range) {
@@ -244,7 +260,9 @@ function makeSceneDialog(range) {
     }
     placePick.replaceChildren(
       h('option', { value: '' }, 'At the end'),
-      ...chapterScenes(chapterPick.value).map(s => h('option', { value: s.id }, 'Before \u201c' + s.name + '\u201d'))
+      ...chapterScenes(chapterPick.value).map(s =>
+        h('option', { value: s.id }, 'Before \u201c' + s.name + '\u201d')
+      )
     );
   };
   chapterPick.onchange = fillPlaces;
@@ -278,7 +296,13 @@ function makeSceneDialog(range) {
         a: plain.slice(0, FREE_WRITE_SNIP),
         z: plain.slice(-FREE_WRITE_SNIP),
         n: plain.length,
-        q: clip(plainText(md).replace(/\[\[([^\]\n]+)\]\]/g, '$1').replace(/\s+/g, ' ').trim(), 80),
+        q: clip(
+          plainText(md)
+            .replace(/\[\[([^\]\n]+)\]\]/g, '$1')
+            .replace(/\s+/g, ' ')
+            .trim(),
+          80
+        ),
         t: Date.now()
       }
     ]);
@@ -286,7 +310,9 @@ function makeSceneDialog(range) {
     closeDialog();
     render();
     const s = records[sceneId];
-    toast('Scene \u201c' + s.name + '\u201d added to ' + records[s.parent].name + '.', 'Open', () => openRecord(sceneId));
+    toast('Scene \u201c' + s.name + '\u201d added to ' + records[s.parent].name + '.', 'Open', () =>
+      openRecord(sceneId)
+    );
   };
   name.onkeydown = e => {
     if (e.key === 'Enter') {
@@ -295,12 +321,20 @@ function makeSceneDialog(range) {
     }
   };
   openDialog('Make a scene', [
-    h('p', { className: 'muted fw-quote' }, '\u201c' + clip(plainText(md).replace(/\s+/g, ' '), 140) + '\u201d'),
+    h(
+      'p',
+      { className: 'muted fw-quote' },
+      '\u201c' + clip(plainText(md).replace(/\s+/g, ' '), 140) + '\u201d'
+    ),
     h('label', {}, 'Scene name', name),
     h('label', {}, 'Chapter', chapterPick),
     placeLabel,
     newBox,
-    h('p', { className: 'muted' }, 'The text is copied into the new scene and stays here, shaded, with a note.'),
+    h(
+      'p',
+      { className: 'muted' },
+      'The text is copied into the new scene and stays here, shaded, with a note.'
+    ),
     h(
       'div',
       { className: 'dact' },
@@ -360,7 +394,8 @@ function textMenu(e, items) {
 // end marks, and a shaded passage offers its scene.
 function freeWriteMenuItems(ed, x, y) {
   const sl = getSelection(),
-    selected = sl && sl.rangeCount && !sl.isCollapsed && ed.contains(sl.anchorNode) && ed.contains(sl.focusNode),
+    selected =
+      sl && sl.rangeCount && !sl.isCollapsed && ed.contains(sl.anchorNode) && ed.contains(sl.focusNode),
     items = [];
   if (selected) {
     const range = sl.getRangeAt(0).cloneRange();
@@ -371,8 +406,24 @@ function freeWriteMenuItems(ed, x, y) {
       const hasStart = markAlive(freeWriteMarks.start),
         hasEnd = markAlive(freeWriteMarks.end);
       items.push(
-        [hasEnd && !hasStart ? 'Mark scene start here and make scene\u2026' : hasStart ? 'Move scene start here' : 'Mark scene start here', () => placeMark('start', at), 'Ctrl+Shift+B'],
-        [hasStart && !hasEnd ? 'Mark scene end here and make scene\u2026' : hasEnd ? 'Move scene end here' : 'Mark scene end here', () => placeMark('end', at), 'Ctrl+Shift+E']
+        [
+          hasEnd && !hasStart
+            ? 'Mark scene start here and make scene\u2026'
+            : hasStart
+              ? 'Move scene start here'
+              : 'Mark scene start here',
+          () => placeMark('start', at),
+          'Ctrl+Shift+B'
+        ],
+        [
+          hasStart && !hasEnd
+            ? 'Mark scene end here and make scene\u2026'
+            : hasEnd
+              ? 'Move scene end here'
+              : 'Mark scene end here',
+          () => placeMark('end', at),
+          'Ctrl+Shift+E'
+        ]
       );
       if (hasStart || hasEnd) items.push(['Clear scene marks', clearFreeWriteMarks]);
     }
@@ -415,7 +466,10 @@ function freeWriteKey(e) {
     if (sl.isCollapsed) return toast('Select the text for the scene first.');
     return makeSceneDialog(range);
   }
-  if (!sl.isCollapsed) return toast('Text is selected. Press Ctrl+Shift+S to make a scene from it, or click once to place the cursor.');
+  if (!sl.isCollapsed)
+    return toast(
+      'Text is selected. Press Ctrl+Shift+S to make a scene from it, or click once to place the cursor.'
+    );
   placeMark(k === 'b' ? 'start' : 'end', range);
 }
 document.addEventListener('keydown', freeWriteKey, true);
@@ -424,7 +478,11 @@ document.addEventListener('keydown', freeWriteKey, true);
 function freeWriteView(main) {
   const fw = freeWriteRecord(),
     count = h('strong', {}, formatNumber(words(fw && fw.text))),
-    ed = editor(fw ? fw.id : '', fw ? fw.text : '', 'Write anything. Turn any part of it into a scene later.');
+    ed = editor(
+      fw ? fw.id : '',
+      fw ? fw.text : '',
+      'Write anything. Turn any part of it into a scene later.'
+    );
   ed.classList.add('free-write');
   ed.setAttribute('aria-label', 'Free write');
   // The page is saved the first time something is typed, so just looking at it changes nothing.
@@ -450,33 +508,52 @@ function freeWriteView(main) {
         iconBtn(ICONS.panel, so ? 'Hide the side panel' : 'Show the side panel', () => setSide(!so), so)
       )
     ),
-    h(
-      'div',
-      { className: 'record-header compact' },
-      fw
-        ? moreMenu([
-            [
-              'Version history',
-              () => {
-                uiState.hist = uiState.hist === fw.id ? null : fw.id;
-                render();
-              }
-            ]
-          ])
-        : null,
-      h('h1', { className: 'title fw-title' }, 'Free write'),
+    // The page names itself in a small-caps running head with its word count; the Write and Free write
+    // tabs above say where you are, and the side panel lists how to make a scene.
+    writingSheet(
       h(
         'div',
-        { className: 'stats' },
-        countsOn() ? h('span', {}, count, ' words') : null,
-        h('span', { className: 'muted' }, 'Select text and press Ctrl+Shift+S, or mark a start and end with Ctrl+Shift+B and Ctrl+Shift+E, to make a scene.')
-      )
-    ),
-    writingSheet(ed)
+        { className: 'running-head' },
+        h('span', {}, 'Free write'),
+        countsOn() ? h('span', { className: 'num' }, count, ' words') : null
+      ),
+      fw
+        ? h(
+            'div',
+            { className: 'record-header compact sheet-head' },
+            moreMenu([
+              [
+                'Version history',
+                () => {
+                  uiState.hist = uiState.hist === fw.id ? null : fw.id;
+                  render();
+                }
+              ]
+            ])
+          )
+        : null,
+      ed
+    )
   );
   if (fw && uiState.hist === fw.id) page.append(historyPanel(fw));
   const moved = ((fw && fw.moved) || []).slice().sort((a, b) => b.t - a.t);
   side.append(
+    panelSection('fw-how', 'Make a scene', [
+      h(
+        'p',
+        {},
+        'Select a passage, or mark where a scene starts and ends, and make it a scene. The text stays here, shaded.'
+      ),
+      h(
+        'dl',
+        { className: 'fw-keys' },
+        [
+          ['Selection to scene', 'Ctrl+Shift+S'],
+          ['Mark the start', 'Ctrl+Shift+B'],
+          ['Mark the end', 'Ctrl+Shift+E']
+        ].map(([d, k]) => [h('dt', {}, d), h('dd', {}, k)])
+      )
+    ]),
     panelSection(
       'fw-moved',
       'Made into scenes',
@@ -498,7 +575,11 @@ function freeWriteView(main) {
               );
             })
           )
-        : h('p', { className: 'muted' }, 'Nothing yet. Text you make into a scene is listed here and shaded on the page.')
+        : h(
+            'p',
+            { className: 'muted' },
+            'Nothing yet. Text you make into a scene is listed here and shaded on the page.'
+          )
     )
   );
   main.append(h('section', {}, page), side);

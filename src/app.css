@@ -5199,8 +5199,6 @@ label[hidden] {
   flex-direction: column;
   align-items: flex-start;
   gap: 2px;
-  padding-left: 10px;
-  border-left: 3px solid var(--hl-moved);
 }
 .fw-moved-row button:not(.linkish) {
   margin-top: 4px;
@@ -6147,10 +6145,10 @@ aside .panel-body textarea.sum {
   outline: 1px solid color-mix(in srgb, var(--ln), var(--ctl) 35%);
   outline-offset: -7px;
 }
-.writing-sheet:is(.scene-sheet, .chapter-sheet) {
+.writing-sheet:is(.scene-sheet, .chapter-sheet, :has(> .prose.free-write)) {
   padding: 28px 76px 48px;
 }
-.page:has(> :is(.scene-sheet, .chapter-sheet)) {
+.page:has(> :is(.scene-sheet, .chapter-sheet, .writing-sheet > .prose.free-write)) {
   max-width: calc(var(--pw, 68ch) + 152px);
 }
 /* The running head: the chapter on the left, where this scene falls on the right, in small caps. */
@@ -6277,4 +6275,21 @@ p.chapter-number {
 }
 .chapter-scene-list .num {
   color: var(--mut);
+}
+/* Free write: the shortcuts for making a scene, as a two-column list. */
+.fw-keys {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  row-gap: 7px;
+  margin: 0;
+}
+.fw-keys dd {
+  margin: 0;
+  color: var(--mut);
+}
+.writing-sheet:has(> .prose.free-write) .running-head {
+  margin-bottom: 30px;
+}
+.writing-sheet:has(> .prose.free-write) .sheet-head {
+  height: 0;
 }
