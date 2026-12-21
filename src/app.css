@@ -6593,3 +6593,74 @@ section > .wide:has(> .tl-lanes) {
 .blab {
   color: var(--ink);
 }
+
+/* ===== Tasks (December 2026 redesign) ===== */
+/* Columns are divided by hairlines and headed in small caps with their count; each card has a box to
+   tick it done, its title, and a line with its scene (or Whole book) and when it's due. */
+.task-board .task-col {
+  width: 280px;
+  padding: 0 14px;
+}
+.task-board .task-col + .task-col {
+  border-left: 1px solid var(--ln);
+}
+.task-col-head h3 {
+  flex: 1;
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin: 0 0 10px;
+  font-family: var(--font-label);
+  font-weight: 600;
+  font-size: 17px;
+  letter-spacing: 0.02em;
+}
+.task-col-head .cnt {
+  font-family: var(--font-ui);
+  font-size: var(--text-xs);
+  letter-spacing: 0;
+}
+.task-col.drop-target {
+  background: var(--hov);
+}
+.task-card {
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 11px 13px;
+}
+.task-card-body {
+  flex: 1;
+  min-width: 0;
+}
+.task-done {
+  flex: none;
+  width: 15px;
+  height: 15px;
+  margin: 2px 0 0;
+  accent-color: var(--acc);
+}
+.task-meta {
+  margin-top: 4px;
+}
+.task-meta .task-due {
+  margin-left: auto;
+}
+.task-scene.linkish {
+  padding: 0;
+  color: var(--mut);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.task-add-col {
+  width: 160px;
+  margin-left: 14px;
+  border: 0;
+  text-align: left;
+}
+.task-add-col::before {
+  content: none;
+}
+.tasks-page .record-header .stats {
+  justify-content: flex-start;
+}

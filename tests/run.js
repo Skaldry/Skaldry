@@ -1795,6 +1795,10 @@ test('tasks: board with default columns, new task window, fields saved, drag bet
   // Moving to another column (as a drop does) changes only col and order.
   t.ev(`moveTask('${id}', 'doing', null); render()`);
   assert.deepEqual(t.q('.task-col[data-col="doing"] .task-title').map(x => x.textContent), ['Research tide tables']);
+  assert.equal(t.q('.task-card .task-scene')[0].textContent, 'Whole book', 'a task that links no scene is for the whole book');
+  const box = t.q('.task-card .task-done')[0]; box.checked = true; box.dispatchEvent(new t.w.Event('change', { bubbles: true }));
+  assert.equal(t.ev(`taskColOf(records['${id}'])`), 'done', 'ticking the box moves the task to Done');
+  t.ev(`moveTask('${id}', 'doing', null); render()`);
   // The entry page lists the task.
   t.ev("goToRecord(records[N])");
   assert.ok(t.q('.task-mentions button').some(b => /Research tide tables/.test(b.textContent) && /In progress/.test(b.textContent)), 'entry lists the task');

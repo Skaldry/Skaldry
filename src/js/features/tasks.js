@@ -146,21 +146,54 @@ function clearTaskDrop() {
     el.classList.remove('drop-before', 'drop-after', 'drop-target')
   );
 }
+// The scene a task is about: the first scene its notes link to. Tasks with none are for the whole book.
+function taskScene(t) {
+  const names = linksIn(t).map(n => n.toLowerCase());
+  return recordsOf('scene').find(s => names.includes((s.name || '').toLowerCase())) || null;
+}
 function taskMeta(t) {
-  const bits = [];
+  const bits = [],
+    scene = taskScene(t);
+  bits.push(
+    scene
+      ? h('button', { className: 'linkish task-scene', onclick: () => openRecord(scene.id) }, scene.name)
+      : h('span', { className: 'task-scene' }, 'Whole book')
+  );
   if (t.pri === 'high') bits.push(h('span', { className: 'task-pri high' }, 'High'));
   if (t.pri === 'low') bits.push(h('span', { className: 'task-pri low' }, 'Low'));
   if (t.due) bits.push(h('span', { className: 'task-due' + (taskOverdue(t) ? ' late' : ''), title: taskOverdue(t) ? 'Past due' : 'Due' }, 'Due ' + dueLabel(t.due)));
   const n = new Set(linksIn(t)).size;
   if (n) bits.push(h('span', { className: 'task-links', title: [...new Set(linksIn(t))].join(', ') }, n === 1 ? '1 link' : n + ' links'));
-  return bits.length ? h('div', { className: 'task-meta' }, bits) : null;
+  return h('div', { className: 'task-meta' }, bits);
+}
+// A box to tick a task done: it moves the task to the last column, and unticking moves it back to the first.
+function taskDoneBox(t) {
+  const cols = taskCols(),
+    last = cols[cols.length - 1].id,
+    done = taskColOf(t) === last;
+  return h('input', {
+    type: 'checkbox',
+    className: 'task-done',
+    checked: done,
+    title: done ? 'Mark not done' : 'Mark done',
+    'aria-label': (done ? 'Mark not done: ' : 'Mark done: ') + (t.name || 'Untitled task'),
+    onchange: e => {
+      moveTask(t.id, e.target.checked ? last : cols[0].id, null);
+      render();
+    }
+  });
 }
 function taskCard(t) {
   const card = h(
     'div',
     { className: 'card task-card', draggable: 'true', 'data-task': t.id },
-    h('button', { className: 'task-title', onclick: () => openTask(t.id) }, t.name || 'Untitled task'),
-    taskMeta(t)
+    taskDoneBox(t),
+    h(
+      'div',
+      { className: 'task-card-body' },
+      h('button', { className: 'task-title', onclick: () => openTask(t.id) }, t.name || 'Untitled task'),
+      taskMeta(t)
+    )
   );
   card.ondragstart = e => {
     taskDrag = t.id;
@@ -209,7 +242,7 @@ function taskBoard() {
           h(
             'div',
             { className: 'task-col-head' },
-            h('h3', {}, c.name, h('small', { className: 'cnt' }, ' ' + list.length)),
+            h('h3', {}, c.name, h('small', { className: 'cnt num' }, ' ' + list.length)),
             moreMenu(
               [
                 ['Rename\u2026', () => renameTaskColumn(c.id)],
