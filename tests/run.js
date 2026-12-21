@@ -1564,7 +1564,9 @@ test('the writing sheet is everywhere you write: scenes, chapters, split view, e
   const inSheet = sel => t.q(sel).filter(e => e.closest('.writing-sheet'));
   assert.equal(t.q('main .writing-sheet').length, 1, 'a scene has one sheet');
   assert.equal(inSheet('main .prose[data-sid="' + t.w.S1 + '"]').length, 1, 'the scene text is on the sheet');
-  assert.ok(!t.q('main .writing-sheet')[0].querySelector('.record-header, .title'), 'the title stays above the sheet');
+  const sh = t.q('main .writing-sheet')[0];
+  assert.ok(sh.querySelector('.title') && sh.querySelector('.running-head').textContent === 'Low TideScene 1 of 2', 'a scene sets its title on the sheet, under a running head');
+  assert.equal(sh.querySelector('.breadcrumb').textContent, 'Chapter One');
   assert.ok(!t.q('main .writing-sheet .fmtbar').length, 'the formatting toolbar stays pinned above the page');
   t.ev('document.body.classList.add("focus")');
   assert.equal(t.q('main .writing-sheet').length, 1, 'focus mode keeps the sheet');

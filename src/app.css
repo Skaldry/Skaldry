@@ -6073,3 +6073,156 @@ nav.binder .binder-trash:hover {
 body.focus .tabstrip {
   display: none;
 }
+
+/* ===== Chrome: title bar, status bar, inspector (December 2026 redesign) ===== */
+.hrow {
+  min-height: 40px;
+  gap: 4px;
+  padding: 0 10px 0 12px;
+}
+.menubar > .menu-item > button {
+  padding: 4px 9px;
+  border-radius: var(--radius-sm);
+}
+.ptitle {
+  font-size: var(--text-sm);
+}
+footer {
+  min-height: 28px;
+  gap: 0;
+  padding: 0 14px;
+  font-size: var(--text-xs);
+}
+footer > :not(.fsp) {
+  padding: 0 14px;
+  border-left: 1px solid var(--ln);
+}
+footer > :first-child {
+  padding-left: 0;
+  border-left: 0;
+}
+footer strong {
+  font-weight: 400;
+}
+footer .fgoal {
+  border-radius: 0;
+  padding: 0 14px;
+  font-size: var(--text-xs);
+}
+/* The inspector: sections divided by hairlines, labels on the left of their values. */
+main > aside:not(.ref) {
+  width: 288px;
+  padding: 0;
+  font-size: 13.5px;
+}
+aside .panel-section {
+  padding: 0 16px 14px;
+}
+aside .panel-section > summary {
+  padding: 14px 0 8px;
+}
+aside .panel-body > label:not(.ck) {
+  display: grid;
+  grid-template-columns: 92px 1fr;
+  align-items: center;
+  gap: 8px;
+  color: var(--mut);
+}
+aside .panel-body > label:not(.ck) > :is(select, input) {
+  color: var(--ink);
+  min-width: 0;
+}
+aside .panel-body textarea.sum {
+  font-family: var(--pf, Literata, Georgia, serif);
+  font-size: 14.5px;
+  line-height: 1.5;
+  text-align: left;
+}
+
+/* ===== The writing sheet as a book's page (December 2026 redesign) ===== */
+/* A double rule: the sheet's edge, and a fainter line set 7px inside it. One small shadow under it. */
+.writing-sheet {
+  border-color: color-mix(in srgb, var(--ln), var(--mut) 30%);
+  outline: 1px solid color-mix(in srgb, var(--ln), var(--ctl) 35%);
+  outline-offset: -7px;
+}
+.writing-sheet.scene-sheet {
+  padding: 28px 76px 48px;
+}
+.page:has(> .scene-sheet) {
+  max-width: calc(var(--pw, 68ch) + 152px);
+}
+/* The running head: the chapter on the left, where this scene falls on the right, in small caps. */
+.running-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 44px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid color-mix(in srgb, var(--ln), var(--ctl) 35%);
+  font-family: var(--font-label);
+  font-size: 14px;
+  color: var(--mut);
+}
+.running-head .num {
+  font-size: 13px;
+}
+.sheet-head {
+  position: relative;
+  text-align: center;
+}
+.sheet-head .breadcrumb {
+  margin: 0 auto;
+  font-family: var(--font-label);
+  font-size: 16px;
+  letter-spacing: 0.04em;
+  color: var(--acc);
+}
+.sheet-head .breadcrumb:hover {
+  background: none;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.sheet-head .title {
+  margin: 6px 0 18px;
+  text-align: center;
+  font-family: var(--font-display);
+  font-style: italic;
+  font-weight: 500;
+  font-size: 34px;
+  line-height: 1.15;
+}
+.sheet-head .more {
+  position: absolute;
+  top: -6px;
+  right: -40px;
+}
+/* The quiet divider: two short hairlines and a small open diamond. */
+.sheet-ornament {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 34px;
+}
+.sheet-ornament span {
+  width: 28px;
+  height: 1px;
+  background: var(--ln);
+}
+.sheet-ornament i {
+  width: 5px;
+  height: 5px;
+  border: 1px solid color-mix(in srgb, var(--ln), var(--mut) 30%);
+  transform: rotate(45deg);
+}
+/* A drop cap on the scene's first letter, in the title face and the accent. */
+.scene-sheet .prose > :first-child::first-letter {
+  float: left;
+  padding: 8px 8px 0 0;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 4em;
+  line-height: 0.8;
+  color: var(--acc);
+}

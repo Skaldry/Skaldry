@@ -178,8 +178,40 @@ const doneBtn = () =>
       'on'
     )
   );
+// A chapter's number in words, as a book sets it: Chapter One, Chapter Twelve. Past 99, figures.
+const NUMBER_WORDS = [
+    '',
+    'One',
+    'Two',
+    'Three',
+    'Four',
+    'Five',
+    'Six',
+    'Seven',
+    'Eight',
+    'Nine',
+    'Ten',
+    'Eleven',
+    'Twelve',
+    'Thirteen',
+    'Fourteen',
+    'Fifteen',
+    'Sixteen',
+    'Seventeen',
+    'Eighteen',
+    'Nineteen'
+  ],
+  TENS_WORDS = ['', '', 'Twenty', 'Thirty', 'Forty', 'Fifty', 'Sixty', 'Seventy', 'Eighty', 'Ninety'];
+function numberWord(n) {
+  if (n < 1 || n > 99) return String(n);
+  if (n < 20) return NUMBER_WORDS[n];
+  return TENS_WORDS[Math.floor(n / 10)] + (n % 10 ? '-' + NUMBER_WORDS[n % 10].toLowerCase() : '');
+}
+// The quiet divider under a title on the sheet: two short hairlines and a small open diamond.
+const sheetOrnament = () =>
+  h('div', { className: 'sheet-ornament', 'aria-hidden': 'true' }, h('span'), h('i'), h('span'));
 // The writing sheet: every place you write puts its text on this bordered page, set apart from the
-// header and fields around it. Codex entries, scenes, chapters, events, Free write and tasks all use it.
+// header and fields around it (a scene sets its title on the sheet too). Codex entries, scenes, chapters, events, Free write and tasks all use it.
 function writingSheet(...kids) {
   return h('div', { className: 'writing-sheet' }, ...kids);
 }

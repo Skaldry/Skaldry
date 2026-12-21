@@ -345,38 +345,61 @@ function writeView(main) {
     requestAnimationFrame(() => main.querySelectorAll('textarea.sum').forEach(autoGrow));
     return;
   }
-  const ch = records[scene.parent];
-  page.append(
-    h(
-      'div',
-      {
-        className: 'record-header compact'
-      },
-      moreMenu([
-        ...order,
-        ['Word target\u2026', () => wordTargetDialog(scene)],
-        revisitMenuItem(scene),
-        ['Delete scene\u2026', () => confirmDelete(scene)]
-      ]),
-      ch
-        ? h(
-            'button',
-            {
-              className: 'breadcrumb',
-              title: 'Open this chapter',
-              onclick: () => openRecord(ch.id)
-            },
-            'Chapter ' + (bookChapters().indexOf(ch) + 1) + ': ' + ch.name
-          )
-        : null,
-      name,
-      subtitleSummary(scene)
-    )
-  );
-  // The scene's word count shows in the sidebar, the target bar and the status bar, so none sits under the page.
+  const ch = records[scene.parent],
+    sibs = ch ? recordsOf('scene').filter(s => s.parent === ch.id) : [],
+    at = sibs.indexOf(scene) + 1;
+  // The scene is set as a page of a book: a small-caps running head, the chapter's number, the title in
+  // italic, a quiet diamond, then the text with a drop cap, all on one double-ruled sheet.
   const ed = editor(scene.id, scene.text, 'Start writing', () => liveCounts());
   ed.onkeydown = formatShortcuts;
-  page.append(writingSheet(ed));
+  page.append(
+    writingSheet(
+      ch
+        ? h(
+            'div',
+            { className: 'running-head' },
+            h('span', {}, ch.name),
+            at
+              ? h(
+                  'span',
+                  {},
+                  'Scene ',
+                  h('span', { className: 'num' }, at),
+                  ' of ',
+                  h('span', { className: 'num' }, sibs.length)
+                )
+              : null
+          )
+        : null,
+      h(
+        'div',
+        {
+          className: 'record-header compact sheet-head'
+        },
+        moreMenu([
+          ...order,
+          ['Word target\u2026', () => wordTargetDialog(scene)],
+          revisitMenuItem(scene),
+          ['Delete scene\u2026', () => confirmDelete(scene)]
+        ]),
+        ch
+          ? h(
+              'button',
+              {
+                className: 'breadcrumb',
+                title: 'Open this chapter',
+                onclick: () => openRecord(ch.id)
+              },
+              'Chapter ' + numberWord(bookChapters().indexOf(ch) + 1)
+            )
+          : null,
+        name,
+        sheetOrnament()
+      ),
+      ed
+    )
+  );
+  page.querySelector('.writing-sheet').classList.add('scene-sheet');
   if (uiState.hist === scene.id) page.append(historyPanel(scene));
   const r = records[uiState.ref];
   if (r && !r.trashed)
@@ -513,6 +536,7 @@ function writeView(main) {
         selectField('Location', scene.loc, placeOpts(), v => setField(scene.id, 'loc', v)),
         scene.target ? progress(scene) : null
       ]),
+      panelSection('synopsis', 'Synopsis', subtitleSummary(scene)),
       panelSection('cast', 'Characters and plots', [
         chipList('char', 'Characters'),
         chipList('plot', 'Plots')
