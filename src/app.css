@@ -6772,3 +6772,92 @@ section > .wide:has(> .tl-lanes) {
 .revisit-detail {
   padding: 0 0 14px;
 }
+
+/* ===== Plot grid (December 2026 redesign) ===== */
+/* On a sheet with hairline rows. Scene columns are headed by their number in small caps and their name;
+   a plot row is named in the title face beside its color square, and its scenes carry a smaller square. */
+.plot-grid-wrap {
+  background: var(--ctl);
+  border-color: color-mix(in srgb, var(--ln), var(--ctl) 35%);
+  padding: 8px 12px 4px;
+}
+.plot-grid th,
+.plot-grid td {
+  border-right: 0;
+  border-bottom-color: color-mix(in srgb, var(--ln), var(--ctl) 35%);
+  background: var(--ctl);
+}
+.plot-grid thead th {
+  background: var(--ctl);
+  vertical-align: bottom;
+  line-height: 1.35;
+  border-bottom-color: var(--ink);
+}
+.plot-grid .grid-scenes th {
+  white-space: normal;
+}
+.grid-num {
+  display: block;
+  font-family: var(--font-label);
+  font-weight: 600;
+  font-size: 13px;
+  letter-spacing: 0.02em;
+  color: var(--acc);
+}
+.grid-plot {
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-weight: 700;
+  background: var(--ctl) !important;
+}
+.grid-plot .plot-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: var(--radius-xs);
+  margin-right: 9px;
+}
+.grid-cell {
+  display: flex;
+  align-items: center;
+  padding-left: 6px;
+}
+.grid-cell.on {
+  background: none;
+}
+.grid-cell.on::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: var(--radius-xs);
+  background: var(--plot);
+}
+.grid-cell.on:hover {
+  opacity: 1;
+  background: var(--hov);
+}
+
+/* View switches in a page strip (Columns / Plot grid, Table / Tree, Board / Table) read as tabs:
+   plain words, the chosen one in semibold with the accent underline. */
+.page-strip .seg.compact {
+  display: flex;
+  align-self: stretch;
+  gap: 2px;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.page-strip .seg.compact > button {
+  padding: 0 10px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--ink);
+  font-weight: 400;
+}
+.page-strip .seg.compact > button.on {
+  font-weight: 600;
+  box-shadow: inset 0 -2px 0 var(--acc);
+}
+.page-strip .seg.compact > button:hover {
+  background: var(--hov);
+}

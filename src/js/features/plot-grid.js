@@ -71,26 +71,14 @@ function plotGrid(main) {
         )
       )
     );
+  // Each scene column is headed by its number in the book (chapter in Roman numerals, then the scene)
+  // and its name; the number stands in for a row of chapter headings.
+  const sceneNumber = s => {
+    const c = chapterOf(s),
+      ci = bookChapters().indexOf(c);
+    return ci < 0 ? '' : roman(ci + 1) + '.' + (chapterScenes(c.id).indexOf(s) + 1);
+  };
   head.append(
-    h(
-      'tr',
-      {
-        className: 'grid-chapters'
-      },
-      h('th', {}),
-      runs(
-        s => s.parent,
-        s => chapterOf(s).name
-      ).map(r =>
-        h(
-          'th',
-          {
-            colSpan: r.span
-          },
-          r.name
-        )
-      )
-    ),
     h(
       'tr',
       {
@@ -101,6 +89,7 @@ function plotGrid(main) {
         h(
           'th',
           {},
+          h('span', { className: 'grid-num' }, sceneNumber(s)),
           h(
             'button',
             {
@@ -149,7 +138,8 @@ function plotGrid(main) {
                 render();
               }
             });
-          if (on) cell.style.background = color;
+          // A part of the plot shows as a small square in its color.
+          if (on) cell.style.setProperty('--plot', color);
           return h('td', {}, cell);
         })
       );

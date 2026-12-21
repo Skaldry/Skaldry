@@ -149,7 +149,7 @@ const HELP_WALKS = [
       'Select a passage in a scene and press Ctrl+Shift+R, click Revisit on the small toolbar above the selection, or right-click and choose Flag for revisit.',
       'To flag a whole scene or chapter, open its \u22ef menu and choose Flag scene to revisit or Flag chapter to revisit.',
       'Type a note in the card that opens and choose Done or press Ctrl+Enter. Click shaded text later to change the note, or right-click it to resolve the flag.',
-      'Revisit, at the right of the tabs above the page, lists every open flag in book order, folded under its scene: the passage on one line and your note below it. Click a flag to read it in full, edit the note or choose Show in scene. The check mark resolves it, and Show resolved brings back the ones you have finished.',
+      'Revisit, at the right of the tabs above the page, lists every open flag in book order under its scene: the passage, your note, when you flagged it and a link back to it. Click a flag to edit its note. Resolve puts it away, and the Resolved tab lists the ones you have finished.',
       'To turn a flag into a task, click the task icon beside it in Revisit, or right-click the shaded text.'
     ]
   ],

@@ -3,7 +3,7 @@
 // manuscript itself is never changed and exports are unaffected. A passage flag remembers the first
 // and last characters of the passage (spaces left out) and is found again with the same matching
 // Free write uses. A flag with no passage covers the whole scene or chapter. Resolved flags are kept
-// and shown only when "Show resolved" is on in the Revisit view.
+// and listed under the Resolved tab of the Revisit view.
 'use strict';
 
 const REVISIT_SNIP = 30; // characters kept from each end of a flagged passage

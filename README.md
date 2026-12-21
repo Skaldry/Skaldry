@@ -31,7 +31,7 @@ It runs on Windows, macOS and Linux, works entirely offline, and has no accounts
 - Format with bold, italic, underline, strikethrough, headings, alignment and lists. Select text to get a small formatting toolbar, or turn on the full toolbar from the View menu.
 - Give scenes a status (Draft, In revision or Final) and set word targets for scenes and chapters from their ⋯ menu.
 - Leave comments on passages. Hover a highlighted passage to read its comment. Comments never appear in exports.
-- **Revisit flags:** flag a passage (Ctrl+Shift+R, or Revisit on the selection toolbar), a scene or a chapter to come back to, with an optional note. Revisit in the rail lists every flag in book order, and resolved ones stay behind a Show resolved switch.
+- **Revisit flags:** flag a passage (Ctrl+Shift+R, or Revisit on the selection toolbar), a scene or a chapter to come back to, with an optional note. Revisit, beside the Write and Free write tabs, lists every open flag in book order, with resolved ones under their own tab.
 - **Tasks:** a to-do list for everything around the writing, as a board or a table. Columns start as To do, In progress and Done and can be renamed, reordered, added or deleted. Each task has a title, priority, due date and notes with @ links, and entries list the tasks that link to them.
 - Ctrl+N (File > New) makes a new scene, or on a Codex screen, the Timeline or Tasks, a new entry, event or task. Anything new opens with its name selected, ready to type.
 - Find and replace within a page, and search the whole project.
