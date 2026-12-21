@@ -317,6 +317,8 @@ function timelineView(main) {
         formatEventSpan(e) +
         (timelineLines().length > 1 ? ' \u00b7 ' + on.join(', ') : '');
       Object.assign(b.style, { left: left + 'px', width: w + 'px', top: 6 + row * BAR_ROW + 'px' });
+      // A solid diamond marks an event that happens in a scene; a hollow one, an event not yet written.
+      if ((e.scenes || []).some(id => records[id] && !records[id].trashed)) b.classList.add('in-scene');
       if (!barTooShort(barLabel(e), w)) return b;
       // A marker keeps exactly the width it was given, so it never runs over its own name or the next event.
       b.classList.add('mark');

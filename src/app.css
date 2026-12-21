@@ -6525,3 +6525,71 @@ section > .wide:has(> .otab) {
 .outline-status {
   white-space: nowrap;
 }
+
+/* ===== Timeline (December 2026 redesign) ===== */
+/* The chart sits on a sheet. Lanes are named in the title face; events are one-line labels led by a
+   diamond, solid when the event happens in a scene and hollow when it doesn't. No day gridlines. */
+section > .wide:has(> .tl-lanes) {
+  background: var(--ctl);
+  border: 1px solid color-mix(in srgb, var(--ln), var(--ctl) 35%);
+  border-radius: var(--radius-md);
+  padding: 18px 24px 8px;
+}
+.tl-lane-label {
+  background: var(--ctl);
+  border-right: 0;
+}
+.tl-lane-name {
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-weight: 700;
+}
+.tl-axis .tick {
+  padding-left: 6px;
+  border-left: 1px solid var(--ln);
+  font-size: var(--text-xs);
+  color: var(--mut);
+}
+.bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 2px 8px 2px 4px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  font-size: var(--text-xs);
+  text-overflow: ellipsis;
+}
+.bar::before {
+  content: '';
+  flex: none;
+  width: 8px;
+  height: 8px;
+  box-sizing: border-box;
+  transform: rotate(45deg);
+  border: 1px solid var(--ink);
+  background: var(--ctl);
+}
+.bar.in-scene::before {
+  background: var(--ink);
+}
+.bar:hover {
+  background: var(--hov);
+}
+.bar.on {
+  background: var(--sel);
+  color: var(--ink);
+  font-weight: 600;
+}
+.bar.mark {
+  justify-content: center;
+  padding: 0;
+  overflow: visible;
+}
+.bar.mark::before {
+  margin: 0;
+}
+.blab {
+  color: var(--ink);
+}
