@@ -691,12 +691,18 @@ document.addEventListener(
     if (!(e.ctrlKey || e.metaKey) || e.altKey || !ready) return;
     if (e.key === '[' || e.key === ']') {
       e.preventDefault();
-      togglePane(e.key === '[' ? 'l' : 'r');
+      if (e.key === '[') toggleRail();
+      else togglePane('r');
     }
   },
   true
 );
 
+// Ctrl+[ used to hide the left list; it now collapses the rail. Carry a collapsed choice over once.
+if (prefs.rcol == null) {
+  setPref('rcol', !!prefs.lhide);
+  if (prefs.lhide) setPref('lhide', false);
+}
 // The right panel used to have its own on/off setting; carry it over once.
 try {
   if (prefs.rhide == null && localStorage.getItem('skaldry-side') === '0') setPref('rhide', true);

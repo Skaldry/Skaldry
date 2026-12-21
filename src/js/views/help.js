@@ -12,8 +12,8 @@ const HELP_FEATURES = [
       'Give each scene a status (Draft, In revision or Final) in the side panel, and set a word target for a scene or chapter from its \u22ef menu.',
       'Set a point of view on a chapter and every scene in it follows, unless you have picked a different point of view for that scene.',
       'Select text and right-click to add a comment, or press Ctrl+Shift+M. Type @ in a comment to link to an entry, and hover over a commented passage to read its comment. Comments stay out of every export.',
-      'Flag anything you want to come back to. Select text and press Ctrl+Shift+R (or right-click and choose Flag for revisit), or flag a whole scene or chapter from its \u22ef menu. Flagged text is shaded blue; click it to add a note, then choose Done or press Ctrl+Enter (Cancel takes back a flag you just made). Right-click it to resolve it. Revisit, at the right of the tabs above the page, lists every flag in book order, folded under its scene (it can resolve a flag or make it a task), and a small flag marks flagged scenes and chapters in the binder. Flags never change your text and stay out of every export.',
-      'Free write, at the top of the Manuscript in the binder and the tab beside Write above the page, is one long page for writing without a scene or chapter. To turn part of it into a scene, select the text and right-click (or press Ctrl+Shift+S), or mark where the scene starts and ends by right-clicking or with Ctrl+Shift+B and Ctrl+Shift+E. Pick a chapter (or make a new one) and where the scene goes. The text is copied, and stays on the page shaded red with a note saying where it went.',
+      'Flag anything you want to come back to. Select text and press Ctrl+Shift+R (or right-click and choose Flag for revisit), or flag a whole scene or chapter from its \u22ef menu. Flagged text is shaded blue; click it to add a note, then choose Done or press Ctrl+Enter (Cancel takes back a flag you just made). Right-click it to resolve it. Revisit, at the right of the tabs above the page, lists every flag in book order, folded under its scene (it can resolve a flag or make it a task), and a small flag marks flagged scenes and chapters in the Write sidebar. Flags never change your text and stay out of every export.',
+      'Free write, under Manuscript in the rail and the tab beside Write above the page, is one long page for writing without a scene or chapter. To turn part of it into a scene, select the text and right-click (or press Ctrl+Shift+S), or mark where the scene starts and ends by right-clicking or with Ctrl+Shift+B and Ctrl+Shift+E. Pick a chapter (or make a new one) and where the scene goes. The text is copied, and stays on the page shaded red with a note saying where it went.',
       'Type @ while writing to link to a character, plot, location, note or fact. Rename the entry later and every @ mention of it updates in your scenes, entries and comments. Skaldry saves a version of each scene before changing it. In a title or another one-line box, @ suggests names too and types the one you pick as plain text.',
       'Keep a record open beside the scene you are writing in the reference panel (View > Reference panel), or open any scene or record in a window of its own with Ctrl+Shift+O.',
       'View > Focus mode hides everything except your writing. Press Esc to come back.',
@@ -48,7 +48,7 @@ const HELP_FEATURES = [
   [
     'Tasks',
     [
-      'Tasks, under Planning in the binder, is a to-do list for the work around the writing, such as research or a redraft. Show it as a board or a table.',
+      'Tasks, with the Planning views in the rail, is a to-do list for the work around the writing, such as research or a redraft. Show it as a board or a table.',
       'Columns start as To do, In progress and Done. Rename, move or delete one from its \u22ef menu, or click Add column. Deleting a column moves its tasks to another column first; no task is deleted.',
       'Drag cards to reorder them or move them between columns, or change Status in the table.',
       'Click a task to open it. Set a priority and a due date, and write notes with @ links to entries. An entry\u2019s page lists the tasks that link to it.',
@@ -58,7 +58,7 @@ const HELP_FEATURES = [
   [
     'The Codex',
     [
-      'The Codex holds your characters, plots, locations, World Notes, knowledge and research. Each entry has its own page and document, and the Memory section of the binder opens them.',
+      'The Codex holds your characters, plots, locations, World Notes, knowledge and research. Each entry has its own page and document, and the Memory views in the rail open them, with each type’s entries listed beside the rail.',
       'Make a new entry with the + button at the top of each sidebar, or press Ctrl+N. The same row has buttons for New category and for sorting. On Research, Ctrl+N opens Add files.',
       'File any entry into a category, add folders inside a category, and drag an entry onto a category or folder to move it there. Drag a category or folder heading to change its order. Folders stay inside their own category.',
       'Locations, plots and World Notes nest: drag one onto the middle of another of the same kind to put it inside, or onto empty space in the list to bring it back to the top. Collapse any entry with children using its arrow.',
@@ -95,8 +95,8 @@ const HELP_FEATURES = [
   [
     'Look and layout',
     [
-      'The binder on the left opens every view: Planning (Board, Outline, Timeline, Tasks), the Manuscript, and Memory (the Codex), with Trash at the bottom. Hide it with Ctrl+[ and it becomes a slim rail of icons in the same order; the arrow at the bottom brings it back. Write and Free write are tabs above the page, beside Revisit; Focus mode is in the View menu. Ctrl+1 to Ctrl+9 open Write, Board, Outline, Timeline and the first five Codex views.',
-      'Drag the edge of either sidebar to resize it, and double-click the edge to reset it. Hide the left sidebar with Ctrl+[ and the right panel with Ctrl+], or use the arrow on the edge. In a window narrower than about 1,200 pixels the right panel steps aside on its own and comes back when the window is wider; showing or hiding it yourself always wins.',
+      'The rail on the left opens every view: Planning (Board, Outline, Timeline, Tasks), the Manuscript (Write and Free write), and Memory (the Codex), with Trash at the bottom. Beside it, a list shows what is on the open screen: chapters and scenes on Write, or a Codex type’s entries. The Timeline has none: click an event on the chart to open it, and use New event in its toolbar. Collapse at the foot of the rail, or Ctrl+[, shrinks it to icons; the same button, now an arrow pointing right, expands it again. The list stays beside the rail either way. Clicking an icon always shows that screen\u2019s list. Click the open screen\u2019s icon again to hide its list, and again to bring it back (or use View > Sidebar list). Write and Free write are tabs above the page, beside Revisit; Focus mode is in the View menu. Ctrl+1 to Ctrl+9 open Write, Board, Outline, Timeline and the first five Codex views.',
+      'Drag the edge of either sidebar to resize it, and double-click the edge to reset it. Collapse the rail with Ctrl+[ or the arrow at its foot, and hide the right panel with Ctrl+] or the arrow on its edge. In a window narrower than about 1,200 pixels the right panel steps aside on its own and comes back when the window is wider; showing or hiding it yourself always wins.',
       'Choose Match system, Light or Dark in Settings > Appearance. Match system switches between Light and Dark with your computer. For another look, use your own colors: pick a background and an accent, and Skaldry chooses readable text and the remaining colors.',
       'Everything you write sits on a writing sheet, a bordered page set apart from the title and fields around it. Scenes, Free write, events, Codex entries, tasks and the reference panel each have one, and a chapter is one sheet with its scene names dividing it. In Write and Free write the formatting toolbar stays pinned above the page; elsewhere it sits at the top of the sheet. Focus mode keeps the sheet.',
       'Settings (Ctrl+,) has four tabs: Appearance, Writing, Story and Organize.',
@@ -136,7 +136,7 @@ const HELP_WALKS = [
   [
     'Write freely, then make scenes',
     [
-      'Click Free write at the top of the Manuscript in the binder, or its tab above the page, and write. It saves like any scene.',
+      'Click Free write in the rail, or its tab above the page, and write. It saves like any scene.',
       'When a passage is ready, select it and press Ctrl+Shift+S, or right-click and choose Make scene from selection.',
       'For a long passage, put the cursor where the scene starts and press Ctrl+Shift+B, then where it ends and press Ctrl+Shift+E.',
       'Pick a chapter, or make a new one, and choose where the scene goes in it.',
@@ -156,7 +156,7 @@ const HELP_WALKS = [
   [
     'Keep a task list',
     [
-      'Open Tasks in the binder and click New task or press Ctrl+N, or use New task at the bottom of a column.',
+      'Open Tasks from the rail and click New task or press Ctrl+N, or use New task at the bottom of a column.',
       'Type a title, then set the status, a priority and a due date if you want them.',
       'Write notes or steps below. Type @ to link a character, place or other entry.',
       'Close the window with Esc or the \u00d7. Drag the card to another column as the work moves along.',
@@ -175,7 +175,7 @@ const HELP_WALKS = [
   [
     'Reorder scenes and chapters',
     [
-      'In the binder or the Outline tree, drag a scene above or below another, or onto a chapter to move it there.',
+      'In the Write sidebar or the Outline tree, drag a scene above or below another, or onto a chapter to move it there.',
       'Drag a chapter next to another chapter to move it. With acts turned on, a chapter dropped on an act heading goes to the end of that act.',
       'A line shows where the item will land, and a soft highlight shows when it will go inside.',
       'Skaldry renumbers the scenes in each chapter after every move.'

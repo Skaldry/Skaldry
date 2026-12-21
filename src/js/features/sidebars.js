@@ -28,7 +28,7 @@ function setupPane(el, side) {
   if (w) el.style.width = Math.max(min, Math.min(max, w)) + 'px';
   if (side === 'r' ? !sideOpen() : side === 'l' && prefs.lhide) {
     el.classList.add('hide');
-    // The rail beside it has its own button to bring the sidebar back.
+    // Clicking the screen's icon in the rail brings it back.
     if (left) return;
     // The reopen control matches the collapse tab: same outlined tab, same place on the edge.
     const strip = h(
@@ -57,7 +57,8 @@ function setupPane(el, side) {
       'aria-label': 'Resize',
       title: 'Drag to resize. Double-click to reset.'
     },
-    side === 'f'
+    // The left list hides from its icon in the rail (or View > Sidebar list).
+    side !== 'r'
       ? null
       : h(
           'button',

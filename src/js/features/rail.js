@@ -1,6 +1,7 @@
-// The icon rail down the left edge, on every screen: Planning, Manuscript and Memory divided by short
-// rules, with Trash at the bottom. The open screen's list sits beside it (binder.js); Ctrl+[ hides that
-// list, and the button at the bottom of the rail brings it back.
+// The rail down the left edge, on every screen: Planning, Manuscript and Memory, with Trash at the
+// bottom. Expanded, it names each view under its group's heading; collapsed (Ctrl+[, or the button at
+// its foot), it is icons alone with short rules between the groups. Either way, the open screen's list
+// sits beside it (binder.js). Clicking the open screen's icon again hides or shows that list.
 'use strict';
 
 const RAIL_ICONS = {
@@ -38,11 +39,17 @@ const RAIL_SHORTCUTS = [
   'Knowledge',
   'Research'
 ];
-// A Memory view is a list of entries, so opening one (from the rail, or Ctrl+5 to Ctrl+9) shows the
-// sidebar again if it was hidden.
+// Opening a screen (from the rail, or Ctrl+1 to Ctrl+9) shows its list, with the rail as it was.
+// Opening the screen already open hides or shows its list instead.
 function goView(v) {
-  if (prefs.lhide && MEMORY_VIEWS.includes(v)) setPref('lhide', false);
+  if (v === view && $('main') && $('main').querySelector(':scope > nav')) return togglePane('l');
+  if (prefs.lhide) setPref('lhide', false);
   view = v;
+  render();
+}
+// Collapse the rail to icons, or expand it to show names.
+function toggleRail() {
+  setPref('rcol', !prefs.rcol);
   render();
 }
 const railIcon = paths => {
@@ -55,7 +62,7 @@ const railIcon = paths => {
 function drawRail() {
   const main = $('main');
   if (!main || main.querySelector('.rail')) return;
-  const list = main.querySelector(':scope > nav');
+  const open = !prefs.rcol;
   const button = (v, label, on) => {
     const k = RAIL_SHORTCUTS.indexOf(v),
       tip = k >= 0 && k < 9 ? label + ' (Ctrl+' + (k + 1) + ')' : label;
@@ -68,35 +75,45 @@ function drawRail() {
         'aria-current': on ? 'page' : null,
         onclick: () => goView(v)
       },
-      railIcon(RAIL_ICONS[v])
+      railIcon(RAIL_ICONS[v]),
+      open ? h('span', { className: 'rail-label' }, label) : null
     );
   };
-  const rule = () => h('span', { className: 'rail-divider', 'aria-hidden': 'true' });
+  // Each group opens with its name when expanded, and a short rule when collapsed.
+  const group = name =>
+    open
+      ? h('p', { className: 'rail-heading' }, name)
+      : h('span', { className: 'rail-divider', 'aria-hidden': 'true' });
   const rail = h(
     'div',
-    { className: 'rail', role: 'navigation', 'aria-label': 'Binder' },
+    { className: 'rail' + (open ? ' open' : ''), role: 'navigation', 'aria-label': 'Views' },
+    open ? group('Planning') : null,
     PLANNING_VIEWS.map(v => button(v, v, view === v)),
-    rule(),
-    button('Write', 'Manuscript', view === 'Write'),
+    group('Manuscript'),
+    button('Write', 'Write', view === 'Write'),
     button('Free write', 'Free write', view === 'Free write'),
-    rule(),
+    group('Memory'),
     MEMORY_VIEWS.map(v => button(v, binderName(v), view === v)),
     h('span', { className: 'rail-spacer' }),
-    button('Trash', 'Trash', view === 'Trash'),
-    // With the sidebar hidden, this brings the screen's list back.
-    list && prefs.lhide
-      ? h(
-          'button',
-          {
-            className: 'rail-button rail-toggle',
-            title: 'Show the sidebar (Ctrl+[)',
-            'aria-label': 'Show the sidebar',
-            'aria-expanded': 'false',
-            onclick: () => togglePane('l')
-          },
-          railIcon('<path d="M7.5 5l5 5-5 5"/>')
-        )
-      : null
+    // Trash and the toggle stay pinned at the foot while the views above them scroll in a short window.
+    h(
+      'div',
+      { className: 'rail-foot' },
+      button('Trash', 'Trash', view === 'Trash'),
+      // One button collapses and expands the rail, in the same place, its arrow pointing the way it goes.
+      h(
+        'button',
+        {
+          className: 'rail-button rail-toggle',
+          title: (open ? 'Collapse' : 'Expand') + ' (Ctrl+[)',
+          'aria-label': open ? 'Collapse' : 'Expand',
+          'aria-expanded': String(open),
+          onclick: toggleRail
+        },
+        railIcon(open ? '<path d="M12.5 5l-5 5 5 5"/>' : '<path d="M7.5 5l5 5-5 5"/>'),
+        open ? h('span', { className: 'rail-label' }, 'Collapse') : null
+      )
+    )
   );
   main.prepend(rail);
 }

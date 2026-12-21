@@ -279,17 +279,6 @@ function timelineView(main) {
     ev = records[uiState.ev],
     f = uiState.tf || (uiState.tf = {}),
     all_ = recordsOf('event').sort((a, b) => eventMoment(a) - eventMoment(b) || a.order - b.order);
-  const nav = h(
-    'nav',
-    {},
-    makeButton('New event', () => newEvent()),
-    all_.map(e =>
-      navItem(e, '', ev && ev.id === e.id, () => {
-        uiState.ev = e.id;
-        render();
-      })
-    )
-  );
   const vis = all_.filter(e => eventMatchesFilter(e, f));
   let chart = h('p', {}, all_.length ? 'No events match these filters.' : 'No events yet. Add one to begin.');
   if (vis.length) {
@@ -324,9 +313,15 @@ function timelineView(main) {
       b.classList.add('mark');
       b.textContent = '';
       b.setAttribute('aria-label', barLabel(e));
-      const l = h('span', { className: 'blab' }, barLabel(e));
-      Object.assign(l.style, { left: left + w + LABEL_GAP + 'px', top: 11 + row * BAR_ROW + 'px' });
-      return [b, l];
+      // The name beside a marker opens the event too: its box reaches back under the marker, so the whole
+      // stretch from the marker to the end of the name is one target.
+      const l = h('span', { className: 'blab', 'aria-hidden': 'true', onclick: () => b.click() }, barLabel(e));
+      Object.assign(l.style, {
+        left: left + 'px',
+        paddingLeft: w + LABEL_GAP + 'px',
+        top: 11 + row * BAR_ROW + 'px'
+      });
+      return [l, b];
     };
     const laneRow = lane => {
       const { placed, rows } = stackLane(lane.events, min, ppd);
@@ -462,6 +457,7 @@ function timelineView(main) {
       customFieldsSection(ev),
       makeButton('Delete event\u2026', () => confirmDelete(ev))
     );
-  main.append(nav, h('section', {}, chart, edit));
+  // No list beside the rail here: events open from the chart, and New event is in the toolbar.
+  main.append(h('section', {}, chart, edit));
   timelineToolbar(main);
 }

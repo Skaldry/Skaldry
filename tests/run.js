@@ -392,42 +392,56 @@ test('the rail lists every view, opens them, and Ctrl+number jumps', async () =>
   await t.ready();
   t.ev("createRecord('char',{name:'Nora'});render()");
   assert.ok(!t.q('header .tab').length, 'no tab row');
-  // The rail is always there: Planning, Manuscript and Memory divided by rules, Trash at the bottom.
-  const rail = () => t.q('.rail > *').map(b => b.getAttribute('aria-label') || b.className);
-  assert.deepEqual(rail(), ['Board', 'Outline', 'Timeline', 'Tasks', 'rail-divider', 'Manuscript', 'Free write', 'rail-divider', 'Characters', 'Plots', 'Locations', 'World notes', 'Knowledge', 'Research', 'rail-spacer', 'Trash']);
+  // The rail is always there. Expanded, it names each view under Planning, Manuscript and Memory.
+  const rail = () => t.q('.rail > :not(.rail-foot), .rail-foot > *').map(b => b.getAttribute('aria-label') || b.textContent || b.className);
+  assert.ok(t.q('.rail.open').length, 'expanded to start');
+  assert.deepEqual(rail(), ['Planning', 'Board', 'Outline', 'Timeline', 'Tasks', 'Manuscript', 'Write', 'Free write', 'Memory', 'Characters', 'Plots', 'Locations', 'World notes', 'Knowledge', 'Research', 'rail-spacer', 'Trash', 'Collapse']);
+  assert.equal(t.q('.rail .rail-button[aria-label="Tasks"] .rail-label')[0].textContent, 'Tasks', 'each icon has its name');
   t.q('.rail .rail-button[aria-label="Free write"]')[0].click();
   assert.equal(t.ev('view'), 'Free write');
   assert.ok(!t.q('main > nav').length, 'Free write has the rail alone');
-  // A Codex type's entries sit in the sidebar beside the rail, which stays.
+  // A Codex type's entries sit in the list beside the rail.
   t.q('.rail .rail-button[aria-label="Characters"]')[0].click();
   assert.equal(t.ev('view'), 'Characters');
   assert.equal(t.q('.rail .rail-button.on')[0].getAttribute('aria-label'), 'Characters');
   assert.ok(t.q('main > nav.binder:not(.hide) [data-id]').length, 'the entries list beside the rail');
   assert.equal(t.q('main > nav.binder .nav-title')[0].textContent, 'Characters', 'under the name of the list');
+  assert.ok(!t.q('main > .resize-handle.on-left .collapse-tab').length, 'the list has no collapse button of its own');
   // Write lists the manuscript with the book's word count.
-  t.q('.rail .rail-button[aria-label="Manuscript"]')[0].click();
+  t.q('.rail .rail-button[aria-label="Write"]')[0].click();
   assert.equal(t.q('main > nav.binder-manuscript .binder-label span')[0].textContent, 'Manuscript');
   t.key('3', {
     ctrlKey: true
   });
   assert.equal(t.ev('view'), 'Outline');
   assert.equal(t.q('.rail .rail-button.on')[0].getAttribute('aria-label'), 'Outline');
-  // Ctrl+[ hides the list and keeps the rail; the button at its foot brings the list back.
+  // Collapse and expand from the same button at the foot of the rail, or Ctrl+[. The list stays.
   t.key('5', { ctrlKey: true });
-  t.key('[', { ctrlKey: true });
-  assert.ok(t.ev('prefs.lhide') && t.q('main > nav.hide').length && t.q('.rail').length, 'list hidden, rail stays');
-  assert.equal(rail().pop(), 'Show the sidebar');
   t.q('.rail .rail-toggle')[0].click();
-  assert.ok(!t.ev('prefs.lhide') && !t.q('main > nav.hide').length && !t.q('.rail .rail-toggle').length, 'the list is back');
-  // With the list hidden, a Memory icon shows it again; other icons leave it hidden.
-  t.key('[', { ctrlKey: true });
-  t.q('.rail .rail-button[aria-label="Board"]')[0].click();
-  assert.ok(t.ev('prefs.lhide'), 'Board leaves the list hidden');
+  assert.ok(t.ev('prefs.rcol') && !t.q('.rail.open').length, 'collapsed: icons alone');
+  assert.ok(!t.q('.rail .rail-label, .rail .rail-heading').length, 'no names when collapsed');
+  assert.ok(t.q('main > nav.binder:not(.hide) [data-id]').length, 'the list stays beside the collapsed rail');
+  assert.deepEqual(rail(), ['Board', 'Outline', 'Timeline', 'Tasks', 'rail-divider', 'Write', 'Free write', 'rail-divider', 'Characters', 'Plots', 'Locations', 'World notes', 'Knowledge', 'Research', 'rail-spacer', 'Trash', 'Expand']);
+  // Collapsed, a Memory icon opens its list and the rail stays collapsed.
   t.q('.rail .rail-button[aria-label="Plots"]')[0].click();
-  assert.ok(!t.ev('prefs.lhide') && t.q('main > nav.binder:not(.hide)').length, 'Plots shows its list');
+  assert.equal(t.ev('view'), 'Plots');
+  assert.ok(t.ev('prefs.rcol') && !t.q('.rail.open').length, 'still icons alone');
+  assert.ok(t.q('main > nav.binder:not(.hide)').length, 'with the plot list beside it');
+  // Clicking the open screen's icon again hides its list, and again brings it back.
+  t.q('.rail .rail-button[aria-label="Plots"]')[0].click();
+  assert.ok(t.ev('prefs.lhide') && t.q('main > nav.hide').length && t.ev('view') === 'Plots', 'list hidden');
+  t.q('.rail .rail-button[aria-label="Board"]')[0].click();
+  t.q('.rail .rail-button[aria-label="Characters"]')[0].click();
+  assert.ok(!t.ev('prefs.lhide') && t.q('main > nav.binder:not(.hide)').length, 'another screen\'s icon always shows its list');
+  t.q('.rail .rail-button[aria-label="Characters"]')[0].click();
+  t.q('.rail .rail-button[aria-label="Write"]')[0].click();
+  assert.ok(t.ev('prefs.rcol') && !t.ev('prefs.lhide') && t.q('main > nav.binder-manuscript:not(.hide)').length, 'Write shows the manuscript beside the collapsed rail');
+  t.q('.rail .rail-toggle')[0].click();
+  assert.ok(!t.ev('prefs.rcol') && t.q('.rail.open').length, 'the same button expands it');
   t.key('[', { ctrlKey: true });
-  t.key('5', { ctrlKey: true });
-  assert.ok(!t.ev('prefs.lhide'), 'Ctrl+5 opens Characters with its list too');
+  assert.ok(t.ev('prefs.rcol'), 'Ctrl+[ collapses');
+  t.key('[', { ctrlKey: true });
+  assert.ok(!t.ev('prefs.rcol'), 'and expands');
 });
 test('sidebars resize, collapse to a strip, and remember both', async () => {
   const t = boot({
@@ -439,12 +453,10 @@ test('sidebars resize, collapse to a strip, and remember both', async () => {
   assert.ok(t.q("main > .resize-handle.on-left").length && t.q("main > .resize-handle.on-right").length, 'handles on both sides');
   t.ev("setPref('lw',320);render()");
   assert.equal(t.q('main > nav')[0].style.width, '320px');
-  t.key('[', {
-    ctrlKey: true
-  });
-  assert.ok(t.q('main > nav.hide').length && t.q('main > .rail').length, 'left collapses to the rail');
-  t.q('main > .rail .rail-toggle')[0].click();
-  assert.ok(!t.q('main > nav.hide').length, 'the rail brings it back');
+  t.q('main > .rail .rail-button.on')[0].click();
+  assert.ok(t.q('main > nav.hide').length && t.q('main > .rail').length && t.ev("view") === 'Write', 'the open screen\'s icon hides its list');
+  t.q('main > .rail .rail-button.on')[0].click();
+  assert.ok(!t.q('main > nav.hide').length, 'and brings it back');
   t.key(']', {
     ctrlKey: true
   });
@@ -1615,7 +1627,7 @@ test('timeline time of day: optional, sorts same-day events, saved as HH:MM, old
     window.B=createRecord('event',{name:'Morning',start:5,end:5,startTime:'08:15',cast:[],plots:[],scenes:[]});
     window.C=createRecord('event',{name:'All day',start:5,end:5,cast:[],plots:[],scenes:[]});
     view='Timeline';render()`);
-  assert.deepEqual(t.q('nav .item-name').map(x => x.textContent.trim()).filter(n => /Evening|Morning|All day/.test(n)), ['All day', 'Morning', 'Evening'], 'same-day events in time order, untimed first');
+  assert.deepEqual(t.ev("recordsOf('event').sort((a, b) => eventMoment(a) - eventMoment(b) || a.order - b.order).map(e => e.name)").filter(n => /Evening|Morning|All day/.test(n)), ['All day', 'Morning', 'Evening'], 'same-day events in time order, untimed first');
   const tops = n => t.q('.tl-lane .bar').find(b => (b.getAttribute('aria-label') || b.textContent).startsWith(n)).style.top;
   assert.ok(parseInt(tops('Morning')) < parseInt(tops('Evening')), 'the earlier event stacks above the later one');
   assert.ok(t.q('.tl-lane .bar, .tl-lane .blab').some(x => /Morning \u00b7 8:15/.test(x.textContent + (x.getAttribute('aria-label') || ''))), 'the time shows on the chart');
@@ -1756,7 +1768,7 @@ test('Help covers Revisit and Tasks, and the shortcuts list has every menu short
   await t.ready();
   t.ev("view='Help';uiState.helpTab='Features';render()");
   const text = t.q('.help')[0].textContent;
-  assert.ok(/Revisit, at the right of the tabs/.test(text) && /Ctrl\+Shift\+R/.test(text) && /Tasks, with the Planning icons/.test(text), 'Features mention Revisit and Tasks');
+  assert.ok(/Revisit, at the right of the tabs/.test(text) && /Ctrl\+Shift\+R/.test(text) && /Tasks, with the Planning views/.test(text), 'Features mention Revisit and Tasks');
   assert.ok(!/\u2014/.test(text), 'no long dashes in Help');
   t.ev("uiState.helpTab='Walkthroughs';render()");
   const walks = t.q('.walk summary').map(x => x.textContent);
@@ -1944,7 +1956,8 @@ test('a new event shows on the chart under the name being typed, and is saved st
   const t = boot({ files, project: '/home/u/Book' });
   await t.ready();
   t.ev("view='Timeline';render()");
-  t.q('nav button').find(b => b.textContent === 'New event').click();
+  assert.ok(!t.q('main > nav').length, 'no event list beside the rail');
+  t.q('.view-toolbar button').find(b => b.textContent === 'New event').click();
   assert.equal(t.q('.tl-lane:not(.tl-axis) .bar').length, 1, 'the new event is on the chart at once');
   const title = t.q('.timeline-event textarea.title')[0];
   assert.equal(t.w.document.activeElement, title, 'its name is ready to type');
@@ -1969,7 +1982,10 @@ test('short events are slim markers that keep their width, so they never cover a
   assert.ok(mark && mark.classList.contains('mark'), 'a one-day event on a long chart is a marker');
   assert.equal(parseFloat(mark.style.width), t.ev('MIN_BAR'), 'drawn at the marker width the layout counted');
   const label = t.q('.tl-lane:not(.tl-axis) .blab').find(l => l.textContent === 'Arrival');
-  assert.ok(parseFloat(label.style.left) >= parseFloat(mark.style.left) + t.ev('MIN_BAR'), 'its name starts after the marker');
+  assert.ok(parseFloat(label.style.left) + parseFloat(label.style.paddingLeft) >= parseFloat(mark.style.left) + t.ev('MIN_BAR'), 'its name starts after the marker');
+  assert.equal(label.style.left, mark.style.left, 'and its target reaches back to the marker');
+  label.click();
+  assert.equal(t.ev("records[uiState.ev] && records[uiState.ev].name"), 'Arrival', 'clicking the name opens the event');
   const wide = bars.find(b => b.textContent === 'The long crossing');
   assert.ok(wide && !wide.classList.contains('mark'), 'a long event keeps its name inside the bar');
 });
