@@ -154,34 +154,14 @@ function chapterFlow(c, page) {
     }
   });
 }
-function writeView(main) {
-  main.className = 'w';
-  const s0 = records[uiState.Write],
-    scene = s0 && !s0.trashed ? s0 : null;
+// The manuscript's part of the binder: the book's chapters and their scenes. Outside Write it lists the
+// chapters only (full = false), so Planning and Memory stay in view.
+function manuscriptNav(full) {
   const nav = h(
     'nav',
     {},
-    // With word counts hidden, a series still names its book here; a single novel shows nothing.
-    countsOn() || (seriesOn() && currentBook())
-      ? h(
-          'div',
-          {
-            className: 'tot'
-          },
-          h('small', {}, seriesOn() && currentBook() ? currentBook().name : 'Novel'),
-          countsOn()
-            ? h(
-                'strong',
-                {
-                  id: 'novelwc'
-                },
-                formatNumber(seriesOn() ? bookWords() : total()) + ' words'
-              )
-            : null
-        )
-      : null,
-    makeButton('New chapter', () => openRecord(createRecord('chapter')), 'newb'),
-    actsOn() ? makeButton('New act', () => (addAct(), render()), 'newb') : null,
+    full ? makeButton('New chapter', () => openRecord(createRecord('chapter')), 'newb') : null,
+    full && actsOn() ? makeButton('New act', () => (addAct(), render()), 'newb') : null,
     bookChapters().map((c, i, list) => [
       actHeading(list, i),
       h(
@@ -189,34 +169,57 @@ function writeView(main) {
         {
           className: 'nav-row'
         },
-        navItem(c, '', uiState.Write === c.id, () => openRecord(c.id), countsOn() ? chapterWords(c.id) : null),
-        h(
-          'button',
-          {
-            className: 'group-add',
-            title: 'New scene in ' + c.name,
-            'aria-label': 'New scene in ' + c.name,
-            onclick: () =>
-              openRecord(
-                createRecord('scene', {
-                  parent: c.id,
-                  cast: []
-                })
-              )
-          },
-          '+'
-        )
+        navItem(
+          c,
+          '',
+          full && uiState.Write === c.id,
+          () => openRecord(c.id),
+          countsOn() ? chapterWords(c.id) : null
+        ),
+        full
+          ? h(
+              'button',
+              {
+                className: 'group-add',
+                title: 'New scene in ' + c.name,
+                'aria-label': 'New scene in ' + c.name,
+                onclick: () =>
+                  openRecord(
+                    createRecord('scene', {
+                      parent: c.id,
+                      cast: []
+                    })
+                  )
+              },
+              '+'
+            )
+          : null
       ),
-      recordsOf('scene')
+      (full ? recordsOf('scene') : [])
         .filter(s => s.parent === c.id)
-        .map(s => navItem(s, '\u2003', uiState.Write === s.id, () => openRecord(s.id), countsOn() ? words(s.text) : null))
+        .map(s =>
+          navItem(
+            s,
+            '\u2003',
+            uiState.Write === s.id,
+            () => openRecord(s.id),
+            countsOn() ? words(s.text) : null
+          )
+        )
     ])
   );
   // A series shows one book at a time; acts with no chapters yet still get a heading.
   nav.prepend(bookPicker());
   nav.append(...emptyActs().map(a => actRow(a)));
   // Scenes and chapters drag to reorder; a chapter dropped on an act heading moves into that act.
-  wireSceneRowDrag(nav, '[data-id]');
+  if (full) wireSceneRowDrag(nav, '[data-id]');
+  return nav;
+}
+function writeView(main) {
+  main.className = 'w';
+  const s0 = records[uiState.Write],
+    scene = s0 && !s0.trashed ? s0 : null;
+  const nav = manuscriptNav(true);
   const page = h('div', {
       className: 'page'
     }),
@@ -336,7 +339,9 @@ function writeView(main) {
     );
     chapterFlow(scene, page);
     // A chapter's side panel holds its custom fields, the same way a scene's does.
-    side.append(panelSection('chapter-fields', 'Fields', customFieldsSection(scene) || noFieldsYet('chapter')));
+    side.append(
+      panelSection('chapter-fields', 'Fields', customFieldsSection(scene) || noFieldsYet('chapter'))
+    );
     requestAnimationFrame(() => main.querySelectorAll('textarea.sum').forEach(autoGrow));
     return;
   }
@@ -592,14 +597,27 @@ const STATUS = [
   ['revised', 'In revision'],
   ['final', 'Final']
 ];
+// Status by shape and word: ○ Draft, ◐ In revision, ● Final. Readable in any theme, by color-blind
+// writers, and in print.
+const STATUS_MARK = { draft: '\u25cb', revised: '\u25d0', final: '\u25cf' };
+const statusName = s => (STATUS.find(x => x[0] === s.status) || [])[1];
 const statusDot = s =>
-  s && s.status && s.status !== ''
-    ? h('span', {
-        className: 'status-dot st-' + s.status,
-        title: 'Status: ' + STATUS.find(x => x[0] === s.status)[1],
-        role: 'img',
-        'aria-label': 'Status: ' + STATUS.find(x => x[0] === s.status)[1]
-      })
+  s && STATUS_MARK[s.status]
+    ? h(
+        'span',
+        {
+          className: 'status-dot st-' + s.status,
+          title: 'Status: ' + statusName(s),
+          role: 'img',
+          'aria-label': 'Status: ' + statusName(s)
+        },
+        STATUS_MARK[s.status]
+      )
+    : null;
+// The mark followed by its word, for the Outline's Status column and the Board's cards.
+const statusMark = s =>
+  s && STATUS_MARK[s.status]
+    ? h('span', { className: 'status-mark st-' + s.status }, STATUS_MARK[s.status] + '\u2002' + statusName(s))
     : null;
 const sceneStatusPick = scene =>
   selectField('Status', scene.status || '', STATUS, v => {

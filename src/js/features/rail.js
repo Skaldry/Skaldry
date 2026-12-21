@@ -1,4 +1,5 @@
-// The rail down the left edge: every view, icons only or with labels.
+// The icon rail: the binder collapsed (Ctrl+[). The same groups in the same order (Planning, Manuscript,
+// Memory) divided by short rules, with Trash and the button that brings the binder back at the bottom.
 'use strict';
 
 const RAIL_ICONS = {
@@ -20,17 +21,15 @@ const RAIL_ICONS = {
   Knowledge:
     '<path d="M7.2 13.2c-1.6-1-2.7-2.8-2.7-4.8a5.5 5.5 0 0 1 11 0c0 2-1.1 3.8-2.7 4.8v1.6H7.2z"/><path d="M7.6 17.2h4.8"/>',
   Research:
-    '<path d="M13.8 7.2l-5.9 5.9a1.6 1.6 0 0 0 2.3 2.3l6.4-6.4a3 3 0 0 0-4.3-4.3l-6.6 6.6a4.4 4.4 0 0 0 6.2 6.2l5.4-5.4"/>'
+    '<path d="M13.8 7.2l-5.9 5.9a1.6 1.6 0 0 0 2.3 2.3l6.4-6.4a3 3 0 0 0-4.3-4.3l-6.6 6.6a4.4 4.4 0 0 0 6.2 6.2l5.4-5.4"/>',
+  Trash: '<path d="M4 6h12M8 6V4h4v2M5.5 6l.8 10.5h7.4L14.5 6"/>'
 };
-// The views in rail order. The Codex types show a count.
-const RAIL_VIEWS = [
+// Ctrl+1 to Ctrl+9 keep the views they always had: Write, then Board, Outline and Timeline, then the Codex.
+const RAIL_SHORTCUTS = [
   'Write',
-  'Free write',
   'Board',
   'Outline',
   'Timeline',
-  'Tasks',
-  'Revisit',
   'Characters',
   'Plots',
   'Locations',
@@ -38,112 +37,56 @@ const RAIL_VIEWS = [
   'Knowledge',
   'Research'
 ];
-const RAIL_COUNT = {
-  Characters: 'char',
-  Plots: 'plot',
-  Locations: 'place',
-  'World Notes': 'note',
-  Knowledge: 'fact',
-  Research: 'research'
-};
-// Ctrl+1 to Ctrl+9 follow rail order. Free write, Tasks and Revisit have no number, so the others keep
-// the ones they had.
-const RAIL_UNNUMBERED = ['Free write', 'Tasks', 'Revisit'];
-const RAIL_SHORTCUTS = RAIL_VIEWS.filter(v => !RAIL_UNNUMBERED.includes(v));
 function goView(v) {
   view = v;
   render();
 }
+const railIcon = paths => {
+  const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  s.setAttribute('viewBox', '0 0 20 20');
+  s.setAttribute('aria-hidden', 'true');
+  s.innerHTML = paths;
+  return s;
+};
 function drawRail() {
   const main = $('main');
-  if (!main || main.querySelector('.rail')) return;
-  const open = !!prefs.rail,
-    icon = (paths, cls) => {
-      const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-      s.setAttribute('viewBox', '0 0 20 20');
-      s.setAttribute('aria-hidden', 'true');
-      if (cls) s.setAttribute('class', cls);
-      s.innerHTML = paths;
-      return s;
-    };
+  if (!main || main.querySelector('.rail') || !prefs.lhide) return;
+  const button = (v, label, on) => {
+    const k = RAIL_SHORTCUTS.indexOf(v),
+      tip = k >= 0 && k < 9 ? label + ' (Ctrl+' + (k + 1) + ')' : label;
+    return h(
+      'button',
+      {
+        className: 'rail-button' + (on ? ' on' : ''),
+        title: tip,
+        'aria-label': label,
+        'aria-current': on ? 'page' : null,
+        onclick: () => goView(v)
+      },
+      railIcon(RAIL_ICONS[v])
+    );
+  };
+  const rule = () => h('span', { className: 'rail-divider', 'aria-hidden': 'true' });
   const rail = h(
     'div',
-    {
-      className: 'rail' + (open ? ' open' : ''),
-      role: 'navigation',
-      'aria-label': 'Views'
-    },
-    RAIL_VIEWS.map(v => {
-      const k = RAIL_SHORTCUTS.indexOf(v),
-        tip = k >= 0 && k < 9 ? v + ' (Ctrl+' + (k + 1) + ')' : v,
-        b = h(
-          'button',
-          {
-            className: 'rail-button' + (view === v ? ' on' : ''),
-            title: tip,
-            'aria-label': v,
-            'aria-current': view === v ? 'page' : null,
-            onclick: () => goView(v)
-          },
-          icon(RAIL_ICONS[v]),
-          h(
-            'span',
-            {
-              className: 'rail-label'
-            },
-            v
-          ),
-          RAIL_COUNT[v]
-            ? h(
-                'small',
-                {
-                  className: 'rail-count'
-                },
-                String(recordsOf(RAIL_COUNT[v]).length)
-              )
-            : null
-        );
-      return v === 'Characters'
-        ? [
-            h('span', {
-              className: 'rail-divider',
-              title: 'Codex',
-              'aria-hidden': 'true'
-            }),
-            h(
-              'small',
-              {
-                className: 'rail-heading'
-              },
-              'Codex'
-            ),
-            b
-          ]
-        : b;
-    }),
-    h('span', {
-      className: 'rail-spacer'
-    }),
+    { className: 'rail', role: 'navigation', 'aria-label': 'Binder' },
+    PLANNING_VIEWS.map(v => button(v, v, view === v)),
+    rule(),
+    button('Write', 'Manuscript', view === 'Write' || view === 'Free write'),
+    rule(),
+    MEMORY_VIEWS.map(v => button(v, binderName(v), view === v)),
+    h('span', { className: 'rail-spacer' }),
+    button('Trash', 'Trash', view === 'Trash'),
     h(
       'button',
       {
         className: 'rail-button rail-toggle',
-        title: open ? 'Hide labels' : 'Show labels',
-        'aria-label': open ? 'Hide labels' : 'Show labels',
-        'aria-expanded': String(open),
-        onclick: () => {
-          setPref('rail', !open);
-          render();
-        }
+        title: 'Show the binder (Ctrl+[)',
+        'aria-label': 'Show the binder',
+        'aria-expanded': 'false',
+        onclick: () => togglePane('l')
       },
-      icon(open ? '<path d="M12.5 5 7.5 10l5 5"/>' : '<path d="M7.5 5l5 5-5 5"/>'),
-      h(
-        'span',
-        {
-          className: 'rail-label'
-        },
-        'Hide labels'
-      )
+      railIcon('<path d="M7.5 5l5 5-5 5"/>')
     )
   );
   main.prepend(rail);

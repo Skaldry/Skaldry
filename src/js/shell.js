@@ -263,7 +263,7 @@ function liveCounts() {
       if (x && w) w.textContent = formatNumber(x.type === 'chapter' ? chapterWords(x.id) : words(x.text));
     });
     const t = $('#novelwc');
-    if (t) t.textContent = formatNumber(total()) + ' words';
+    if (t) t.textContent = formatNumber(seriesOn() ? bookWords() : total());
     drawFooter();
   }, 250);
 }
@@ -527,7 +527,6 @@ function menus() {
       ]
     ],
     View: [
-      ['Show rail labels', prefs.rail ? '\u2713' : '', () => (setPref('rail', !prefs.rail), render())],
       ['Writing statistics', '', () => ((view = 'Stats'), render())],
       ['Formatting toolbar', prefs.tb ? '\u2713' : '', () => (setPref('tb', !prefs.tb), render())],
       ['Word counts', countsOn() ? '\u2713' : '', () => showWordCounts(!countsOn())],
@@ -791,6 +790,7 @@ const closeContextMenu = () => {
 };
 function decorateView() {
   const m = $('main');
+  drawBinder();
   drawRail();
   decorateNav();
   decoratePanes();
@@ -849,6 +849,7 @@ function decorateView() {
       if (main && !m.querySelector('section.split')) splitPane(main);
     }
   }
+  drawTabStrip();
   paintCommentHL();
   paintMovedHL();
   decorateRevisit();

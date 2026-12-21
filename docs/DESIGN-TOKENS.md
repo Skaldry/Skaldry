@@ -99,7 +99,7 @@ Text fields and drop-down lists share one shape: `--field-h` (32px) tall, `--fie
 - Hover: buttons take `--hov`. Fields darken their border slightly.
 - Focus: a 2px `--acc` outline. Fields show an `--acc` border with an `--accbg` halo.
 - Disabled: 50% opacity and a plain cursor.
-- Selected: `--sel` background with a 3px `--acc` edge on the left.
+- Selected: a solid `--sel` row, rounded (`--radius-sm`) and set 6px in from the panel's edge. No colored edge.
 
 ## Dialogs
 

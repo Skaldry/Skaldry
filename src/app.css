@@ -2500,23 +2500,24 @@ nav button,
 .search-row input {
   flex: 1;
 }
+/* Scene status by shape: ○ Draft, ◐ In revision, ● Final. */
 .status-dot {
   display: inline-block;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
   flex: none;
-  margin-right: 8px;
-  vertical-align: middle;
+  width: 1em;
+  margin-right: 6px;
+  color: var(--mut);
+  font-family: var(--font-ui);
+  font-size: 13px;
+  line-height: 1;
+  text-align: center;
 }
-.st-draft {
-  background: var(--status-draft);
+.status-mark {
+  white-space: nowrap;
 }
-.st-revised {
-  background: var(--status-revised);
-}
-.st-final {
-  background: var(--status-final);
+nav .on > .status-dot,
+.status-mark.st-final {
+  color: var(--ink);
 }
 .outline-row .status-dot {
   margin-right: 0;
@@ -3102,9 +3103,6 @@ nav .group-row.dragging,
   overflow: hidden auto;
   transition: width 0.18s ease;
 }
-.rail.open {
-  width: 172px;
-}
 .rail .rail-button {
   display: flex;
   align-items: center;
@@ -3137,19 +3135,6 @@ nav .group-row.dragging,
   color: var(--ink);
   box-shadow: inset 3px 0 0 var(--acc);
 }
-.rail .rail-label,
-.rail .rail-count {
-  display: none;
-}
-.rail.open .rail-label {
-  display: inline;
-}
-.rail.open .rail-count {
-  display: inline;
-  margin-left: auto;
-  color: var(--mut);
-  font-variant-numeric: tabular-nums;
-}
 .rail .rail-divider {
   flex: none;
   height: 1px;
@@ -3162,30 +3147,10 @@ nav .group-row.dragging,
 body.focus .rail {
   display: none;
 }
-@media (max-width: 700px) {
-  .rail.open {
-    width: 48px;
-  }
-  .rail.open .rail-label,
-  .rail.open .rail-count {
-    display: none;
-  }
-}
 @media (prefers-reduced-motion: reduce) {
   .rail {
     transition: none;
   }
-}
-
-/* The Codex heading in the rail, shown with labels */
-.rail .rail-heading {
-  display: none;
-  padding: 0 10px 4px;
-  color: var(--mut);
-  font-size: var(--text-xs);
-}
-.rail.open .rail-heading {
-  display: block;
 }
 
 /* ===== Resizable sidebars and the theme editor ===== */
@@ -5888,4 +5853,223 @@ h3.sec {
   height: 16px;
   border: 1px solid var(--ln);
   border-radius: var(--radius-xs);
+}
+
+/* ===== The binder, the rail and the tab strip (December 2026 redesign) ===== */
+/* Selection is a solid row, rounded and set 6px in from the panel's edge. No colored edge stripes. */
+nav button.on,
+.rail .rail-button.on,
+.outline-row.sel,
+.dd > button.hl {
+  box-shadow: none;
+}
+nav.binder {
+  width: 252px;
+  display: flex;
+  flex-direction: column;
+  padding: 12px 0 8px;
+  font-size: var(--text-md);
+}
+.binder-label {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin: 22px 14px 6px;
+  font-family: var(--font-label);
+  font-weight: 600;
+  font-size: 15px;
+  letter-spacing: 0.02em;
+}
+.binder-label:first-child {
+  margin-top: 0;
+}
+.binder-total {
+  font-size: var(--text-sm);
+  font-weight: 400;
+  color: var(--mut);
+  letter-spacing: 0;
+}
+/* Every row in the binder: 6px in from each edge, so its text lines up 14px from the panel's edge. */
+nav.binder button,
+nav.binder .nav-row,
+nav.binder .act-heading {
+  margin: 0 6px 1px;
+  width: auto;
+}
+nav.binder button {
+  padding: 4px 8px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  font-weight: 400;
+}
+nav.binder button:hover {
+  background: var(--hov);
+}
+nav.binder button.on {
+  background: var(--sel);
+  font-weight: 600;
+}
+nav.binder .nav-row > button:first-child {
+  margin: 0;
+}
+nav.binder .nav-row > .group-add {
+  margin: 0;
+  padding: 2px 8px;
+}
+.binder-row {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+.binder-arrow {
+  width: 12px;
+  flex: none;
+  color: var(--mut);
+  font-size: var(--text-xs);
+}
+.binder-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.binder-count,
+nav.binder .item-count {
+  color: var(--mut);
+  font-size: var(--text-sm);
+  font-weight: 400;
+}
+/* Chapters are the folders of the manuscript; scenes sit under them with their status mark. */
+.binder-manuscript [data-id]:not([data-pad='']) {
+  padding-left: 26px;
+}
+.binder-manuscript .nav-row > [data-id] {
+  font-weight: 600;
+}
+.binder-manuscript .newb {
+  color: var(--mut);
+}
+/* A view's own list, under its row: the open Codex type, or the Timeline's events. */
+.binder-sub {
+  position: relative;
+  margin: 2px 0 6px;
+  padding-left: 12px;
+}
+.binder-sub .nav-header {
+  padding: 0 6px 4px 6px;
+  justify-content: flex-end;
+}
+.binder-sub .nav-title {
+  display: none;
+}
+.binder-sub .group-heading {
+  margin: 8px 6px 2px;
+  font-size: 14px;
+  color: var(--mut);
+}
+.binder-spacer {
+  flex: 1;
+  min-height: 16px;
+}
+nav.binder .binder-trash {
+  margin-top: 6px;
+  padding-top: 6px;
+  color: var(--mut);
+}
+nav.binder .binder-trash.on,
+nav.binder .binder-trash:hover {
+  color: var(--ink);
+}
+
+/* The rail: the binder collapsed. Short rules divide the groups. */
+.rail {
+  width: 52px;
+  align-items: center;
+  padding: 10px 0;
+}
+.rail .rail-button {
+  width: 36px;
+  justify-content: center;
+  padding: 8px 0;
+}
+.rail .rail-divider {
+  width: 20px;
+  margin: 6px auto;
+}
+
+/* Write and Free write are tabs above the page; Revisit, Split and Focus sit at the right of the strip. */
+.tabstrip {
+  flex: none;
+  display: flex;
+  align-items: stretch;
+  gap: 2px;
+  height: 38px;
+  padding: 0 14px;
+  border-bottom: 1px solid var(--ln);
+  background: var(--side);
+}
+.wtabs {
+  display: flex;
+  align-items: stretch;
+  gap: 2px;
+}
+.wtab,
+.strip-button,
+.tab-tools > button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: auto;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--mut);
+}
+.wtab.on {
+  color: var(--ink);
+  font-weight: 600;
+  box-shadow: inset 0 -2px 0 var(--acc);
+}
+.wtab:hover,
+.strip-button:hover,
+.tab-tools > button:hover {
+  background: none;
+  color: var(--ink);
+}
+.tab-count {
+  font-size: var(--text-xs);
+  font-weight: 400;
+}
+.tab-spacer {
+  flex: 1;
+}
+.strip-rule {
+  width: 1px;
+  margin: 9px 4px;
+  background: var(--ln);
+}
+.tab-tools {
+  display: flex;
+  align-items: stretch;
+}
+.tab-tools > button {
+  padding: 0 10px;
+}
+.tab-tools > button.on {
+  color: var(--ink);
+  background: none;
+}
+.tab-tools svg {
+  width: 18px;
+  height: 18px;
+}
+.pane-header.emptied,
+.page-tools.emptied {
+  display: none;
+}
+body.focus .tabstrip {
+  display: none;
 }

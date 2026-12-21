@@ -28,6 +28,8 @@ function setupPane(el, side) {
   if (w) el.style.width = Math.max(min, Math.min(max, w)) + 'px';
   if (side === 'r' ? !sideOpen() : side === 'l' && prefs.lhide) {
     el.classList.add('hide');
+    // The binder collapses to the icon rail, which has its own button to bring it back.
+    if (left) return;
     // The reopen control matches the collapse tab: same outlined tab, same place on the edge.
     const strip = h(
       'div',
