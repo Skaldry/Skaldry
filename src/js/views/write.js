@@ -155,8 +155,8 @@ function chapterFlow(c, page, top) {
     }
   });
 }
-// The manuscript's part of the binder: the book's chapters and their scenes. Outside Write it lists the
-// chapters only (full = false), so Planning and Memory stay in view.
+// The Write sidebar: the book's chapters and their scenes. With full = false it lists the chapters
+// only.
 function manuscriptNav(full) {
   const nav = h(
     'nav',

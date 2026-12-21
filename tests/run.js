@@ -397,29 +397,42 @@ test('the rail lists every view, opens them, and Ctrl+number jumps', async () =>
   await t.ready();
   t.ev("createRecord('char',{name:'Nora'});render()");
   assert.ok(!t.q('header .tab').length, 'no tab row');
-  // The binder: Planning, Manuscript and Memory, with Trash at the bottom.
-  const binder = () => t.q('nav.binder')[0];
-  assert.deepEqual(t.q('nav.binder .binder-label').map(p => p.firstChild.textContent), ['Planning', 'Manuscript', 'Memory']);
-  assert.deepEqual(t.q('nav.binder .binder-row').map(b => b.querySelector('.binder-name').textContent), ['Board', 'Outline', 'Timeline', 'Tasks', 'Free write', 'Characters', 'Plots', 'Locations', 'World notes', 'Knowledge', 'Research', 'Trash']);
-  t.q('nav.binder .binder-row[data-view="Free write"]')[0].click();
-  assert.equal(t.ev('view'), 'Free write', 'Free write opens from the binder on any screen');
-  assert.equal(binder().lastElementChild.textContent, 'Trash', 'Trash is pinned at the bottom');
-  t.q('nav.binder .binder-row[data-view="Characters"]')[0].click();
+  // The rail is always there: Planning, Manuscript and Memory divided by rules, Trash at the bottom.
+  const rail = () => t.q('.rail > *').map(b => b.getAttribute('aria-label') || b.className);
+  assert.deepEqual(rail(), ['Board', 'Outline', 'Timeline', 'Tasks', 'rail-divider', 'Manuscript', 'Free write', 'rail-divider', 'Characters', 'Plots', 'Locations', 'World notes', 'Knowledge', 'Research', 'rail-spacer', 'Trash']);
+  t.q('.rail .rail-button[aria-label="Free write"]')[0].click();
+  assert.equal(t.ev('view'), 'Free write');
+  assert.ok(!t.q('main > nav').length, 'Free write has the rail alone');
+  // A Codex type's entries sit in the sidebar beside the rail, which stays.
+  t.q('.rail .rail-button[aria-label="Characters"]')[0].click();
   assert.equal(t.ev('view'), 'Characters');
-  assert.ok(t.q('nav.binder .binder-row.on[data-view="Characters"]').length);
-  assert.equal(t.q('nav.binder .binder-row[data-view="Characters"] .binder-count')[0].textContent, '1');
-  assert.ok(t.q('nav.binder .binder-row[data-view="Characters"] + .binder-sub [data-id]').length, 'the open Codex type lists its entries under its row');
+  assert.equal(t.q('.rail .rail-button.on')[0].getAttribute('aria-label'), 'Characters');
+  assert.ok(t.q('main > nav.binder:not(.hide) [data-id]').length, 'the entries list beside the rail');
+  assert.equal(t.q('main > nav.binder .nav-title')[0].textContent, 'Characters', 'under the name of the list');
+  // Write lists the manuscript with the book's word count.
+  t.q('.rail .rail-button[aria-label="Manuscript"]')[0].click();
+  assert.equal(t.q('main > nav.binder-manuscript .binder-label span')[0].textContent, 'Manuscript');
   t.key('3', {
     ctrlKey: true
   });
   assert.equal(t.ev('view'), 'Outline');
-  // Collapsed, the binder becomes the rail: the same groups in the same order, divided by rules.
-  assert.ok(!t.q('.rail').length, 'no rail while the binder shows');
+  assert.equal(t.q('.rail .rail-button.on')[0].getAttribute('aria-label'), 'Outline');
+  // Ctrl+[ hides the list and keeps the rail; the button at its foot brings the list back.
+  t.key('5', { ctrlKey: true });
   t.key('[', { ctrlKey: true });
-  assert.deepEqual(t.q('.rail > *').map(b => b.getAttribute('aria-label') || b.className), ['Board', 'Outline', 'Timeline', 'Tasks', 'rail-divider', 'Manuscript', 'Free write', 'rail-divider', 'Characters', 'Plots', 'Locations', 'World notes', 'Knowledge', 'Research', 'rail-spacer', 'Trash', 'Show the binder']);
-  assert.ok(t.q('.rail .rail-button.on')[0].getAttribute('aria-label') === 'Outline');
+  assert.ok(t.ev('prefs.lhide') && t.q('main > nav.hide').length && t.q('.rail').length, 'list hidden, rail stays');
+  assert.equal(rail().pop(), 'Show the sidebar');
   t.q('.rail .rail-toggle')[0].click();
-  assert.ok(!t.q('.rail').length && !t.ev('prefs.lhide'), 'the button at the bottom brings the binder back');
+  assert.ok(!t.ev('prefs.lhide') && !t.q('main > nav.hide').length && !t.q('.rail .rail-toggle').length, 'the list is back');
+  // With the list hidden, a Memory icon shows it again; other icons leave it hidden.
+  t.key('[', { ctrlKey: true });
+  t.q('.rail .rail-button[aria-label="Board"]')[0].click();
+  assert.ok(t.ev('prefs.lhide'), 'Board leaves the list hidden');
+  t.q('.rail .rail-button[aria-label="Plots"]')[0].click();
+  assert.ok(!t.ev('prefs.lhide') && t.q('main > nav.binder:not(.hide)').length, 'Plots shows its list');
+  t.key('[', { ctrlKey: true });
+  t.key('5', { ctrlKey: true });
+  assert.ok(!t.ev('prefs.lhide'), 'Ctrl+5 opens Characters with its list too');
 });
 test('sidebars resize, collapse to a strip, and remember both', async () => {
   const t = boot({
@@ -1278,7 +1291,7 @@ test('drag and drop: chapters, acts, categories, folders and research', async ()
   assert.equal(t.ev('recordsOf("char")[0].folder'), 'Crew', 'filed into the folder it was dropped on');
   // Research items drag like other Codex entries.
   t.ev("window.R=createRecord('research',{name:'Lighthouses',kind:'link',url:'https://example.com'});view='Research';uiState.Research=R;render()");
-  assert.ok(t.q('main nav .binder-sub [data-id]').every(b => b.draggable), 'research items drag');
+  assert.ok(t.q('main nav [data-id]').every(b => b.draggable), 'research items drag');
 });
 const CHrows = t => t.q('main nav [data-id]').filter(b => t.ev(`records['${b.dataset.id}'].type`) === 'chapter');
 test('@ links in comments: saved as links, shown as chips, kept out of exports', async () => {
@@ -1753,7 +1766,7 @@ test('Help covers Revisit and Tasks, and the shortcuts list has every menu short
   await t.ready();
   t.ev("view='Help';uiState.helpTab='Features';render()");
   const text = t.q('.help')[0].textContent;
-  assert.ok(/Revisit, at the right of the tabs/.test(text) && /Ctrl\+Shift\+R/.test(text) && /Tasks, under Planning/.test(text), 'Features mention Revisit and Tasks');
+  assert.ok(/Revisit, at the right of the tabs/.test(text) && /Ctrl\+Shift\+R/.test(text) && /Tasks, with the Planning icons/.test(text), 'Features mention Revisit and Tasks');
   assert.ok(!/\u2014/.test(text), 'no long dashes in Help');
   t.ev("uiState.helpTab='Walkthroughs';render()");
   const walks = t.q('.walk summary').map(x => x.textContent);
@@ -1768,7 +1781,7 @@ test('tasks: board with default columns, new task window, fields saved, drag bet
   const files = project();
   const t = boot({ files, project: '/home/u/Book' }); await t.ready();
   t.ev(`window.N=createRecord('char',{name:'Nora Bell'})`);
-  t.q('nav.binder .binder-row[data-view="Tasks"]')[0].click();
+  t.q('.rail .rail-button[aria-label="Tasks"]')[0].click();
   assert.equal(t.ev('view'), 'Tasks');
   const heads = () => t.q('.task-col .task-col-head h3').map(x => x.firstChild.textContent);
   assert.deepEqual(heads(), ['To do', 'In progress', 'Done']);

@@ -5843,7 +5843,7 @@ h3.sec {
   border-radius: var(--radius-xs);
 }
 
-/* ===== The binder, the rail and the tab strip (December 2026 redesign) ===== */
+/* ===== The sidebar, the rail and the tab strip (December 2026 redesign) ===== */
 /* Selection is a solid row, rounded and set 6px in from the panel's edge. No colored edge stripes. */
 nav button.on,
 .rail .rail-button.on,
@@ -5877,7 +5877,7 @@ nav.binder {
   color: var(--mut);
   letter-spacing: 0;
 }
-/* Every row in the binder: 6px in from each edge, so its text lines up 14px from the panel's edge. */
+/* Every row in the sidebar: 6px in from each edge, so its text lines up 14px from the panel's edge. */
 nav.binder button,
 nav.binder .nav-row,
 nav.binder .act-heading {
@@ -5905,25 +5905,6 @@ nav.binder .nav-row > .group-add {
   margin: 0;
   padding: 2px 8px;
 }
-.binder-row {
-  display: flex;
-  align-items: baseline;
-  gap: 6px;
-}
-.binder-arrow {
-  width: 12px;
-  flex: none;
-  color: var(--mut);
-  font-size: var(--text-xs);
-}
-.binder-name {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.binder-count,
 nav.binder .item-count {
   color: var(--mut);
   font-size: var(--text-sm);
@@ -5939,39 +5920,7 @@ nav.binder .item-count {
 .binder-manuscript .newb {
   color: var(--mut);
 }
-/* A view's own list, under its row: the open Codex type, or the Timeline's events. */
-.binder-sub {
-  position: relative;
-  margin: 2px 0 6px;
-  padding-left: 12px;
-}
-.binder-sub .nav-header {
-  padding: 0 6px 4px 6px;
-  justify-content: flex-end;
-}
-.binder-sub .nav-title {
-  display: none;
-}
-.binder-sub .group-heading {
-  margin: 8px 6px 2px;
-  font-size: 14px;
-  color: var(--mut);
-}
-.binder-spacer {
-  flex: 1;
-  min-height: 16px;
-}
-nav.binder .binder-trash {
-  margin-top: 6px;
-  padding-top: 6px;
-  color: var(--mut);
-}
-nav.binder .binder-trash.on,
-nav.binder .binder-trash:hover {
-  color: var(--ink);
-}
-
-/* The rail: the binder collapsed. Short rules divide the groups. */
+/* The rail, on every screen. Short rules divide the groups. */
 .rail {
   width: 52px;
   align-items: center;

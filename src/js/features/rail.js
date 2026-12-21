@@ -1,5 +1,6 @@
-// The icon rail: the binder collapsed (Ctrl+[). The same groups in the same order (Planning, Manuscript,
-// Memory) divided by short rules, with Trash and the button that brings the binder back at the bottom.
+// The icon rail down the left edge, on every screen: Planning, Manuscript and Memory divided by short
+// rules, with Trash at the bottom. The open screen's list sits beside it (binder.js); Ctrl+[ hides that
+// list, and the button at the bottom of the rail brings it back.
 'use strict';
 
 const RAIL_ICONS = {
@@ -37,7 +38,10 @@ const RAIL_SHORTCUTS = [
   'Knowledge',
   'Research'
 ];
+// A Memory view is a list of entries, so opening one (from the rail, or Ctrl+5 to Ctrl+9) shows the
+// sidebar again if it was hidden.
 function goView(v) {
+  if (prefs.lhide && MEMORY_VIEWS.includes(v)) setPref('lhide', false);
   view = v;
   render();
 }
@@ -50,7 +54,8 @@ const railIcon = paths => {
 };
 function drawRail() {
   const main = $('main');
-  if (!main || main.querySelector('.rail') || !prefs.lhide) return;
+  if (!main || main.querySelector('.rail')) return;
+  const list = main.querySelector(':scope > nav');
   const button = (v, label, on) => {
     const k = RAIL_SHORTCUTS.indexOf(v),
       tip = k >= 0 && k < 9 ? label + ' (Ctrl+' + (k + 1) + ')' : label;
@@ -78,17 +83,20 @@ function drawRail() {
     MEMORY_VIEWS.map(v => button(v, binderName(v), view === v)),
     h('span', { className: 'rail-spacer' }),
     button('Trash', 'Trash', view === 'Trash'),
-    h(
-      'button',
-      {
-        className: 'rail-button rail-toggle',
-        title: 'Show the binder (Ctrl+[)',
-        'aria-label': 'Show the binder',
-        'aria-expanded': 'false',
-        onclick: () => togglePane('l')
-      },
-      railIcon('<path d="M7.5 5l5 5-5 5"/>')
-    )
+    // With the sidebar hidden, this brings the screen's list back.
+    list && prefs.lhide
+      ? h(
+          'button',
+          {
+            className: 'rail-button rail-toggle',
+            title: 'Show the sidebar (Ctrl+[)',
+            'aria-label': 'Show the sidebar',
+            'aria-expanded': 'false',
+            onclick: () => togglePane('l')
+          },
+          railIcon('<path d="M7.5 5l5 5-5 5"/>')
+        )
+      : null
   );
   main.prepend(rail);
 }

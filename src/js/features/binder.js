@@ -1,16 +1,15 @@
-// The binder: one sidebar on every screen, in the order Planning, Manuscript, Memory, with Trash at the
-// bottom. Each view still builds its own list (the manuscript tree, a Codex type's entries, the
-// Timeline's events); the binder places that list under its own row and fills in the rest. Collapsed,
-// the binder becomes the icon rail (rail.js), with the same groups in the same order.
+// The rail of icons down the left edge (rail.js) is always there, in the order Planning, Manuscript,
+// Memory, with Trash at the bottom. Beside it, the sidebar holds the open screen's own list: the
+// manuscript on Write, a Codex type's entries, the Timeline's events. Screens without a list (Board,
+// Outline, Tasks and the rest) have the rail alone.
 // Write and Free write are tabs above the page, with Revisit, Split and Focus at the right of that strip.
 'use strict';
 
 const PLANNING_VIEWS = ['Board', 'Outline', 'Timeline', 'Tasks'];
 const MEMORY_VIEWS = ['Characters', 'Plots', 'Locations', 'World Notes', 'Knowledge', 'Research'];
-// Names as the binder shows them, in sentence case.
+// Names as the rail shows them, in sentence case.
 const BINDER_NAMES = { 'World Notes': 'World notes' };
 const binderName = v => BINDER_NAMES[v] || v;
-const openTaskCount = () => recordsOf('task').filter(t => taskColOf(t) !== 'done').length;
 const openRevisitCount = () =>
   Object.values(records).reduce((n, x) => n + (x && !x.trashed ? openFlags(x).length : 0), 0);
 
@@ -22,75 +21,15 @@ function binderLabel(text, count) {
     count == null ? null : h('span', { className: 'num binder-total', id: 'novelwc' }, formatNumber(count))
   );
 }
-// A row for a view. Memory rows, and the Timeline while it is open, carry an arrow: open, they hold
-// that view's own list.
-function binderRow(v, count, open, arrow) {
-  return h(
-    'button',
-    {
-      className: 'binder-row' + (view === v ? ' on' : ''),
-      'aria-current': view === v ? 'page' : null,
-      'aria-expanded': arrow ? String(!!open) : null,
-      'data-view': v,
-      onclick: () => goView(v)
-    },
-    arrow
-      ? h('span', { className: 'binder-arrow', 'aria-hidden': 'true' }, open ? '\u25be' : '\u25b8')
-      : null,
-    h('span', { className: 'binder-name' }, binderName(v)),
-    count ? h('span', { className: 'num binder-count' }, formatNumber(count)) : null
-  );
-}
-// The list a view built for itself, set under its row in the binder.
-const binderSub = own => h('div', { className: 'binder-sub' }, ...(own ? [...own.childNodes] : []));
 
+// Styles the screen's own list as the sidebar. On Write it opens with the book's word count.
 function drawBinder() {
-  const main = $('main');
-  if (!main || main.querySelector(':scope > nav.binder')) return;
-  const own = main.querySelector(':scope > nav'),
-    memType = Object.keys(VIEWS).find(t => VIEWS[t] === view && MEMORY_VIEWS.includes(view)),
-    binder = h('nav', { className: 'binder', 'aria-label': 'Binder' });
-  // Planning
-  binder.append(binderLabel('Planning'));
-  for (const v of PLANNING_VIEWS) {
-    const here = v === 'Timeline' && view === 'Timeline' && own;
-    binder.append(binderRow(v, v === 'Tasks' ? openTaskCount() : 0, here, v === 'Timeline' && here));
-    if (here) binder.append(binderSub(own));
-  }
-  // Manuscript: the full tree on the Write screens, the chapters alone elsewhere.
-  const writing = view === 'Write' && own,
-    tree = writing ? own : manuscriptNav(false);
-  // Free write opens from any screen, without going through a chapter or scene first.
-  const fw = typeof freeWriteRecord === 'function' ? freeWriteRecord() : null;
-  binder.append(
-    binderLabel('Manuscript', countsOn() ? (seriesOn() ? bookWords() : total()) : null),
-    binderRow('Free write', countsOn() && fw ? words(fw.text) : 0),
-    h('div', { className: 'binder-manuscript' + (writing ? '' : ' chapters-only') }, ...tree.childNodes)
-  );
-  // Memory: the Codex, one row per kind of entry; the one on screen opens with its list.
-  binder.append(binderLabel('Memory'));
-  for (const v of MEMORY_VIEWS) {
-    const t = Object.keys(VIEWS).find(k => VIEWS[k] === v),
-      here = memType === t && own;
-    binder.append(binderRow(v, recordsOf(t).length, here, true));
-    if (here) binder.append(binderSub(own));
-  }
-  // Trash, pinned at the bottom.
-  binder.append(
-    h('span', { className: 'binder-spacer' }),
-    h(
-      'button',
-      {
-        className: 'binder-row binder-trash' + (view === 'Trash' ? ' on' : ''),
-        onclick: () => goView('Trash')
-      },
-      h('span', { className: 'binder-name' }, 'Trash')
-    )
-  );
-  if (own) {
-    if (own.style.width) binder.style.width = own.style.width;
-    own.replaceWith(binder);
-  } else main.prepend(binder);
+  const own = $('main') && $('main').querySelector(':scope > nav');
+  if (!own || own.classList.contains('binder')) return;
+  own.classList.add('binder');
+  if (view !== 'Write') return;
+  own.classList.add('binder-manuscript');
+  own.prepend(binderLabel('Manuscript', countsOn() ? (seriesOn() ? bookWords() : total()) : null));
 }
 
 // --- the strip of tabs above the page on Write and Free write ---
