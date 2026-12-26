@@ -105,6 +105,7 @@ const HELP_FEATURES = [
       'Zoom the whole window with Ctrl+= and Ctrl+-, and reset it with Ctrl+0.',
       'Selected text shows in gray, so it never looks like a comment (tan), a revisit flag (blue) or text made into a scene (red).',
       'Right-clicking text in a scene or in Free write opens a menu that starts with Cut, Copy, Paste and Select all, like other apps, with Skaldry\u2019s own choices below the line. Cut and Copy are grayed out when nothing is selected.',
+      'Ctrl+Z takes back what you typed about a sentence at a time, and Ctrl+Y puts it back. A pause, a new line or moving the cursor starts a new step. Each scene, entry and comment keeps its own undo history until you close the project, so opening Settings, adding a footnote or visiting another scene doesn\u2019t lose it. On a chapter page, undo goes back through all its scenes in the order you wrote.',
       'What you cut or copy in Skaldry keeps its formatting, @ links and footnotes when you paste it, in the same scene or in another. Ctrl+Shift+V pastes only the words. Text from other programs always comes in plain, and pictures stay out of scenes.',
       'Counts and other numbers in the interface use full-height figures, so a zero never reads as the letter o. Your own writing keeps its font\u2019s figures.',
       'Skaldry\u2019s own writing shortcuts (comment, revisit, footnote and the Free write scene keys) use Ctrl+Shift, so they work on keyboards where Ctrl+Alt types accented letters and symbols.',

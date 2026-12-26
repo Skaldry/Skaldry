@@ -42,6 +42,15 @@ for (const method of ['append', 'prepend', 'replaceChildren', 'after', 'before']
   };
 }
 
+// Changes the words of an element in place. Taking the old text off the page, as textContent does, ends the
+// browser's undo step, so Ctrl+Z in a title would go back one letter at a time (#85).
+function setWords(el, words) {
+  const n = el.firstChild;
+  if (n && n.nodeType === 3 && !n.nextSibling) {
+    if (n.data !== words) n.data = words;
+  } else el.textContent = words;
+}
+
 // Creates an element: h('button', { className: 'on', onclick: fn }, 'Save').
 // Properties starting with "on" become event handlers, known properties are set directly,
 // and anything else becomes an attribute. Children can be nested arrays; empty ones are skipped.

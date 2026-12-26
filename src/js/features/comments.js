@@ -86,7 +86,7 @@ function commentText(el) {
   return out.replace(/\n$/, '');
 }
 const commentPlain = t => (t || '').replace(/\[\[([^\]\n]+)\]\]/g, '$1');
-function commentBox(text, save) {
+function commentBox(id, text, save) {
   const el = h('div', {
     className: 'comment-text',
     contentEditable: 'true',
@@ -97,6 +97,7 @@ function commentBox(text, save) {
     'data-ph': 'Write a comment. Type @ to link an entry.'
   });
   el.innerHTML = commentHtml(text);
+  trackEdits(el, 'comment ' + id, text || '');
   el.oninput = () => {
     const v = commentText(el);
     // An emptied box keeps a stray <br>; clear it so the hint shows again.
@@ -115,7 +116,7 @@ function commentsPanel(scene) {
     done = list.filter(c => c.done),
     show = uiState.cdone === scene.id;
   const card = c => {
-    const ta = commentBox(c.text, text => updComment(scene.id, c.id, { text }));
+    const ta = commentBox(c.id, c.text, text => updComment(scene.id, c.id, { text }));
     if (uiState.cfocus === c.id) {
       uiState.cfocus = null;
       requestAnimationFrame(() => ta.focus());

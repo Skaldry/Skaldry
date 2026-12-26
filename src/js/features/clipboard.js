@@ -155,23 +155,6 @@ function textWithPassage(ed, range, md) {
   return [...before, ...middle, ...joinLines(last, rest, keep), ...after].map(writeLine).join('\n');
 }
 
-// Cuts and pastes that can still be undone or redone, oldest first. Undo only knows about edits made with
-// the browser's own commands, and those break lines and drop links when a passage goes in. So Skaldry
-// marks the place with one such command, a single character, then swaps in the finished lines:
-//   ed       the editor
-//   marked   the page with the mark in it, as a list of nodes; markedHtml is the same as text
-//   was      the page before the mark, as text
-//   picked   what was selected
-//   gap      an empty line's <br>, which the browser forgets to put back
-//   done     whether the edit is in the page now; while it is not, `nodes` keeps its lines for redo
-const swaps = [];
-const editorHtml = ed => ed.innerHTML.replace(/ contenteditable="false"/g, '');
-const everythingTyped = () =>
-  JSON.stringify(
-    [...document.querySelectorAll('[contenteditable="true"],textarea,input')].map(x =>
-      'value' in x ? x.value : x.innerHTML
-    )
-  );
 // Comment, revisit and moved shading is tied to the lines it was drawn on, so new lines need it again.
 const repaintHighlights = () =>
   requestAnimationFrame(() => {
@@ -179,46 +162,6 @@ const repaintHighlights = () =>
     paintRevisitHL();
     paintMovedHL();
   });
-// One step of undo or redo, called from undoRedo in links.js.
-function stepHistory(way) {
-  const open = swaps.filter(x => x.ed.isConnected && x.done === (way === 'undo'));
-  if (!open.length) return document.execCommand(way);
-  if (way === 'redo') {
-    document.execCommand('redo');
-    const x = open.find(x => editorHtml(x.ed) === x.markedHtml);
-    if (!x) return;
-    x.ed.replaceChildren(...x.nodes);
-    x.done = true;
-    if (x.caret) selectRange(...x.caret);
-    quietEdit.add(x.ed);
-    repaintHighlights();
-    return;
-  }
-  const before = everythingTyped(),
-    x = open[open.length - 1];
-  document.execCommand('undo');
-  if (everythingTyped() !== before) return;
-  // Nothing changed, so that step was the mark, which is out of the page. Put the page back as it was with
-  // the mark in it, and take the step again.
-  const nodes = [...x.ed.childNodes];
-  document.execCommand('redo');
-  x.ed.replaceChildren(...x.marked);
-  document.execCommand('undo');
-  if (x.gap && !x.gap.br.isConnected) x.gap.line.append(x.gap.br);
-  if (editorHtml(x.ed) !== x.was) {
-    document.execCommand('redo');
-    x.ed.replaceChildren(...nodes);
-    document.execCommand('undo');
-    return;
-  }
-  x.nodes = nodes;
-  x.done = false;
-  const [a, i, z, j] = x.picked,
-    room = n => (n.nodeType === 3 ? n.data.length : n.childNodes.length);
-  if (a.isConnected && z.isConnected && i <= room(a) && j <= room(z)) selectRange(a, i, z, j);
-  quietEdit.add(x.ed);
-  repaintHighlights();
-}
 // Swaps the editor's lines for new ones, leaving those that stay the same in place.
 function replaceLines(ed, html) {
   const box = document.createElement('div');
@@ -241,7 +184,7 @@ function caretAtMark(ed) {
   const walk = document.createTreeWalker(ed, NodeFilter.SHOW_TEXT);
   let n = walk.nextNode();
   while (n && !n.data.includes(PLACE_MARK)) n = walk.nextNode();
-  if (!n) return null;
+  if (!n) return;
   const at = n.data.indexOf(PLACE_MARK),
     line = n.parentNode;
   n.deleteData(at, 1);
@@ -253,7 +196,6 @@ function caretAtMark(ed) {
   }
   selectRange(...caret);
   if (line.scrollIntoView) line.scrollIntoView({ block: 'nearest' });
-  return caret;
 }
 function pastePassage(ed, passage) {
   const s = getSelection();
@@ -334,29 +276,10 @@ function intoLines(ed, range) {
 // Puts a passage in place of the range, or takes the range out when there is no passage.
 function replacePassage(ed, picked, md) {
   const range = intoLines(ed, picked),
-    html = markdownToHtml(textWithPassage(ed, range, md)),
-    ends = [range.startContainer, range.startOffset, range.endContainer, range.endOffset],
-    was = editorHtml(ed);
-  editQuietly(() => {
-    const line = lineAt(ed, range.startContainer),
-      br = line && !line.textContent && line.querySelector('br'),
-      gap = br && { br, line: br.parentNode };
-    selectRange(range.startContainer, range.startOffset);
-    document.execCommand('insertText', false, PLACE_MARK);
-    const edit = {
-      ed,
-      picked: ends,
-      gap,
-      was,
-      marked: [...ed.childNodes],
-      markedHtml: editorHtml(ed),
-      done: true
-    };
-    replaceLines(ed, html);
-    edit.caret = caretAtMark(ed);
-    for (let k = swaps.length; k--;) if (!swaps[k].ed.isConnected) swaps.splice(k, 1);
-    if (edit.markedHtml !== was) swaps.push(edit);
-  });
+    html = markdownToHtml(textWithPassage(ed, range, md));
+  editStarts(ed);
+  replaceLines(ed, html);
+  caretAtMark(ed);
   ed.dispatchEvent(new Event('input', { bubbles: true }));
   repaintHighlights();
 }

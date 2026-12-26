@@ -486,6 +486,8 @@ function freeWriteView(main) {
       'Write anything. Turn any part of it into a scene later.'
     );
   ed.classList.add('free-write');
+  // The page has no id until something is written on it, so its undo history goes by name.
+  trackEdits(ed, 'free-write', (fw && fw.text) || '');
   ed.setAttribute('aria-label', 'Free write');
   // The page is saved the first time something is typed, so just looking at it changes nothing.
   ed.oninput = () => {

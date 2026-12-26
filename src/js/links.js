@@ -84,6 +84,7 @@ function relink(from, to) {
       n++;
     }
   }
+  renameInHistory(swap);
   // Open editors still hold the old name, and would save it back on the next keystroke.
   for (const c of document.querySelectorAll('.wl'))
     if ((c.dataset.link || '').trim().toLowerCase() === from.toLowerCase()) {
@@ -209,24 +210,9 @@ function optionsAhead(text) {
   }
   return out.sort((a, b) => b.over - a.over).slice(0, 8);
 }
-// --- Putting links in, and undoing them (#79) ---
-// Undo only knows about edits made with the browser's own commands, so a link goes in as two of
-// them: the name is typed, then wrapped in the link. Undo and redo treat the pair as one step.
-const newLinks = [];
-let quietEdit = null;
-// Runs editing commands without the page hearing about each one, and returns the boxes they changed.
-function editQuietly(fn) {
-  const changed = (quietEdit = new Set());
-  try {
-    fn();
-  } finally {
-    quietEdit = null;
-  }
-  return changed;
-}
+// --- Putting links in ---
 const editorOf = node =>
   (node.nodeType === 1 ? node : node.parentElement).closest('[contenteditable="true"]');
-const spaces = t => t.replace(/\u00a0/g, ' ');
 function selectRange(start, startAt, end = start, endAt = startAt) {
   const r = document.createRange(),
     s = getSelection();
@@ -244,64 +230,14 @@ const makeChip = name => {
 // Replaces the range with a link and puts the caret after it. Options:
 //   spaced  a space follows the link
 //   words   a range right after the first one that already holds the name; those words become the link
-//   typed   how much of the replaced text the writer had typed, where the caret returns on undo
-function placeLink(r, name, { spaced, words, typed } = {}) {
-  const at = [r.startContainer, r.startOffset, r.endContainer, r.endOffset],
-    wordsAt = words && [words.startContainer, words.startOffset, words.endContainer, words.endOffset],
-    ed = editorOf(r.startContainer),
-    before = ed.innerHTML;
-  let chip = null;
-  editQuietly(() => {
-    chip = typeLink(selectRange(...at), name, spaced, words, typed);
-    // Something unexpected: take the commands back and edit the page directly instead.
-    for (let k = 0; !chip && k < 2 && ed.innerHTML !== before; k++) document.execCommand('undo');
-  });
-  if (chip) return chip;
-  if (words) {
-    r.setStart(at[0], at[1]);
-    r.setEnd(at[2], at[3]);
-    words.setStart(wordsAt[0], wordsAt[1]);
-    words.setEnd(wordsAt[2], wordsAt[3]);
-    chip = insertChip(words, name);
-    r.deleteContents();
-    return chip;
-  }
-  return insertChip(selectRange(...at), name, spaced);
-}
-function typeLink(r, name, spaced, words, typed) {
-  const s = getSelection(),
-    ed = editorOf(r.startContainer);
-  let end, endAt;
-  if (words) {
-    document.execCommand('delete');
-    s.removeAllRanges();
-    s.addRange(words);
-    end = words.endContainer;
-    endAt = words.endOffset;
-  } else {
-    document.execCommand('insertText', false, name + (spaced ? '\u00a0' : ''));
-    end = s.anchorNode;
-    endAt = s.anchorOffset - (spaced ? 1 : 0);
-    if (!end || end.nodeType !== 3 || endAt < name.length) return null;
-    selectRange(end, endAt - name.length, end, endAt);
-  }
-  if (spaces(s.toString()) !== spaces(name) || (words && ed.contains(r.startContainer) && !r.collapsed)) return null;
-  const typedText = end.data;
-  document.execCommand('createLink', false, '#new-link');
-  const made = ed.querySelectorAll('a[href="#new-link"]'),
-    chip = made[0];
-  if (made.length !== 1 || spaces(chip.textContent) !== spaces(name)) return null;
-  for (const a of makeChip(name).attributes) chip.setAttribute(a.name, a.value);
-  chip.removeAttribute('href');
-  for (let k = newLinks.length; k--; ) if (!newLinks[k].ed.isConnected) newLinks.splice(k, 1);
-  newLinks.push({ chip, ed, typed, node: end, text: typedText });
-  const next = chip.nextSibling;
-  if (spaced && next && next.nodeType === 3 && next.data) selectRange(next, 1);
-  else {
-    const c = document.createRange();
-    c.setStartAfter(chip);
-    selectRange(c.startContainer, c.startOffset);
-  }
+function placeLink(r, name, { spaced, words } = {}) {
+  const ed = editorOf(r.startContainer);
+  // The @ just typed is a step of its own, so undo leaves it there.
+  if (words) editMade(ed, {}, textIn(ed));
+  editStarts(ed);
+  if (!words) return insertChip(r, name, spaced);
+  const chip = insertChip(words, name);
+  r.deleteContents();
   return chip;
 }
 function insertChip(r, name, spaced) {
@@ -315,31 +251,6 @@ function insertChip(r, name, spaced) {
   selectRange(c.startContainer, c.startOffset);
   return chip;
 }
-// Undo or redo, for Ctrl+Z, Ctrl+Y and the Edit menu.
-function undoRedo(way) {
-  const links = newLinks.filter(l => l.ed.isConnected),
-    halfway = l => !l.chip.isConnected && l.node.isConnected && l.node.data === l.text;
-  const changed = editQuietly(() => {
-    // The browser won't put a name back into a link that is locked against typing.
-    links.forEach(l => l.chip.removeAttribute('contenteditable'));
-    stepHistory(way);
-    const half = links.find(halfway);
-    if (half) {
-      document.execCommand(way);
-      const s = getSelection();
-      if (way === 'undo' && half.typed && s.rangeCount) {
-        const { startContainer: n, startOffset: o } = s.getRangeAt(0);
-        if (n.nodeType === 3 && o + half.typed <= n.data.length) selectRange(n, o + half.typed);
-      }
-    }
-    for (const { chip } of links) {
-      // An entry renamed since then keeps its new name.
-      if (chip.isConnected && spaces(chip.textContent) !== spaces(chip.dataset.link)) chip.textContent = chip.dataset.link;
-      chip.setAttribute('contenteditable', 'false');
-    }
-  });
-  for (const el of changed) if (el.isConnected) el.dispatchEvent(new Event('input', { bubbles: true }));
-}
 // @ typed right before an entry's full name links the words already there, just as they are written.
 function linkAhead(node, at) {
   const ahead = lineAhead(node, at + 1),
@@ -351,7 +262,7 @@ function linkAhead(node, at) {
   if (words.startContainer.parentNode !== words.endContainer.parentNode) return false;
   mark.setStart(node, at);
   mark.setEnd(node, at + 1);
-  placeLink(mark, ahead.text.slice(0, x.name.length), { words, typed: 1 });
+  placeLink(mark, ahead.text.slice(0, x.name.length), { words });
   return true;
 }
 // Plain text boxes where @ offers names: titles, notes fields and other text inputs, but not
@@ -480,7 +391,7 @@ function chooseMention(k) {
     writeRecord(id);
   }
   // Words that were already there have their own spacing.
-  const chip = placeLink(r, o.name, { spaced: !o.over, typed: end - mentionPicker.at });
+  const chip = placeLink(r, o.name, { spaced: !o.over });
   const ed = chip.parentElement && chip.parentElement.closest('[contenteditable="true"]');
   closeMentionPicker();
   if (ed)

@@ -68,6 +68,7 @@ async function placeImage(f, ed, ev) {
     s.removeAllRanges();
     s.addRange(e);
   }
+  editStarts(ed);
   document.execCommand('insertHTML', false, imgHtml(id) + '<div><br></div>');
   ed.dispatchEvent(
     new Event('input', {

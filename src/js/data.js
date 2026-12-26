@@ -198,7 +198,7 @@ function rename(id, v) {
   const b = $('nav [data-id="' + id + '"]');
   if (b) {
     const s = b.querySelector('.item-name') || b;
-    s.textContent = b.dataset.pad + v;
+    setWords(s, b.dataset.pad + v);
   }
 }
 function linkRecords(sid, t, id, on) {
@@ -470,7 +470,7 @@ function trashRecord(id) {
 function setStatus(s) {
   status = s;
   const e = $('#st');
-  if (e) e.textContent = keyText(s);
+  if (e) setWords(e, keyText(s));
   if (!/^(Saving|Saved|Loading|All changes saved)/.test(s)) toast(s);
 }
 async function syncFromDisk() {

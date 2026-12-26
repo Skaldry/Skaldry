@@ -350,6 +350,7 @@ function editor(id, text, ph, after) {
     'aria-multiline': 'true'
   });
   el.innerHTML = markdownToHtml(text || '');
+  if (id) trackEdits(el, id, text || '');
   el.oninput = () => {
     const v = htmlToMarkdown(el);
     if (records[id]) {
@@ -407,7 +408,10 @@ function restoreSelection() {
   return true;
 }
 function applyFormat(c, arg) {
-  if (isEditing() || restoreSelection()) document.execCommand(c, false, arg);
+  if (isEditing() || restoreSelection()) {
+    editStarts(lastEditor);
+    document.execCommand(c, false, arg);
+  }
   syncFormatToolbar();
 }
 function fontPick() {
@@ -462,6 +466,7 @@ function sizePick() {
 }
 function clearFormatting() {
   if (isEditing() || restoreSelection()) {
+    editStarts(lastEditor);
     document.execCommand('removeFormat');
     document.execCommand('formatBlock', false, 'div');
     document.execCommand('justifyLeft');

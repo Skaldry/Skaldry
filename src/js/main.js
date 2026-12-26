@@ -210,25 +210,6 @@ const mentionPopup = h('div', {
   role: 'listbox',
   onmousedown: e => e.preventDefault()
 });
-// While a link or a passage goes in or comes out, only the finished edit is passed on (#79, #84).
-addEventListener(
-  'input',
-  e => {
-    if (!quietEdit) return;
-    quietEdit.add(e.target);
-    e.stopImmediatePropagation();
-  },
-  true
-);
-addEventListener(
-  'beforeinput',
-  e => {
-    if (!(newLinks.length || swaps.length) || quietEdit || !/^history(Undo|Redo)$/.test(e.inputType)) return;
-    e.preventDefault();
-    undoRedo(e.inputType === 'historyUndo' ? 'undo' : 'redo');
-  },
-  true
-);
 document.addEventListener(
   'input',
   e => {

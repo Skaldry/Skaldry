@@ -2264,54 +2264,10 @@ test('typing @ in front of a name already in the text links it as written (#83)'
   t.key('Enter');
   assert.equal(title.value, 'Meet Tomas Reed at sea');
 });
-// jsdom has no editing commands. This stands in for the few links use, with an undo list, and like
-// the browser it won't put text back into an element that is locked against typing.
-function editingCommands(t) {
-  const { document: d, HTMLElement } = t.w, done = [], undone = [], sel = () => t.w.getSelection();
-  Object.defineProperty(HTMLElement.prototype, 'isContentEditable', { configurable: true, get() { return !!this.closest('[contenteditable="true"]'); } });
-  const tell = n => n.parentElement.closest('[contenteditable="true"]').dispatchEvent(new t.w.InputEvent('input', { bubbles: true }));
-  const run = step => { step.redo(); undone.length = 0; done.push(step); tell(step.n); return true; };
-  d.execCommand = (cmd, ui, arg) => {
-    if (cmd === 'undo' || cmd === 'redo') {
-      const [from, to] = cmd === 'undo' ? [done, undone] : [undone, done], step = from.pop();
-      if (!step) return false;
-      step[cmd]();
-      to.push(step);
-      tell(step.n);
-      return true;
-    }
-    const r = sel().getRangeAt(0), n = r.startContainer, a = r.startOffset, z = r.endOffset, old = n.data;
-    if (n.nodeType !== 3 || r.endContainer !== n) return false;
-    const select = () => sel().setBaseAndExtent(n, a, n, z);
-    if (cmd === 'insertText' || cmd === 'delete') {
-      const text = cmd === 'delete' ? '' : arg;
-      return run({
-        n,
-        undo: () => { n.replaceData(a, text.length, old.slice(a, z)); select(); },
-        redo: () => { n.replaceData(a, z - a, text); sel().collapse(n, a + text.length); }
-      });
-    }
-    if (cmd === 'createLink') {
-      const link = d.createElement('a'), rest = d.createTextNode(old.slice(z)), name = d.createTextNode(old.slice(a, z));
-      link.setAttribute('href', arg);
-      return run({
-        n,
-        undo: () => { link.remove(); rest.remove(); name.remove(); n.appendData(old.slice(a)); select(); },
-        redo: () => {
-          n.deleteData(a, old.length - a);
-          n.after(link, rest);
-          if (link.getAttribute('contenteditable') !== 'false') link.append(name);
-        }
-      });
-    }
-    return true;
-  };
-}
 test('Ctrl+Z takes an @ link back to what was typed, and Ctrl+Y puts it back (#79)', async () => {
   const t = boot({ files: project(), project: '/home/u/Book' });
   await t.ready();
   t.ev("createRecord('char',{name:'Nora Bell'});window.C=createRecord('chapter',{name:'One'});window.S=createRecord('scene',{parent:C,name:'A',cast:[]})");
-  editingCommands(t);
   const text = () => t.ev('records[S].text').replace(/ +/g, ' ');
   // Opens the scene with this text and the caret where the ^ is.
   const open = md => {
@@ -2323,6 +2279,7 @@ test('Ctrl+Z takes an @ link back to what was typed, and Ctrl+Y puts it back (#7
     const k = n.data.indexOf('^');
     n.deleteData(k, 1);
     t.w.getSelection().collapse(n, k);
+    t.q('.prose')[0].dispatchEvent(new t.w.InputEvent('input', { bubbles: true }));
     return [n, k];
   };
   // The keys, as the browser announces them before it undoes anything itself.
@@ -2332,9 +2289,6 @@ test('Ctrl+Z takes an @ link back to what was typed, and Ctrl+Y puts it back (#7
     return e.defaultPrevented;
   };
   const chip = () => t.q('.prose .wl').map(c => c.textContent + ' ' + c.getAttribute('contenteditable')).join();
-  open('He met Nora.^');
-  assert.equal(press('historyUndo'), false, 'with no new links the browser handles undo alone');
-
   const [n, k] = open('Dawn.\n@Nora B^ went home.\nDusk.');
   t.w.__n = n;
   t.ev("mentionPicker={node:__n,at:0,sel:0};paintMentionPicker()");
@@ -2363,6 +2317,7 @@ test('Ctrl+Z takes an @ link back to what was typed, and Ctrl+Y puts it back (#7
   assert.equal(chip(), 'Nora Vane false');
 
   // @ in front of a full name (#83): undo leaves the @ and the words.
+  Object.defineProperty(t.w.HTMLElement.prototype, 'isContentEditable', { configurable: true, get() { return !!this.closest('[contenteditable="true"]'); } });
   const [m, at] = open('He met ^Nora Vane at dusk.');
   m.insertData(at, '@');
   t.w.getSelection().collapse(m, at + 1);
@@ -2377,7 +2332,6 @@ test('Link to entry keeps the rest of the line where it is (#79)', async () => {
   const t = boot({ files: project(), project: '/home/u/Book' });
   await t.ready();
   t.ev("createRecord('char',{name:'Nora Bell'});window.C=createRecord('chapter',{name:'One'});window.S=createRecord('scene',{parent:C,name:'A',cast:[],text:'Dawn.\\nwent home.\\nDusk.'});openRecord(S)");
-  editingCommands(t);
   const pick = () => {
     const ed = t.q('.prose')[0], line = ed.children[1].firstChild;
     t.w.getSelection().collapse(line, 0);
@@ -2391,9 +2345,6 @@ test('Link to entry keeps the rest of the line where it is (#79)', async () => {
   assert.equal(pick(), 'Dawn.\n[[Nora Bell]] went home.\nDusk.');
   t.ev("undoRedo('undo')");
   assert.equal(t.ev('records[S].text'), 'Dawn.\nwent home.\nDusk.');
-  // If the browser's commands do nothing, the link still goes in.
-  t.w.document.execCommand = () => false;
-  assert.equal(pick(), 'Dawn.\n[[Nora Bell]] went home.\nDusk.');
 });
 // A clipboard like the browser's: copy and cut fill it, paste reads it back.
 function clipboard(t) {
@@ -2537,24 +2488,6 @@ test('Cut in the menu removes nothing when the copy fails (#84)', async () => {
 });
 test('undo and redo step over a cut and a paste (#84)', async () => {
   const { t, board } = await twoScenes('He met *[[Nora Bell]] there* at dusk.\nRain.');
-  // The browser's own history, which only knows about the single character that marks the place.
-  const done = [], undone = [];
-  t.w.document.execCommand = (c, ui, v) => {
-    if (c === 'insertText') {
-      const s = t.w.getSelection(), n = s.anchorNode, at = s.anchorOffset;
-      if (n.nodeType !== 3) return false;
-      n.insertData(at, v);
-      done.push({ n, at, v });
-      undone.length = 0;
-    } else if (c === 'undo' || c === 'redo') {
-      const e = (c === 'undo' ? done : undone).pop();
-      if (!e) return false;
-      if (c === 'undo') e.n.deleteData(e.at, e.v.length);
-      else e.n.insertData(e.at, e.v);
-      (c === 'undo' ? undone : done).push(e);
-    }
-    return true;
-  };
   const text = () => t.ev('records[S].text'),
     start = text();
   // From inside "met" to inside "there", with the link between them.
@@ -2565,6 +2498,7 @@ test('undo and redo step over a cut and a paste (#84)', async () => {
   board.select(999);
   board.paste();
   const pasted = text();
+  t.q('.prose')[0].focus();
   assert.match(pasted, /Rain\..*\[\[Nora Bell\]\]/);
   for (let i = 0; i < 2; i++) {
     t.ev("undoRedo('undo')");
@@ -2577,6 +2511,136 @@ test('undo and redo step over a cut and a paste (#84)', async () => {
     t.ev("undoRedo('redo')");
     assert.equal(text(), pasted);
   }
+});
+// Types into an editor the way the browser does: it announces each letter, changes the text, then reports it.
+function typist(t) {
+  const el = () => t.w.getSelection().anchorNode.parentElement.closest('[contenteditable="true"]');
+  const tell = (type, inputType, data) =>
+    el().dispatchEvent(new t.w.InputEvent(type, { bubbles: true, cancelable: true, inputType, data }));
+  return {
+    type: words => {
+      for (const c of words) {
+        const s = t.w.getSelection();
+        tell('beforeinput', 'insertText', c);
+        const n = s.anchorNode, at = s.anchorOffset;
+        n.insertData(at, c);
+        s.collapse(n, at + 1);
+        tell('input', 'insertText', c);
+      }
+    },
+    erase: count => {
+      for (let i = 0; i < count; i++) {
+        const s = t.w.getSelection();
+        tell('beforeinput', 'deleteContentBackward');
+        const n = s.anchorNode, at = s.anchorOffset;
+        n.deleteData(at - 1, 1);
+        s.collapse(n, at - 1);
+        tell('input', 'deleteContentBackward');
+      }
+    }
+  };
+}
+const undoKey = (t, k = 'z', el = t.w.document.body) => {
+  const e = new t.w.KeyboardEvent('keydown', { key: k, ctrlKey: true, bubbles: true, cancelable: true });
+  el.dispatchEvent(e);
+  return e.defaultPrevented;
+};
+test('undo takes typing back in sensible steps (#85)', async () => {
+  const { t, board } = await twoScenes('Start.');
+  const { type, erase } = typist(t), text = () => t.ev('records[S].text'), ed = () => t.q('.prose')[0];
+  ed().focus();
+  board.select(6);
+  type(' One two. Three');
+  erase(2);
+  type('at');
+  const seen = [text()];
+  while (seen.length < 9 && t.ev("undoRedo('undo')")) seen.push(text());
+  assert.deepEqual(seen, ['Start. One two. Thrat', 'Start. One two. Thr', 'Start. One two. Three', 'Start. One two. ', 'Start.']);
+  assert.equal(t.w.getSelection().anchorOffset, 6, 'the cursor goes back too');
+  for (let i = 0; i < 4; i++) assert.ok(undoKey(t, 'y', ed()));
+  assert.equal(text(), 'Start. One two. Thrat');
+  // Moving the cursor, or a pause, starts a new step. A new edit ends redo.
+  t.ev("undoRedo('undo')");
+  type('X');
+  t.ev('typedAt-=2000');
+  type('Y');
+  board.select(0);
+  type('Q');
+  assert.equal(t.ev("undoRedo('redo')"), false);
+  const more = [text()];
+  for (let i = 0; i < 3; i++) t.ev("undoRedo('undo')"), more.push(text());
+  assert.deepEqual(more, ['QStart. One two. ThrXY', 'Start. One two. ThrXY', 'Start. One two. ThrX', 'Start. One two. Thr']);
+});
+test('undo survives a redraw, Settings and leaving the scene (#85)', async () => {
+  const { t, board } = await twoScenes('Start.[^n1]', { footnotes: { n1: 'low water' } });
+  const { type } = typist(t), text = id => t.ev('records[' + (id || 'S') + '].text');
+  const go = () => (t.q('.prose')[0].focus(), board.select(6));
+  for (const between of ['render()', "uiState.set=1;render();uiState.set=0;render()", 'openRecord(B);openRecord(S)', "view='Board';render();view='Write';render()"]) {
+    go();
+    type(' More');
+    t.ev(between);
+    t.q('.prose')[0].focus();
+    t.ev("undoRedo('undo')");
+    assert.equal(text(), 'Start.[^n1]', between);
+  }
+  // Another scene has a history of its own.
+  t.ev('openRecord(B)');
+  t.q('.prose')[0].focus();
+  assert.equal(t.ev("undoRedo('undo')"), false);
+  assert.equal(text('B'), 'Start end');
+  // A footnote that was removed comes back with its wording.
+  t.ev("openRecord(S);setField(S,'text','Start.');setField(S,'footnotes',{});render()");
+  t.q('.prose')[0].focus();
+  t.ev("undoRedo('undo')");
+  assert.equal(text(), 'Start.[^n1]');
+  assert.equal(t.ev('records[S].footnotes.n1'), 'low water');
+  // A window in front keeps Ctrl+Z away from the page behind it.
+  t.ev("setField(S,'text','Changed.');render();document.activeElement.blur();openDialog('Any',[])");
+  undoKey(t);
+  assert.equal(text(), 'Changed.');
+});
+test('scenes on a chapter page are undone in the order they were written (#85)', async () => {
+  const { t, board } = await twoScenes('First');
+  const { type } = typist(t), texts = () => [t.ev('records[B].text'), t.ev('records[S].text')].join('|');
+  t.ev('openRecord(C)');
+  const [b, s] = t.q('.prose.flow');
+  b.focus();
+  board.select(0, 0, b);
+  type('1');
+  s.focus();
+  board.select(0, 0, s);
+  type('2');
+  assert.equal(texts(), '1Start end|2First');
+  t.ev("undoRedo('undo')");
+  assert.equal(texts(), '1Start end|First');
+  t.ev("undoRedo('undo')");
+  assert.equal(texts(), 'Start end|First');
+  t.ev("undoRedo('redo');undoRedo('redo')");
+  assert.equal(texts(), '1Start end|2First');
+});
+test('comments have their own undo, and titles keep the browser\u2019s (#85)', async () => {
+  const { t } = await twoScenes('Text.', { comments: [{ id: 'c1', q: '', text: 'Check', t: 1, done: false }] });
+  const box = () => t.q('.comment-text')[0];
+  t.ev("setSide(true)");
+  box().focus();
+  t.w.getSelection().collapse(box().firstChild, 5);
+  typist(t).type(' this');
+  assert.equal(t.ev('records[S].comments[0].text'), 'Check this');
+  t.ev('render()');
+  box().focus();
+  undoKey(t, 'z', box());
+  assert.equal(t.ev('records[S].comments[0].text'), 'Check');
+  assert.equal(t.ev('records[S].text'), 'Text.');
+  // The browser drops its undo step when text is taken off the page, so names and the footer change in place.
+  const asked = [];
+  t.w.document.execCommand = c => asked.push(c);
+  const title = t.q('textarea.title')[0], st = t.q('#st')[0].firstChild, name = t.ev("$('nav [data-id=\"'+S+'\"] .item-name')||$('nav [data-id=\"'+S+'\"]')").firstChild;
+  title.focus();
+  t.type(title, 'A new name');
+  assert.ok(st.isConnected && name.isConnected);
+  assert.match(name.data, /A new name/);
+  undoKey(t, 'z', title);
+  assert.deepEqual(asked, ['undo']);
 });
 test('a new event shows on the chart under the name being typed, and is saved straight away (#47)', async () => {
   const files = project();

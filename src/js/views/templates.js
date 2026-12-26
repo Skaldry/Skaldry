@@ -46,7 +46,9 @@ function templatesView(main) {
     'data-ph': 'Blank document',
     'data-images': '1'
   });
-  ed.innerHTML = markdownToHtml(cat ? categoryTemplate(t, cat) : templateFor(t));
+  const text = cat ? categoryTemplate(t, cat) : templateFor(t);
+  ed.innerHTML = markdownToHtml(text);
+  trackEdits(ed, 'template ' + key, text);
   ed.oninput = () => {
     records.templates = {
       ...allTemplates(),
