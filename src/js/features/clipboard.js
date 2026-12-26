@@ -95,7 +95,8 @@ const sameText = (a, b) => a.replace(/\r/g, '') === b.replace(/\r/g, '');
 const copiedAs = plain => (lastCopied && sameText(lastCopied.plain, plain) ? lastCopied.passage : null);
 function pasteInto(ed, plain, passage) {
   if (passage && ed.classList.contains('prose')) pastePassage(ed, passage);
-  else if (plain) document.execCommand('insertText', false, plain);
+  // Windows line ends would leave a stray character on each line in the Mac and Linux apps.
+  else if (plain) document.execCommand('insertText', false, plain.replace(/\r\n?/g, '\n'));
 }
 
 // --- putting a passage in ---
@@ -166,6 +167,7 @@ const repaintHighlights = () =>
 function replaceLines(ed, html) {
   const box = document.createElement('div');
   box.innerHTML = html;
+  ed.querySelectorAll('[data-cap]').forEach(x => x.removeAttribute('data-cap'));
   const old = [...ed.childNodes],
     fresh = [...box.childNodes];
   let a = 0,

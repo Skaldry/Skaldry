@@ -2645,6 +2645,9 @@ nav .on > .status-dot,
   color: var(--ink);
   background: none;
 }
+::highlight(drop-cap) {
+  color: transparent;
+}
 ::highlight(comment) {
   background-color: var(--hl-comment);
 }
@@ -6211,14 +6214,24 @@ aside .panel-body textarea.sum {
   border: 1px solid color-mix(in srgb, var(--ln), var(--mut) 30%);
   transform: rotate(45deg);
 }
-/* A drop cap on the scene's first letter, in the title face and the accent. */
-.scene-sheet .prose > :first-child::first-letter,
-.chapter-sheet > .page-head + .sdiv + .prose > :first-child::first-letter {
+/* A drop cap on the scene's first letter, in the title face and the accent, two lines tall at any line
+   spacing. The letter in the text itself is see-through and tucked under it (features/drop-cap.js). */
+.prose > [data-cap] {
+  text-indent: var(--cap-tuck);
+  /* Pasted paragraphs often start with a tab. */
+  tab-size: 0;
+}
+.prose > [data-cap]::before {
+  content: attr(data-cap);
   float: left;
-  padding: 8px 8px 0 0;
+  box-sizing: border-box;
+  height: calc(0.9em - 3px);
+  padding: 0.125em 0.125em 0 0;
+  text-indent: 0;
+  font-style: normal;
   font-family: var(--font-display);
   font-weight: 700;
-  font-size: 4em;
+  font-size: calc(var(--pl, 1.8) * 2.222em);
   line-height: 0.8;
   color: var(--acc);
 }

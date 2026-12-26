@@ -618,7 +618,8 @@ function editMenuItems(ed) {
 }
 // A web page can't paste on its own, so the app reads the clipboard's text (clipboard plugin) and puts
 // it in where the cursor is. Text last copied in this window keeps its formatting, as with Ctrl+V.
-async function pasteFromMenu(ed) {
+// With wordsOnly the text goes in plain. A title or another plain box takes it at its cursor.
+async function pasteFromMenu(ed, wordsOnly) {
   const sl = getSelection(),
     range = sl && sl.rangeCount && ed.contains(sl.anchorNode) ? sl.getRangeAt(0).cloneRange() : null;
   let txt = null;
@@ -629,14 +630,20 @@ async function pasteFromMenu(ed) {
     txt = null;
   }
   if (typeof txt !== 'string') return toast("Skaldry couldn't read text from the clipboard. Try Ctrl+V.");
-  if (!txt) return;
+  if (!txt || !ed.isConnected) return;
   ed.focus();
   if (range) {
     sl.removeAllRanges();
     sl.addRange(range);
   }
-  pasteInto(ed, txt, copiedAs(txt));
+  pasteInto(ed, txt, wordsOnly ? null : copiedAs(txt));
 }
+// Web views on Windows and Linux paste plain words with Ctrl+Shift+V by themselves. A Mac's has no such key.
+document.addEventListener('keydown', e => {
+  if (!isMac() || !appKey(e, 'v') || !typing()) return;
+  e.preventDefault();
+  pasteFromMenu(document.activeElement, true);
+});
 function selectAllIn(ed) {
   const r = document.createRange(),
     sl = getSelection();

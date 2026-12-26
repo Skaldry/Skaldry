@@ -56,6 +56,7 @@ function showDailyGoal(v) {
 function setPref(k, v) {
   prefs[k] = v;
   applyPrefs();
+  drawDropCap();
   try {
     localStorage.setItem('skaldry-prefs', JSON.stringify(prefs));
   } catch (e) {}
@@ -293,6 +294,8 @@ function openSettings(tab) {
         ],
         v => setPref('lh', +v)
       ),
+      selectField('Drop caps', dropCapsOn() ? 'show' : 'hide', SHOW_HIDE, v => setPref('cap', v === 'show')),
+      h('small', {}, 'The large first letter at the top of a scene.'),
       selectField('Scenes on chapter pages', prefs.sb || 'both', SCENE_BREAKS, v => setPref('sb', v)),
       h('small', {}, 'What sits between scenes when you open a chapter as one page.'),
       selectField(

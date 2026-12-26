@@ -78,7 +78,8 @@ const MAC_MODS = { Alt: '\u2325', Shift: '\u21e7', Ctrl: '\u2318' };
 const appKey = (e, k) => (e.ctrlKey || e.metaKey) && e.shiftKey && !e.altKey && e.key.toLowerCase() === k;
 function keyText(s) {
   if (typeof s !== 'string' || !isMac() || !/(Ctrl|Alt|Shift)\+/.test(s)) return s;
-  return s.replace(/\b((?:(?:Ctrl|Alt|Shift)\+)+)([A-Za-z0-9]+|[^\sA-Za-z0-9])/g, (m, mods, key) => {
+  // Redo is Shift+Command+Z on a Mac. Command+Y works too.
+  return s.replace(/\bCtrl\+Y\b/g, 'Ctrl+Shift+Z').replace(/\b((?:(?:Ctrl|Alt|Shift)\+)+)([A-Za-z0-9]+|[^\sA-Za-z0-9])/g, (m, mods, key) => {
     const has = mods.split('+');
     return ['Alt', 'Shift', 'Ctrl'].filter(k => has.includes(k)).map(k => MAC_MODS[k]).join('') + key;
   });

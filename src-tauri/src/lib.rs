@@ -1,6 +1,12 @@
+#[cfg(target_os = "macos")]
+mod mac_menu;
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-  tauri::Builder::default()
+  let app = tauri::Builder::default();
+  #[cfg(target_os = "macos")]
+  let app = app.menu(mac_menu::build).on_menu_event(mac_menu::chosen);
+  app
     // Project files on disk, open and save dialogs, and showing the folder in the file manager.
     .plugin(tauri_plugin_fs::init())
     .plugin(tauri_plugin_dialog::init())

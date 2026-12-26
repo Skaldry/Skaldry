@@ -574,6 +574,7 @@ function menus() {
       ['Sidebar list', prefs.lhide ? '' : '\u2713', () => togglePane('l')],
       ['Right panel', 'Ctrl+]', () => togglePane('r')],
       ['Reference panel', records[uiState.ref] ? '\u2713' : '', refToggle],
+      ['Drop caps', dropCapsOn() ? '\u2713' : '', () => setPref('cap', !dropCapsOn()), !HIGHLIGHTS_SUPPORTED],
       '-',
       ['Zoom in', 'Ctrl+=', () => uiZoom(1)],
       ['Zoom out', 'Ctrl+-', () => uiZoom(-1)],
@@ -848,6 +849,7 @@ function decorateView() {
   titlePlanningPages();
   paintCommentHL();
   paintMovedHL();
+  drawDropCap();
   decorateRevisit();
   if (uiState.find) drawFind();
 }

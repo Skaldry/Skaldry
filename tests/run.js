@@ -2642,6 +2642,63 @@ test('comments have their own undo, and titles keep the browser\u2019s (#85)', a
   undoKey(t, 'z', title);
   assert.deepEqual(asked, ['undo']);
 });
+test('the drop cap goes on the first ordinary paragraph of a scene (#76)', async () => {
+  const { t } = await twoScenes('');
+  const cap = text => {
+    t.ev('setField(S,"text",' + JSON.stringify(text) + ');render()');
+    return t.ev("(()=>{const c=findOpening($('.scene-sheet .prose'));return c&&[c.letter,c.line.textContent,c.range.toString()].join('|')})()");
+  };
+  assert.equal(cap('Rain.\nWind.'), 'R|Rain.|R');
+  assert.equal(cap('\n\nAfter blanks.'), 'A|After blanks.|A');
+  assert.equal(cap('# Part one\nRain.'), 'R|Rain.|R');
+  assert.equal(cap('<p align="center">Centered</p>\nRain.'), 'R|Rain.|R');
+  assert.equal(cap('\u201c**Who** is there?\u201d'), '\u201cW|\u201cWho is there?\u201d|\u201cW');
+  assert.equal(cap('[[Nora Bell]] waits.'), 'N|Nora Bell waits.|N');
+  // Pasted manuscripts start in all sorts of ways.
+  assert.equal(cap('***\n\nRain.'), 'R|Rain.|R');
+  assert.equal(cap('- One\n- Two\nRain.'), 'R|Rain.|R');
+  assert.equal(cap('\u2014Rain.'), '\u2014R|\u2014Rain.|\u2014R');
+  assert.equal(cap('\t\u200bRain.'), 'R|\t\u200bRain.|\t\u200bR');
+  for (const none of ['', '- One\n- Two', '\u2014', '[^n1] Rain.']) assert.equal(cap(none), null, none);
+  // The engine behind the Mac and Linux apps loses letters when ::first-letter meets an editor.
+  const css = require('fs').readFileSync(require('path').join(__dirname, '../src/app.css'), 'utf8');
+  assert.ok(!/::?first-letter/.test(css));
+});
+test('drop caps can be turned off in the View menu and Settings, and stay off (#76)', async () => {
+  const { t } = await twoScenes('Rain.');
+  assert.equal(t.ev('dropCapsOn()'), true);
+  t.ev("uiState.set='Writing';setPref('cap',false)");
+  assert.equal(JSON.parse(t.w.localStorage.getItem('skaldry-prefs')).cap, false);
+  assert.equal(t.ev('dropCapsOn()'), false);
+  t.ev("setPref('cap',true)");
+  assert.equal(t.ev('dropCapsOn()'), true);
+  // Pasted Windows line ends are plain line ends before they reach the page.
+  const got = [];
+  t.w.document.execCommand = (c, ui, v) => got.push(v);
+  t.ev("pasteInto($('.prose'),'Rain.\\r\\nWind.\\r\\n',null)");
+  assert.deepEqual(got, ['Rain.\nWind.\n']);
+  const later = boot({ files: project(), project: '/home/u/Book', storage: { 'skaldry-prefs': JSON.stringify({ cap: false }) } });
+  await later.ready();
+  assert.equal(later.ev('dropCapsOn()'), false);
+});
+test('the first line typed into an empty scene gets its own paragraph, and the cursor stays put (#76)', async () => {
+  const { t, board } = await twoScenes('');
+  const ed = t.q('.prose')[0], sel = t.w.getSelection();
+  ed.focus();
+  ed.innerHTML = 'Rain <b>fell</b>.<div>Wind.</div>';
+  sel.collapse(ed.querySelector('b').firstChild, 2);
+  ed.dispatchEvent(new t.w.Event('input', { bubbles: true }));
+  assert.equal(ed.innerHTML, '<div>Rain <b>fell</b>.</div><div>Wind.</div>');
+  assert.equal(sel.anchorNode, ed.querySelector('b').firstChild);
+  assert.equal(sel.anchorOffset, 2);
+  assert.equal(t.ev('records[S].text'), 'Rain **fell**.\nWind.');
+  // An accent or a word still being put together is left alone.
+  ed.innerHTML = 'e';
+  ed.dispatchEvent(new t.w.InputEvent('input', { bubbles: true, isComposing: true }));
+  assert.equal(ed.innerHTML, 'e');
+  ed.dispatchEvent(new t.w.Event('compositionend', { bubbles: true }));
+  assert.equal(ed.innerHTML, '<div>e</div>');
+});
 test('a new event shows on the chart under the name being typed, and is saved straight away (#47)', async () => {
   const files = project();
   const t = boot({ files, project: '/home/u/Book' });
@@ -3140,6 +3197,40 @@ test('a drive that goes away and comes back loses nothing (#70)', async () => {
   await t.wait(1000);
   assert.match(files[file], /Typed while it was away\./, 'the scene is saved to its own file');
   assert.equal(Object.keys(files).filter(f => /Dawn/.test(f)).length, 1, 'and only there');
+});
+test('on a Mac, Command+Shift+V pastes only the words and Redo shows its Mac keys (#84, #85)', async () => {
+  const t = boot({ files: project(), project: '/home/u/Book' });
+  await t.ready();
+  t.ev("window.C=createRecord('chapter',{name:'Low Tide'});window.S=createRecord('scene',{parent:C,name:'The supply boat',cast:[]});records[S].text='Nora kept one hand on the rail.';openRecord(S)");
+  t.ev("window.__ex=[];document.execCommand=(c,u,v)=>{__ex.push([c,v]);return true};window.__TAURI__.core.invoke=async()=>'the harbor'");
+  // The same words were just copied in Skaldry with formatting, which this key leaves behind.
+  t.ev("lastCopied={plain:'the harbor',passage:{text:'*the harbor*',notes:{},project:''}}");
+  const press = (el, keys) => {
+      const e = new t.w.KeyboardEvent('keydown', { key: 'V', shiftKey: true, bubbles: true, cancelable: true, ...keys });
+      el.focus();
+      el.dispatchEvent(e);
+      return e.defaultPrevented;
+    },
+    title = t.q('textarea.title')[0];
+  assert.equal(press(title, { ctrlKey: true }), false, 'Windows and Linux paste by themselves');
+  assert.equal(t.ev("keyText('Ctrl+Z, Ctrl+Y')"), 'Ctrl+Z, Ctrl+Y');
+  Object.defineProperty(t.w.navigator, 'platform', { value: 'MacIntel', configurable: true });
+  for (const el of [title, t.q('.prose[data-sid]')[0]]) {
+    el.tabIndex = 0;
+    if (el !== title) Object.defineProperty(el, 'isContentEditable', { value: true });
+    assert.ok(press(el, { metaKey: true }));
+    await t.wait(20);
+    assert.deepEqual(t.ev('__ex.splice(0)'), [['insertText', 'the harbor']]);
+  }
+  assert.equal(t.ev("keyText('Ctrl+Z, Ctrl+Y')"), '\u2318Z, \u21e7\u2318Z');
+});
+test('the Mac menu bar leaves quitting and undo to Skaldry (#70, #85)', () => {
+  // The standard Quit ends the app before the last save, and the standard Undo stops after one step.
+  const read = f => require('fs').readFileSync(require('path').join(__dirname, '..', 'src-tauri', 'src', f), 'utf8');
+  assert.match(read('lib.rs'), /\.menu\(mac_menu::build\)\.on_menu_event\(mac_menu::chosen\)/);
+  const menu = read('mac_menu.rs');
+  assert.ok(!/\.(quit|undo|redo)\(\)/.test(menu), 'none of the three standard items');
+  assert.match(menu, /undoRedo\('\{way\}'\)/);
 });
 (async () => {
   let failed = 0;
