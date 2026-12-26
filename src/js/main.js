@@ -210,6 +210,25 @@ const mentionPopup = h('div', {
   role: 'listbox',
   onmousedown: e => e.preventDefault()
 });
+// While a link or a passage goes in or comes out, only the finished edit is passed on (#79, #84).
+addEventListener(
+  'input',
+  e => {
+    if (!quietEdit) return;
+    quietEdit.add(e.target);
+    e.stopImmediatePropagation();
+  },
+  true
+);
+addEventListener(
+  'beforeinput',
+  e => {
+    if (!(newLinks.length || swaps.length) || quietEdit || !/^history(Undo|Redo)$/.test(e.inputType)) return;
+    e.preventDefault();
+    undoRedo(e.inputType === 'historyUndo' ? 'undo' : 'redo');
+  },
+  true
+);
 document.addEventListener(
   'input',
   e => {
@@ -218,7 +237,7 @@ document.addEventListener(
       // Titles and other plain boxes: @ suggests names and types the one picked as plain text (#45).
       if (e.data === '@') {
         const at = t.selectionStart - 1;
-        if (at >= 0 && (at === 0 || /\s/.test(t.value[at - 1]))) mentionPicker = { field: t, at, sel: 0 };
+        if (at >= 0 && startsMention(t.value[at - 1])) mentionPicker = { field: t, at, sel: 0 };
       }
       if (mentionPicker) paintMentionPicker();
       return;
@@ -229,12 +248,14 @@ document.addEventListener(
       if (s.rangeCount) {
         const n = s.anchorNode,
           o = s.anchorOffset;
-        if (n && n.nodeType === 3 && (o < 2 || /\s/.test(n.data[o - 2])))
+        if (n && n.nodeType === 3 && o && startsMention(n.data[o - 2])) {
+          if (linkAhead(n, o - 1)) return;
           mentionPicker = {
             node: n,
             at: o - 1,
             sel: 0
           };
+        }
       }
     }
     if (mentionPicker) paintMentionPicker();
@@ -608,14 +629,14 @@ function editMenuItems(ed) {
   const sl = getSelection(),
     none = !sl || !sl.rangeCount || sl.isCollapsed || !ed.contains(sl.anchorNode);
   return [
-    ['Cut', () => document.execCommand('cut'), 'Ctrl+X', none],
-    ['Copy', () => document.execCommand('copy'), 'Ctrl+C', none],
+    ['Cut', cutFromMenu, 'Ctrl+X', none],
+    ['Copy', copyFromMenu, 'Ctrl+C', none],
     ['Paste', () => pasteFromMenu(ed), 'Ctrl+V'],
     ['Select all', () => selectAllIn(ed), 'Ctrl+A']
   ];
 }
-// A web page can't paste on its own, so the app reads the clipboard's text (clipboard plugin) and
-// types it in where the cursor is, the same plain text Ctrl+V gives.
+// A web page can't paste on its own, so the app reads the clipboard's text (clipboard plugin) and puts
+// it in where the cursor is. Text last copied in this window keeps its formatting, as with Ctrl+V.
 async function pasteFromMenu(ed) {
   const sl = getSelection(),
     range = sl && sl.rangeCount && ed.contains(sl.anchorNode) ? sl.getRangeAt(0).cloneRange() : null;
@@ -633,7 +654,7 @@ async function pasteFromMenu(ed) {
     sl.removeAllRanges();
     sl.addRange(range);
   }
-  document.execCommand('insertText', false, txt);
+  pasteInto(ed, txt, copiedAs(txt));
 }
 function selectAllIn(ed) {
   const r = document.createRange(),

@@ -56,6 +56,12 @@ function templatesView(main) {
     };
     saveRecord('templates');
   };
+  ed.onpaste = e => {
+    const passage = passageIn(e.clipboardData);
+    if (!passage) return;
+    e.preventDefault();
+    pasteInto(ed, '', passage);
+  };
   const typeName = LABEL;
   page.append(
     h(

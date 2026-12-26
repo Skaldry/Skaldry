@@ -94,18 +94,24 @@ function wordFootnotesPart(W) {
 }
 
 // --- editing ---
+const newFootnoteId = () => 'n' + Math.random().toString(36).slice(2, 7);
 function insertFootnote(editorEl) {
   const scene = records[editorEl.dataset.sid];
   if (!scene) return;
-  const id = 'n' + Math.random().toString(36).slice(2, 7);
+  const sl = getSelection(),
+    kept = lastSelection && editorEl.contains(lastSelection.endContainer) ? lastSelection : null,
+    picked = sl.rangeCount && editorEl.contains(sl.focusNode) ? sl.getRangeAt(0) : kept;
+  if (!picked) return toast('Click where the footnote should go first.');
+  // Selected words stay as they are, and the number goes right after the last one.
+  const at = intoLines(editorEl, picked),
+    end = at.endContainer;
+  while (!at.collapsed && end.nodeType === 3 && at.endOffset > 0 && /\s/.test(end.data[at.endOffset - 1]))
+    at.setEnd(end, at.endOffset - 1);
+  at.collapse(false);
   editorEl.focus();
-  document.execCommand(
-    'insertHTML',
-    false,
-    '<sup class="footnote-ref" contenteditable="false" data-fn="' + id + '">*</sup>'
-  );
+  const id = newFootnoteId();
   setField(scene.id, 'footnotes', { ...(scene.footnotes || {}), [id]: '' });
-  editorEl.dispatchEvent(new Event('input', { bubbles: true }));
+  replacePassage(editorEl, at, '[^' + id + ']');
   editFootnote(scene, id);
 }
 

@@ -65,7 +65,7 @@ The Codex holds what you know about your story world:
 
 **Research** keeps PDFs, images, audio, video and web links with your book, each with its own notes, and any of them can sit beside your writing in the reference panel.
 
-Type `@` while writing, or in a comment, task or event's notes, to link a name to its Codex entry. In a title, `@` fills in a name as plain text. A name generator (Edit > Name generator) suggests character names by origin (English, Celtic, Germanic, Norse, Slavic, Mediterranean, East Asian or invented), or from one culture within an origin, such as Irish or Japanese. Organize entries into categories with the button at the top of each sidebar, and add folders inside a category; characters start with Main, Secondary and Supporting Characters categories. Give each category its own template, and add custom fields (text, numbers, yes or no, or a choice from a list) to any kind of record.
+Type `@` while writing, or in a comment, task or event's notes, to link a name to its Codex entry. Typing `@` right in front of a name that is already there links it, and Ctrl+Z turns a link back into what you typed. In a title, `@` fills in a name as plain text. A name generator (Edit > Name generator) suggests character names by origin (English, Celtic, Germanic, Norse, Slavic, Mediterranean, East Asian or invented), or from one culture within an origin, such as Irish or Japanese. Organize entries into categories with the button at the top of each sidebar, and add folders inside a category; characters start with Main, Secondary and Supporting Characters categories. Give each category its own template, and add custom fields (text, numbers, yes or no, or a choice from a list) to any kind of record.
 
 ![A character page in a dark theme](docs/images/codex-dark.png)
 
@@ -149,6 +149,8 @@ On macOS, use Cmd in place of Ctrl.
 | Ctrl+K | Search the whole project |
 | Ctrl+B, Ctrl+I, Ctrl+U | Bold, italic, underline |
 | Ctrl+Z, Ctrl+Y | Undo, redo |
+| Ctrl+X, Ctrl+C, Ctrl+V | Cut, copy, paste, with formatting, links and footnotes |
+| Ctrl+Shift+V | Paste only the words |
 | Ctrl+S | Save now |
 | Ctrl+[ and Ctrl+] | Hide or show the sidebars |
 | Ctrl+Shift+O | Open in a new window |

@@ -16,7 +16,7 @@ const HELP_FEATURES = [
       'Select text and right-click to add a comment, or press Ctrl+Shift+M. Type @ in a comment to link to an entry, and hover over a commented passage to read its comment. Comments stay out of every export.',
       'Flag anything you want to come back to. Select text and press Ctrl+Shift+R (or right-click and choose Flag for revisit), or flag a whole scene or chapter from its \u22ef menu. Flagged text is shaded blue; click it to add a note, then choose Done or press Ctrl+Enter (Cancel takes back a flag you just made). Right-click it to resolve it. Revisit, at the right of the tabs above the page, lists every flag in book order, folded under its scene (it can resolve a flag or make it a task), and a small flag marks flagged scenes and chapters in the Write sidebar. Flags never change your text and stay out of every export.',
       'Free write, under Manuscript in the rail and the tab beside Write above the page, is one long page for writing without a scene or chapter. To turn part of it into a scene, select the text and right-click (or press Ctrl+Shift+S), or mark where the scene starts and ends by right-clicking or with Ctrl+Shift+B and Ctrl+Shift+E. Pick a chapter (or make a new one) and where the scene goes. The text is copied, and stays on the page shaded red with a note saying where it went.',
-      'Type @ while writing to link to a character, plot, location, note or fact. Move through the list with the arrow keys and press Enter or Tab to pick the shaded name, or click one. Rename the entry later and every @ mention of it updates in your scenes, entries and comments. Skaldry saves a version of each scene before changing it. In a title or another one-line box, @ suggests names too and types the one you pick as plain text.',
+      'Type @ while writing to link to a character, plot, location, note or fact. Move through the list with the arrow keys and press Enter or Tab to pick the shaded name, or click one. To link a name you have already written, type @ right in front of it. A full name links straight away, just as you wrote it; for a first name or an alias, the list offers the entry and puts its full name in place of those words. Ctrl+Z takes a link out again and leaves what you typed. Rename the entry later and every @ mention of it updates in your scenes, entries and comments. Skaldry saves a version of each scene before changing it. In a title or another one-line box, @ suggests names too and types the one you pick as plain text.',
       'Keep a record open beside the scene you are writing in the reference panel (View > Reference panel, or the book button above the page in Write and Free write), or open any scene or record in a window of its own with Ctrl+Shift+O.',
       'View > Focus mode hides everything except your writing. Press Esc to come back.',
       'Add pictures to character, plot, location, note and fact pages with Edit > Insert image. Scenes and chapters stay text only.'
@@ -91,7 +91,7 @@ const HELP_FEATURES = [
       'Export a standard manuscript in Word for agents and publishers, or a print interior and an EPUB ebook for self-publishing. Markdown is there too.',
       'Export an outline: every chapter with its scenes and their summaries, in Word or Markdown.',
       'Choose chapter heading styles and, for the book interior, a font, size, line spacing and page size. Save them as presets.',
-      'Add footnotes with Edit > Insert footnote (Ctrl+Shift+F). Click a footnote number to edit it.'
+      'Add footnotes with Edit > Insert footnote (Ctrl+Shift+F). The number goes in at the cursor, or right after the words you have selected. Click a footnote number to edit it.'
     ]
   ],
   [
@@ -104,7 +104,8 @@ const HELP_FEATURES = [
       'Settings (Ctrl+,) has four tabs: Appearance, Writing, Story and Organize.',
       'Zoom the whole window with Ctrl+= and Ctrl+-, and reset it with Ctrl+0.',
       'Selected text shows in gray, so it never looks like a comment (tan), a revisit flag (blue) or text made into a scene (red).',
-      'Right-clicking text in a scene or in Free write opens a menu that starts with Cut, Copy, Paste and Select all, like other apps, with Skaldry\u2019s own choices below the line. Cut and Copy are grayed out when nothing is selected. Paste puts in the clipboard\u2019s text without its formatting, the same as Ctrl+V.',
+      'Right-clicking text in a scene or in Free write opens a menu that starts with Cut, Copy, Paste and Select all, like other apps, with Skaldry\u2019s own choices below the line. Cut and Copy are grayed out when nothing is selected.',
+      'What you cut or copy in Skaldry keeps its formatting, @ links and footnotes when you paste it, in the same scene or in another. Ctrl+Shift+V pastes only the words. Text from other programs always comes in plain, and pictures stay out of scenes.',
       'Counts and other numbers in the interface use full-height figures, so a zero never reads as the letter o. Your own writing keeps its font\u2019s figures.',
       'Skaldry\u2019s own writing shortcuts (comment, revisit, footnote and the Free write scene keys) use Ctrl+Shift, so they work on keyboards where Ctrl+Alt types accented letters and symbols.',
       'On a Mac, menus, Help and the shortcuts list name the Mac keys: Command (\u2318) wherever Windows says Ctrl, Option (\u2325) for Alt and \u21e7 for Shift.'

@@ -290,6 +290,8 @@ function showKeys() {
       [
         ['Ctrl+S', 'Save now'],
         ['Ctrl+Z, Ctrl+Y', 'Undo, redo'],
+        ['Ctrl+X, Ctrl+C, Ctrl+V', 'Cut, copy, paste, with formatting, links and footnotes'],
+        ['Ctrl+Shift+V', 'Paste only the words'],
         ['Ctrl+O', 'Switch project'],
         ['Ctrl+,', 'Settings'],
         ['F10 or Alt', 'Open the menus, then use the arrow keys'],
@@ -485,8 +487,8 @@ function menus() {
       ['Settings\u2026', 'Ctrl+,', () => openSettings()]
     ],
     Edit: [
-      ['Undo', 'Ctrl+Z', () => document.execCommand('undo')],
-      ['Redo', 'Ctrl+Y', () => document.execCommand('redo')],
+      ['Undo', 'Ctrl+Z', () => undoRedo('undo')],
+      ['Redo', 'Ctrl+Y', () => undoRedo('redo')],
       '-',
       ['Find in this page', 'Ctrl+F', openFind],
       [

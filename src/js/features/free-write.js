@@ -208,7 +208,8 @@ function suggestedSceneName(md) {
 }
 function makeSceneDialog(range) {
   const md = selectionMarkdown(range),
-    plain = squash(plainText(md));
+    plain = squash(plainText(md)),
+    { notes } = passageFrom(document.querySelector('.prose.free-write'), range);
   if (!plain) return toast('There is no text there to make a scene from.');
   const NEW = '__new',
     chapters = bookChapters(),
@@ -284,7 +285,8 @@ function makeSceneDialog(range) {
       name: name.value.trim() || 'New scene',
       parent: chapterId,
       cast: [],
-      text: md
+      text: md,
+      ...(Object.keys(notes).length ? { footnotes: notes } : {})
     });
     placeScene(sceneId, chapterId, placePick.value || null);
     const fw = ensureFreeWrite();

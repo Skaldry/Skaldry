@@ -2211,6 +2211,373 @@ test('the highlighted name in the @ list can be read and stays in view (#78)', a
   type();
   assert.equal(list.style.top, t.w.innerHeight - 60 - 206 + 'px', 'at the foot of the window it opens above the line');
 });
+test('typing @ in front of a name already in the text links it as written (#83)', async () => {
+  const t = boot({ files: project(), project: '/home/u/Book' });
+  await t.ready();
+  t.ev("for(const n of ['Nora Bell','Nora','Tomas Reed'])createRecord('char',{name:n});setField(recordsOf('char').find(c=>c.name==='Tomas Reed').id,'aliases',['The ferryman']);createRecord('place',{name:'The lighthouse'});window.C=createRecord('chapter',{name:'One'});window.S=createRecord('scene',{parent:C,name:'A',cast:[]})");
+  // jsdom has no isContentEditable.
+  Object.defineProperty(t.w.HTMLElement.prototype, 'isContentEditable', { get() { return !!this.closest('[contenteditable="true"]'); } });
+  // Opens the scene with this text and types @ right before the given words, as a keystroke would.
+  const at = (text, words) => {
+    t.w.__text = text;
+    t.ev("closeMentionPicker();setField(S,'text',__text);view='Write';render();openRecord(S)");
+    const ed = t.q('.prose')[0], walk = t.w.document.createTreeWalker(ed, 4);
+    let n;
+    while ((n = walk.nextNode()) && !n.data.includes(words));
+    const k = n.data.indexOf(words);
+    n.insertData(k, '@');
+    t.w.getSelection().collapse(n, k + 1);
+    ed.dispatchEvent(new t.w.InputEvent('input', { bubbles: true, data: '@' }));
+    return t.ev('records[S].text');
+  };
+  const list = () => (t.ev('!!mentionPicker') ? t.q('.mp button').map(b => b.textContent) : null);
+  assert.equal(at('He met Nora Bell at dusk.', 'Nora'), 'He met [[Nora Bell]] at dusk.', 'the longest matching name is linked');
+  assert.equal(list(), null, 'and no list opens');
+  assert.equal(at('She saw the lighthouse again.', 'the l'), 'She saw [[the lighthouse]] again.', 'capitals stay as they were typed');
+  assert.equal(at('Nora Bell\u2019s boat.', 'Nora'), '[[Nora Bell]]\u2019s boat.');
+  assert.equal(at('\u201cNora Bell,\u201d he said.', 'Nora'), '\u201c[[Nora Bell]],\u201d he said.', 'a name after an opening quote');
+  assert.equal(at('Then *Nora Bell* spoke.', 'Nora'), 'Then *[[Nora Bell]]* spoke.', 'italics are kept');
+  assert.equal(at('- Nora Bell\n- Rope', 'Nora'), '- [[Nora Bell]]\n- Rope', 'lists are kept');
+  assert.equal(at('One.\n\nNora Bell\n\nTwo.', 'Nora'), 'One.\n\n[[Nora Bell]]\n\nTwo.', 'paragraphs are kept');
+  // Part of a name, or another name for someone, offers the entry and changes nothing until it is picked.
+  assert.equal(at('Then Tomas spoke.', 'Tomas'), 'Then @Tomas spoke.');
+  assert.match(list()[0], /Tomas Reed.*replaces \u201cTomas\u201d/);
+  t.key('Enter');
+  assert.equal(t.ev('records[S].text'), 'Then [[Tomas Reed]] spoke.', 'the name goes in once, with one space after it');
+  at('Then the ferryman spoke.', 'the f');
+  assert.match(list()[0], /Tomas Reed.*alias The ferryman/);
+  t.key('Escape');
+  assert.equal(t.ev('records[S].text'), 'Then @the ferryman spoke.', 'Escape leaves the words alone');
+  // Other words get the usual list, and a longer word is not taken for a name.
+  at('Then the dog barked.', 'the');
+  assert.ok(list().length > 1 && !list().some(x => /replaces/.test(x)));
+  assert.equal(at('Then Norabel spoke.', 'Nora'), 'Then @Norabel spoke.');
+  assert.equal(at('He wrote to me.', 'rote'), 'He w@rote to me.', 'an @ inside a word is left alone');
+  assert.equal(list(), null);
+  // Titles hold plain text: the name is not typed a second time.
+  t.ev("view='Timeline';newEvent()");
+  const title = t.q('.timeline-event textarea.title')[0];
+  title.focus();
+  title.value = 'Meet @Tomas Reed at sea';
+  title.setSelectionRange(6, 6);
+  title.dispatchEvent(new t.w.InputEvent('input', { bubbles: true, data: '@' }));
+  t.key('Enter');
+  assert.equal(title.value, 'Meet Tomas Reed at sea');
+});
+// jsdom has no editing commands. This stands in for the few links use, with an undo list, and like
+// the browser it won't put text back into an element that is locked against typing.
+function editingCommands(t) {
+  const { document: d, HTMLElement } = t.w, done = [], undone = [], sel = () => t.w.getSelection();
+  Object.defineProperty(HTMLElement.prototype, 'isContentEditable', { configurable: true, get() { return !!this.closest('[contenteditable="true"]'); } });
+  const tell = n => n.parentElement.closest('[contenteditable="true"]').dispatchEvent(new t.w.InputEvent('input', { bubbles: true }));
+  const run = step => { step.redo(); undone.length = 0; done.push(step); tell(step.n); return true; };
+  d.execCommand = (cmd, ui, arg) => {
+    if (cmd === 'undo' || cmd === 'redo') {
+      const [from, to] = cmd === 'undo' ? [done, undone] : [undone, done], step = from.pop();
+      if (!step) return false;
+      step[cmd]();
+      to.push(step);
+      tell(step.n);
+      return true;
+    }
+    const r = sel().getRangeAt(0), n = r.startContainer, a = r.startOffset, z = r.endOffset, old = n.data;
+    if (n.nodeType !== 3 || r.endContainer !== n) return false;
+    const select = () => sel().setBaseAndExtent(n, a, n, z);
+    if (cmd === 'insertText' || cmd === 'delete') {
+      const text = cmd === 'delete' ? '' : arg;
+      return run({
+        n,
+        undo: () => { n.replaceData(a, text.length, old.slice(a, z)); select(); },
+        redo: () => { n.replaceData(a, z - a, text); sel().collapse(n, a + text.length); }
+      });
+    }
+    if (cmd === 'createLink') {
+      const link = d.createElement('a'), rest = d.createTextNode(old.slice(z)), name = d.createTextNode(old.slice(a, z));
+      link.setAttribute('href', arg);
+      return run({
+        n,
+        undo: () => { link.remove(); rest.remove(); name.remove(); n.appendData(old.slice(a)); select(); },
+        redo: () => {
+          n.deleteData(a, old.length - a);
+          n.after(link, rest);
+          if (link.getAttribute('contenteditable') !== 'false') link.append(name);
+        }
+      });
+    }
+    return true;
+  };
+}
+test('Ctrl+Z takes an @ link back to what was typed, and Ctrl+Y puts it back (#79)', async () => {
+  const t = boot({ files: project(), project: '/home/u/Book' });
+  await t.ready();
+  t.ev("createRecord('char',{name:'Nora Bell'});window.C=createRecord('chapter',{name:'One'});window.S=createRecord('scene',{parent:C,name:'A',cast:[]})");
+  editingCommands(t);
+  const text = () => t.ev('records[S].text').replace(/ +/g, ' ');
+  // Opens the scene with this text and the caret where the ^ is.
+  const open = md => {
+    t.w.__text = md;
+    t.ev("closeMentionPicker();setField(S,'text',__text);view='Write';render();openRecord(S)");
+    const walk = t.w.document.createTreeWalker(t.q('.prose')[0], 4);
+    let n;
+    while ((n = walk.nextNode()) && !n.data.includes('^'));
+    const k = n.data.indexOf('^');
+    n.deleteData(k, 1);
+    t.w.getSelection().collapse(n, k);
+    return [n, k];
+  };
+  // The keys, as the browser announces them before it undoes anything itself.
+  const press = inputType => {
+    const e = new t.w.InputEvent('beforeinput', { bubbles: true, cancelable: true, inputType });
+    t.q('.prose')[0].dispatchEvent(e);
+    return e.defaultPrevented;
+  };
+  const chip = () => t.q('.prose .wl').map(c => c.textContent + ' ' + c.getAttribute('contenteditable')).join();
+  open('He met Nora.^');
+  assert.equal(press('historyUndo'), false, 'with no new links the browser handles undo alone');
+
+  const [n, k] = open('Dawn.\n@Nora B^ went home.\nDusk.');
+  t.w.__n = n;
+  t.ev("mentionPicker={node:__n,at:0,sel:0};paintMentionPicker()");
+  let heard = 0;
+  t.q('.prose')[0].addEventListener('input', () => heard++);
+  t.key('Enter');
+  assert.equal(text(), 'Dawn.\n[[Nora Bell]] went home.\nDusk.', 'the link goes in and the line stays whole');
+  assert.equal(chip(), 'Nora Bell false');
+  assert.equal(t.q('.prose a[href]').length, 0);
+  assert.equal(heard, 1, 'the page hears about one edit');
+  for (let i = 0; i < 2; i++) {
+    assert.ok(press('historyUndo'));
+    assert.equal(text(), 'Dawn.\n@Nora B went home.\nDusk.', 'one undo gives back what was typed');
+    assert.ok(t.w.getSelection().isCollapsed && t.w.getSelection().anchorOffset === k, 'with the caret after it');
+    assert.ok(press('historyRedo'));
+    assert.equal(text(), 'Dawn.\n[[Nora Bell]] went home.\nDusk.', 'and one redo links it again');
+    assert.equal(chip(), 'Nora Bell false', 'with its name showing');
+  }
+  // The Edit menu does the same, and a link redone after a rename shows the new name.
+  t.ev("menus().Edit[0][2]()");
+  assert.equal(text(), 'Dawn.\n@Nora B went home.\nDusk.');
+  t.ev("menus().Edit[1][2]()");
+  t.ev("setField(recordsOf('char')[0].id,'name','Nora Vane');relink('Nora Bell','Nora Vane')");
+  press('historyUndo');
+  press('historyRedo');
+  assert.equal(chip(), 'Nora Vane false');
+
+  // @ in front of a full name (#83): undo leaves the @ and the words.
+  const [m, at] = open('He met ^Nora Vane at dusk.');
+  m.insertData(at, '@');
+  t.w.getSelection().collapse(m, at + 1);
+  t.q('.prose')[0].dispatchEvent(new t.w.InputEvent('input', { bubbles: true, data: '@' }));
+  assert.equal(text(), 'He met [[Nora Vane]] at dusk.');
+  press('historyUndo');
+  assert.equal(text(), 'He met @Nora Vane at dusk.');
+  press('historyRedo');
+  assert.equal(text(), 'He met [[Nora Vane]] at dusk.');
+});
+test('Link to entry keeps the rest of the line where it is (#79)', async () => {
+  const t = boot({ files: project(), project: '/home/u/Book' });
+  await t.ready();
+  t.ev("createRecord('char',{name:'Nora Bell'});window.C=createRecord('chapter',{name:'One'});window.S=createRecord('scene',{parent:C,name:'A',cast:[],text:'Dawn.\\nwent home.\\nDusk.'});openRecord(S)");
+  editingCommands(t);
+  const pick = () => {
+    const ed = t.q('.prose')[0], line = ed.children[1].firstChild;
+    t.w.getSelection().collapse(line, 0);
+    t.w.__ed = ed;
+    t.ev('lastEditor=__ed;lastSelection=getSelection().getRangeAt(0).cloneRange();insertLink()');
+    const enter = new t.w.KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true });
+    t.q('.dialog input[type=search]')[0].dispatchEvent(enter);
+    assert.ok(enter.defaultPrevented, 'the Enter that picks the entry goes no further');
+    return t.ev('records[S].text');
+  };
+  assert.equal(pick(), 'Dawn.\n[[Nora Bell]] went home.\nDusk.');
+  t.ev("undoRedo('undo')");
+  assert.equal(t.ev('records[S].text'), 'Dawn.\nwent home.\nDusk.');
+  // If the browser's commands do nothing, the link still goes in.
+  t.w.document.execCommand = () => false;
+  assert.equal(pick(), 'Dawn.\n[[Nora Bell]] went home.\nDusk.');
+});
+// A clipboard like the browser's: copy and cut fill it, paste reads it back.
+function clipboard(t) {
+  const send = (el, type, data) => {
+    const e = new t.w.Event(type, { bubbles: true, cancelable: true });
+    e.clipboardData = { getData: k => data[k] || '', setData: (k, v) => (data[k] = v) };
+    el.dispatchEvent(e);
+    return e.defaultPrevented;
+  };
+  const board = {
+    data: {},
+    take: (type, el = t.q('.prose')[0]) => {
+      board.data = {};
+      return send(el, type, board.data);
+    },
+    paste: (el = t.q('.prose')[0], data = board.data) => send(el, 'paste', data),
+    // Selects from one spot in the words to another. Without a second spot it places the cursor.
+    select: (from, to = from, el = t.q('.prose')[0]) => {
+      const spot = k => {
+        const walk = t.w.document.createTreeWalker(el, 4);
+        let n, last;
+        while ((n = walk.nextNode())) {
+          if (n.parentElement.closest('.wl,.footnote-ref')) continue;
+          if (k <= n.data.length) return [n, k];
+          k -= n.data.length;
+          last = n;
+        }
+        return last ? [last, last.data.length] : [el.firstChild || el, 0];
+      };
+      t.w.getSelection().setBaseAndExtent(...spot(from), ...spot(to));
+    }
+  };
+  return board;
+}
+async function twoScenes(text, more = {}) {
+  const t = boot({ files: project(), project: '/home/u/Book' });
+  await t.ready();
+  t.w.__text = text;
+  t.w.__more = more;
+  t.ev("createRecord('char',{name:'Nora Bell'});window.C=createRecord('chapter',{name:'One'});window.B=createRecord('scene',{parent:C,name:'B',cast:[],text:'Start end'});window.S=createRecord('scene',{parent:C,name:'A',cast:[],text:__text,...__more});openRecord(S)");
+  return { t, board: clipboard(t) };
+}
+test('cut and paste keep formatting, links and footnotes (#84)', async () => {
+  const md = '# Dawn\nShe *ran* to [[Nora Bell]] **now**[^n1].\n<p align="center">Later</p>\n- one\n- two';
+  const { t, board } = await twoScenes(md, { footnotes: { n1: 'A harbor term.' } });
+  board.select(0, 999);
+  assert.ok(board.take('cut'));
+  assert.equal(t.ev('records[S].text'), '# ', 'the passage is out of the first scene');
+  assert.match(board.data['text/html'], /<em>ran<\/em> to Nora Bell/, 'other programs get formatting and plain names');
+  t.ev('openRecord(B)');
+  board.select(6);
+  board.paste();
+  assert.equal(t.ev('records[B].text'), 'Start ' + md.slice(2) + 'end');
+  assert.equal(t.ev('records[B].footnotes.n1'), 'A harbor term.', 'the footnote brings its wording');
+  assert.equal(t.q('.prose .wl[contenteditable=false]').length, 1);
+  assert.equal(t.q('.prose')[0].innerHTML.includes('\ue010'), false, 'nothing is left behind in the text');
+  // An empty scene takes the headings and lists exactly.
+  t.ev("setField(B,'text','');render()");
+  board.select(0);
+  board.paste();
+  assert.equal(t.ev('records[B].text'), md);
+});
+test('a passage pasted in the middle of a line stays on that line (#84)', async () => {
+  const { t, board } = await twoScenes('The *old* pier.\nGulls.');
+  board.select(4, 7);
+  board.take('copy');
+  assert.equal(t.ev('records[S].text'), 'The *old* pier.\nGulls.', 'copy changes nothing');
+  t.ev('openRecord(B)');
+  board.select(6);
+  board.paste();
+  assert.equal(t.ev('records[B].text'), 'Start *old*end');
+  // A triple click selects up to the start of the next line. That must not join the two lines.
+  t.ev('openRecord(S)');
+  const lines = t.q('.prose')[0].children;
+  t.w.getSelection().setBaseAndExtent(lines[0].firstChild, 0, lines[1].firstChild, 0);
+  board.take('cut');
+  assert.equal(t.ev('records[S].text'), '\nGulls.');
+  board.paste();
+  assert.equal(t.ev('records[S].text'), 'The *old* pier.\nGulls.');
+});
+test('a footnote pasted beside the original gets wording of its own (#84)', async () => {
+  const { t, board } = await twoScenes('Tide[^n1] out', { footnotes: { n1: 'Low water.' } });
+  board.select(0, 999);
+  board.take('copy');
+  board.select(999);
+  board.paste();
+  const ids = [...t.ev('records[S].text').matchAll(/\[\^(\w+)\]/g)].map(m => m[1]);
+  assert.equal(ids.length, 2);
+  assert.notEqual(ids[0], ids[1]);
+  assert.deepEqual(ids.map(id => t.ev('records[S].footnotes')[id]), ['Low water.', 'Low water.']);
+  assert.equal(t.q('.prose .footnote-ref').map(x => x.textContent).join(), '1,2');
+  // On an empty Free write page the footnote still finds a home.
+  t.ev("view='Free write';render()");
+  board.select(0);
+  board.paste();
+  assert.equal(t.ev('freeWriteRecord().text'), 'Tide[^n1] out');
+  assert.equal(t.ev('freeWriteRecord().footnotes.n1'), 'Low water.');
+});
+test('a new footnote stays on the line it was added to (#90)', async () => {
+  const { t, board } = await twoScenes('');
+  const add = (md, from, to) => {
+    t.w.__md = md;
+    t.ev("closeDialog();setField(S,'text',__md);setField(S,'footnotes',{});render()");
+    board.select(from, to);
+    t.ev("insertFootnote(document.querySelector('.prose'))");
+    const id = Object.keys(t.ev('records[S].footnotes'))[0];
+    return t.ev('records[S].text').replace(id, 'x');
+  };
+  assert.equal(add('Low tide.\nGulls.', 9), 'Low tide.[^x]\nGulls.');
+  assert.equal(add('Low tide.\nGulls.', 0), '[^x]Low tide.\nGulls.');
+  assert.equal(add('Low tide.\nGulls.', 3), 'Low[^x] tide.\nGulls.');
+  assert.equal(add('- Low *tide*', 8), '- Low *tide*[^x]');
+  assert.equal(add('Low tide out.', 4, 9), 'Low tide[^x] out.', 'selected words stay, with the number after them');
+  assert.ok(t.q('.dialog textarea')[0], 'and its box opens');
+});
+test('text from other programs comes in plain, and pictures stay out of scenes (#84)', async () => {
+  const pic = '![](asset:' + 'a'.repeat(32) + ')';
+  const { t, board } = await twoScenes('Dawn.');
+  const typed = [];
+  t.w.document.execCommand = (c, ui, v) => typed.push([c, v]);
+  board.select(5);
+  board.paste(undefined, { 'text/plain': 'bold words', 'text/html': '<b>bold</b> words' });
+  assert.deepEqual(typed, [['insertText', 'bold words']]);
+  board.paste(undefined, { 'text/plain': 'odd', 'application/x-skaldry': '{broken' });
+  assert.deepEqual(typed[1], ['insertText', 'odd'], 'a damaged copy falls back to the plain words');
+  t.w.__pic = pic;
+  t.ev("pastePassage(document.querySelector('.prose'),{text:__pic+'\\nDusk.',notes:{},project:store.where()})");
+  assert.equal(t.ev('records[S].text'), 'Dawn.Dusk.');
+  assert.match(t.q('.toast')[0].textContent, /Images can go in/);
+});
+test('Cut in the menu removes nothing when the copy fails (#84)', async () => {
+  const { t, board } = await twoScenes('Keep *this* line.');
+  board.select(5, 9);
+  t.w.document.execCommand = () => false;
+  t.ev('cutFromMenu()');
+  assert.equal(t.ev('records[S].text'), 'Keep *this* line.');
+  assert.match(t.q('.toast')[0].textContent, /nothing was cut/);
+  t.w.document.execCommand = c => c !== 'copy' || board.take('copy');
+  t.ev('cutFromMenu()');
+  assert.equal(t.ev('records[S].text').replace(/ +/g, ' '), 'Keep line.');
+});
+test('undo and redo step over a cut and a paste (#84)', async () => {
+  const { t, board } = await twoScenes('He met *[[Nora Bell]] there* at dusk.\nRain.');
+  // The browser's own history, which only knows about the single character that marks the place.
+  const done = [], undone = [];
+  t.w.document.execCommand = (c, ui, v) => {
+    if (c === 'insertText') {
+      const s = t.w.getSelection(), n = s.anchorNode, at = s.anchorOffset;
+      if (n.nodeType !== 3) return false;
+      n.insertData(at, v);
+      done.push({ n, at, v });
+      undone.length = 0;
+    } else if (c === 'undo' || c === 'redo') {
+      const e = (c === 'undo' ? done : undone).pop();
+      if (!e) return false;
+      if (c === 'undo') e.n.deleteData(e.at, e.v.length);
+      else e.n.insertData(e.at, e.v);
+      (c === 'undo' ? undone : done).push(e);
+    }
+    return true;
+  };
+  const text = () => t.ev('records[S].text'),
+    start = text();
+  // From inside "met" to inside "there", with the link between them.
+  board.select(4, 10);
+  board.take('cut');
+  const cut = text();
+  assert.doesNotMatch(cut, /Nora Bell/);
+  board.select(999);
+  board.paste();
+  const pasted = text();
+  assert.match(pasted, /Rain\..*\[\[Nora Bell\]\]/);
+  for (let i = 0; i < 2; i++) {
+    t.ev("undoRedo('undo')");
+    assert.equal(text(), cut, 'the first undo takes the paste out');
+    t.ev("undoRedo('undo')");
+    assert.equal(text(), start, 'the second puts the cut words back');
+    assert.equal(t.q('.prose .wl[contenteditable=false]').length, 1);
+    t.ev("undoRedo('redo')");
+    assert.equal(text(), cut);
+    t.ev("undoRedo('redo')");
+    assert.equal(text(), pasted);
+  }
+});
 test('a new event shows on the chart under the name being typed, and is saved straight away (#47)', async () => {
   const files = project();
   const t = boot({ files, project: '/home/u/Book' });

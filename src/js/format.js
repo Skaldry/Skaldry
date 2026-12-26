@@ -361,11 +361,7 @@ function editor(id, text, ph, after) {
   };
   el.onpaste = e => {
     e.preventDefault();
-    document.execCommand(
-      'insertText',
-      false,
-      (e.clipboardData || window.clipboardData).getData('text/plain')
-    );
+    pasteInto(el, e.clipboardData.getData('text/plain'), passageIn(e.clipboardData));
   };
   return el;
 }
