@@ -995,9 +995,16 @@ aside.hide {
   text-align: left;
   padding: 6px 10px;
 }
-.mp button.on,
 .mp button:hover {
   background: var(--hov);
+}
+.mp button.on {
+  background: var(--sel);
+}
+/* Set the ink here: the general button.on rule is meant for accent buttons and would match the row. */
+.mp button.on,
+.mp button.on small {
+  color: var(--ink);
 }
 .mp small {
   font-size: var(--text-xs);
@@ -7326,6 +7333,7 @@ nav .no-chapter-row {
 }
 .add-chapter-list .add-chapter-item.on {
   background: var(--sel);
+  color: var(--ink);
 }
 .add-chapter-list .add-chapter-item:disabled {
   opacity: 0.55;

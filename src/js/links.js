@@ -215,8 +215,14 @@ function paintMentionPicker() {
     r = f ? f.getBoundingClientRect() : s.getRangeAt(0).getBoundingClientRect();
   } catch (e) {}
   mentionPopup.style.left = Math.max(8, Math.min(r ? r.left : 20, innerWidth - 270)) + 'px';
-  mentionPopup.style.top = (r ? r.bottom : 60) + 6 + 'px';
   if (!mentionPopup.isConnected) document.body.append(mentionPopup);
+  // Near the foot of the window the list opens above the line, so no name falls out of view.
+  const below = (r ? r.bottom : 60) + 6,
+    tall = mentionPopup.offsetHeight,
+    above = r ? r.top - 6 - tall : below;
+  mentionPopup.style.top = (below + tall > innerHeight - 8 && above >= 8 ? above : below) + 'px';
+  const on = mentionPopup.querySelector('.on');
+  if (on && on.scrollIntoView) on.scrollIntoView({ block: 'nearest' });
 }
 function chooseMention(k) {
   const o = mentionPicker && mentionPicker.opts && mentionPicker.opts[k];

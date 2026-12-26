@@ -2180,6 +2180,37 @@ test('@ in a title suggests names and types the one picked as plain text (#45)',
   // Search boxes never open it.
   assert.equal(t.ev("mentionField(Object.assign(document.createElement('input'),{type:'search'}))"), false);
 });
+test('the highlighted name in the @ list can be read and stays in view (#78)', async () => {
+  const css = require('fs').readFileSync(require('path').join(__dirname, '..', 'src', 'app.css'), 'utf8').replace(/\r/g, '');
+  const color = sel => css.split('}').some(r => {
+    const [names, body] = r.split('{');
+    return body && names.replace(/\/\*[\s\S]*?\*\//g, '').split(',').some(n => n.trim() === sel) && /(^|[\s;])color: var\(--ink\)/.test(body);
+  });
+  for (const sel of ['.mp button.on', '.mp button.on small', '.add-chapter-list .add-chapter-item.on']) assert.ok(color(sel), sel + ' sets its own text color');
+  const t = boot({ files: project(), project: '/home/u/Book' });
+  await t.ready();
+  t.ev("for(const n of ['Gull Point','Gull Rock','Gull Cove'])createRecord('place',{name:n});view='Timeline';newEvent()");
+  t.ev("window.seen=[];Element.prototype.scrollIntoView=function(){seen.push(this.textContent)}");
+  Object.defineProperty(t.ev('mentionPopup'), 'offsetHeight', { value: 200 });
+  const title = t.q('.timeline-event textarea.title')[0];
+  const place = top => (title.getBoundingClientRect = () => ({ left: 20, top, bottom: top + 30 }));
+  const type = () => {
+    title.focus();
+    title.value = '@Gull';
+    title.setSelectionRange(5, 5);
+    t.ev('mentionPicker={field:document.activeElement,at:0,sel:0};paintMentionPicker()');
+  };
+  place(100);
+  type();
+  const list = t.q('.mp')[0];
+  assert.equal(list.style.top, '136px', 'the list opens under the line');
+  t.key('ArrowUp');
+  assert.match(list.querySelector('.on').textContent, /Gull Rock/, 'the arrow keys move the highlight');
+  assert.match(t.ev('seen[seen.length-1]'), /Gull Rock/, 'and the list scrolls to it');
+  place(t.w.innerHeight - 60);
+  type();
+  assert.equal(list.style.top, t.w.innerHeight - 60 - 206 + 'px', 'at the foot of the window it opens above the line');
+});
 test('a new event shows on the chart under the name being typed, and is saved straight away (#47)', async () => {
   const files = project();
   const t = boot({ files, project: '/home/u/Book' });
