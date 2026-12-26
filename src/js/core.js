@@ -7,10 +7,15 @@ const $ = selector => document.querySelector(selector);
 // Every record in the open project, by id: chapters, scenes, characters, plots, locations,
 // world notes, facts, timeline events, and a few single settings records such as templates.
 const records = {};
-// Saving: which records have unsaved changes, their pending save timers, and the chain of
-// writes per record so they reach the disk in order.
+// Saving, all by record id: which records have unsaved changes, which are being written now, their
+// pending save timers, the timers that notice a pause in typing, the changes version history has not
+// looked at yet, how many times each was changed, and the chain of writes that keeps them in order.
 const dirty = {},
+  writing = {},
   timers = {},
+  pauses = {},
+  unversioned = {},
+  edits = {},
   chains = {};
 // What the interface is showing: the open record per view, collapsed groups, the current
 // search, and so on. Kept for this session only.

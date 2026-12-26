@@ -114,7 +114,9 @@ const HELP_FEATURES = [
     'Your files and safety',
     [
       'Each project is a folder on your computer, with one Markdown file per scene, character and note, so your book stays readable without Skaldry. Help > Show project folder opens it.',
-      'Skaldry saves as you type. Ctrl+S saves right away.',
+      'Skaldry saves on its own while you write. Each change reaches its Markdown file within about half a second, even if you never stop typing, and the foot of the window shows Saving, then Saved. There is nothing to press, though Ctrl+S still works if you like to use it.',
+      'If a save fails, because the drive is full or unplugged for example, the foot of the window says so and Skaldry keeps trying until it works. Your writing stays in the open window in the meantime, so leave Skaldry open until it says Saved.',
+      'Closing the window saves your last changes first, so you can close it straight after the last word. If they can\u2019t be saved, Skaldry asks whether to try again, keep the window open or close anyway.',
       'Start a new project with File > New project, and switch between projects with File > Switch project (Ctrl+O).',
       'File > Import draft brings in a Word, Markdown or text file. Heading 1 lines start chapters, Heading 2 lines start scenes, and a line of *** or --- starts a new scene.',
       'Press Delete, or right-click and choose Delete, and confirm to move an item to the Trash. File > Trash restores items, and Delete forever or Empty trash removes them for good after a second click.',

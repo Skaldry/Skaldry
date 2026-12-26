@@ -3,34 +3,121 @@
 
 // Changes that only move a record around; they do not count as editing it.
 const ORG_KEYS = new Set(['order', 'parent', 'cat', 'folder']);
+// Saving happens on its own. The first change to a record starts a short timer, and the record is written
+// when it runs out even if the typing never stops, so the file on disk is at most this far behind.
+const SAVE_EVERY = 500;
+// A pause this long ends a burst of typing. Version history looks at the record only then, so a passage
+// deleted a little at a time still counts as one large cut.
+const TYPING_PAUSE = 700;
+// After a failed save, tries again after 2 seconds, then waits longer each time, up to 30 seconds.
+const RETRY_FIRST = 2000,
+  RETRY_MAX = 30000;
+let saveFailing = false,
+  retryTimer = null,
+  retryWait = RETRY_FIRST;
 function saveRecord(id, quiet) {
   if (records[id]) {
     records[id].rev = Date.now().toString(36) + DEVICE_ID;
     if (!quiet) records[id].edited = Date.now();
   }
   dirty[id] = 1;
-  setStatus('Saving');
-  clearTimeout(timers[id]);
-  timers[id] = setTimeout(() => writeRecord(id), 700);
+  unversioned[id] = 1;
+  edits[id] = (edits[id] || 0) + 1;
+  // While saves are failing the footer keeps saying so.
+  if (!saveFailing) setStatus('Saving');
+  if (!timers[id]) timers[id] = setTimeout(() => writeRecord(id, true), SAVE_EVERY);
+  clearTimeout(pauses[id]);
+  pauses[id] = setTimeout(() => writeRecord(id), TYPING_PAUSE);
 }
-function writeRecord(id) {
+// Writes a record now. midTyping marks the saves made while the writer is still going, which leave
+// version history for the pause that follows.
+function writeRecord(id, midTyping) {
   clearTimeout(timers[id]);
+  delete timers[id];
+  if (!midTyping) {
+    clearTimeout(pauses[id]);
+    delete pauses[id];
+  }
   chains[id] = (chains[id] || Promise.resolve()).then(async () => {
-    if (!dirty[id]) return;
-    delete dirty[id];
-    try {
-      if (records[id]) {
-        await store.put(records[id]);
-        autoSnapshot(id);
-      } else await store.del(id);
-      if (!Object.keys(dirty).length) setStatus('Saved');
-    } catch (e) {
-      dirty[id] = 1;
-      setStatus('Not saved. Press Ctrl+S to try again.');
+    if (dirty[id]) {
+      delete dirty[id];
+      writing[id] = 1;
+      try {
+        if (records[id]) await store.put(records[id]);
+        else await store.del(id);
+      } catch (e) {
+        dirty[id] = 1;
+        saveFailed();
+        return;
+      } finally {
+        delete writing[id];
+      }
     }
+    if (unversioned[id] && !pauses[id]) {
+      delete unversioned[id];
+      autoSnapshot(id);
+    }
+    if (hasUnsaved()) return;
+    saveFailing = false;
+    retryWait = RETRY_FIRST;
+    if (!Object.keys(pauses).length) setStatus('Saved');
   });
+  return chains[id];
 }
-const writeAllRecords = () => Object.keys(dirty).forEach(writeRecord);
+function saveFailed() {
+  if (!saveFailing) {
+    saveFailing = true;
+    setStatus('Not saved yet. Skaldry will keep trying.');
+  }
+  if (retryTimer) return;
+  retryTimer = setTimeout(() => {
+    retryTimer = null;
+    writeAllRecords();
+  }, retryWait);
+  retryWait = Math.min(retryWait * 2, RETRY_MAX);
+}
+const hasUnsaved = () => Object.keys(dirty).length + Object.keys(writing).length > 0;
+const writeAllRecords = () =>
+  Promise.all(Object.keys({ ...dirty, ...writing, ...unversioned }).map(id => writeRecord(id)));
+
+// Closing the window waits for the last changes to reach the disk, but never longer than this.
+const CLOSE_WAIT = 5000;
+let closing = false;
+async function finishSaving() {
+  // Boxes that take effect when you leave them, such as a word target, count as finished.
+  if (document.activeElement) document.activeElement.blur();
+  await writeAllRecords();
+  // Anything typed while that ran, or that failed once, gets one more try.
+  if (hasUnsaved()) await writeAllRecords();
+  await store.finish();
+  return !hasUnsaved();
+}
+// Runs when the window is asked to close. Tauri closes it afterwards unless preventDefault is called,
+// so every path out of here has to finish: a window that can't be closed is worse than a failed save.
+async function saveBeforeClosing(event) {
+  if (closing) return event.preventDefault();
+  if (!ready) return;
+  closing = true;
+  for (;;) {
+    const tooLong = new Promise(done => setTimeout(() => done(false), CLOSE_WAIT));
+    if (await Promise.race([finishSaving(), tooLong]).catch(() => false)) return;
+    const answer = await askUnsaved().catch(() => 'No');
+    if (answer === 'No') return;
+    if (answer === 'Yes') continue;
+    closing = false;
+    return event.preventDefault();
+  }
+}
+// Try again comes first so that pressing Enter never throws writing away. Returns Yes, No or Cancel.
+async function askUnsaved() {
+  const buttons = { yes: 'Try again', no: 'Close anyway', cancel: 'Keep open' },
+    picked = await tauri.dialog.message(
+      'Skaldry could not save your latest changes. If you close it now, they will be lost.',
+      { title: 'Changes not saved', kind: 'warning', buttons }
+    );
+  // Some systems answer with the button's own words, others with Yes, No or Cancel.
+  return { [buttons.yes]: 'Yes', [buttons.no]: 'No', [buttons.cancel]: 'Cancel' }[picked] || picked;
+}
 // The record made last by a New command, so its page opens with the name selected (#16).
 let namingId = null;
 function createRecord(type, extra = {}) {
@@ -289,8 +376,12 @@ const RESTORE_KEEP = new Set(['id', 'type', 'trashed', 'created', 'order', 'pare
 const savedState = {};
 const keepsRecordHistory = x => !!(x && x.id && LABEL[x.type] && x.type !== 'scene');
 function rememberSavedStates(ids) {
-  for (const id of ids || Object.keys(records))
-    if (keepsRecordHistory(records[id])) savedState[id] = JSON.stringify(records[id]);
+  for (const id of ids || Object.keys(records)) {
+    const x = records[id];
+    if (keepsRecordHistory(x)) savedState[id] = JSON.stringify(x);
+    // Scenes and the free write page: the text as opened, so a large cut made first thing is kept too.
+    else if (x && (x.type === 'scene' || x.type === 'freewrite')) prevT[id] = x.text;
+  }
 }
 // What counts as an edit: anything but moving the record, trashing it, or bookkeeping.
 function recordContent(x) {
@@ -384,17 +475,22 @@ function setStatus(s) {
 }
 async function syncFromDisk() {
   if (!ready || store.kind !== 'folder') return;
+  // Reading a whole project takes a moment. Anything unsaved when it starts, or changed while it runs,
+  // is newer in the window than in what was read, so it is left alone.
+  const unsaved = { ...dirty, ...writing },
+    before = { ...edits },
+    newerHere = id => unsaved[id] || dirty[id] || writing[id] || edits[id] !== before[id];
   try {
     const items = await store.load();
     const fresh = [];
     for (const [id, x] of Object.entries(items))
-      if (!dirty[id]) {
+      if (!newerHere(id)) {
         records[id] = x;
         fresh.push(id);
       }
     rememberSavedStates(fresh);
     for (const id of Object.keys(records))
-      if (!items[id] && !dirty[id] && !['build', 'timeline', 'templates'].includes(id)) delete records[id];
+      if (!items[id] && !newerHere(id) && !['build', 'timeline', 'templates'].includes(id)) delete records[id];
     if (!typing()) render();
   } catch (e) {}
 }

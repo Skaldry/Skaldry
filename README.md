@@ -109,7 +109,7 @@ The installers are not yet code-signed, so your system will warn you the first t
 2. Click **New chapter**, then the **+** beside it to add a scene, and start writing.
 3. Add characters, plots and locations from the rail on the left. Open **Help** from the menu bar for a feature list and step-by-step walkthroughs.
 
-Saving is automatic. You can also open an existing project folder, or switch between recent projects from the **File** menu.
+Saving is automatic: your files are updated as you write, within about half a second. You can also open an existing project folder, or switch between recent projects from the **File** menu.
 
 ## Your project folder
 

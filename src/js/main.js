@@ -3,7 +3,7 @@
 
 document.addEventListener('visibilitychange', writeAllRecords);
 addEventListener('beforeunload', e => {
-  if (Object.keys(dirty).length) {
+  if (hasUnsaved() && !closing) {
     writeAllRecords();
     e.preventDefault();
   }
@@ -380,6 +380,7 @@ document.addEventListener(
 const store = SkaldryStore.create();
 addEventListener('focus', syncFromDisk);
 addEventListener('blur', () => writeAllRecords());
+if (tauri && tauri.window) tauri.window.getCurrentWindow().onCloseRequested(saveBeforeClosing);
 document.addEventListener(
   'keydown',
   e => {

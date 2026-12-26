@@ -309,7 +309,10 @@ function projectTab(paint) {
               h('input', {
                 value: b.name,
                 ariaLabel: 'Book name',
-                onchange: e => setField(b.id, 'name', e.target.value.trim() || b.name)
+                oninput: e => {
+                  const name = e.target.value.trim();
+                  if (name) setField(b.id, 'name', name);
+                }
               }),
               h(
                 'small',

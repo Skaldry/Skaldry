@@ -77,7 +77,7 @@ function customFieldsSection(record) {
         h('input', {
           type: f.kind === 'number' ? 'number' : 'text',
           value: v == null ? '' : v,
-          onchange: e =>
+          oninput: e =>
             setFieldValue(
               record,
               f.id,

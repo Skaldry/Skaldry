@@ -158,13 +158,29 @@ class FolderStore {
     this.items[it.id] = it;
     this.paths[it.id] = rel;
   }
-  async load() {
+  // Waits its turn behind writes, so it never reads a file that is about to change. If reading fails
+  // part way, what was known before stays in place, and later saves still go to the right files.
+  load() {
+    return this.serial(async () => {
+      const { items, paths, assets, project } = this;
+      try {
+        return await this.readAll();
+      } catch (e) {
+        Object.assign(this, { items, paths, assets, project });
+        throw e;
+      }
+    });
+  }
+  async readAll() {
     this.items = {};
     this.paths = {};
     this.assets = {};
     try {
       this.project = JSON.parse(await tauri.fs.readTextFile(this.j('skaldry.json')));
     } catch (e) {
+      // Once a project is open, not finding it means the drive is away. Stop here, so the book on screen
+      // stays and the next save goes to the files it came from.
+      if (this.loaded) throw e;
       this.project = {
         format: 1,
         name: '',
@@ -210,6 +226,7 @@ class FolderStore {
     for (const it of Object.values(this.items)) {
       if (it.type === 'chapter') delete it.text;
     } // chapters keep no body
+    this.loaded = true;
     return JSON.parse(JSON.stringify(this.items));
   }
   // Where an item belongs, given everything currently known.
@@ -245,6 +262,18 @@ class FolderStore {
       recursive: true
     }).catch(() => {});
   }
+  // Writes to a temporary file, then swaps it in, so a file is always either the old version or the new
+  // one, never half of each. If another program blocks the swap, writes to the file directly.
+  async writeSafely(path, text) {
+    const tmp = path + '.' + randomId().slice(0, 6) + '.tmp';
+    try {
+      await tauri.fs.writeTextFile(tmp, text);
+      await tauri.fs.rename(tmp, path);
+    } catch (e) {
+      await tauri.fs.remove(tmp).catch(() => {});
+      await tauri.fs.writeTextFile(path, text);
+    }
+  }
   serial(fn) {
     this.queue = this.queue.then(fn, fn);
     return this.queue;
@@ -268,7 +297,7 @@ class FolderStore {
         ...it
       };
       if (it.type === 'chapter') delete out.text;
-      await tauri.fs.writeTextFile(this.j(...file.split('/')), toFile(out));
+      await this.writeSafely(this.j(...file.split('/')), toFile(out));
       this.soon();
     });
   }
@@ -288,7 +317,15 @@ class FolderStore {
   }
   soon() {
     clearTimeout(this.timer);
-    this.timer = setTimeout(() => this.serial(() => this.reconcile()), 800);
+    this.timer = setTimeout(() => this.tidy(), 800);
+  }
+  tidy() {
+    this.timer = null;
+    return this.serial(() => this.reconcile());
+  }
+  // Waits for every queued write, and does any renaming that was still to come.
+  finish() {
+    return (this.timer ? (clearTimeout(this.timer), this.tidy()) : this.queue).catch(() => {});
   }
   // Rename and move files so names, numbering and folders match the book. Runs after edits settle.
   // Everything that moves first steps aside to a temporary name, then lands, so swaps never collide.
@@ -338,9 +375,12 @@ class FolderStore {
     }
   }
   async saveProject() {
-    await tauri.fs.writeTextFile(this.j('skaldry.json'), JSON.stringify(this.project, null, 2));
+    await this.writeSafely(this.j('skaldry.json'), JSON.stringify(this.project, null, 2));
   }
-  async addVersion(id, v) {
+  addVersion(id, v) {
+    return this.serial(() => this.writeVersion(id, v));
+  }
+  async writeVersion(id, v) {
     const dir = this.j('.skaldry', 'versions', id);
     await tauri.fs.mkdir(dir, {
       recursive: true
@@ -525,6 +565,7 @@ class BrowserStore {
     return !!window.open(location.pathname + hash, '_blank');
   }
   reveal() {}
+  async finish() {}
   async pickProject() {
     return null;
   }

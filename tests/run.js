@@ -702,7 +702,7 @@ test('custom fields are defined in Settings and filled on records', async () => 
   t.ev("const c=createRecord('chapter',{name:'One'});window.S1=createRecord('scene',{parent:c,name:'Docks',cast:[]});openRecord(S1)");
   assert.ok(!t.q('.custom-fields').length, 'no Fields section until a field exists');
   t.ev("saveFieldDefs('scene',[{id:'g',name:'Goal',kind:'text'},{id:'t',name:'Tension',kind:'choice',options:['Low','High']}]);render()");
-  const goal = t.q('.custom-fields input')[0]; goal.value = 'Find the pass'; goal.dispatchEvent(new t.w.Event('change', { bubbles: true }));
+  t.type(t.q('.custom-fields input')[0], 'Find the pass');
   t.choose(t.q('.custom-fields select')[0], 'High');
   assert.deepEqual(t.ev('records[S1].fields'), { g: 'Find the pass', t: 'High' });
   t.ev("openSettings('Organize')"); assert.ok(t.q('.field-def').length === 2, 'Settings lists the fields');
@@ -2506,6 +2506,178 @@ test('word counts and the daily goal can be hidden, and hiding counts hides the 
   // Stats still count with everything hidden.
   t.ev("showWordCounts(false);view='Stats';render()");
   assert.ok(/\d/.test(t.q('.sheet-scrim')[0].textContent), 'Writing statistics still show numbers');
+});
+const sceneFile = files => Object.keys(files).find(f => /manuscript\/.*\/01 Dawn\.md$/.test(f));
+const bookWithScene = async () => {
+  const files = project();
+  const t = boot({ files, project: '/home/u/Book' });
+  await t.ready();
+  t.ev("window.C=createRecord('chapter',{name:'One'});window.S=createRecord('scene',{name:'Dawn',parent:C,text:'Start.'});writeAllRecords()");
+  await t.wait(1000);
+  return { t, files, file: sceneFile(files) };
+};
+test('the file on disk keeps up while typing never pauses (#70)', async () => {
+  const { t, files, file } = await bookWithScene();
+  // A key every 100 ms for two seconds, so there is never a pause long enough to end the burst.
+  let mid = 0;
+  for (let i = 1; i <= 20; i++) {
+    t.ev("setField(S,'text','Start." + ' word'.repeat(i) + "')");
+    await t.wait(100);
+    if (i === 10) mid = files[file].split(' word').length - 1;
+  }
+  assert.ok(mid >= 3, 'the file had new words while typing went on, found ' + mid);
+  assert.equal(t.ev('status'), 'Saving', 'the status stays steady while typing');
+  await t.wait(900);
+  assert.equal(files[file].split(' word').length - 1, 20, 'every word is on disk after a pause');
+  assert.equal(t.ev('status'), 'Saved');
+  assert.ok(!Object.keys(files).some(f => f.endsWith('.tmp')), 'no temporary files stay behind');
+});
+test('deleting a passage bit by bit still keeps the text from before the cut (#70)', async () => {
+  const { t, files } = await bookWithScene();
+  const long = Array.from({ length: 100 }, (_, i) => 'w' + i).join(' ');
+  t.ev("setField(S,'text','" + long + "');writeAllRecords()");
+  await t.wait(100);
+  for (let n = 95; n >= 20; n -= 5) {
+    t.ev("setField(S,'text','" + long.split(' ').slice(0, n).join(' ') + "')");
+    await t.wait(100);
+  }
+  await t.wait(900);
+  const cut = (await t.ev('loadVersions(S)')).filter(v => v.label === 'Before a large cut');
+  assert.equal(cut.length, 1);
+  assert.equal(cut[0].text, long);
+  // The same goes for a cut that is the first thing done after opening the project.
+  t.ev("setField(S,'text','" + long + "');writeAllRecords()");
+  await t.wait(900);
+  const again = boot({ files, project: '/home/u/Book' });
+  await again.ready();
+  const id = again.ev("recordsOf('scene')[0].id");
+  again.ev("setField('" + id + "','text','')");
+  await again.wait(900);
+  const first = (await again.ev("loadVersions('" + id + "')")).filter(v => v.label === 'Before a large cut');
+  assert.equal(first[0].text, long);
+  assert.equal(first.length, 2);
+});
+test('a failed save is tried again on its own (#70)', async () => {
+  const { t, files, file } = await bookWithScene();
+  t.ev("window.realWrite=__TAURI__.fs.writeTextFile;__TAURI__.fs.writeTextFile=async()=>{throw new Error('disk full')}");
+  t.ev("setField(S,'text','Kept safe.')");
+  await t.wait(900);
+  assert.match(t.ev('status'), /^Not saved yet/);
+  t.ev('saveNow()');
+  await t.wait(50);
+  assert.match(t.ev('status'), /^Not saved yet/, 'Ctrl+S does not claim a save that failed');
+  assert.match(files[file], /Start\./, 'the old file is untouched');
+  t.ev('__TAURI__.fs.writeTextFile=realWrite');
+  await t.wait(2600);
+  assert.match(files[file], /Kept safe\./);
+  assert.equal(t.ev('status'), 'Saved');
+});
+test('a save falls back to writing in place when the file cannot be swapped (#70)', async () => {
+  const { t, files, file } = await bookWithScene();
+  t.ev("const swap=__TAURI__.fs.rename;__TAURI__.fs.rename=async(a,b)=>{if(a.endsWith('.tmp'))throw new Error('in use');return swap(a,b)}");
+  t.ev("setField(S,'text','Written in place.')");
+  await t.wait(900);
+  assert.match(files[file], /Written in place\./);
+  assert.ok(!Object.keys(files).some(f => f.endsWith('.tmp')));
+});
+test('coming back to the window never replaces newer writing with an older file (#70)', async () => {
+  const { t, files, file } = await bookWithScene();
+  // Reading the project is slow, as on a cloud drive, and the writer types and is saved meanwhile.
+  t.ev("window.realRead=__TAURI__.fs.readTextFile;__TAURI__.fs.readTextFile=async p=>{const v=await realRead(p);await new Promise(r=>setTimeout(r,300));return v}");
+  const sync = t.ev('syncFromDisk()');
+  await t.wait(50);
+  t.ev("setField(S,'text','Typed during the read.');window.N=createRecord('scene',{name:'Dusk',parent:C,text:'New.'})");
+  await sync;
+  await t.wait(900);
+  assert.equal(t.ev('records[S].text'), 'Typed during the read.');
+  assert.equal(t.ev('records[N].text'), 'New.');
+  assert.match(files[file], /Typed during the read\./);
+  // A read that fails part way leaves saves going to the same files.
+  t.ev("__TAURI__.fs.readTextFile=async p=>{if(/Dawn/.test(p))throw new Error('offline');return realRead(p)}");
+  await t.ev('syncFromDisk()');
+  t.ev("setField(S,'text','After the failed read.')");
+  await t.wait(1800);
+  assert.match(files[file], /After the failed read\./);
+  assert.equal(Object.keys(files).filter(f => /Dawn/.test(f)).length, 1, 'no second copy of the scene');
+  // Changes made in another program still come in.
+  t.ev('__TAURI__.fs.readTextFile=realRead');
+  files[file] = files[file].replace('After the failed read.', 'Edited elsewhere.');
+  await t.ev('syncFromDisk()');
+  assert.equal(t.ev('records[S].text'), 'Edited elsewhere.');
+});
+test('custom fields and book names save as they are typed (#70)', async () => {
+  const { t } = await bookWithScene();
+  t.ev("projectSettings().fields={scene:[{id:'f1',name:'Mood',kind:'text'}]};window.B=createRecord('book',{name:'Book One'});projectSettings().series=true");
+  t.ev("document.body.append(h('div',{className:'tst'},customFieldsSection(records[S]),projectTab(()=>{})))");
+  const mood = t.q('.tst label').find(l => /^Mood/.test(l.textContent)).querySelector('input');
+  t.type(mood, 'Uneasy');
+  assert.equal(t.ev('records[S].fields.f1'), 'Uneasy');
+  const name = t.q('.tst .book-line input')[0];
+  t.type(name, 'Book 1');
+  assert.equal(t.ev('records[B].name'), 'Book 1');
+  t.type(name, '');
+  assert.equal(t.ev('records[B].name'), 'Book 1', 'an empty box never blanks the name');
+});
+test('closing the window saves the last words first (#70)', async () => {
+  const { t, files, file } = await bookWithScene();
+  const long = 'word '.repeat(100).trim();
+  t.ev("setField(S,'text','" + long + "');writeAllRecords()");
+  await t.wait(100);
+  t.ev("setField(S,'text','The last words.');rename(S,'Dawn chorus')");
+  assert.equal(await t.ev('__TAURI__.window.getCurrentWindow().close()'), true, 'the window closes');
+  // Nothing is waited for from here on: this is what is on disk as the window goes.
+  assert.ok(!files[file], 'the file already has its new name');
+  assert.match(files[file.replace('Dawn', 'Dawn chorus')], /The last words\./);
+  const versions = Object.keys(files).filter(f => f.startsWith('/home/u/Book/.skaldry/versions/' + t.w.S + '/'));
+  assert.ok(versions.some(f => /Before a large cut/.test(files[f])), 'the text from before the cut is kept');
+});
+test('closing asks first when the last changes cannot be saved (#70)', async () => {
+  const { t, files, file } = await bookWithScene();
+  t.ev("window.realWrite=__TAURI__.fs.writeTextFile;__TAURI__.fs.writeTextFile=async()=>{throw new Error('disk full')}");
+  t.ev("window.asked=0;window.answer='Keep open';__TAURI__.dialog.message=async()=>{asked++;return answer};setField(S,'text','Unsaved words.')");
+  const close = () => t.ev('__TAURI__.window.getCurrentWindow().close()');
+  const first = close();
+  assert.equal(await close(), false, 'a second click while saving does nothing');
+  assert.equal(await first, false, 'Keep open keeps the window');
+  assert.equal(t.w.asked, 1);
+  t.w.answer = 'Close anyway';
+  assert.equal(await close(), true, 'Close anyway closes it');
+  // Try again saves and closes once the drive is back.
+  const back = await bookWithScene();
+  back.t.ev("window.realWrite=__TAURI__.fs.writeTextFile;__TAURI__.fs.writeTextFile=async()=>{throw new Error('unplugged')}");
+  back.t.ev("__TAURI__.dialog.message=async()=>{__TAURI__.fs.writeTextFile=realWrite;return 'Try again'};setField(S,'text','Saved on the second try.')");
+  assert.equal(await back.t.ev('__TAURI__.window.getCurrentWindow().close()'), true);
+  assert.match(back.files[back.file], /Saved on the second try\./);
+  // A drive that never answers can't hold the window open, and neither can a dialog that fails.
+  const stuck = await bookWithScene();
+  stuck.t.ev("__TAURI__.fs.writeTextFile=()=>new Promise(()=>{});__TAURI__.dialog.message=async()=>{throw new Error('no dialog')};setField(S,'text','Stuck.')");
+  assert.equal(await stuck.t.ev('__TAURI__.window.getCurrentWindow().close()'), true);
+  assert.match(files[file], /Start\./);
+});
+test('windows are allowed to close once Skaldry has saved (#70)', async () => {
+  // Skaldry closes its own windows after saving. Without this permission they could not close at all.
+  const file = require('path').join(__dirname, '..', 'src-tauri', 'capabilities', 'default.json');
+  assert.ok(JSON.parse(require('fs').readFileSync(file, 'utf8')).permissions.includes('core:window:allow-destroy'));
+  const start = boot();
+  await start.ready();
+  assert.equal(await start.ev('__TAURI__.window.getCurrentWindow().close()'), true, 'the start screen closes');
+});
+test('a drive that goes away and comes back loses nothing (#70)', async () => {
+  const { t, files, file } = await bookWithScene();
+  const away = {};
+  for (const f of Object.keys(files).filter(f => f.startsWith('/home/u/Book'))) {
+    away[f] = files[f];
+    delete files[f];
+  }
+  t.ev("window.realMkdir=__TAURI__.fs.mkdir;__TAURI__.fs.mkdir=async()=>{throw new Error('no drive')};setField(S,'text','Typed while it was away.')");
+  await t.wait(900);
+  await t.ev('syncFromDisk()');
+  assert.equal(t.ev("recordsOf('chapter').length"), 1, 'the book stays on screen');
+  Object.assign(files, away);
+  t.ev('__TAURI__.fs.mkdir=realMkdir;saveNow()');
+  await t.wait(1000);
+  assert.match(files[file], /Typed while it was away\./, 'the scene is saved to its own file');
+  assert.equal(Object.keys(files).filter(f => /Dawn/.test(f)).length, 1, 'and only there');
 });
 (async () => {
   let failed = 0;

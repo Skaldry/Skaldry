@@ -49,7 +49,9 @@ Change records through the helpers in `data.js` rather than assigning fields dir
 - `trashRecord(id)` moves a record to the Trash with an Undo option.
 - `linkRecords(sceneId, type, id, on)` adds or removes a character or plot on a scene.
 
-Saving is debounced: `saveRecord(id)` marks a record as changed, and it is written to its Markdown file shortly after. Moving a record (its order, parent or category) does not count as editing it, so "Recently edited" sorting reflects writing.
+Saving is automatic. `saveRecord(id)` marks a record as changed and starts a half-second timer (`SAVE_EVERY`). Later changes do not restart that timer, so the file keeps up even while someone types without stopping. A failed save is tried again on its own, with longer waits between tries. Closing a window waits for the last writes (`saveBeforeClosing`, up to `CLOSE_WAIT`) and asks before closing if they fail; this relies on the `core:window:allow-destroy` permission, without which a window could not close at all. Version history looks at a record only when typing pauses (`TYPING_PAUSE`) or when `writeRecord(id)` is called directly.
+
+Moving a record (its order, parent or category) does not count as editing it, so "Recently edited" sorting reflects writing.
 
 ## Drawing the interface
 

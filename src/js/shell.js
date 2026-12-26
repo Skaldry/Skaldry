@@ -29,9 +29,11 @@ function route() {
   if (x && !x.trashed && LABEL[x.type]) goToRecord(x);
 }
 let openMenu = null;
-const saveNow = () => {
-  writeAllRecords();
-  setStatus('All changes saved');
+// Saving is automatic; this is for anyone who likes to press Ctrl+S. It says so only once it is true.
+const saveNow = async () => {
+  saveFailing = false;
+  await writeAllRecords();
+  if (!hasUnsaved()) setStatus('All changes saved');
 };
 function menubar() {
   const M = menus();

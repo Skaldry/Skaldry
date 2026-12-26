@@ -1,6 +1,6 @@
 # How Skaldry stores a project
 
-Everything lives in the project folder you open. Skaldry reads the whole folder when it opens a project and writes one file each time you change something, about a second after you stop typing.
+Everything lives in the project folder you open. Skaldry reads the whole folder when it opens a project and writes one file each time you change something, within about half a second, including while you are still typing. It writes the new copy to a `.tmp` file beside the old one and then swaps it in, so other programs never see a half-written file. A `.tmp` file left behind after a crash is safe to delete.
 
 ## Files
 
