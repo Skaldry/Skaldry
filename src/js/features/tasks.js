@@ -538,7 +538,8 @@ function tasksView(main) {
                 ['table', 'Table']
               ].map(([k, n]) => makeButton(n, () => (setPref('taskView', k), render()), mode === k ? 'on' : ''))
             ),
-            makeButton('New task', () => newTask(), 'on')
+            // On the board each column has its own.
+            mode === 'table' ? makeButton('New task', () => newTask(), 'on') : null
           )
         ),
         mode === 'table'

@@ -3,7 +3,8 @@
 //   BrowserStore - development in a plain browser: everything in localStorage.
 // Interface: init() load() put(item) del(id) addVersion(id,v) listVersions(id)
 //            putAsset(file) assetUrl(id) saveFile(name,data) openWindow(hash)
-//            reveal() title() where() pickProject() createProject(name)
+//            reveal() title() where() pickProject(items) createProject(name, items)
+//            items: settings records a new project starts with, such as templates
 'use strict';
 
 const tauri = window.__TAURI__;
@@ -450,7 +451,7 @@ class FolderStore {
   reveal() {
     return tauri.opener.revealItemInDir(this.j('skaldry.json')).catch(() => {});
   }
-  async pickProject() {
+  async pickProject(items = {}) {
     const p = await tauri.dialog.open({
       directory: true,
       recursive: true,
@@ -467,14 +468,14 @@ class FolderStore {
       await tauri.fs.writeTextFile(p + sep + 'skaldry.json', JSON.stringify({
         format: 1,
         name: p.split(/[\\/]/).pop(),
-        items: {}
+        items
       }, null, 2));
     }
     localStorage.setItem('skaldry-project', p);
     this.remember(p);
     return p;
   }
-  async createProject(name) {
+  async createProject(name, items = {}) {
     const parent = await tauri.dialog.open({
       directory: true,
       recursive: true,
@@ -489,7 +490,7 @@ class FolderStore {
     if (!(await tauri.fs.exists(p + sep + 'skaldry.json').catch(() => false))) await tauri.fs.writeTextFile(p + sep + 'skaldry.json', JSON.stringify({
       format: 1,
       name,
-      items: {}
+      items
     }, null, 2));
     localStorage.setItem('skaldry-project', p);
     this.remember(p, name);

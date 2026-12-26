@@ -78,6 +78,8 @@ document.addEventListener('cut', copyPassage);
 const copyFromMenu = () => document.execCommand('copy');
 function cutFromMenu() {
   if (!copyFromMenu()) return toast("Skaldry couldn't copy that, so nothing was cut. Try Ctrl+X.");
+  // Titles, comments and other plain boxes.
+  if (document.activeElement.closest('textarea,input,.comment-text')) return document.execCommand('delete');
   const range = getSelection().getRangeAt(0),
     ed = editorOf(range.startContainer);
   if (ed) replacePassage(ed, range, '');
@@ -277,11 +279,44 @@ function intoLines(ed, range) {
 }
 // Puts a passage in place of the range, or takes the range out when there is no passage.
 function replacePassage(ed, picked, md) {
-  const range = intoLines(ed, picked),
-    html = markdownToHtml(textWithPassage(ed, range, md));
+  showWithMark(ed, textWithPassage(ed, intoLines(ed, picked), md));
+}
+// Shows the finished text, with the cursor where its place mark is, as one step to undo.
+function showWithMark(ed, text) {
+  const html = markdownToHtml(text);
   editStarts(ed);
   replaceLines(ed, html);
   caretAtMark(ed);
   ed.dispatchEvent(new Event('input', { bubbles: true }));
   repaintHighlights();
 }
+
+// --- Enter in a heading ---
+// Only the heading's own line is a heading (#77). What follows the cursor, or the new empty line, is body
+// text, without the heading's alignment or bold. Enter before the first letter moves the heading down, and
+// Enter in an empty heading turns it back into body text.
+function breakHeading(ed, picked) {
+  const range = intoLines(ed, picked),
+    line = lineAt(ed, range.startContainer);
+  if (!line || !/^H[1-6]$/.test(line.tagName)) return false;
+  const empty = !line.textContent.trim(),
+    lines = textWithPassage(ed, range, empty ? '' : '\n').split('\n'),
+    at = lines.findIndex(l => l.includes(PLACE_MARK)),
+    { runs } = readLine(lines[at]),
+    rest = runs.map(r => r.t).join('');
+  if (empty || (at && readLine(lines[at - 1]).mark))
+    lines[at] = writeLine({
+      align: '',
+      mark: '',
+      runs: rest.trim() === PLACE_MARK ? [{ ...NO_FORMATTING, t: PLACE_MARK }] : runs
+    });
+  showWithMark(ed, lines.join('\n'));
+  return true;
+}
+document.addEventListener('beforeinput', e => {
+  if (!/^insert(Paragraph|LineBreak)$/.test(e.inputType) || e.isComposing) return;
+  const ed = e.target.closest && e.target.closest('.prose[contenteditable="true"]'),
+    s = getSelection();
+  if (!ed || !s.rangeCount || !ed.contains(s.anchorNode) || !ed.contains(s.focusNode)) return;
+  if (breakHeading(ed, s.getRangeAt(0))) e.preventDefault();
+});

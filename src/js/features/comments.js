@@ -26,8 +26,8 @@ function addComment(sid) {
     return;
   }
   uiState.cfocus = c.id;
-  if (!sideOpen()) setSide(true);
-  render();
+  // Drawing the page twice would lose the new comment's cursor.
+  sideOpen() ? render() : setSide(true);
 }
 function updComment(sid, cid, patch) {
   setField(
@@ -104,6 +104,8 @@ function commentBox(id, text, save) {
     if (!v && el.innerHTML) el.innerHTML = '';
     save(v);
   };
+  // Ctrl+B, Ctrl+I and Ctrl+U would show formatting that a comment can't keep.
+  el.addEventListener('beforeinput', e => /^format/.test(e.inputType) && e.preventDefault());
   el.onpaste = e => {
     e.preventDefault();
     document.execCommand('insertText', false, (e.clipboardData || window.clipboardData).getData('text/plain'));

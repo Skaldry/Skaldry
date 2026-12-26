@@ -3,14 +3,14 @@
 // world notes also always offer the built-in categories.
 'use strict';
 
-// Categories a type starts with. They are ordinary categories: rename or remove them in Settings.
+// Categories a type starts with. They are ordinary categories: rename or delete them like any other.
 const DEFAULT_CATEGORIES = {
   char: ['Main Characters', 'Secondary Characters', 'Supporting Characters'],
   note: NOTE_CATEGORIES
 };
 
 // The project's saved categories for a type, or the defaults if none have been saved yet.
-// Saved categories stay until you remove them, even while nothing is filed in them.
+// Saved categories stay until you delete them, even while nothing is filed in them.
 function definedCategories(type) {
   const saved = (projectSettings().categories || {})[type];
   return saved || DEFAULT_CATEGORIES[type] || [];
@@ -33,11 +33,11 @@ function categoriesOf(type) {
 
 // The template a new record in a category starts from: the category's own template if you made one,
 // the built-in one for World Notes categories, or the type's template.
-function categoryTemplate(type, cat) {
-  const saved = allTemplates()[type + ':' + cat];
+function categoryTemplate(type, cat, from = allTemplates()) {
+  const saved = from[type + ':' + cat];
   if (cat && saved != null) return saved;
   if (type === 'note' && cat && NOTE_TEMPLATES[cat] != null) return NOTE_TEMPLATES[cat];
-  return templateFor(type);
+  return templateFor(type, from);
 }
 
 const newRecordIn = (type, cat) => ({ cat, text: categoryTemplate(type, cat) });
@@ -53,7 +53,133 @@ function applyCategory(record, v) {
   render();
 }
 
-// Settings > Organize > Categories: add, rename and remove categories, and open each one's template.
+// The category whose heading holds el in a Codex sidebar, or null. Folder headings don't count.
+function categoryFrom(el) {
+  const row = el && el.closest && !el.closest('input') && el.closest('.group-row:not(.folder-row)'),
+    group = row && row.parentElement;
+  return group && group.dataset.type && group.dataset.cat ? { type: group.dataset.type, cat: group.dataset.cat } : null;
+}
+
+// What the right-click menu and the ⋯ button on a category's heading offer.
+const categoryMenu = ({ type, cat }) => [
+  ['Rename category', () => renameCategoryHere(type, cat), 'F2'],
+  '-',
+  ['Delete category\u2026', () => confirmCategoryDelete(type, cat), 'Del', true]
+];
+// The ⋯ button on a category or folder heading. It opens the same menu as a right-click.
+function groupMenuButton(name, items) {
+  return h(
+    'button',
+    {
+      className: 'group-add group-menu',
+      title: 'Rename or delete ' + name,
+      'aria-label': 'Rename or delete ' + name,
+      'aria-haspopup': 'menu',
+      onclick: e => {
+        const at = e.currentTarget.getBoundingClientRect();
+        openContextMenu(items, at.left, at.bottom + 2);
+      }
+    },
+    '\u22ef'
+  );
+}
+// Turns the category's heading in the sidebar into a box for its new name.
+function renameCategoryHere(type, cat) {
+  const group = [...document.querySelectorAll('nav .nav-group')].find(
+    g => g.dataset.type === type && g.dataset.cat === cat
+  );
+  if (group) renameHeading(group.querySelector('.group-row'), cat, 'Category name', to => renameCategory(type, cat, to));
+}
+
+// Deletes a category and its folders. Its entries stay with no category, unless to names another place or
+// the Trash. The category's own template is kept, so a category made with the same name later picks it up.
+function deleteCategory(type, cat, to = { cat: '' }) {
+  const at = definedCategories(type).indexOf(cat),
+    folders = definedFolders(type, cat),
+    // Entries first, so a stop halfway leaves a smaller category and never a lost one.
+    emptied = emptyGroup(type, cat, '', to);
+  forgetFolders(type, cat);
+  if (at >= 0)
+    defineCategories(
+      type,
+      definedCategories(type).filter(c => c !== cat)
+    );
+  if (uiState.tt === type && uiState.tcat === cat) uiState.tcat = '';
+  render();
+  toast('Category \u201c' + cat + '\u201d deleted.' + emptied.message, 'Undo', () => {
+    const now = definedCategories(type);
+    if (at >= 0 && !now.includes(cat)) defineCategories(type, [...now.slice(0, at), cat, ...now.slice(at)]);
+    if (folders.length) defineFolders(type, cat, [...folders, ...definedFolders(type, cat)]);
+    emptied.undo();
+    render();
+    const list = document.querySelector('.dialog .category-list');
+    if (list) showCategorySettings(list.closest('.dialog').scrollTop);
+  });
+}
+// How many entries a category's or folder's heading counts: those filed in it, and any nested inside them.
+const countIn = (type, cat, folder) =>
+  recordsOf(type)
+    .filter(x => x.cat === cat && (!folder || x.folder === folder) && !parentOf(x))
+    .reduce((n, x) => n + 1 + descOf(x.id).length, 0);
+// Asks first. back() returns to the window this was asked from.
+function confirmCategoryDelete(type, cat, back) {
+  const count = countIn(type, cat),
+    folders = foldersOf(type, cat).length,
+    them = count === 1 ? 'it' : 'them';
+  askGroupDelete({
+    kind: 'category',
+    name: cat,
+    count,
+    places: [['Keep ' + them + ', without a category', { cat: '' }], ...otherPlaces(type, cat, them)],
+    notes: [
+      folders ? (folders === 1 ? 'Its folder is' : 'Its ' + folders + ' folders are') + ' deleted with it.' : '',
+      allTemplates()[type + ':' + cat] != null
+        ? 'Its template is kept. A new category with the same name will use it.'
+        : ''
+    ].filter(Boolean),
+    restored: ', without a category',
+    remove: to => deleteCategory(type, cat, to),
+    back
+  });
+}
+
+// Renames a category everywhere: its place in the list, its folders, its template and its entries, those in
+// the Trash included. Another category's name is refused, or the two would run together.
+function renameCategory(type, from, to) {
+  to = to.trim();
+  if (!to || to === from) return;
+  if (categoriesOf(type).includes(to)) return toast('There is already a category called \u201c' + to + '\u201d');
+  const list = definedCategories(type),
+    folders = definedFolders(type, from),
+    templates = { ...allTemplates() },
+    filed = Object.values(records)
+      .filter(x => x.type === type && x.cat === from)
+      .map(x => ({ id: x.id, folder: x.folder }));
+  // The lists come first. Filing an entry adds any name they lack, at the end.
+  defineCategories(type, list.includes(from) ? list.map(c => (c === from ? to : c)) : [...list, to]);
+  if (folders.length) defineFolders(type, to, folders);
+  forgetFolders(type, from);
+  for (const { id, folder } of filed) {
+    setField(id, 'cat', to);
+    // A change of category empties the folder, so it is set again.
+    if (folder) setField(id, 'folder', folder);
+  }
+  if (templates[type + ':' + from] != null) {
+    templates[type + ':' + to] = templates[type + ':' + from];
+    delete templates[type + ':' + from];
+    records.templates = templates;
+    saveRecord('templates');
+  }
+  if (uiState.tt === type && uiState.tcat === from) uiState.tcat = to;
+}
+
+// Opens Settings on the category list again, scrolled to where it was.
+function showCategorySettings(scroll) {
+  openSettings('Organize');
+  document.querySelector('.dialog').scrollTop = scroll;
+}
+
+// Settings > Organize > Categories: add, rename and delete categories, and open each one's template.
 const CATEGORY_TYPES = [
   ['char', 'Characters'],
   ['plot', 'Plots'],
@@ -71,23 +197,11 @@ function categoriesTab(paint) {
   uiState.categoryType = uiState.categoryType || 'char';
   const type = uiState.categoryType,
     list = categoriesOf(type),
-    count = cat => recordsOf(type).filter(x => x.cat === cat).length,
-    defined = () => definedCategories(type);
-  const rename = (from, to) => {
-    to = to.trim();
-    if (!to || to === from) return;
-    recordsOf(type)
-      .filter(x => x.cat === from)
-      .forEach(x => setField(x.id, 'cat', to));
-    const templates = { ...allTemplates() };
-    if (templates[type + ':' + from] != null) {
-      templates[type + ':' + to] = templates[type + ':' + from];
-      delete templates[type + ':' + from];
-      records.templates = templates;
-      saveRecord('templates');
-    }
-    defineCategories(type, [...defined().filter(c => c !== from), to]);
-    paint();
+    count = cat => recordsOf(type).filter(x => x.cat === cat).length;
+  // The question takes the place of the Settings window, which then comes back.
+  const remove = cat => {
+    const scroll = document.querySelector('.dialog').scrollTop;
+    confirmCategoryDelete(type, cat, () => showCategorySettings(scroll));
   };
   return [
     h(
@@ -110,7 +224,10 @@ function categoriesTab(paint) {
               h('input', {
                 value: cat,
                 ariaLabel: 'Category name',
-                onchange: e => rename(cat, e.target.value)
+                onchange: e => {
+                  renameCategory(type, cat, e.target.value);
+                  paint();
+                }
               }),
               h('small', { className: 'muted' }, count(cat) + (count(cat) === 1 ? ' record' : ' records')),
               makeButton(
@@ -123,19 +240,11 @@ function categoriesTab(paint) {
                 },
                 'linkish'
               ),
-              defined().includes(cat) && !count(cat)
-                ? makeButton(
-                    'Remove',
-                    () => {
-                      defineCategories(
-                        type,
-                        defined().filter(c => c !== cat)
-                      );
-                      paint();
-                    },
-                    'linkish'
-                  )
-                : h('span', { 'aria-hidden': 'true' })
+              h(
+                'button',
+                { className: 'linkish', 'aria-label': 'Delete category ' + cat, onclick: () => remove(cat) },
+                'Delete'
+              )
             )
           )
         : h('small', { className: 'muted' }, 'No categories yet.')
@@ -146,11 +255,11 @@ function categoriesTab(paint) {
       makeButton('Add a category', () => {
         let n = 1;
         while (list.includes('New category' + (n > 1 ? ' ' + n : ''))) n++;
-        defineCategories(type, [...defined(), 'New category' + (n > 1 ? ' ' + n : '')]);
+        defineCategories(type, [...definedCategories(type), 'New category' + (n > 1 ? ' ' + n : '')]);
         paint();
       })
     ),
-    h('small', {}, 'Empty categories stay until you remove them. Only empty ones can be removed.')
+    h('small', {}, 'Empty categories stay until you delete them. Skaldry asks what to do with a category\u2019s entries before deleting it.')
   ];
 }
 
@@ -224,7 +333,6 @@ function sectionNav(type, record, choose) {
         rows(tops)
       )
     ];
-  const newCat = makeButton('New category\u2026', () => newCategoryDialog(type), 'linkish new-category');
   if (!named.length)
     return [
       sortMenu(type),
@@ -236,8 +344,7 @@ function sectionNav(type, record, choose) {
           'data-cat': ''
         },
         rows(tops)
-      ),
-      newCat
+      )
     ];
   uiState.gcol = uiState.gcol || {};
   return [
@@ -259,9 +366,10 @@ function sectionNav(type, record, choose) {
             {
               className: 'group-heading',
               'aria-expanded': String(open),
-              onclick: () => {
+              onclick: e => {
                 uiState.gcol[key] = open;
                 render();
+                if (c && e.detail === 2) renameCategoryHere(type, c);
               }
             },
             h(
@@ -297,20 +405,21 @@ function sectionNav(type, record, choose) {
             },
             '+'
           ),
-          c ? folderButton(type, c) : null
+          c ? folderButton(type, c) : null,
+          c ? groupMenuButton(c, categoryMenu({ type, cat: c })) : null
         );
       wireGroupDrag(row, 'cat', type, c);
       return h(
         'div',
         {
           className: 'nav-group',
+          'data-type': type,
           'data-cat': c
         },
         row,
         open ? categoryContents(type, c, list, rows, choose) : null
       );
-    }),
-    newCat
+    })
   ];
 }
 

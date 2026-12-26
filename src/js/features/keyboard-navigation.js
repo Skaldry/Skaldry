@@ -46,6 +46,13 @@ document.addEventListener('keydown', e => {
     }
     return;
   }
+  if (e.key === 'F2') {
+    const c = categoryFrom(el),
+      f = folderFrom(el);
+    if (c || f) e.preventDefault();
+    if (c) return renameCategoryHere(c.type, c.cat);
+    if (f) return renameFolderHere(f.type, f.cat, f.folder);
+  }
   if (!el.matches(LIST_ITEMS)) return;
   const moves = { ArrowDown: 1, ArrowUp: -1, Home: 'first', End: 'last' };
   if (e.key in moves) {
@@ -56,6 +63,24 @@ document.addEventListener('keydown', e => {
     startRename(el);
   }
 });
+
+// With a window open, Skaldry's own shortcuts wait until it closes. These still work inside it: undo, cut, copy,
+// paste, select all, formatting, Ctrl+S and zoom. Listening on the window puts this ahead of every other handler.
+addEventListener(
+  'keydown',
+  e => {
+    if (!windowOpen()) return;
+    const k = e.key.toLowerCase(),
+      // Ctrl+Alt is how many keyboards type @ and brackets on Windows.
+      command = modKey(e) && k.length === 1 && (isMac() || !e.altKey),
+      stays = !e.altKey && (e.shiftKey ? 'zv=+-_' : 'zyxcvasbiulerj=+-_0').includes(k);
+    if (!(command && !stays) && !['alt', 'f3', 'f10'].includes(k)) return;
+    e.stopImmediatePropagation();
+    // Hide, minimize, quit and close belong to the Mac.
+    if (k !== 'alt' && !(isMac() && (e.altKey || 'hmqw`'.includes(k)))) e.preventDefault();
+  },
+  true
+);
 
 // What Ctrl+N and File > New make on the screen in front, as [menu label, action]. A Codex screen
 // makes an entry of its type, Timeline an event, Tasks a task; every other screen a scene in the

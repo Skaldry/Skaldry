@@ -86,8 +86,7 @@ function navItem(x, pad, on, fn, n) {
 }
 function closePops(t) {
   if (openMenu && !(t && t.closest && t.closest('.menubar'))) {
-    openMenu = null;
-    drawHeader();
+    hideMenu();
   }
   document.querySelectorAll('details.pop[open]').forEach(d => {
     if (!(t && d.contains(t))) d.open = false;
@@ -112,9 +111,22 @@ const summaryField = x =>
       autoGrow(e.target);
     }
   });
+// Where the cursor was when a window opened.
+let cursorBefore = null;
 function closeDialog() {
   document.querySelectorAll('.scrim').forEach(x => x.remove());
+  const back = cursorBefore;
+  cursorBefore = null;
+  putCursor(back);
 }
+// A window takes the cursor, so typing can't reach the page behind it.
+function focusDialog(d, from) {
+  cursorBefore = from;
+  if (from && from.key) getSelection().removeAllRanges();
+  d.focus({ preventScroll: true });
+}
+// Any window over the page: Settings and the other dialogs, a task, Help, Search and the rest.
+const windowOpen = () => !!document.querySelector('.scrim, .sheet-scrim');
 function toast(msg, act, fn) {
   document.querySelectorAll('.toast').forEach(x => x.remove());
   const t = h(
@@ -136,11 +148,13 @@ function toast(msg, act, fn) {
 }
 function openDialog(title, kids, wide) {
   closeDialog();
+  const from = cursorNow();
   const d = h(
     'div',
     {
       className: 'dialog' + (wide ? ' wide' : ''),
       role: 'dialog',
+      tabindex: '-1',
       'aria-modal': 'true',
       'aria-label': title
     },
@@ -161,6 +175,7 @@ function openDialog(title, kids, wide) {
     d
   );
   document.body.append(bg);
+  focusDialog(d, from);
   return d;
 }
 const doneBtn = () =>
@@ -237,31 +252,14 @@ const sheetOrnament = () =>
 function writingSheet(...kids) {
   return h('div', { className: 'writing-sheet' }, ...kids);
 }
-function emptyState(title, label, fn, sub, plus) {
-  const go = plus || fn;
+// What a page says when it has nothing to show. It gets a button only where the screen has no other
+// control for the same thing (#80).
+function emptyState(title, label, fn, sub) {
   return h(
     'div',
     {
       className: 'empty'
     },
-    go
-      ? h(
-          'button',
-          {
-            className: 'avatar square addmark',
-            title: label || 'Create new',
-            'aria-label': label || 'Create new',
-            onclick: go
-          },
-          '+'
-        )
-      : h(
-          'div',
-          {
-            className: 'avatar square'
-          },
-          '+'
-        ),
     h('h3', {}, title),
     sub ? h('p', {}, sub) : null,
     fn ? makeButton(label, fn, 'on') : null

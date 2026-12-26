@@ -21,21 +21,24 @@ function plusIconButton(label, iconPaths, onclick, extraClass) {
   return b;
 }
 
-function sidebarHeader(type, choose) {
+// While a type has no entries the page offers the first one, so the button for it waits here (#80).
+function sidebarHeader(type, choose, empty) {
   const buttons =
     type === 'research'
       ? [
-          plusIconButton('Add files', RESEARCH_ICONS.file, () => addResearchFiles(choose), 'research-add'),
+          empty
+            ? null
+            : plusIconButton('Add files', RESEARCH_ICONS.file, () => addResearchFiles(choose), 'research-add'),
           plusIconButton('Add a web link', RESEARCH_ICONS.link, () => addResearchLink(choose), 'research-add')
         ]
-      : [
-          plusIconButton(
+      : empty
+        ? null
+        : plusIconButton(
             'New ' + LABEL[type].toLowerCase(),
             RAIL_ICONS[VIEWS[type]],
             () => choose(createRecord(type)),
             'new-entry-button'
-          )
-        ];
+          );
   return h(
     'div',
     { className: 'nav-header' },

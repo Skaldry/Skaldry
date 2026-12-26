@@ -209,7 +209,7 @@ function recordView(main) {
       uiState[view] = id;
       render();
     };
-  const nav = h('nav', {}, sidebarHeader(type, choose), sectionNav(type, record, choose));
+  const nav = h('nav', {}, sidebarHeader(type, choose, !list.length), sectionNav(type, record, choose));
   gatherHeaderButtons(nav);
   const page = h('div', {
     className: 'page'
@@ -220,10 +220,9 @@ function recordView(main) {
       list.length
         ? emptyState(
             'Pick a ' + lab.toLowerCase(),
-            'New ' + lab.toLowerCase(),
+            '',
             null,
-            'Choose one from the list, or click + to create one.',
-            () => choose(createRecord(type))
+            'Choose one from the list. To add one, use the buttons above the list.'
           )
         : type === 'research'
           ? emptyState(

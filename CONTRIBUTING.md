@@ -6,7 +6,7 @@ Thanks for helping. A few notes to make changes easy to review.
 
 1. Install [Node.js](https://nodejs.org) (LTS), [Rust](https://rustup.rs), and the system packages in Tauri's [prerequisites guide](https://v2.tauri.app/start/prerequisites/).
 2. `npm install`
-3. `npm run dev` opens Skaldry in a development window. Changes to files in `src/` show up when you reload the window.
+3. `npm run dev` opens Skaldry in a development window. The window reloads by itself when you change a file in `src/`, and F5 reloads it by hand.
 
 For quick interface work you can also open `src/index.html` in Chrome or Edge; it then saves to the browser rather than a project folder.
 

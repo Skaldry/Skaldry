@@ -57,17 +57,15 @@ function menubar() {
             'aria-expanded': String(openMenu === n),
             onmousedown: e => e.preventDefault(),
             onclick: () => {
-              openMenu = openMenu === n ? null : n;
-              drawHeader();
+              openMenu === n ? hideMenu() : showMenu(n);
             },
             onmouseenter: () => {
               if (openMenu && openMenu !== n) {
-                openMenu = n;
-                drawHeader();
+                showMenu(n);
               }
             }
           },
-          n
+          menuName(n)
         ),
         openMenu === n
           ? h(
@@ -89,10 +87,9 @@ function menubar() {
                         {
                           role: 'menuitem',
                           disabled: !!record[3],
-                          title: record[3] ? 'Click into your writing first' : '',
+                          title: record[3] === true ? 'Click into your writing first' : record[3] || '',
                           onclick: () => {
-                            openMenu = null;
-                            drawHeader();
+                            hideMenu();
                             record[2]();
                           }
                         },
@@ -154,6 +151,7 @@ function render() {
       (e.tagName === 'NAV' ? sameView : sameRecord) ? [e.scrollTop, e.scrollLeft] : null
     );
   renderedKey = here;
+  holdCursor();
   drawHeader();
   main.replaceChildren();
   main.className = '';
@@ -192,6 +190,7 @@ function render() {
     if (scroll[i]) [e.scrollTop, e.scrollLeft] = scroll[i];
   });
   focusNewName();
+  returnCursor();
 }
 // A record made with New opens with its name selected, so typing replaces "New character".
 function focusNewName() {
@@ -296,12 +295,19 @@ function showKeys() {
         ['Ctrl+Z, Ctrl+Y', 'Undo, redo'],
         ['Ctrl+X, Ctrl+C, Ctrl+V', 'Cut, copy, paste, with formatting, links and footnotes'],
         ['Ctrl+Shift+V', 'Paste only the words'],
+        ['Ctrl+A', 'Select all of the text you are in'],
         ['Ctrl+P', 'Page view, for printing'],
         ['Ctrl+O', 'Switch project'],
         ['Ctrl+,', 'Settings'],
-        [isMac() ? 'F10' : 'F10 or Alt', 'Open the menus, then use the arrow keys'],
+        ['F10', 'Open the File menu, then use the arrow keys'],
+        ...(isMac()
+          ? []
+          : [
+              ['Alt', 'Go to the menu bar, then use the arrow keys or an underlined letter'],
+              ['Alt+F, Alt+E, Alt+V, Alt+O, Alt+H', 'Open the File, Edit, View, Format or Help menu']
+            ]),
         ['Esc', 'Close a menu or window, leave focus mode, or go back'],
-        ['Delete', 'Move the selected item to the Trash']
+        ['Delete', 'Move the selected item to the Trash, or delete the selected category or folder']
       ]
     ],
     [
@@ -312,7 +318,7 @@ function showKeys() {
         ['Ctrl+]', 'Hide or show the right panel'],
         ['Ctrl+Shift+O', 'Open in a new window'],
         ['\u2191 \u2193, Home, End', 'Move through sidebars and the Outline'],
-        ['F2', 'Rename the selected item'],
+        ['F2', 'Rename the selected item, category or folder'],
         ['Enter', 'Finish editing a title or name'],
         ['Tab', 'Next column or card title on the Board'],
         ['Ctrl+\u2191 \u2193', 'Move a task up or down in its column'],
@@ -340,7 +346,10 @@ function showKeys() {
       [
         ['Ctrl+B, Ctrl+I, Ctrl+U', 'Bold, italic, underline'],
         ['Ctrl+L, Ctrl+E, Ctrl+R', 'Align left, center, right'],
-        ['Ctrl+J', 'Justify']
+        ['Ctrl+J', 'Justify'],
+        ['# or ## and a space', 'Heading 1 or Heading 2, at the start of a line'],
+        ['- or 1. and a space', 'Bulleted or numbered list, at the start of a line'],
+        ['*words*, **words**, ~~words~~', 'Italic, bold, strikethrough']
       ]
     ],
     [
@@ -417,7 +426,8 @@ function showAbout() {
       })
       .catch(() => {});
 }
-let altArm = false;
+let altArm = false,
+  altHeld = false;
 function focusItem(n) {
   const its = [...document.querySelectorAll('.menu-list>button:not(:disabled)')];
   if (its.length) its[((n % its.length) + its.length) % its.length].focus();
@@ -496,6 +506,8 @@ function menus() {
     Edit: [
       ['Undo', 'Ctrl+Z', () => undoRedo('undo')],
       ['Redo', 'Ctrl+Y', () => undoRedo('redo')],
+      '-',
+      ...editCommands(),
       '-',
       ['Find in this page', 'Ctrl+F', openFind],
       [
@@ -588,9 +600,7 @@ function menus() {
       ['Underline', 'Ctrl+U', () => applyFormat('underline'), off],
       ['Strikethrough', '', () => applyFormat('strikeThrough'), off],
       '-',
-      ['Heading 1', '', () => applyFormat('formatBlock', 'h2'), off],
-      ['Heading 2', '', () => applyFormat('formatBlock', 'h3'), off],
-      ['Normal text', '', () => applyFormat('formatBlock', 'div'), off],
+      ...LINE_STYLES.map(([name, , fn]) => [name, '', fn, off]),
       '-',
       ['Align left', 'Ctrl+L', () => applyFormat('justifyLeft'), off],
       ['Align center', 'Ctrl+E', () => applyFormat('justifyCenter'), off],
@@ -828,23 +838,6 @@ function decorateView() {
     const mt = r.querySelector('.outline-meta');
     if (x.target && mt && !r.querySelector('.progress')) mt.before(progress(x, true));
   });
-  const scene = records[uiState.Write];
-  if (view === 'Write' && scene && !scene.trashed && scene.type === 'scene') {
-    const fb = m.querySelector('.fmtbar');
-    if (fb && !fb.querySelector('.comment-button'))
-      fb.append(
-        h(
-          'button',
-          {
-            className: 'format-button comment-button',
-            title: 'Comment on the selected text (Ctrl+Shift+M)',
-            onmousedown: e => e.preventDefault(),
-            onclick: () => addComment()
-          },
-          'Comment'
-        )
-      );
-  }
   drawTabStrip();
   titlePlanningPages();
   paintCommentHL();

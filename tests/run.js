@@ -211,7 +211,7 @@ test('world notes: category template, sub-notes and mentions', async () => {
   });
   await t.ready();
   t.ev("const c=createRecord('chapter',{name:'One'});const s=createRecord('scene',{parent:c,name:'A',cast:[]});records[s].text='The Council met.';view='World Notes';render()");
-  t.q('nav .new-entry-button')[0].click();
+  t.q('main .empty button')[0].click();
   const id = t.ev("uiState['World Notes']");
   t.choose(t.q('.nfields select')[0], 'Government');
   assert.match(t.ev("records['" + id + "'].text"), /^## Structure/);
@@ -307,7 +307,7 @@ test('categories group records, and dragging files them or nests them', async ()
   t.q('nav [data-id="' + t.w.P1 + "\"] .tree-toggle")[0].click();
   assert.equal(t.q('nav [data-id="' + t.w.P2 + '"]')[0].style.display, 'none', 'collapsing hides the sub-plot');
   assert.ok(!(!t.q('.nfields select').some(s => s.getAttribute('aria-label') === 'Category')), 'plots can be filed into folders too');
-  assert.ok(!t.q("nav .group-heading").length && t.q("nav .new-category").length, 'the plot list has no groups until a folder is made, and offers New category');
+  assert.ok(!t.q("nav .group-heading").length && t.q("nav .new-category-button").length === 1, 'the plot list has no groups until a folder is made, and offers New category once');
   t.q('nav [data-id="' + t.w.P1 + "\"] .tree-toggle")[0].click();
   const back = t.q('nav [data-id="' + t.w.P2 + '"]')[0],
     area = t.q("nav .nav-group")[0];
@@ -460,9 +460,9 @@ test('sidebars resize, collapse to a strip, and remember both', async () => {
   t.key(']', {
     ctrlKey: true
   });
-  assert.ok(t.ev("prefs.rhide") && t.q("main > .collapsed-strip.on-right").length, 'right collapses');
+  assert.ok(t.ev("prefs.rhide") && t.q('main > aside.hide').length, 'right collapses');
   t.ev("view='Outline';uiState.om='tree';render()");
-  assert.ok(t.q('main > aside.hide').length, 'collapsed everywhere, Outline included');
+  assert.ok(t.q('main > aside.hide').length && t.q("main > .collapsed-strip.on-right").length, 'collapsed everywhere, Outline included');
   t.ev("setPref('rhide',false);view='Characters';render()");
   assert.ok(t.q("main > .resize-handle.on-left").length, 'record lists resize too');
 });
@@ -759,7 +759,7 @@ test('a new record opens with its name selected (#16); Ctrl+N makes the kind on 
   const t = boot({ files: project(), project: '/home/u/Book' }); await t.ready();
   const active = () => t.w.document.activeElement;
   t.ev("view='Characters';render()");
-  t.q('.new-entry-button')[0].click();
+  t.q('main .empty button')[0].click();
   assert.equal(t.ev("records[uiState.Characters].type"), 'char');
   assert.ok(active().matches('textarea.title'), 'the name field has focus');
   assert.equal(active().selectionStart, 0); assert.equal(active().selectionEnd, active().value.length, 'the whole name is selected');
@@ -1025,6 +1025,69 @@ test('menus inside a menu screen open, and every template type can be picked and
   assert.ok(/Source/.test(t.q('.sheet-body .prose')[0].textContent), 'a Knowledge template edit is kept');
 });
 
+test('a template used in new projects goes into the next one, and nowhere else (#91)', async () => {
+  const files = { ...project(), '/home/u/Books': { dir: 1 } };
+  const t = boot({ files, project: '/home/u/Book' }); await t.ready();
+  const saved = () => JSON.parse(t.w.localStorage.getItem('skaldry-templates') || '{}');
+  const button = name => t.q('.sheet-body .view-toolbar button').find(b => b.textContent === name);
+  const write = html => { const ed = t.q('.sheet-body .prose')[0]; ed.innerHTML = html; ed.dispatchEvent(new t.w.Event('input')); };
+  const made = async name => { await t.ev(`store.createProject('${name}', newProjectItems())`); return JSON.parse(files['/home/u/Books/' + name + '/skaldry.json']); };
+
+  t.ev("view='Templates';render()");
+  assert.ok(button('Use in new projects').disabled, 'the built-in template is what new projects get already');
+  assert.deepEqual((await made('Plain')).items, {}, 'with none chosen a new project starts as before');
+
+  write('<h3>Voice</h3><div class="img" data-img="' + 'a'.repeat(32) + '"></div><div>Speech</div>');
+  assert.ok(!button('Use in new projects').disabled);
+  assert.deepEqual(saved(), {}, 'editing a template keeps it in this project');
+  button('Use in new projects').click();
+  assert.match(saved().char, /^## Voice/);
+  assert.ok(!/asset:/.test(saved().char), 'pictures belong to the project, so they are left out');
+  assert.ok(/asset:/.test(t.ev('records.templates.char')), 'the project keeps its own picture');
+  assert.ok(button('Use in new projects').disabled, 'nothing more to do until it changes');
+  write('<h3>Only here</h3>');
+  assert.match(saved().char, /^## Voice/, 'later edits stay with this project');
+
+  t.ev("defineCategories('char',['Antagonists']);uiState.tcat='Antagonists';render()");
+  write('<h3>Motive</h3>'); button('Use in new projects').click();
+  assert.deepEqual(t.q('.kept-template span').map(s => s.textContent), ['Characters', 'Characters, Antagonists']);
+
+  const next = await made('Next');
+  assert.match(next.items.templates.char, /^## Voice/);
+  assert.match(next.items.templates['char:Antagonists'], /^## Motive/);
+  assert.deepEqual(next.items.project.categories.char, ['Main Characters', 'Secondary Characters', 'Supporting Characters', 'Antagonists'], 'the category comes along');
+  const n = boot({ files, project: '/home/u/Books/Next' }); await n.ready();
+  assert.deepEqual(n.errors, []);
+  n.ev("window.X=createRecord('char',{name:'Nora Bell',text:templateFor('char')});window.Y=createRecord('char',newRecordIn('char','Antagonists'))");
+  assert.match(n.ev('records[X].text'), /^## Voice/);
+  assert.match(n.ev('records[Y].text'), /^## Motive/);
+
+  const before = files['/home/u/Books/Plain/skaldry.json'];
+  await made('Plain');
+  assert.equal(files['/home/u/Books/Plain/skaldry.json'], before, 'a folder that is already a project is left as it is');
+
+  await t.ev('store.pickProject(newProjectItems())');
+  assert.match(JSON.parse(files['/home/u/Books/skaldry.json']).items.templates.char, /^## Voice/, 'so does a folder made into a project');
+
+  t.q('.kept-template button')[0].click();
+  assert.deepEqual(Object.keys(saved()), ['char:Antagonists']);
+  t.q('.toast button').find(b => b.textContent === 'Undo').click();
+  assert.match(saved().char, /^## Voice/, 'Undo brings it back');
+});
+
+test('unreadable templates for new projects never get in the way (#91)', async () => {
+  for (const bad of ['{"char":"## Vo', 'null', '[1,2]', '"text"', '{"char":5,"toString":"x","scene":"y"}']) {
+    const files = { ...project(), '/home/u/Books': { dir: 1 } };
+    files['/home/u/Book/skaldry.json'] = JSON.stringify({ format: 1, name: 'Book', items: { templates: { id: 'templates', type: 'templates', char: '## Mine', fmt2: 1, fmt3: 1 } } });
+    const t = boot({ files, project: '/home/u/Book', storage: { 'skaldry-templates': bad } }); await t.ready();
+    t.ev("view='Templates';render()");
+    assert.match(t.q('.sheet-body .prose')[0].textContent, /Mine/, 'the project keeps its own template');
+    await t.ev("store.createProject('Next', newProjectItems())");
+    assert.deepEqual(JSON.parse(files['/home/u/Books/Next/skaldry.json']).items, {});
+    assert.deepEqual(t.errors, []);
+  }
+});
+
 test('chapters show their custom fields in the Write side panel, and the Outline can add field columns', async () => {
   const t = boot({ files: project(), project: '/home/u/Book' }); await t.ready();
   t.ev("window.C=createRecord('chapter',{name:'Low Tide'});createRecord('scene',{parent:C,name:'Boat',fields:{g:'Reach the ring'}});view='Write';openRecord(C)");
@@ -1084,8 +1147,8 @@ test('folders inside categories: create, file, drag, rename, remove', async () =
   assert.equal(t.ev('records[E].folder'), 'Resistance', 'renaming a folder carries its entries');
   t.ev("setField(E,'folder','')");
   assert.ok(t.ev("foldersOf('char','Main Characters').includes('Resistance')"), 'an emptied folder stays');
-  t.ev("removeFolder('char','Main Characters','Resistance')");
-  assert.ok(!t.ev("foldersOf('char','Main Characters').length"), 'an empty folder can be removed');
+  t.ev("deleteFolder('char','Main Characters','Resistance')");
+  assert.ok(!t.ev("foldersOf('char','Main Characters').length"), 'an empty folder can be deleted');
   assert.ok(t.ev("ORG_KEYS.has('folder')"), 'filing into a folder is organizing, not editing');
 });
 
@@ -1952,7 +2015,7 @@ test('tasks: board with default columns, new task window, fields saved, drag bet
   t.ev('writeAllRecords()'); await t.wait(900);
   assert.ok(!Object.keys(files).some(f => f.includes('/tasks/')), 'opening Tasks writes nothing');
   // New task opens the window with the title ready to type.
-  [...t.q('.tasks-page .record-header button')].find(b => b.textContent === 'New task').click();
+  t.q('.task-col .task-new')[0].click();
   assert.ok(t.q('.task-sheet').length, 'the task window opens');
   const id = t.ev("recordsOf('task')[0].id");
   t.type(t.q('.task-sheet textarea.task-name')[0], 'Research tide tables');
@@ -2737,6 +2800,168 @@ test('short events are slim markers that keep their width, so they never cover a
   const wide = bars.find(b => b.textContent === 'The long crossing');
   assert.ok(wide && !wide.classList.contains('mark'), 'a long event keeps its name inside the bar');
 });
+// jsdom has no isContentEditable and no layout, which the editors and menus ask for.
+const actLikeABrowser = t => {
+  t.ev("Object.defineProperty(HTMLElement.prototype,'isContentEditable',{configurable:true,get(){return this.getAttribute('contenteditable')==='true'||!!(this.parentElement&&this.parentElement.isContentEditable)}})");
+  t.ev("Range.prototype.getBoundingClientRect=Range.prototype.getBoundingClientRect||(()=>({left:0,top:0,right:0,bottom:0,width:0,height:0}))");
+};
+test('Enter in a heading goes on in body text (#77)', async () => {
+  const t = boot({ files: project(), project: '/home/u/Book' }); await t.ready();
+  actLikeABrowser(t);
+  t.ev("window.C1=createRecord('chapter',{name:'Arrival',order:1}); window.S=createRecord('scene',{name:'Harbor',parent:C1,order:1,cast:[],text:''})");
+  // Presses Enter with the cursor after `before` in the first line that has it.
+  const enter = (text, before, type = 'insertParagraph') => {
+    t.ev(`records[S].text=${JSON.stringify(text)}; histories.clear(); openRecord(S); render()`);
+    return t.ev(`(() => { const ed = document.querySelector('.prose[data-sid]'), w = document.createTreeWalker(ed, NodeFilter.SHOW_TEXT);
+      ed.focus();
+      let n, spot = [ed.querySelector('h2,h3'), 0];
+      while (${JSON.stringify(before)} && (n = w.nextNode())) { const i = n.data.indexOf(${JSON.stringify(before)}); if (i >= 0) { spot = [n, i + ${before.length}]; break; } }
+      selectRange(...spot);
+      return ed.dispatchEvent(new InputEvent('beforeinput', { inputType: '${type}', bubbles: true, cancelable: true })); })()`);
+  };
+  const text = () => t.ev('records[S].text');
+  assert.equal(enter('# The pier\nLast.', 'The pier'), false, 'Skaldry handles it, not the browser');
+  assert.equal(text(), '# The pier\n\nLast.', 'a new line of body text follows');
+  t.ev("undoRedo('undo')");
+  assert.equal(text(), '# The pier\nLast.', 'one undo takes it back');
+  enter('## The pier \nLast.', 'The pier');
+  assert.equal(text(), '## The pier\n\nLast.', 'a space after the cursor makes no difference');
+  enter('# The pier at night\nLast.', 'The pier');
+  assert.equal(text(), '# The pier\n at night\nLast.', 'words after the cursor become body text');
+  enter('<p align="center"># **The pier**</p>\nLast.', 'The pier');
+  assert.equal(text(), '<p align="center"># **The pier**</p>\n\nLast.', 'the new line is not centered or bold');
+  assert.ok(!t.q('.prose[data-sid] div strong, .prose[data-sid] div[style]').length);
+  enter('First.\n# The pier', '');
+  assert.equal(text(), 'First.\n\n# The pier', 'at the start, the heading moves down');
+  enter('First.\n# ', '');
+  assert.equal(text(), 'First.\n', 'an empty heading turns back into body text');
+  enter('# The pier\nLast.', 'The pier', 'insertLineBreak');
+  assert.equal(text(), '# The pier\n\nLast.', 'Shift+Enter does the same');
+  assert.equal(enter('# The pier\nLast.', 'Last'), true, 'other lines are left to the browser');
+});
+test('body text sits with the headings in the selection bar and the right-click menu, and headings get no filler (#77)', async () => {
+  const t = boot({ files: project(), project: '/home/u/Book' }); await t.ready();
+  actLikeABrowser(t);
+  t.ev("window.C1=createRecord('chapter',{name:'Arrival',order:1}); window.S=createRecord('scene',{name:'Harbor',parent:C1,order:1,cast:[],text:'# The pier'}); window.N=createRecord('char',{name:'Nora Bell'}); records[N].text='## Role\\nKeeper.'");
+  t.ev("window.done=[]; document.execCommand=(...a)=>done.push(a.join(' '))");
+  const select = () => t.ev("(() => { const ed = document.querySelector('.prose[contenteditable=true]'); ed.focus(); const r = document.createRange(); r.selectNodeContents(ed.querySelector('h2,h3')); const s = getSelection(); s.removeAllRanges(); s.addRange(r); })()");
+  const rightClick = () => t.ev("document.querySelector('.prose[contenteditable=true] :is(h2,h3)').dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }))");
+  const items = () => t.q('.menu-list.ctx button').map(b => b.firstChild.textContent);
+  t.ev('openRecord(S)'); select(); t.ev('showSelectionBar()');
+  const bar = t.q('.selection-bar button').map(b => b.textContent);
+  assert.deepEqual(bar.slice(4, 7), ['H1', 'H2', 'Body']);
+  t.q('.selection-bar button')[6].click();
+  assert.deepEqual([...t.ev('done')], ['formatBlock false div']);
+  select(); rightClick();
+  assert.deepEqual(items().slice(4), ['Heading 1', 'Heading 2', 'Body text', 'Add comment', 'Flag for revisit']);
+  t.ev("closeContextMenu(); view='Characters'; uiState.Characters=N; render()"); select(); rightClick();
+  assert.deepEqual(items().slice(4), ['Heading 1', 'Heading 2', 'Body text'], 'an entry has them too, without the scene tools');
+  // A word the right-click itself selected is left to the system menu, with its spelling suggestions.
+  t.ev("closeContextMenu(); getSelection().removeAllRanges(); document.querySelector('.prose h3').dispatchEvent(new MouseEvent('pointerdown', { bubbles: true }))");
+  select(); rightClick();
+  assert.equal(items().length, 0);
+  const css = require('fs').readFileSync(require('path').join(__dirname, '../src/app.css'), 'utf8');
+  assert.ok(!/Unwritten|Nothing here yet/.test(css), 'nothing is written into the page for you');
+});
+test('Markdown typed into an editor takes effect as it is written, and undo gives the characters back (#77)', async () => {
+  const t = boot({ files: project(), project: '/home/u/Book' }); await t.ready();
+  actLikeABrowser(t);
+  t.ev("document.queryCommandState=()=>false; window.C1=createRecord('chapter',{name:'Arrival',order:1}); window.S=createRecord('scene',{name:'Harbor',parent:C1,order:1,cast:[],text:''})");
+  // Types into the last line, or at the start of it, one key at a time.
+  const type = (text, words, atStart = false) => {
+    t.ev(`records[S].text=${JSON.stringify(text)}; histories.clear(); openRecord(S); render()`);
+    t.ev(`(() => { const ed = document.querySelector('.prose[data-sid]'), line = linesIn(ed).pop(); ed.focus();
+      if (line.lastChild && line.lastChild.nodeType === 3) selectRange(${atStart} ? line.firstChild : line.lastChild, ${atStart} ? 0 : line.lastChild.length); else selectRange(line, 0); })()`);
+    return keys(words);
+  };
+  const keys = words => {
+    for (const c of words) t.ev(`(() => { const ed = document.querySelector('.prose[data-sid]'), k = ${JSON.stringify(c)};
+      ed.dispatchEvent(new InputEvent('beforeinput', { inputType: 'insertText', data: k, bubbles: true, cancelable: true }));
+      const s = getSelection(), n = document.createTextNode(k), r = s.getRangeAt(0);
+      if (s.anchorNode.nodeType === 3) { const a = s.anchorNode, i = s.anchorOffset; a.insertData(i, k); selectRange(a, i + 1); }
+      else { const br = s.anchorNode.querySelector && s.anchorNode.querySelector('br'); r.insertNode(n); if (br) br.remove(); selectRange(n, 1); }
+      ed.dispatchEvent(new InputEvent('input', { inputType: 'insertText', data: k, bubbles: true })); })()`);
+    return t.ev('records[S].text');
+  };
+  assert.equal(type('First.\n', '# The pier'), 'First.\n# The pier');
+  assert.equal(type('First.\n', '## The pier'), 'First.\n## The pier');
+  assert.equal(type('First.\nThe *old* pier', '## ', true), 'First.\n## The *old* pier', 'a line that has words already');
+  assert.equal(type('First.\n# The pier', '## ', true), 'First.\n## The pier', 'one heading into the other');
+  assert.equal(type('First.\n', '- rope'), 'First.\n- rope');
+  assert.equal(type('First.\n', '1. rope'), 'First.\n1. rope');
+  assert.equal(type('- rope\n- ', '- oil'), '- rope\n- oil', 'the mark typed again in a list adds nothing');
+  assert.equal(type('First.\n', 'So *very* **dark** ~~gone~~ _now_ .'), 'First.\nSo *very* **dark** ~~gone~~ *now* .');
+  assert.equal(type('First.\n', '***both*** .'), 'First.\n***both*** .');
+  assert.equal(type('First.\n', '# A *b* c'), 'First.\n# A *b* c');
+  // What isn't Markdown stays as typed.
+  const plain = (words, why) => {
+    type('First.\n', words);
+    assert.equal(t.q('.prose[data-sid]')[0].lastChild.textContent, words, why);
+    assert.equal(t.q('.prose[data-sid] :is(h2,h3,li,em,strong,s)').length, 0, words);
+  };
+  for (const w of ['***', '* * *', '# # #', '- - -', '---', '#']) plain(w, 'a scene break');
+  for (const w of ['5 * 3 * 2 ', 'f*** a**hole* ', 'snake_case_name ', '____ ', '1986. A year', 'Wait - he said - no', '#tag ', '$*!* ']) plain(w);
+  assert.equal(type('# ', '1. The storm'), '# 1. The storm', 'a heading can start with a number');
+  // Undo gives back what was typed, and it stays that way.
+  type('First.\n', '## ');
+  t.ev("undoRedo('undo')");
+  assert.equal(t.ev('records[S].text'), 'First.\n\\## ');
+  assert.equal(keys('The'), 'First.\n\\## The');
+  type('First.\n', 'So **dark**');
+  t.ev("undoRedo('undo')");
+  assert.equal(t.ev('records[S].text'), 'First.\nSo \\*\\*dark\\*\\*');
+  t.ev("undoRedo('redo')");
+  assert.equal(t.ev('records[S].text'), 'First.\nSo **dark**');
+  // Text that was already there is left alone, and so is a paste.
+  assert.equal(type('\\## Old\nMore \\*\\*of\\*\\* it', ' now '), '\\## Old\nMore \\*\\*of\\*\\* it now ');
+  t.ev("(() => { const ed = document.querySelector('.prose[data-sid]'), n = ed.lastChild.lastChild; n.data = '**pasted**'; selectRange(n, n.length); ed.dispatchEvent(new InputEvent('input', { inputType: 'insertText', data: '**pasted**', bubbles: true })); })()");
+  assert.equal(t.ev('records[S].text'), '\\## Old\n\\*\\*pasted\\*\\*');
+  // An empty heading keeps a line to put the cursor on.
+  assert.equal(t.ev("markdownToHtml('# ')"), '<h2><br></h2>');
+});
+test('no screen offers the same action twice (#80)', async () => {
+  const t = boot({ files: project(), project: '/home/u/Book' }); await t.ready();
+  const count = (sel, label) => t.q(sel).filter(b => (b.getAttribute('aria-label') || b.textContent) === label).length;
+  // An empty book: the page has New chapter, so the list doesn't.
+  t.ev("Object.values(records).forEach(x => { if (['chapter','scene','char'].includes(x.type)) x.trashed = 1; }); uiState.Write=null; view='Write'; render()");
+  assert.equal(count('main button', 'New chapter'), 1);
+  assert.equal(t.q('main .empty button').length, 1, 'a page with nothing in it has one button');
+  t.ev("window.C1=createRecord('chapter',{name:'Arrival',order:1}); window.C2=createRecord('chapter',{name:'Storm',order:2}); uiState.Write=null; render()");
+  assert.equal(count('main button', 'New chapter'), 1);
+  assert.ok(t.q('main .empty').length && !t.q('main .empty button').length, 'with chapters to pick from, only the list adds');
+  t.ev('openRecord(C1)');
+  assert.equal(count('main button', 'New scene'), 1);
+  assert.equal(count('main button', 'New scene in Arrival'), 0, 'the open chapter has New scene on its page');
+  assert.equal(count('main button', 'New scene in Storm'), 1);
+  // The right panel on Write and Free write has the button above the page and no tab on its edge.
+  t.ev("window.S=createRecord('scene',{name:'Harbor',parent:C1,order:1,cast:[],text:'The pier.'}); setPref('tb',true); openRecord(S)");
+  for (const v of ['Write', 'Free write']) for (const hidden of [false, true]) {
+    t.ev(`view='${v}'; setPref('rhide',${hidden}); render()`);
+    assert.equal(t.q('.collapse-tab').length, 0, v);
+    assert.equal(count('main button', hidden ? 'Show the side panel' : 'Hide the side panel'), 1, v);
+  }
+  t.ev("setPref('rhide',false); view='Write'; render()");
+  assert.equal(count('main button', 'Add comment') + count('main button', 'Comment'), 1);
+  // Codex: one New category and, until there is an entry, one way to add it.
+  for (const [v, type] of [['Characters', 'char'], ['Plots', 'plot'], ['Locations', 'place'], ['World Notes', 'note'], ['Knowledge', 'fact'], ['Research', 'research']]) {
+    t.ev(`recordsOf('${type}').forEach(x => (x.trashed = 1)); view='${v}'; uiState[view]=null; render()`);
+    assert.equal(t.q('main button').filter(b => /^New category/.test(b.getAttribute('aria-label') || b.textContent)).length, 1, v);
+    const add = () => t.q('main .empty button, main .new-entry-button, main .research-add').filter(b => !/link/.test(b.title)).length;
+    assert.equal(add(), 1, v + ' with no entries');
+    t.ev(`createRecord('${type}',{name:'One'}); uiState[view]=null; render()`);
+    assert.equal(add(), 1, v + ' with one to pick');
+  }
+  // Tasks: a New task under each column, or one above the table.
+  t.ev("setPref('taskView','board'); view='Tasks'; render()");
+  assert.equal(count('.tasks-page .record-header button', 'New task'), 0);
+  t.ev("setPref('taskView','table'); render()");
+  assert.equal(count('main button', 'New task'), 1);
+  // Timeline: a + beside each timeline only when there is more than one.
+  t.ev("createRecord('event',{name:'Landfall',start:1,end:1}); view='Timeline'; render()");
+  assert.equal(t.q('.tl-lane-add').length, 0);
+  t.ev("setTimelineLines([{id:'main',name:'Main'},{id:'log',name:'Logbook'}]); render()");
+  assert.equal(t.q('.tl-lane-add').length, 2);
+});
 test('revisit card: Cancel takes back a new flag or a changed note; the selection toolbar flags text (#43, #44)', async () => {
   const t = boot({ files: project(), project: '/home/u/Book' }); await t.ready();
   t.ev(`window.C1=createRecord('chapter',{name:'Arrival',order:1});
@@ -2871,7 +3096,7 @@ test('right-click menus start with Cut, Copy, Paste and Select all, then Skaldry
     pick = (a, b) => t.ev(`(() => { const n = document.querySelector('.prose[data-sid]'), w = document.createTreeWalker(n, NodeFilter.SHOW_TEXT), x = w.nextNode(), r = document.createRange(); r.setStart(x, ${a}); r.setEnd(x, ${b}); const s = getSelection(); s.removeAllRanges(); s.addRange(r); })()`);
   pick(5, 9);
   open();
-  assert.deepEqual(items(), ['Cut', 'Copy', 'Paste', 'Select all', '-', 'Add comment', 'Flag for revisit']);
+  assert.deepEqual(items(), ['Cut', 'Copy', 'Paste', 'Select all', '-', 'Heading 1', 'Heading 2', 'Body text', '-', 'Add comment', 'Flag for revisit']);
   assert.deepEqual(['Cut', 'Copy', 'Paste', 'Select all'].map(l => btn(l).querySelector('kbd').textContent), ['Ctrl+X', 'Ctrl+C', 'Ctrl+V', 'Ctrl+A']);
   assert.ok(!btn('Cut').disabled && !btn('Copy').disabled, 'Cut and Copy work on the selection');
   btn('Copy').click();
@@ -2908,7 +3133,7 @@ test('right-click menus start with Cut, Copy, Paste and Select all, then Skaldry
   fw.innerHTML = '<p>Before. Nora found the key. After.</p>';
   t.ev(`(() => { const n = document.querySelector('.prose.free-write p').firstChild, r = document.createRange(); r.setStart(n, 8); r.setEnd(n, 27); const s = getSelection(); s.removeAllRanges(); s.addRange(r); })()`);
   fw.querySelector('p').dispatchEvent(new t.w.MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 5, clientY: 5 }));
-  assert.deepEqual(items(), ['Cut', 'Copy', 'Paste', 'Select all', '-', 'Make scene from selection\u2026']);
+  assert.deepEqual(items(), ['Cut', 'Copy', 'Paste', 'Select all', '-', 'Heading 1', 'Heading 2', 'Body text', '-', 'Make scene from selection\u2026']);
 });
 test('the app may read text from the clipboard, and nothing more (#56)', async () => {
   const read = f => require('fs').readFileSync(require('path').join(__dirname, '..', 'src-tauri', f), 'utf8');
@@ -3264,14 +3489,14 @@ test('a Mac keeps its own keys, and only Command runs commands there (#86)', asy
     t.w.document.body.dispatchEvent(e);
     return e.defaultPrevented;
   };
-  const menusOpen = () => (press('Alt', { altKey: true }), t.w.document.body.dispatchEvent(new t.w.KeyboardEvent('keyup', { key: 'Alt', bubbles: true })), t.ev('openMenu'));
+  const menusOpen = () => (press('Alt', { altKey: true }), t.w.document.body.dispatchEvent(new t.w.KeyboardEvent('keyup', { key: 'Alt', bubbles: true })), t.ev('onMenuBar()'));
   // Elsewhere it is Ctrl, and the Windows key does nothing.
   assert.equal(press('k', { metaKey: true }), false);
   assert.ok(press('k', { ctrlKey: true }));
-  assert.equal(menusOpen(), 'File');
-  t.ev('openMenu=null;drawHeader()');
+  assert.equal(menusOpen(), true);
+  t.ev('hideMenu()');
   Object.defineProperty(t.w.navigator, 'platform', { value: 'MacIntel', configurable: true });
-  assert.equal(menusOpen(), null, 'Option types accents');
+  assert.equal(menusOpen(), false, 'Option types accents');
   // Hide, hide others, full screen, and the text keys.
   const cmd = { metaKey: true };
   assert.equal(press('h', cmd), false);
@@ -3286,6 +3511,219 @@ test('a Mac keeps its own keys, and only Command runs commands there (#86)', asy
   assert.equal(t.ev('view'), 'Search');
   assert.equal(t.ev("keyText('Ctrl+H')"), '\u2325\u2318F');
 });
+test('with a window open, shortcuts wait and typing stays out of the page behind (#87)', async () => {
+  const { t } = await twoScenes('The lamp. The boat.');
+  const press = (key, o = {}) => {
+    const e = new t.w.KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...o });
+    (t.w.document.activeElement || t.w.document.body).dispatchEvent(e);
+    if (key === 'Alt') t.w.document.body.dispatchEvent(new t.w.KeyboardEvent('keyup', { key, bubbles: true }));
+    return e.defaultPrevented;
+  };
+  const state = () => t.ev("JSON.stringify([view,Object.keys(records).length,openMenu,uiState.task,!!uiState.find,prefs.rcol,prefs.rhide,document.querySelectorAll('[role=dialog]').length,document.querySelectorAll('.toast').length])");
+  const windows = {
+    Settings: 'openSettings()',
+    Help: "backTo='Write';view='Help';render()",
+    task: "view='Tasks';render();newTask()"
+  };
+  for (const [name, open] of Object.entries(windows)) {
+    t.ev(open);
+    const before = state();
+    for (const k of ['n', 'o', 'k', 'f', 'h', ',', '1', '2', '[', ']', 'p', 'g']) assert.ok(press(k, { ctrlKey: true }), name + ' Ctrl+' + k);
+    for (const k of 'NOMURFSBEG') press(k, { ctrlKey: true, shiftKey: true });
+    press('F3'), press('F10'), press('Alt', { altKey: true });
+    assert.equal(state(), before, name);
+    // Ctrl+Alt is how many keyboards type these.
+    for (const k of ['@', '[', '{', '\u20ac']) assert.equal(press(k, { ctrlKey: true, altKey: true }), false, k);
+    for (const k of 'xcv') assert.equal(press(k, { ctrlKey: true }), false, 'Ctrl+' + k);
+    t.ev("status=''");
+    assert.ok(press('s', { ctrlKey: true }));
+    await t.wait(30);
+    assert.equal(t.ev('status'), 'All changes saved', name);
+    press('Escape');
+    assert.equal(t.ev('windowOpen()'), false, 'Esc closes ' + name);
+  }
+  t.ev("view='Write';render()");
+  // The cursor moves into the window, and goes back to where it was.
+  const ed = t.q('.prose[data-sid]')[0];
+  ed.tabIndex = 0;
+  Object.defineProperty(ed, 'isContentEditable', { value: true });
+  ed.focus();
+  t.ev('showAbout()');
+  assert.ok(t.w.document.activeElement.matches('.dialog'));
+  t.ev('closeDialog()');
+  assert.equal(t.w.document.activeElement, ed);
+  // On a Mac, Cmd+H, Cmd+M, Cmd+Q and Cmd+W still reach the system.
+  Object.defineProperty(t.w.navigator, 'platform', { value: 'MacIntel', configurable: true });
+  t.ev('openSettings()');
+  const before = state();
+  for (const k of 'hmqw') assert.equal(press(k, { metaKey: true }), false, 'Cmd+' + k);
+  assert.ok(press('n', { metaKey: true }) && press('2', { metaKey: true }));
+  press('\u0192', { metaKey: true, altKey: true, code: 'KeyF' });
+  assert.equal(state(), before);
+});
+test('windows, messages and the @ list show above a task or Export (#87)', () => {
+  const css = require('fs').readFileSync(require('path').join(__dirname, '..', 'src', 'app.css'), 'utf8').replace(/\r/g, ''),
+    layer = s => +css.match(new RegExp('\\n' + s.replace('.', '\\.') + ' \\{[^}]*z-index: (\\d+)'))[1];
+  for (const s of ['.scrim', '.toast', '.mp', '.menu-list.ctx', '.selection-bar']) assert.ok(layer(s) > layer('.sheet-scrim'), s);
+  assert.ok(layer('.sheet-scrim') > layer('.findbar'));
+});
+// jsdom has no isContentEditable, and focuses an editor only if it has a tab stop.
+const writeIn = (t, i = 0) => {
+  const ed = t.q('.prose[data-sid]')[i];
+  t.ev("if(!Object.getOwnPropertyDescriptor(HTMLElement.prototype,'isContentEditable'))Object.defineProperty(HTMLElement.prototype,'isContentEditable',{get(){return !!this.closest('[contenteditable=\"true\"]')}})");
+  t.ev("document.querySelectorAll('.prose[data-sid]').forEach(e=>e.tabIndex=0);window.__focus=window.__focus||HTMLElement.prototype.focus;HTMLElement.prototype.focus=function(o){if(this.historyKey)this.tabIndex=0;__focus.call(this,o)}");
+  ed.focus();
+  return ed;
+};
+test('Alt on its own goes to the menu bar, and Alt with a letter opens that menu (#88)', async () => {
+  const { t } = await twoScenes('Rain.');
+  const send = (type, key, o = {}) => {
+    const e = new t.w.KeyboardEvent(type, { key, bubbles: true, cancelable: true, ...o });
+    t.w.document.activeElement.dispatchEvent(e);
+    return e.defaultPrevented;
+  };
+  const alt = { altKey: true }, menu = () => t.ev('openMenu'), at = () => t.w.document.activeElement,
+    tap = between => (send('keydown', 'Alt', alt), between && between(), send('keyup', 'Alt'), menu() || (t.ev('onMenuBar()') ? 'bar' : null));
+  const editor = t.q('.prose[data-sid]')[0], scenes = t.ev("recordsOf('scene').length");
+  editor.focus();
+  assert.equal(tap(), 'bar');
+  assert.equal(at().textContent, 'File');
+  assert.equal(menu(), null, 'nothing drops down yet');
+  assert.equal(tap(), null);
+  assert.equal(at().dataset.sid, editor.dataset.sid, 'a second tap goes back to the writing');
+  tap();
+  send('keydown', 'ArrowRight');
+  assert.equal(at().textContent, 'Edit');
+  assert.ok(send('keydown', 'Delete') && send('keydown', 'q'), 'other keys do nothing there');
+  assert.equal(t.ev("recordsOf('scene').length"), scenes);
+  assert.equal(t.q('[role=dialog]').length, 0);
+  send('keydown', 'ArrowDown');
+  assert.equal(menu(), 'Edit');
+  assert.ok(at().closest('.menu-list'));
+  send('keydown', 'Escape');
+  assert.equal(at().dataset.sid, editor.dataset.sid);
+  tap();
+  send('keydown', 'o');
+  assert.equal(menu(), 'Format');
+  assert.equal(tap(), null);
+  tap();
+  send('keydown', 'Escape');
+  assert.equal(at().dataset.sid, editor.dataset.sid, 'Esc goes back to the writing');
+  const down = () => t.w.document.body.dispatchEvent(new t.w.Event('pointerdown', { bubbles: true }));
+  assert.equal(tap(down), null, 'Alt+click');
+  assert.equal(tap(() => (down(), send('keydown', 'Alt', { ...alt, repeat: true }), send('keydown', 'Alt', alt))), null, 'Alt held through a click');
+  assert.equal(tap(() => t.w.dispatchEvent(new t.w.Event('blur'))), null, 'Alt+Tab');
+  assert.equal(tap(() => t.w.document.body.dispatchEvent(new t.w.Event('wheel', { bubbles: true }))), null, 'Alt and the wheel');
+  for (const [k, name] of Object.entries({ f: 'File', e: 'Edit', v: 'View', o: 'Format', h: 'Help' })) {
+    assert.equal(tap(() => assert.ok(send('keydown', k, alt))), name);
+    // With no text to work on, every Format command is gray.
+    if (name !== 'Format') assert.ok(t.w.document.activeElement.closest('.menu-list'), 'the first command has the focus');
+    assert.equal(t.q('.menubar button.on')[0].textContent, name);
+    assert.equal(t.q('.menubar button.on u')[0].textContent.toLowerCase(), k);
+  }
+  send('keydown', 'h', alt);
+  assert.equal(menu(), null, 'the same letter closes it');
+  assert.equal(send('keydown', '\u20ac', { altKey: true, ctrlKey: true }), false);
+  t.ev('openSettings()');
+  send('keydown', 'f', alt);
+  assert.equal(menu(), null, 'not behind a window');
+  t.ev('closeDialog()');
+  Object.defineProperty(t.w.navigator, 'platform', { value: 'MacIntel', configurable: true });
+  assert.equal(send('keydown', 'f', alt), false, 'Option and a letter types on a Mac');
+  assert.equal(menu(), null);
+  t.ev('drawHeader()');
+  assert.equal(t.q('.menubar u').length, 0);
+});
+test('the cursor comes back after menus, Find, windows and redraws (#88)', async () => {
+  const { t } = await twoScenes('The lamp was lit. The boat came.');
+  const key = (k, o = {}) => t.w.document.activeElement.dispatchEvent(new t.w.KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true, ...o }));
+  const ctrl = { ctrlKey: true };
+  const at = () => t.ev("isWriting(document.activeElement)?JSON.stringify(cursorIn(document.activeElement).map(s=>s.at)):document.activeElement.className||document.activeElement.tagName");
+  const start = () => (writeIn(t), t.ev('{const e=document.activeElement;selectRange(...pointAt(e,{line:0,at:4}),...pointAt(e,{line:0,at:8}))}'));
+  const ways = {
+    'F10 and Esc': () => (key('F10'), key('ArrowRight'), key('Escape')),
+    'a command picked by keyboard': () => (key('F10'), [...t.q('.menu-list button')].find(b => b.textContent.startsWith('Save')).click()),
+    'the right panel': () => key(']', ctrl),
+    Settings: () => (key(',', ctrl), key('Escape')),
+    Help: () => (t.ev("view='Help';render()"), key('Escape')),
+    'the search box': () => (key('k', ctrl), key('Escape')),
+    'Find with no match': () => (key('f', ctrl), t.type(t.q('.findbar input')[0], 'zebra'), key('Escape'))
+  };
+  for (const [name, way] of Object.entries(ways)) {
+    start();
+    way();
+    assert.equal(at(), '[4,8]', name);
+  }
+  start();
+  key('f', ctrl);
+  t.type(t.q('.findbar input')[0], 'boat');
+  key('Escape');
+  assert.equal(at(), '[26,26]', 'right after the match, with nothing selected');
+  // Another scene doesn't take the cursor, and a window keeps it out of the page behind.
+  start();
+  t.ev("openRecord(scenes().find(s=>s.id!==uiState.Write).id)");
+  assert.equal(at(), 'BODY');
+  start();
+  t.ev('openSettings();render()');
+  assert.ok(!t.w.document.activeElement.closest('main'));
+  t.ev('closeDialog()');
+  // A new comment has the cursor even when the right panel was hidden.
+  t.ev("setPref('rhide',true);render()");
+  start();
+  t.ev('addComment()');
+  await t.wait(60);
+  assert.ok(t.w.document.activeElement.matches('.comment-text'));
+});
+test('Find looks through the whole Board, Outline, Timeline and Tasks (#89)', async () => {
+  const { t } = await twoScenes('Rain.');
+  t.ev("records[S].name='The supply boat';records[S].synopsis='The boat is late.';createRecord('event',{name:'Boat race',start:3});createRecord('task',{name:'Paint the boat'})");
+  const count = (view, q) => t.ev(`(() => {closeFind();view='${view}';render();openFind();const i=document.querySelector('.findbar input');i.value='${q}';i.dispatchEvent(new Event('input',{bubbles:true}));return document.querySelector('.fcount').textContent})()`);
+  assert.equal(count('Board', 'boat'), '1 of 2', 'the title and the summary on the card');
+  assert.equal(t.q('.find-box-now').length, 1);
+  assert.equal(count('Outline', 'supply'), '1 of 1');
+  assert.equal(count('Timeline', 'race'), '1 of 1');
+  assert.equal(count('Tasks', 'paint'), '1 of 1');
+  assert.equal(count('Tasks', 'add column'), 'No matches', 'buttons are left out');
+  assert.equal(count('Board', 'zebra'), 'No matches');
+  t.ev('closeFind()');
+  assert.equal(t.q('.find-box').length, 0);
+});
+
+test('the Edit menu cuts, copies, pastes and selects, and Ctrl+A stays inside the text (#89)', async () => {
+  const { t } = await twoScenes('Rain fell.');
+  t.ev("openMenu='Edit';drawHeader()");
+  const items = t.q('.menu-list button').map(b => b.firstChild.textContent);
+  assert.deepEqual(items.slice(0, 6), ['Undo', 'Redo', 'Cut', 'Copy', 'Paste', 'Select all']);
+  const cut = t.q('.menu-list button')[2];
+  assert.ok(cut.disabled);
+  assert.equal(cut.title, 'Select some text first');
+  t.ev('hideMenu()');
+  const all = el => {
+    const e = new t.w.KeyboardEvent('keydown', { key: 'a', ctrlKey: true, bubbles: true, cancelable: true });
+    el.focus();
+    el.dispatchEvent(e);
+    return e.defaultPrevented;
+  };
+  assert.ok(all(t.w.document.body), 'nothing to select outside the text');
+  assert.ok(all(t.q('nav button')[0]));
+  for (const q of ['.prose[data-sid]', 'textarea.title', 'header input']) assert.equal(all(t.q(q)[0]), false, q);
+});
+
+test('comments stay plain text (#89)', async () => {
+  const { t } = await twoScenes('Rain.');
+  t.ev("records[S].comments=[{id:'c1',q:'',text:'Check this',t:1}];prefs.rhide=false;render()");
+  const box = t.q('.comment-text')[0];
+  box.focus();
+  const input = type => {
+    const e = new t.w.InputEvent('beforeinput', { inputType: type, bubbles: true, cancelable: true });
+    box.dispatchEvent(e);
+    return e.defaultPrevented;
+  };
+  assert.ok(input('formatBold') && input('formatItalic') && input('formatUnderline'));
+  assert.equal(input('insertText'), false);
+  assert.equal(t.ev('canFormat()'), false);
+});
+
 test('the Mac menu bar leaves quitting and undo to Skaldry (#70, #85)', () => {
   // The standard Quit ends the app before the last save, and the standard Undo stops after one step.
   const read = f => require('fs').readFileSync(require('path').join(__dirname, '..', 'src-tauri', 'src', f), 'utf8');
@@ -3293,6 +3731,287 @@ test('the Mac menu bar leaves quitting and undo to Skaldry (#70, #85)', () => {
   const menu = read('mac_menu.rs');
   assert.ok(!/\.(quit|undo|redo)\(\)/.test(menu), 'none of the three standard items');
   assert.match(menu, /undoRedo\('\{way\}'\)/);
+});
+test('deleting a category keeps its entries, and Undo puts everything back (#23)', async () => {
+  const files = project(), t = boot({ files, project: '/home/u/Book' }); await t.ready();
+  t.ev("defineCategories('char',['Main','Antagonists','Extras']);defineFolders('char','Antagonists',['Harbor','Empty'])");
+  t.ev("window.A=createRecord('char',{name:'Nora Bell',cat:'Antagonists',folder:'Harbor',text:'Keeps the light.'});window.B=createRecord('char',{name:'Tomas Reed',cat:'Antagonists'});window.C=createRecord('char',{name:'Ada',cat:'Main'});window.D=createRecord('char',{name:'Felix',cat:'Antagonists'});records[D].trashed=Date.now();saveRecord(D);window.F=createRecord('fact',{name:'The lamp is out',cat:'Antagonists'})");
+  t.ev("records.templates={...allTemplates(),'char:Antagonists':'## Motive\\n'};saveRecord('templates');uiState.tt='char';uiState.tcat='Antagonists';saveTemplate('char:Antagonists','## Motive\\n');view='Characters';uiState.Characters=C;render()");
+  const heading = c => t.q('nav .nav-group').find(g => g.dataset.cat === c).querySelector('.group-heading'),
+    dialog = () => t.q('.dialog')[0],
+    press = b => t.q('.dialog button, .toast button').find(x => x.textContent === b).click(),
+    onDisk = name => Object.entries(files).find(([p, x]) => typeof x === 'string' && p.includes(name) && p.endsWith('.md'))[1],
+    before = t.ev("JSON.stringify([projectSettings().categories,projectSettings().folders])");
+  const snapshot = t.ev("JSON.stringify([A,B,C,D,F].map(i=>[records[i].name,records[i].text,records[i].cat,records[i].folder||'',records[i].edited]))");
+
+  // Right-click offers it; Cancel changes nothing.
+  heading('Antagonists').dispatchEvent(new t.w.MouseEvent('contextmenu', { bubbles: true, cancelable: true }));
+  assert.deepEqual(t.q('.menu-list.ctx button span').map(x => x.textContent), ['Rename category', 'Delete category\u2026']);
+  t.q('.menu-list.ctx button')[1].click();
+  assert.equal(dialog().getAttribute('aria-label'), 'Delete \u201cAntagonists\u201d?');
+  assert.match(dialog().textContent, /This category has 2 entries\..*Keep them, without a category.*Its 2 folders are deleted with it\./);
+  assert.match(dialog().textContent, /Its template is kept/);
+  press('Cancel');
+  assert.equal(t.ev("JSON.stringify([projectSettings().categories,projectSettings().folders])"), before);
+
+  // The Delete key on its heading asks about the category, not about the entry that is open.
+  heading('Antagonists').focus();
+  heading('Antagonists').dispatchEvent(new t.w.KeyboardEvent('keydown', { key: 'Delete', bubbles: true, cancelable: true }));
+  assert.equal(dialog().getAttribute('aria-label'), 'Delete \u201cAntagonists\u201d?');
+  t.ev("uiState.gcol={'char:':true}");
+  press('Delete category');
+  assert.deepEqual(t.ev("categoriesOf('char')"), ['Main', 'Extras']);
+  assert.ok(!t.ev("'Antagonists' in projectSettings().folders.char"), 'its folders go');
+  assert.deepEqual(t.ev("[A,B,C,D,F].map(i=>[records[i].cat,records[i].folder||'',!!records[i].trashed])"), [['', '', false], ['', '', false], ['Main', '', false], ['', '', true], ['Antagonists', '', false]], 'only this type leaves it, the Trash included');
+  assert.equal(t.ev('records[A].text'), 'Keeps the light.');
+  assert.ok(t.q('nav .nav-group[data-cat=""] [data-id]').length === 2, 'the entries show under No category, unfolded');
+  assert.match(t.q('.toast')[0].textContent, /Its 2 entries have no category now/);
+  assert.equal(t.ev("records.templates['char:Antagonists']"), '## Motive\n', 'the template stays');
+  assert.ok(t.ev("'char:Antagonists' in savedTemplates()"), 'and so does the one chosen for new projects');
+  assert.equal(t.ev('uiState.tcat'), '', 'the Templates page lets go of it');
+  await t.wait(1200);
+  assert.match(onDisk('Nora Bell'), /Keeps the light\./);
+  assert.ok(!/Antagonists/.test(onDisk('Nora Bell')), 'saved without the category');
+
+  // Undo, with one entry filed elsewhere in the meantime.
+  t.ev("setField(B,'cat','Extras')");
+  press('Undo');
+  assert.equal(t.ev("JSON.stringify([projectSettings().categories,projectSettings().folders])"), before, 'the category is back in its place with its folders');
+  assert.equal(t.ev('records[B].cat'), 'Extras', 'a newer choice wins');
+  t.ev("setField(B,'cat','Antagonists')");
+  assert.equal(t.ev("JSON.stringify([A,B,C,D,F].map(i=>[records[i].name,records[i].text,records[i].cat,records[i].folder||'',records[i].edited]))"), snapshot, 'every entry is as it was, and none counts as edited');
+
+  // After deleting and reopening, the category stays gone and the entries are all there.
+  t.ev("deleteCategory('char','Antagonists')");
+  await t.wait(1200);
+  const again = boot({ files, project: '/home/u/Book' }); await again.ready();
+  assert.deepEqual(again.ev("categoriesOf('char')"), ['Main', 'Extras']);
+  assert.deepEqual(again.ev("recordsOf('char').map(x=>x.name).sort()"), ['Ada', 'Nora Bell', 'Tomas Reed']);
+  assert.equal(again.ev("Object.values(records).filter(x=>x.trashed).length"), 1);
+  assert.deepEqual([...t.errors, ...again.errors], []);
+});
+
+test('categories can be deleted from Settings, built-in and nested ones too (#23)', async () => {
+  const t = boot({ files: project(), project: '/home/u/Book' }); await t.ready();
+  t.ev("uiState.categoryType='note';window.P=createRecord('note',{name:'Gull Point',cat:'Objects'});window.K=createRecord('note',{name:'The lamp',parent:P,cat:'Objects'});openSettings('Organize')");
+  const press = b => t.q('.dialog button, .toast button').find(x => x.textContent === b).click(),
+    remove = c => t.q('.category-line button').find(b => b.getAttribute('aria-label') === 'Delete category ' + c).click(),
+    listed = () => t.q('.category-line input').map(x => x.value);
+  assert.equal(t.q('.category-line button').filter(b => b.textContent === 'Delete').length, listed().length, 'each one can be deleted, entries or not');
+  remove('Objects');
+  assert.match(t.q('.dialog')[0].textContent, /This category has 2 entries\./, 'an entry nested in another is counted');
+  press('Cancel');
+  assert.ok(listed().includes('Objects'), 'Cancel returns to the list');
+  remove('Objects'); press('Delete category');
+  assert.ok(t.q('.dialog .category-list').length && !listed().includes('Objects'), 'Settings comes back without it');
+  assert.deepEqual(t.ev('[records[P].cat,records[K].cat,records[K].parent===P]'), ['', '', true], 'nesting is untouched');
+  press('Undo');
+  assert.ok(listed().includes('Objects'), 'Undo shows in Settings');
+  assert.deepEqual(t.ev('[records[P].cat,records[K].cat]'), ['Objects', 'Objects']);
+  const gone = listed()[0];
+  remove(gone);
+  assert.match(t.q('.dialog')[0].textContent, /This category has no entries in it\./);
+  press('Delete category'); press('Done');
+  assert.ok(!t.ev("categoriesOf('note')").includes(gone), 'a built-in category stays gone');
+  // Delete on a folder heading asks about the folder, never the entry that is open.
+  t.ev("defineFolders('note','Objects',['Tools']);view='World Notes';uiState['World Notes']=P;render()");
+  const folder = t.q('nav .folder-row .group-heading')[0];
+  folder.focus();
+  folder.dispatchEvent(new t.w.KeyboardEvent('keydown', { key: 'Delete', bubbles: true, cancelable: true }));
+  assert.match(t.q('.dialog')[0].textContent, /^Delete \u201cTools\u201d\?.*no entries in it/);
+  assert.deepEqual(t.errors, []);
+});
+test('renaming a category keeps its place, folders, template and entries', async () => {
+  const files = project(), t = boot({ files, project: '/home/u/Book' }); await t.ready();
+  t.ev("defineCategories('char',['Main','Crew','Extras']);defineFolders('char','Crew',['Harbor','Empty']);window.A=createRecord('char',{name:'Nora Bell',cat:'Crew',folder:'Harbor',text:'Keeps the light.'});window.B=createRecord('char',{name:'Felix',cat:'Crew',folder:'Harbor'});records[B].trashed=Date.now();saveRecord(B);window.F=createRecord('fact',{name:'The lamp is out',cat:'Crew'});records.templates={...allTemplates(),'char:Crew':'## Rank\\n','char:Extras':'## Walk-on\\n'};saveRecord('templates');uiState.categoryType='char';openSettings('Organize')");
+  const rename = (from, to) => t.choose(t.q('.category-line input').find(x => x.value === from), to),
+    listed = () => t.q('.category-line input').map(x => x.value),
+    edited = t.ev('records[A].edited');
+  rename('Crew', 'Sailors');
+  assert.deepEqual(listed(), ['Main', 'Sailors', 'Extras'], 'it stays where it was in the list');
+  assert.deepEqual(t.ev("[A,B,F].map(i=>[records[i].cat,records[i].folder||''])"), [['Sailors', 'Harbor'], ['Sailors', 'Harbor'], ['Crew', '']], 'entries stay in their folders, and other types are left alone');
+  assert.deepEqual(t.ev("projectSettings().folders.char"), { Sailors: ['Harbor', 'Empty'] }, 'an empty folder comes along too');
+  assert.equal(t.ev("records.templates['char:Sailors']"), '## Rank\n');
+  assert.equal(t.ev('records[A].edited'), edited, 'a rename is not an edit of the entry');
+  // Taking another category's name is refused, so neither template is lost.
+  rename('Sailors', 'Extras');
+  assert.match(t.q('.toast')[0].textContent, /already a category called/);
+  assert.deepEqual(listed(), ['Main', 'Sailors', 'Extras']);
+  assert.equal(t.ev("records.templates['char:Extras']"), '## Walk-on\n');
+  await t.wait(1200);
+  const again = boot({ files, project: '/home/u/Book' }); await again.ready();
+  assert.deepEqual(again.ev("categoriesOf('char')"), ['Main', 'Sailors', 'Extras'], 'the old name does not come back');
+  const nora = again.ev("recordsOf('char').find(x=>x.name==='Nora Bell')");
+  assert.deepEqual([nora.cat, nora.folder, nora.text], ['Sailors', 'Harbor', 'Keeps the light.']);
+  assert.deepEqual([...t.errors, ...again.errors], []);
+});
+test('categories and folders can be renamed in the sidebar, by menu, double-click and F2', async () => {
+  const t = boot({ files: project(), project: '/home/u/Book' }); await t.ready();
+  const heading = s => t.q('nav ' + s + ' > .group-row .group-heading')[0],
+    items = () => t.q('.menu-list.ctx button span').map(x => x.textContent),
+    pick = name => t.q('.menu-list.ctx button').find(b => b.textContent.startsWith(name)).click(),
+    fire = (el, kind, type, o = {}) => { const e = new t.w[kind](type, { bubbles: true, cancelable: true, ...o }); el.dispatchEvent(e); return e; },
+    answer = (name, key) => { const box = t.q('nav input.rename-input')[0]; assert.equal(t.w.document.activeElement, box); box.value = name; fire(box, 'KeyboardEvent', 'keydown', { key }); };
+  for (const type of ['char', 'plot', 'place', 'note', 'fact', 'research']) {
+    t.ev("defineCategories('" + type + "',['Harbor','Lamp room']);createRecord('" + type + "',{name:'One',cat:'Harbor'});createRecord('" + type + "',{name:'Two'});view=VIEWS['" + type + "'];render()");
+    fire(heading('[data-cat="Harbor"]'), 'MouseEvent', 'contextmenu');
+    assert.deepEqual(items(), ['Rename category', 'Delete category\u2026'], type + ': right-click');
+    t.q('nav [data-cat="Harbor"] .group-menu')[0].click();
+    assert.deepEqual(items(), ['Rename category', 'Delete category\u2026'], type + ': the button on the heading');
+    t.ev('closeContextMenu()');
+    const none = fire(heading('[data-cat=""]'), 'MouseEvent', 'contextmenu');
+    assert.ok(none.defaultPrevented && !t.q('.menu-list.ctx').length && !t.q('nav [data-cat=""] .group-menu').length, type + ': No category has no menu, ours or the web view\u2019s');
+  }
+  t.ev("defineFolders('char','Harbor',['Crew']);setField(recordsOf('char')[0].id,'folder','Crew');view='Characters';render()");
+  t.q('nav [data-cat="Harbor"] .group-menu')[0].click(); pick('Rename category'); answer('Pier', 'Enter');
+  assert.deepEqual(t.ev("[categoriesOf('char'),recordsOf('char')[0].cat,recordsOf('char')[0].folder]"), [['Pier', 'Lamp room'], 'Pier', 'Crew']);
+  fire(heading('[data-cat="Lamp room"]'), 'KeyboardEvent', 'keydown', { key: 'Tab' });
+  heading('[data-cat="Lamp room"]').focus(); t.key('F2'); answer('Lantern room', 'Escape');
+  assert.deepEqual(t.ev("categoriesOf('char')"), ['Pier', 'Lamp room'], 'Esc keeps the old name');
+  // A real double-click arrives as two clicks, with the list redrawn between them.
+  const twice = s => [1, 2].forEach(detail => fire(heading(s), 'MouseEvent', 'click', { detail }));
+  twice('[data-cat="Lamp room"]'); answer('Lantern room', 'Enter');
+  assert.deepEqual(t.ev("categoriesOf('char')"), ['Pier', 'Lantern room']);
+  twice('[data-folder="Crew"]'); answer('Night crew', 'Enter');
+  assert.deepEqual(t.ev("[foldersOf('char','Pier'),recordsOf('char')[0].folder]"), [['Night crew'], 'Night crew']);
+  assert.ok(t.q('nav [data-folder="Night crew"] [data-id]').length, 'the folder is still open');
+  fire(heading('[data-folder="Night crew"]'), 'MouseEvent', 'contextmenu'); assert.deepEqual(items(), ['Rename folder', 'Delete folder\u2026']);
+  t.q('nav [data-folder="Night crew"] .group-menu')[0].click(); assert.deepEqual(items(), ['Rename folder', 'Delete folder\u2026']);
+  assert.deepEqual(t.errors, []);
+});
+
+test('the web view\u2019s own right-click menu shows only where you type', async () => {
+  const t = boot({ files: project(), project: '/home/u/Book' }); await t.ready();
+  t.ev("window.S=createRecord('scene',{parent:createRecord('chapter',{name:'One'}),name:'A',text:'Rain.'});openRecord(S)");
+  const blocked = el => { t.ev('closeContextMenu()'); const e = new t.w.MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 5, clientY: 5 }); el.dispatchEvent(e); return e.defaultPrevented; };
+  assert.ok(!blocked(t.q('.prose[data-sid]')[0]), 'a scene keeps it, for spelling suggestions');
+  assert.ok(!blocked(t.q('textarea.title')[0]), 'and so does a title');
+  for (const s of ['header', 'main', '.rail', 'body']) assert.ok(blocked(t.q(s)[0]), s);
+  assert.equal(t.q('.menu-list.ctx').length, 0);
+  // Text selected outside an editor can still be copied.
+  t.ev("view='Help';render();getSelection().selectAllChildren(document.querySelector('.sheet-body li, .sheet-body p'))");
+  assert.ok(blocked(t.q('.sheet-body li, .sheet-body p')[0]));
+  assert.deepEqual(t.q('.menu-list.ctx button span').map(x => x.textContent), ['Copy']);
+});
+test('F5 reloads the window in development only, once everything is saved', async () => {
+  const press = t => { const e = new t.w.KeyboardEvent('keydown', { key: 'F5', bubbles: true, cancelable: true }); t.w.document.body.dispatchEvent(e); return e.defaultPrevented; };
+  for (const [url, dev] of [['http://127.0.0.1:1430/', true], ['http://tauri.localhost/', false], ['https://tauri.localhost/', false]]) {
+    const t = boot({ files: project(), project: '/home/u/Book', url }); await t.ready();
+    t.ev('window.reloads=0;reloadWindow=()=>reloads++');
+    assert.ok(press(t), 'the web view never reloads by itself');
+    assert.equal(t.w.reloads, dev ? 1 : 0, url);
+  }
+  // The last words reach the disk first.
+  const files = project(), t = boot({ files, project: '/home/u/Book', url: 'http://127.0.0.1:1430/' }); await t.ready();
+  t.ev("window.S=createRecord('scene',{parent:createRecord('chapter',{name:'One'}),name:'A',text:'Rain.'})");
+  assert.ok(t.ev('hasUnsaved()'));
+  t.w.eval('window.done=reloadWindow().catch(()=>{})'); await t.w.done;
+  assert.ok(!t.ev('hasUnsaved()') && Object.entries(files).some(([p, x]) => /A\.md$/.test(p) && /Rain\./.test(x)));
+  // A failed save keeps the window as it is.
+  t.ev('finishSaving=async()=>false'); t.w.eval('window.done=reloadWindow()'); await t.w.done;
+  assert.match(t.q('.toast')[0].textContent, /Not reloaded/);
+});
+test('deleting a folder asks where its entries go, and Undo puts everything back', async () => {
+  const files = project(), t = boot({ files, project: '/home/u/Book' }); await t.ready();
+  t.ev("defineCategories('note',['Town','Coast']);defineFolders('note','Town',['Docks','Market','Hill']);defineFolders('note','Coast',['Caves']);window.A=createRecord('note',{name:'Gull Point',cat:'Town',folder:'Market',text:'A lamp.'});window.B=createRecord('note',{name:'The stalls',cat:'Town',folder:'Market'});window.C=createRecord('note',{name:'The old lamp',parent:A,cat:'Town',folder:'Market'});window.D=createRecord('note',{name:'Thrown out',cat:'Town',folder:'Market'});records[D].trashed=5;saveRecord(D);window.F=createRecord('note',{name:'Elsewhere',cat:'Town',folder:'Hill'});view='World Notes';uiState['World Notes']=A;render()");
+  const state = () => t.ev("JSON.stringify([A,B,C,D,F].map(i=>[records[i].cat,records[i].folder||'',records[i].parent===A,records[i].trashed||0,records[i].text,records[i].edited]).concat([projectSettings().folders.note]))"),
+    places = () => t.ev("[A,B].map(i=>[records[i].cat,records[i].folder||''].join('/'))"),
+    press = name => t.q('.dialog button, .toast button').find(b => b.textContent === name).click(),
+    ask = () => { t.q('nav [data-folder="Market"] .group-menu')[0].click(); t.q('.menu-list.ctx button').find(b => b.textContent.startsWith('Delete folder')).click(); },
+    pick = label => t.choose(t.q('.dialog select')[0], t.q('.dialog option').find(o => o.textContent === label).value),
+    before = state();
+  ask();
+  assert.match(t.q('.dialog')[0].textContent, /This folder has 3 entries\./, 'one nested in another is counted, one in the Trash is not');
+  assert.deepEqual(t.q('.dialog option').map(o => o.textContent), ['Keep them in \u201cTown\u201d, without a folder', 'Move them to \u201cDocks\u201d', 'Move them to \u201cHill\u201d', 'Move them to \u201cCoast\u201d', 'Move them to \u201cCaves\u201d in \u201cCoast\u201d', 'Leave them without a category', 'Move them to the Trash']);
+  press('Cancel');
+  assert.equal(state(), before, 'Cancel changes nothing');
+  for (const [label, place, says] of [
+    [null, 'Town/', 'Its 3 entries are still in \u201cTown\u201d.'],
+    ['Move them to \u201cHill\u201d', 'Town/Hill', 'Its 3 entries moved to \u201cHill\u201d.'],
+    ['Move them to \u201cCoast\u201d', 'Coast/', 'Its 3 entries moved to \u201cCoast\u201d.'],
+    ['Move them to \u201cCaves\u201d in \u201cCoast\u201d', 'Coast/Caves', 'Its 3 entries moved to \u201cCaves\u201d.'],
+    ['Leave them without a category', '/', 'Its 3 entries have no category now.']
+  ]) {
+    ask();
+    if (label) pick(label);
+    press('Delete folder');
+    assert.deepEqual(places(), [place, place], says);
+    assert.ok(t.q('.toast')[0].textContent.includes(says), t.q('.toast')[0].textContent);
+    assert.deepEqual(t.ev("foldersOf('note','Town')"), ['Docks', 'Hill']);
+    assert.deepEqual(t.ev("[records[A].trashed,records[B].trashed,records[C].trashed,records[C].parent===A,records[D].folder]"), [undefined, undefined, undefined, true, ''], 'nothing goes to the Trash, and nesting is untouched');
+    press('Undo');
+    assert.equal(state(), before, 'Undo after: ' + says);
+  }
+  // To the Trash, with what is nested inside them.
+  ask(); pick('Move them to the Trash');
+  assert.ok(!t.q('.dialog p.muted')[0].hidden && /restore them from the Trash/.test(t.q('.dialog p.muted')[0].textContent));
+  press('Delete folder and entries');
+  assert.deepEqual(t.ev("recordsOf('note').map(x=>x.name)"), ['Elsewhere']);
+  assert.equal(t.ev("uiState['World Notes']===A"), false, 'the open entry is closed');
+  press('Undo');
+  assert.equal(state(), before);
+  // One restored by hand, or filed elsewhere, is left alone by Undo.
+  t.ev("deleteFolder('note','Town','Market',{trash:true});restore(records[B]);applyCategory(records[B],'Coast')");
+  t.q('.toast button').find(b => b.textContent === 'Undo').click();
+  assert.deepEqual(places(), ['Town/Market', 'Coast/']);
+  // After reopening, the folder stays gone and the entries wait in the Trash.
+  t.ev("deleteFolder('note','Town','Market',{trash:true})");
+  await t.wait(1200);
+  const again = boot({ files, project: '/home/u/Book' }); await again.ready();
+  assert.deepEqual(again.ev("foldersOf('note','Town')"), ['Docks', 'Hill']);
+  assert.deepEqual(again.ev("Object.values(records).filter(x=>x.trashed).map(x=>x.name).sort()"), ['Gull Point', 'The old lamp', 'Thrown out']);
+  again.ev("Object.values(records).filter(x=>x.trashed).forEach(restore)");
+  assert.deepEqual(again.ev("[foldersOf('note','Town'),recordsOf('note').filter(x=>x.cat==='Town').length]"), [['Docks', 'Hill'], 4], 'restored entries return to the category and do not bring the folder back');
+  assert.deepEqual([...t.errors, ...again.errors], []);
+});
+test('deleting a category offers the same choice for its entries, in the sidebar and in Settings', async () => {
+  const files = project(), t = boot({ files, project: '/home/u/Book' }); await t.ready();
+  t.ev("defineCategories('note',['Town','Coast']);defineFolders('note','Town',['Market','Empty']);defineFolders('note','Coast',['Caves']);window.A=createRecord('note',{name:'Gull Point',cat:'Town',folder:'Market',text:'A lamp.'});window.B=createRecord('note',{name:'The stalls',cat:'Town'});window.C=createRecord('note',{name:'The old lamp',parent:A,cat:'Town'});window.D=createRecord('note',{name:'Thrown out',cat:'Town',folder:'Market'});records[D].trashed=5;saveRecord(D);window.F=createRecord('note',{name:'Elsewhere',cat:'Coast'});uiState.categoryType='note';view='World Notes';uiState['World Notes']=A;render()");
+  const state = () => t.ev("JSON.stringify([A,B,C,D,F].map(i=>[records[i].cat,records[i].folder||'',records[i].parent===A,records[i].trashed||0,records[i].text,records[i].edited]).concat([foldersOf('note','Town'),foldersOf('note','Coast'),projectSettings().categories.note]))"),
+    press = name => t.q('.dialog button, .toast button').find(b => b.textContent === name).click(),
+    sidebar = () => { t.q('nav [data-cat="Town"] > .group-row .group-menu')[0].click(); t.q('.menu-list.ctx button').find(b => b.textContent.startsWith('Delete category')).click(); },
+    settings = () => { t.ev("openSettings('Organize')"); t.q('.category-line button').find(b => b.getAttribute('aria-label') === 'Delete category Town').click(); },
+    pick = label => t.choose(t.q('.dialog select')[0], t.q('.dialog option').find(o => o.textContent === label).value),
+    before = state();
+  for (const ask of [sidebar, settings]) {
+    const inSettings = ask === settings;
+    ask();
+    assert.match(t.q('.dialog')[0].textContent, /This category has 3 entries\./);
+    assert.deepEqual(t.q('.dialog option').map(o => o.textContent), ['Keep them, without a category', 'Move them to \u201cCoast\u201d', 'Move them to \u201cCaves\u201d in \u201cCoast\u201d', 'Move them to the Trash']);
+    press('Cancel');
+    assert.equal(state(), before);
+    assert.equal(t.q('.dialog .category-list').length, inSettings ? 1 : 0, 'Cancel goes back to where it was asked');
+    if (inSettings) press('Done');
+    for (const [label, places, says] of [
+      [null, ['/', '/', '/'], 'Its 3 entries have no category now.'],
+      ['Move them to \u201cCoast\u201d', ['Coast/', 'Coast/', 'Coast/'], 'Its 3 entries moved to \u201cCoast\u201d.'],
+      ['Move them to \u201cCaves\u201d in \u201cCoast\u201d', ['Coast/Caves', 'Coast/Caves', 'Coast/'], 'Its 3 entries moved to \u201cCaves\u201d.'],
+      ['Move them to the Trash', ['/', '/', '/'], 'Its 3 entries moved to the Trash.']
+    ]) {
+      const trash = /Trash/.test(label || '');
+      ask();
+      if (label) pick(label);
+      if (trash) assert.match(t.q('.dialog p.muted')[0].textContent, /restore them from the Trash, without a category\./);
+      press(trash ? 'Delete category and entries' : 'Delete category');
+      assert.deepEqual(t.ev("[A,B,C].map(i=>records[i].cat+'/'+(records[i].folder||''))"), places, says);
+      assert.deepEqual(t.ev("[A,B,C].map(i=>!!records[i].trashed)"), [trash, trash, trash]);
+      assert.deepEqual(t.ev("[records[D].cat,records[D].folder,records[D].trashed,records[C].parent===A]"), ['', '', 5, true]);
+      assert.deepEqual(t.ev("categoriesOf('note')"), ['Coast']);
+      assert.ok(t.q('.toast')[0].textContent.includes(says), t.q('.toast')[0].textContent);
+      assert.equal(t.q('.dialog .category-list').length, inSettings ? 1 : 0);
+      press('Undo');
+      assert.equal(state(), before, 'Undo after: ' + says);
+      if (inSettings) press('Done');
+    }
+  }
+  // After reopening, the category stays gone and the entries wait in the Trash.
+  t.ev("deleteCategory('note','Town',{trash:true})");
+  await t.wait(1200);
+  const again = boot({ files, project: '/home/u/Book' }); await again.ready();
+  assert.deepEqual(again.ev("Object.values(records).filter(x=>x.trashed).map(x=>x.name).sort()"), ['Gull Point', 'The old lamp', 'The stalls', 'Thrown out']);
+  again.ev("Object.values(records).filter(x=>x.trashed).forEach(restore)");
+  assert.deepEqual(again.ev("[categoriesOf('note'),recordsOf('note').length,recordsOf('note').find(x=>x.name==='Gull Point').text]"), [['Coast'], 5, 'A lamp.'], 'restoring them does not bring the category back');
+  assert.deepEqual([...t.errors, ...again.errors], []);
 });
 (async () => {
   let failed = 0;

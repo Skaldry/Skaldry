@@ -20,6 +20,9 @@ const chevron = left => {
   return s;
 };
 
+// Write and Free write have a button for the right panel above the page, so its edge has no second one (#80).
+const panelButton = () => view === 'Write' || view === 'Free write';
+
 // side: 'l' (left sidebar), 'r' (right panel) or 'f' (reference panel, resizable only).
 function setupPane(el, side) {
   const w = prefs[side + 'w'],
@@ -28,8 +31,8 @@ function setupPane(el, side) {
   if (w) el.style.width = Math.max(min, Math.min(max, w)) + 'px';
   if (side === 'r' ? !sideOpen() : side === 'l' && prefs.lhide) {
     el.classList.add('hide');
-    // Clicking the screen's icon in the rail brings it back.
-    if (left) return;
+    // Clicking the screen's icon in the rail brings it back. On Write and Free write, the panel button does.
+    if (left || panelButton()) return;
     // The reopen control matches the collapse tab: same outlined tab, same place on the edge.
     const strip = h(
       'div',
@@ -58,7 +61,7 @@ function setupPane(el, side) {
       title: 'Drag to resize. Double-click to reset.'
     },
     // The left list hides from its icon in the rail (or View > Sidebar list).
-    side !== 'r'
+    side !== 'r' || panelButton()
       ? null
       : h(
           'button',

@@ -27,10 +27,63 @@ function setHL(name, ranges) {
   if (ranges && ranges.length) CSS.highlights.set(name, new Highlight(...ranges));
   else CSS.highlights.delete(name);
 }
-function findRoots() {
-  return [...document.querySelectorAll('main .prose, main .refdoc')];
+// A page with writing on it is searched for its text. The Board, Outline, Timeline and other lists are searched
+// as a whole: names and summaries, but not the toolbar, menus and buttons.
+const FIND_WHOLE = ['Board', 'Outline', 'Timeline', 'Tasks', 'Revisit'];
+const FIND_SKIP =
+  '.findbar,.view-toolbar,.record-header,details,select,.thb,.linkish,.col>button,.tl-lane-add,.timeline-hint,.task-new,.task-add-col';
+// Every match, in the order of the page: a range of text, or a box such as a card's title with the letters in it.
+function findMatches(q) {
+  const texts = [...document.querySelectorAll('main .prose, main .refdoc')];
+  if (texts.length && !FIND_WHOLE.includes(view)) return findRanges(texts, q).map(range => ({ range }));
+  const out = [],
+    ql = q.toLowerCase();
+  if (!q) return out;
+  document.querySelectorAll('main > section, main > aside, main > .text-pane > section').forEach(root => {
+    const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT, n =>
+      n.nodeType === 1 && n.matches(FIND_SKIP) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT
+    );
+    let n;
+    while ((n = walk.nextNode())) {
+      const box = n.nodeType === 1;
+      // The panel beside a list is searched for what is written in it, not for its labels and choices.
+      if (!box && root.tagName === 'ASIDE' && !n.parentElement.closest('.prose')) continue;
+      if (
+        box
+          ? !n.matches('textarea,input[type="text"],input:not([type])')
+          : n.parentElement.closest('textarea')
+      )
+        continue;
+      const text = (box ? n.value : n.data).toLowerCase();
+      for (let i = text.indexOf(ql); i >= 0; i = text.indexOf(ql, i + ql.length)) {
+        const to = i + ql.length;
+        if (box) out.push({ box: n, to });
+        else {
+          const range = document.createRange();
+          range.setStart(n, i);
+          range.setEnd(n, to);
+          out.push({ range });
+        }
+      }
+    }
+  });
+  return out;
 }
+// Text can be marked where it stands. A box can only be marked as a whole.
+function markMatches(found, now) {
+  document.querySelectorAll('.find-box').forEach(x => x.classList.remove('find-box', 'find-box-now'));
+  found.forEach(m => m.box && m.box.classList.add('find-box'));
+  if (now && now.box) now.box.classList.add('find-box-now');
+  setHL(
+    'find',
+    found.filter(m => m.range).map(m => m.range)
+  );
+  setHL('findcur', now && now.range ? [now.range] : null);
+}
+// Where the cursor was before Find opened.
+let findCursor = null;
 function openFind() {
+  if (!uiState.find) findCursor = cursorNow();
   if (!uiState.find)
     uiState.find = {
       q: '',
@@ -48,38 +101,57 @@ function findNext(step) {
   if (uiState.find && uiState.find.q) runFind(step);
   else openFind();
 }
+// The cursor goes right after the match on show, or without one, back to where it was. The match isn't left
+// selected, so the next letter typed can't replace it.
+function afterMatch() {
+  const f = uiState.find,
+    match = f && findMatches(f.q)[f.i];
+  if (!match) return findCursor;
+  if (match.box) return { el: match.box, from: match.to, to: match.to };
+  const { endContainer, endOffset } = match.range,
+    el = endContainer.parentElement.closest('[contenteditable="true"]');
+  if (!isWriting(el)) {
+    // On the Outline and the Timeline, the scene or event itself.
+    const at = endContainer.parentElement,
+      item = at.matches('.blab') ? at.nextElementSibling : at.closest('button,[tabindex]');
+    return item ? { el: item } : findCursor;
+  }
+  const spot = spotOf(el, endContainer, endOffset);
+  return { el, key: el.historyKey, spots: [spot, spot] };
+}
 function closeFind() {
+  const c = afterMatch();
+  findCursor = null;
   uiState.find = null;
-  setHL('find', null);
-  setHL('findcur', null);
+  markMatches([]);
   const b = document.querySelector('.findbar');
   if (b) b.remove();
+  putCursor(c);
 }
 function runFind(step) {
   const f = uiState.find;
   if (!f) return;
-  const rs = findRanges(findRoots(), f.q),
+  const rs = findMatches(f.q),
     cnt = document.querySelector('.findbar .fcount');
   if (!rs.length) {
     f.i = 0;
-    setHL('find', null);
-    setHL('findcur', null);
+    markMatches([]);
     if (cnt) cnt.textContent = f.q ? 'No matches' : '';
     return;
   }
   f.i = (((f.i + (step || 0)) % rs.length) + rs.length) % rs.length;
-  setHL('find', rs);
-  setHL('findcur', [rs[f.i]]);
+  markMatches(rs, rs[f.i]);
   if (cnt) cnt.textContent = f.i + 1 + ' of ' + rs.length;
-  const el = rs[f.i].startContainer.parentElement;
+  const el = rs[f.i].box || rs[f.i].range.startContainer.parentElement;
   if (el && el.scrollIntoView && step != null)
     el.scrollIntoView({
-      block: 'center'
+      block: 'center',
+      inline: 'nearest'
     });
-  if (!HIGHLIGHTS_SUPPORTED && step != null) {
+  if (!HIGHLIGHTS_SUPPORTED && step != null && rs[f.i].range) {
     const s = getSelection();
     s.removeAllRanges();
-    s.addRange(rs[f.i]);
+    s.addRange(rs[f.i].range);
   }
 }
 function drawFind() {

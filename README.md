@@ -28,7 +28,7 @@ It runs on Windows, macOS and Linux, works entirely offline, and has no accounts
 - Write one scene at a time, or open a chapter to read and edit all its scenes as one continuous page. Choose whether a divider, the scene's name, both or neither marks each scene there (Settings > Writing).
 - Everything you write sits on a writing sheet, set apart from the title and fields around it: scenes, chapters, events, Free write, Codex entries, tasks and the reference panel all share it.
 - **Free write:** one long page for writing with no scene or chapter. Select a passage (Ctrl+Shift+S), or mark where a scene starts and ends (Ctrl+Shift+B and Ctrl+Shift+E, or right-click), then choose its chapter and place. The text is copied into the new scene and stays on the page, shaded, with a note.
-- Format with bold, italic, underline, strikethrough, headings, alignment and lists. Select text to get a small formatting toolbar, or turn on the full toolbar from the View menu.
+- Format with bold, italic, underline, strikethrough, headings, alignment and lists. Select text to get a small formatting toolbar, right-click it for headings and body text, or turn on the full toolbar from the View menu. Markdown such as `## ` and `**bold**` works as you type.
 - Give scenes a status (Draft, In revision or Final) and set word targets for scenes and chapters from their ⋯ menu.
 - Leave comments on passages. Hover a highlighted passage to read its comment. Comments never appear in exports.
 - **Revisit flags:** flag a passage (Ctrl+Shift+R, or Revisit on the selection toolbar), a scene or a chapter to come back to, with an optional note. Revisit, beside the Write and Free write tabs, lists every open flag in book order, with resolved ones under their own tab.
@@ -65,7 +65,7 @@ The Codex holds what you know about your story world:
 
 **Research** keeps PDFs, images, audio, video and web links with your book, each with its own notes, and any of them can sit beside your writing in the reference panel.
 
-Type `@` while writing, or in a comment, task or event's notes, to link a name to its Codex entry. Typing `@` right in front of a name that is already there links it, and Ctrl+Z turns a link back into what you typed. In a title, `@` fills in a name as plain text. A name generator (Edit > Name generator) suggests character names by origin (English, Celtic, Germanic, Norse, Slavic, Mediterranean, East Asian or invented), or from one culture within an origin, such as Irish or Japanese. Organize entries into categories with the button at the top of each sidebar, and add folders inside a category; characters start with Main, Secondary and Supporting Characters categories. Give each category its own template, and add custom fields (text, numbers, yes or no, or a choice from a list) to any kind of record.
+Type `@` while writing, or in a comment, task or event's notes, to link a name to its Codex entry. Typing `@` right in front of a name that is already there links it, and Ctrl+Z turns a link back into what you typed. In a title, `@` fills in a name as plain text. A name generator (Edit > Name generator) suggests character names by origin (English, Celtic, Germanic, Norse, Slavic, Mediterranean, East Asian or invented), or from one culture within an origin, such as Irish or Japanese. Organize entries into categories with the button at the top of each sidebar, and add folders inside a category; deleting either one asks whether to keep, move or trash its entries. Characters start with Main, Secondary and Supporting Characters categories. Give each category its own template, choose which templates new projects start with, and add custom fields (text, numbers, yes or no, or a choice from a list) to any kind of record.
 
 ![A character page in a dark theme](docs/images/codex-dark.png)
 
@@ -144,7 +144,7 @@ On macOS, use Cmd in place of Ctrl.
 | Ctrl+N | New scene in the current chapter; on a Codex screen, the Timeline or Tasks, a new entry, event or task |
 | Ctrl+Shift+N | New chapter |
 | Ctrl+1 to Ctrl+9 | Go to a view |
-| Ctrl+F | Find in this page |
+| Ctrl+F | Find on this page |
 | F3 or Ctrl+G, Shift+F3 | Next match, previous match |
 | Ctrl+H | Find and replace (Option+Cmd+F on a Mac) |
 | Ctrl+K | Search the whole project |
@@ -152,6 +152,7 @@ On macOS, use Cmd in place of Ctrl.
 | Ctrl+Z, Ctrl+Y | Undo, redo |
 | Ctrl+X, Ctrl+C, Ctrl+V | Cut, copy, paste, with formatting, links and footnotes |
 | Ctrl+Shift+V | Paste only the words |
+| Ctrl+A | Select all of the text you are in |
 | Ctrl+P | Page view, for printing |
 | Ctrl+S | Save now |
 | Ctrl+[ and Ctrl+] | Hide or show the sidebars |
@@ -165,10 +166,12 @@ On macOS, use Cmd in place of Ctrl.
 | ↑ ↓, Home, End | Move through sidebars and the Outline |
 | F2 | Rename the selected item |
 | Tab | Next column or card title on the Board |
-| F10 or Alt | Open the menus, then use the arrow keys (F10 only on a Mac) |
+| F10 | Open the File menu, then use the arrow keys |
+| Alt | Go to the menu bar, then use the arrow keys or an underlined letter (not on a Mac) |
+| Alt+F, Alt+E, Alt+V, Alt+O, Alt+H | Open the File, Edit, View, Format or Help menu (Windows and Linux) |
 | Esc | Close a menu or window, or leave focus mode |
 
-The full list is in **Help > Keyboard shortcuts**.
+While a window such as Settings is open, shortcuts that make something or go somewhere wait until you close it. The full list is in **Help > Keyboard shortcuts**.
 
 ## Privacy
 
@@ -196,7 +199,7 @@ npm run build   # builds an installer for your system into src-tauri/target/rele
 
 ## Development
 
-Skaldry is built with [Tauri 2](https://v2.tauri.app) and plain JavaScript, HTML and CSS. There is no framework and no build step for the interface: edit a file in `src/`, reload the window, and the change is there.
+Skaldry is built with [Tauri 2](https://v2.tauri.app) and plain JavaScript, HTML and CSS. There is no framework and no build step for the interface: edit a file in `src/` while `npm run dev` is running and the window reloads with the change. F5 reloads it by hand (development only).
 
 ```sh
 npm test               # behavior tests in a simulated browser

@@ -401,7 +401,11 @@ function freeWriteMenuItems(ed, x, y) {
     items = [];
   if (selected) {
     const range = sl.getRangeAt(0).cloneRange();
-    items.push(['Make scene from selection\u2026', () => makeSceneDialog(range), 'Ctrl+Shift+S']);
+    items.push(...lineStyleItems(), '-', [
+      'Make scene from selection\u2026',
+      () => makeSceneDialog(range),
+      'Ctrl+Shift+S'
+    ]);
   } else {
     const at = caretAt(x, y);
     if (at && ed.contains(at.startContainer)) {

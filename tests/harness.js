@@ -7,10 +7,10 @@ function page() {
     .replace(/<script src="([^"]+)"><\/script>/g, (m, f) => '<script>' + fs.readFileSync(path.join(SRC, f), 'utf8').replace(/<\/script>/g, '<\\/script>') + '</script>');
 }
 // files: { '/path': {dir:1} | 'text' }. project: folder to open, or null for the welcome screen.
-function boot({ files = {}, project = null, dark = false, recent, storage = {} } = {}) {
+function boot({ files = {}, project = null, dark = false, recent, storage = {}, url = 'http://tauri.localhost/' } = {}) {
   const errors = [];
   const dom = new JSDOM(page(), {
-    runScripts: 'dangerously', url: 'http://tauri.localhost/',
+    runScripts: 'dangerously', url,
     beforeParse(w) {
       w.__TAURI__ = fake(files);
       if (project) w.localStorage.setItem('skaldry-project', project);

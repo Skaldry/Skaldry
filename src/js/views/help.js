@@ -9,11 +9,13 @@ const HELP_FEATURES = [
       'Press Ctrl+N (or choose File > New) for a new scene in the current chapter, or Ctrl+Shift+N for a new chapter. On a Codex screen, the Timeline or Tasks, Ctrl+N makes a new entry, event or task instead, and the File menu names what it will make.',
       'Click any title to rename it. Long titles wrap onto more lines so you can read the whole name, and Enter leaves the field. Anything new opens with its name selected, so you can type the real name straight away.',
       'Format with bold, italic, underline, strikethrough, headings, alignment and lists from the Format menu, or from the small toolbar that appears when you select text. View > Formatting toolbar keeps a full toolbar above the page.',
+      'Heading 1 is the large heading and Heading 2 a smaller one for subtitles. Select text and choose H1, H2 or Body from the small toolbar, or right-click it for Heading 1, Heading 2 and Body text. Enter in a heading goes on in body text.',
+      'Markdown works as you type. At the start of a line, # and a space makes Heading 1, ## Heading 2, - a bulleted list and 1. a numbered list. Around words, *asterisks* give italic, **two** give bold and ~~tildes~~ strike them out. Ctrl+Z straight after gives you back the characters you typed. Text you paste in stays as it is.',
       'Give each scene a status (Draft, In revision or Final) in the side panel, and set a word target for a scene or chapter from its \u22ef menu.',
       'Set a point of view on a chapter and every scene in it follows, unless you have picked a different point of view for that scene.',
       'A scene does not have to be in a chapter. Right-click it (or use the \u22ef menu on a Board card) and choose Unassign scene, press Ctrl+Shift+U (Edit > Unassign scene), pick Unassigned in its side panel, or drag it onto Unassigned at the foot of the Write list. It stays in your project under Unassigned in Write, the Board and the Outline, but export and the book\u2019s word count leave it out until it is back in a chapter.',
       'To put a scene in a chapter, right-click it and choose Add to chapter. Search for the chapter by name, or narrow the list by point of view or plot, then click it or press Enter. The scene goes to the end of that chapter.',
-      'Select text and right-click to add a comment, or press Ctrl+Shift+M. Type @ in a comment to link to an entry, and hover over a commented passage to read its comment. Comments stay out of every export.',
+      'Select text and right-click to add a comment, or press Ctrl+Shift+M. Type @ in a comment to link to an entry, and hover over a commented passage to read its comment. Comments are plain text, without bold or italic, and stay out of every export.',
       'Flag anything you want to come back to. Select text and press Ctrl+Shift+R (or right-click and choose Flag for revisit), or flag a whole scene or chapter from its \u22ef menu. Flagged text is shaded blue; click it to add a note, then choose Done or press Ctrl+Enter (Cancel takes back a flag you just made). Right-click it to resolve it. Revisit, at the right of the tabs above the page, lists every flag in book order, folded under its scene (it can resolve a flag or make it a task), and a small flag marks flagged scenes and chapters in the Write sidebar. Flags never change your text and stay out of every export.',
       'Free write, under Manuscript in the rail and the tab beside Write above the page, is one long page for writing without a scene or chapter. To turn part of it into a scene, select the text and right-click (or press Ctrl+Shift+S), or mark where the scene starts and ends by right-clicking or with Ctrl+Shift+B and Ctrl+Shift+E. Pick a chapter (or make a new one) and where the scene goes. The text is copied, and stays on the page shaded red with a note saying where it went.',
       'Type @ while writing to link to a character, plot, location, note or fact. Move through the list with the arrow keys and press Enter or Tab to pick the shaded name, or click one. To link a name you have already written, type @ right in front of it. A full name links straight away, just as you wrote it; for a first name or an alias, the list offers the entry and puts its full name in place of those words. Ctrl+Z takes a link out again and leaves what you typed. Rename the entry later and every @ mention of it updates in your scenes, entries and comments. Skaldry saves a version of each scene before changing it. In a title or another one-line box, @ suggests names too and types the one you pick as plain text.',
@@ -61,14 +63,17 @@ const HELP_FEATURES = [
     'The Codex',
     [
       'The Codex holds your characters, plots, locations, World Notes, knowledge and research. Each entry has its own page and document, and the Memory views in the rail open them, with each type’s entries listed beside the rail.',
-      'Make a new entry with the + button at the top of each sidebar, or press Ctrl+N. The same row has buttons for New category and for sorting. On Research, Ctrl+N opens Add files.',
-      'File any entry into a category, add folders inside a category, and drag an entry onto a category or folder to move it there. Drag a category or folder heading to change its order. Folders stay inside their own category.',
+      'Make a new entry with the + button at the top of each sidebar, or press Ctrl+N. A list with nothing in it has the button on the page instead. The same row has buttons for New category and for sorting. On Research, Ctrl+N opens Add files.',
+      'File any entry into a category, add folders inside a category, and drag an entry onto a category or folder to move it there. Drag a category or folder heading to change its order. Folders stay inside their own category. To rename a category, click the \u22ef on its heading, right-click it, double-click it or press F2. Its entries, folders and template go with the new name. Folders rename the same way.',
+      'To delete a category, choose Delete category from the same \u22ef or right-click menu. Settings > Organize can rename and delete categories too. If it has entries, choose what happens to them: keep them without a category, move them to another category or folder, or move them to the Trash. Entries nested inside them go along, and the category\u2019s own folders are deleted. Undo on the message puts everything back. If the category had its own template, a new category with the same name uses it again.',
+      'To delete a folder, choose Delete folder from its \u22ef or right-click menu. It asks the same question, and you can also keep the entries in the category without a folder.',
       'Locations, plots and World Notes nest: drag one onto the middle of another of the same kind to put it inside, or onto empty space in the list to bring it back to the top. Collapse any entry with children using its arrow.',
       'Drag an entry onto the top or bottom edge of another to place it above or below. The sort button sorts by name, date created or date edited; your own drag order stays saved until you choose Clear sort order.',
       'Give a character a photo by clicking the picture at the top of the page, or by dropping an image on it. Add aliases under the name, and Skaldry counts them as mentions too.',
       'Character, plot and World Note pages chart where each one appears across your scenes. Click a bar to open that scene.',
       'Knowledge tracks what each character knows as of any scene.',
       'Edit > Templates sets the headings each new character, location, plot, World Note, fact or research item starts with. World Note categories can have headings of their own.',
+      'Each project has its own templates. To start future projects with one of yours, open it in Edit > Templates and click Use in new projects. Skaldry keeps a copy on this computer, so later edits stay in this project until you click the button again. A category\u2019s template brings its category along, and pictures are left out. Used in new projects, at the foot of the page, lists the ones you have chosen and can remove them. Projects you already have keep their own templates.',
       'Research keeps PDFs, images, audio, video and web links with your book. Open beside a scene shows one in the reference panel while you write.',
       'Tag scenes and entries with colored keywords, and save any search as a collection.'
     ]
@@ -76,8 +81,10 @@ const HELP_FEATURES = [
   [
     'Search and tools',
     [
-      'Find text in the open page with Ctrl+F, step through the matches with F3 and Shift+F3, and search the whole project with Ctrl+K. Press Tab while searching to change what kinds of entries you search.',
+      'Find text on the open page with Ctrl+F. On the Board, Outline, Timeline, Tasks and Revisit it looks through everything on the screen. F3 and Shift+F3 step through the matches. To search the whole project, press Ctrl+K, and press Tab there to change what kinds of entries you search.',
       'Ctrl+H opens find and replace across every scene. Skaldry saves a version of each scene before replacing anything in it.',
+      'Press F10 to use the menus with the arrow keys. On Windows and Linux you can also tap Alt to go to the menu bar, then press an underlined letter or the down arrow, or hold Alt and press the letter to open that menu at once. Esc or a second tap of Alt leaves the menu and puts the cursor back where you were writing. Closing Find puts it right after the match.',
+      'While a window such as Settings, Help or a task is open, shortcuts that make something or go somewhere wait until you close it. Press Esc to close it.',
       'Edit > Name generator suggests character names. Choose an origin, such as Celtic or Slavic, or one culture within it, such as Irish or Polish. A first name and surname always come from the same culture, and More names skips names you saw in the last few batches. Invented gives new names for fantasy and science fiction.',
       'View > Writing statistics shows how much you write each day and in this session, your history by day, week or month, and how close each scene and chapter is to its word target.',
       'Group chapters into acts, or make the project a series of books, in Settings > Story. You can turn either on at any time without losing work.',
@@ -98,14 +105,14 @@ const HELP_FEATURES = [
     'Look and layout',
     [
       'The rail on the left opens every view: Planning (Board, Outline, Timeline, Tasks), the Manuscript (Write and Free write), and Memory (the Codex), with Trash at the bottom. Beside it, a list shows what is on the open screen: chapters and scenes on Write, or a Codex type’s entries. The Timeline has none: click an event on the chart to open it, and use New event in its toolbar. Collapse at the foot of the rail, or Ctrl+[, shrinks it to icons; the same button, now an arrow pointing right, expands it again. The list stays beside the rail either way. Clicking an icon always shows that screen\u2019s list. Click the open screen\u2019s icon again to hide its list, and again to bring it back (or use View > Sidebar list). Write and Free write are tabs above the page, beside Revisit; Focus mode is in the View menu. Ctrl+1 to Ctrl+9 open Write, Board, Outline, Timeline and the first five Codex views.',
-      'Drag the edge of either sidebar to resize it, and double-click the edge to reset it. Collapse the rail with Ctrl+[ or the arrow at its foot, and hide the right panel with Ctrl+] or the arrow on its edge. In a window narrower than about 1,200 pixels the right panel steps aside on its own and comes back when the window is wider; showing or hiding it yourself always wins.',
+      'Drag the edge of either sidebar to resize it, and double-click the edge to reset it. Collapse the rail with Ctrl+[ or the arrow at its foot, and hide the right panel with Ctrl+], the panel button above the page in Write and Free write, or the arrow on its edge on other screens. In a window narrower than about 1,200 pixels the right panel steps aside on its own and comes back when the window is wider; showing or hiding it yourself always wins.',
       'Choose Match system, Light or Dark in Settings > Appearance. Match system switches between Light and Dark with your computer. For another look, use your own colors: pick a background and an accent, and Skaldry chooses readable text and the remaining colors.',
       'Everything you write sits on a writing sheet, a bordered page set apart from the title and fields around it. Scenes, Free write, events, Codex entries, tasks and the reference panel each have one, and a chapter is one sheet with its scene names dividing it. In Write and Free write the formatting toolbar stays pinned above the page; elsewhere it sits at the top of the sheet. Focus mode keeps the sheet.',
       'A scene opens with a large first letter, on its first ordinary paragraph. It shows as you type or paste and moves if that paragraph does. Blank lines, headings, lists, centered lines and lines such as *** above it are passed over, and a chapter page has one at the top of its first scene. View > Drop caps turns it off and on, as does Settings > Writing. It is only how the page looks: your text and exports stay the same.',
       'Settings (Ctrl+,) has four tabs: Appearance, Writing, Story and Organize.',
       'Zoom the whole window with Ctrl+= and Ctrl+-, and reset it with Ctrl+0.',
       'Selected text shows in gray, so it never looks like a comment (tan), a revisit flag (blue) or text made into a scene (red).',
-      'Right-clicking text in a scene or in Free write opens a menu that starts with Cut, Copy, Paste and Select all, like other apps, with Skaldry\u2019s own choices below the line. Cut and Copy are grayed out when nothing is selected.',
+      'Right-clicking text in a scene or in Free write opens a menu that starts with Cut, Copy, Paste and Select all, like other apps, with Skaldry\u2019s own choices below the line. The same four are in the Edit menu, and they work in titles and comments too. Cut and Copy are grayed out when nothing is selected.',
       'Ctrl+Z takes back what you typed about a sentence at a time, and Ctrl+Y puts it back. A pause, a new line or moving the cursor starts a new step. Each scene, entry and comment keeps its own undo history until you close the project, so opening Settings, adding a footnote or visiting another scene doesn\u2019t lose it. On a chapter page, undo goes back through all its scenes in the order you wrote.',
       'What you cut or copy in Skaldry keeps its formatting, @ links and footnotes when you paste it, in the same scene or in another. Ctrl+Shift+V pastes only the words. Text from other programs always comes in plain, and pictures stay out of scenes.',
       'Counts and other numbers in the interface use full-height figures, so a zero never reads as the letter o. Your own writing keeps its font\u2019s figures.',
@@ -163,7 +170,7 @@ const HELP_WALKS = [
   [
     'Keep a task list',
     [
-      'Open Tasks from the rail and click New task or press Ctrl+N, or use New task at the bottom of a column.',
+      'Open Tasks from the rail and click New task at the bottom of a column (above the list in the Table view), or press Ctrl+N.',
       'Type a title, then set the status, a priority and a due date if you want them.',
       'Write notes or steps below. Type @ to link a character, place or other entry.',
       'Close the window with Esc or the \u00d7. Drag the card to another column as the work moves along, or right-click it and choose Move to.',
@@ -202,9 +209,19 @@ const HELP_WALKS = [
     'Build your Codex',
     [
       'Open Characters and click the + button at the top of the sidebar, or press Ctrl+N. The name is selected, so type it and press Enter. Write in the page below the name, which starts from your character template.',
-      'Choose a category from the Category field, or New category to make one.',
+      'Choose a category from the Category field, or New category in that field to make one for this entry. The New category button above the list makes an empty one.',
       'Pick a category, such as Government in World Notes, to start from that category\u2019s headings.',
-      'Drag entries between categories and folders in the sidebar, drag a location onto another to put it inside, and double-click a name to rename it.'
+      'Drag entries between categories and folders in the sidebar, drag a location onto another to put it inside, and double-click a name to rename it.',
+      'To rename or delete a category, click the \u22ef on its heading. Folders have the same menu. Deleting either one asks whether to keep its entries, move them or send them to the Trash.'
+    ]
+  ],
+  [
+    'Use your templates in future projects',
+    [
+      'Open Edit > Templates and pick a kind of entry from Template for, and a category if you want one.',
+      'Change the headings to suit you, then click Use in new projects. The line under the button tells you what new projects start with.',
+      'Do the same for each template you want to keep. The ones you have chosen are listed at the foot of the page, each with Remove.',
+      'Choose File > New project. The new project starts with those templates, and you can change them there without touching any other project.'
     ]
   ],
   [
@@ -247,7 +264,7 @@ const HELP_WALKS = [
     [
       'Select a passage in a scene, right-click it and choose Add comment, or press Ctrl+Shift+M.',
       'Type your note in the side panel. Type @ to link to an entry. Click the quoted passage to jump back to it, and Resolve when it is done.',
-      'Choose View > Reference panel, or click the book button at the top right of the page in Write or Free write, and pick any record to keep it open beside your writing. Click the button again, or Close in the panel, to put it away.'
+      'Choose View > Reference panel, or click the book button at the top right of the page in Write or Free write, and pick any record to keep it open beside your writing. Click the button again to put it away.'
     ]
   ],
   [

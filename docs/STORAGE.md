@@ -98,9 +98,13 @@ Research items are records in `research/`. A file you add is copied into `assets
 
 `skaldry.json` also keeps keyword colors (`keywords`), saved searches (`collections`), export presets (`exportPresets`) and daily word totals (`history`, by date), which writing statistics compares day to day. The first time a project is counted, the day before holds its total at that moment, so writing already in the book is not counted as written that day. Session figures are never saved.
 
-Categories and the folders inside them are also saved in `skaldry.json` (`categories` and `folders`), so they stay while empty.
+Categories and the folders inside them are also saved in `skaldry.json` (`categories` and `folders`), so they stay while empty. Deleting a category takes it and its folders out of these lists and clears `cat` and `folder` on its entries, or sets them to the place you move the entries to. Entries already in the Trash lose both. The category's template stays in `templates`. Deleting a folder takes it out of `folders` and clears or changes `folder` (and `cat`, if you move the entries to another category). If you send the entries to the Trash instead, each one gets `trashed` like any other deleted entry, along with those nested inside it. No entry is removed from disk.
 
 The list of timelines is saved with the calendar settings in `skaldry.json` (`timeline.lines`, each with an `id`, a `name` and `hidden` when it is switched off). A project with no list has one timeline, Main. Deleting a timeline removes it from its events and never deletes an event; an event left on no timeline moves to the first one.
+
+## Templates for new projects
+
+A project's own templates are in its `skaldry.json` (`templates`), keyed by type, or by type and category such as `char:Antagonists`. The ones chosen with Use in new projects are copied out of the project into Skaldry's settings on that computer, under the key `skaldry-templates`, beside your themes and preferences. They are not in any project folder, so they don't travel with one. A new project copies them into its own `skaldry.json` when it is made, along with any category they need, and is not linked to them afterward. Skaldry never reads them when it opens an existing project. If they are missing or can't be read, new projects start from the built-in templates.
 
 ## Free write
 

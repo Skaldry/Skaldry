@@ -12,9 +12,12 @@ try {
   const t = localStorage.getItem('skaldry-theme');
   if (t) document.documentElement.dataset.theme = t;
 } catch (e) {}
+// Where the cursor was before Ctrl+K.
+let searchCursor = null;
 document.addEventListener('keydown', e => {
   if (modKey(e) && e.key === 'k') {
     e.preventDefault();
+    if (document.activeElement !== searchInput) searchCursor = cursorNow();
     searchInput.focus();
     searchInput.select();
   }
@@ -119,10 +122,6 @@ document.addEventListener('keydown', e => {
     });
 });
 document.addEventListener('keydown', e => {
-  if (e.key === 'Escape' && openMenu) {
-    openMenu = null;
-    drawHeader();
-  }
   if (!modKey(e)) return;
   const k = e.key.toLowerCase();
   if (k === 's') {
@@ -275,22 +274,34 @@ document.addEventListener(
   e => {
     if (e.key === 'Alt') {
       // Option on a Mac types accents and dashes. It has no menus to open.
+      // A held key repeats, and Linux doesn't mark the repeats. Alt held through a click is not a new press.
+      if (e.repeat || altHeld) return;
+      altHeld = true;
       altArm = !isMac() && !e.ctrlKey && !e.shiftKey && !e.metaKey;
+      if (altArm) showMenuLetters(true);
       return;
     }
     altArm = false;
     if (e.key === 'F10' && !e.shiftKey) {
       e.preventDefault();
-      openMenu = openMenu ? null : 'File';
-      drawHeader();
-      if (openMenu) focusItem(0);
+      openMenu ? hideMenu() : showMenu('File', true);
       return;
+    }
+    // Alt and a menu's letter. On a Mac, Option and a letter types a character.
+    if (e.altKey && !e.ctrlKey && !e.shiftKey && !e.metaKey && !isMac() && !windowOpen()) {
+      const name = menuFor(e.key);
+      if (name) {
+        e.preventDefault();
+        openMenu === name ? hideMenu() : showMenu(name, true);
+        return;
+      }
     }
     if (modKey(e) && e.key === ',') {
       e.preventDefault();
       openSettings();
       return;
     }
+    if (onMenuBar()) return menuBarKey(e);
     if (!openMenu) return;
     const names = Object.keys(menus()),
       i = names.indexOf(openMenu),
@@ -301,26 +312,43 @@ document.addEventListener(
       focusItem(k < 0 ? (e.key === 'ArrowDown' ? 0 : -1) : k + (e.key === 'ArrowDown' ? 1 : -1));
     } else if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
       e.preventDefault();
-      openMenu = names[(i + (e.key === 'ArrowRight' ? 1 : -1) + names.length) % names.length];
-      drawHeader();
-      focusItem(0);
+      showMenu(names[(i + (e.key === 'ArrowRight' ? 1 : -1) + names.length) % names.length], true);
     } else if (e.key === 'Escape') {
       e.preventDefault();
       e.stopPropagation();
-      openMenu = null;
-      drawHeader();
+      hideMenu();
     }
   },
   true
 );
 document.addEventListener('keyup', e => {
-  if (e.key === 'Alt' && altArm) {
+  if (e.key !== 'Alt') return;
+  altHeld = false;
+  if (altArm) {
     altArm = false;
     e.preventDefault();
-    openMenu = openMenu ? null : 'File';
-    drawHeader();
-    if (openMenu) focusItem(0);
-  }
+    openMenu || onMenuBar() ? hideMenu() : goToMenuBar();
+  } else if (!openMenu) showMenuLetters(false);
+});
+// Alt goes to the menus only when it is pressed and let go alone. Alt with a click, the wheel or another
+// window (Alt+Tab) is something else.
+const altUsed = () => {
+  altArm = false;
+  if (!openMenu && !onMenuBar()) showMenuLetters(false);
+};
+document.addEventListener(
+  'pointerdown',
+  e => {
+    altUsed();
+    if (onMenuBar() && !e.target.closest('.menubar')) hideMenu();
+  },
+  true
+);
+document.addEventListener('wheel', altUsed, { capture: true, passive: true });
+addEventListener('blur', () => {
+  altHeld = false;
+  altUsed();
+  if (onMenuBar()) hideMenu();
 });
 searchInput.oninput = () => {
   uiState.q = searchInput.value;
@@ -346,7 +374,11 @@ searchInput.onkeydown = e => {
       view = 'Search';
       render();
     }
-  } else if (e.key === 'Escape') searchInput.blur();
+  } else if (e.key === 'Escape') {
+    searchInput.blur();
+    putCursor(searchCursor);
+    searchCursor = null;
+  }
 };
 document.addEventListener(
   'drop',
@@ -403,24 +435,37 @@ document.addEventListener(
   true
 );
 document.addEventListener('contextmenu', e => {
-  const x = recordFrom(e.target);
-  if (!x) return;
+  const x = recordFrom(e.target),
+    c = categoryFrom(e.target),
+    f = folderFrom(e.target);
+  if (!x && !c && !f) return;
   e.preventDefault();
-  closeContextMenu();
-  const items = [
-    ['Open', () => goToRecord(x)],
-    ['Open in new window', () => openInNewWindow(x)],
-    ['Version history\u2026', () => openHistoryFor(x)],
-    ...(x.type === 'scene'
-      ? [
+  const items = c
+    ? categoryMenu(c)
+    : f
+      ? folderMenu(f)
+      : [
+          ['Open', () => goToRecord(x)],
+          ['Open in new window', () => openInNewWindow(x)],
+          ['Version history\u2026', () => openHistoryFor(x)],
+          ...(x.type === 'scene'
+            ? [
+                '-',
+                ['Add to chapter\u2026', () => openAddToChapter(x.id)],
+                ...(inChapter(x) ? [['Unassign scene', () => unassignScene(x.id), keyText('Ctrl+Shift+U')]] : [])
+              ]
+            : []),
           '-',
-          ['Add to chapter\u2026', () => openAddToChapter(x.id)],
-          ...(inChapter(x) ? [['Unassign scene', () => unassignScene(x.id), keyText('Ctrl+Shift+U')]] : [])
-        ]
-      : []),
-    '-',
-    ['Delete\u2026', () => confirmDelete(x), 'Del', true]
-  ];
+          ['Delete\u2026', () => confirmDelete(x), 'Del', true]
+        ];
+  // The menu key on a keyboard may give no position, so the menu opens at the row instead.
+  const at = e.target.getBoundingClientRect(),
+    byKey = !e.clientX && !e.clientY;
+  openContextMenu(items, byKey ? at.left + 24 : e.clientX, byKey ? at.bottom : e.clientY);
+});
+// Draws a menu at a point in the window. Items are [label, action, shortcut, destructive], or '-' for a line.
+function openContextMenu(items, x, y) {
+  closeContextMenu();
   contextMenu = h(
     'div',
     {
@@ -448,11 +493,11 @@ document.addEventListener('contextmenu', e => {
   document.body.append(contextMenu);
   const w = contextMenu.offsetWidth || 200,
     hh = contextMenu.offsetHeight || 110;
-  contextMenu.style.left = Math.max(4, Math.min(e.clientX, innerWidth - w - 8)) + 'px';
-  contextMenu.style.top = Math.max(4, Math.min(e.clientY, innerHeight - hh - 8)) + 'px';
+  contextMenu.style.left = Math.max(4, Math.min(x, innerWidth - w - 8)) + 'px';
+  contextMenu.style.top = Math.max(4, Math.min(y, innerHeight - hh - 8)) + 'px';
   const f = contextMenu.querySelector('button');
   if (f) f.focus();
-});
+}
 document.addEventListener(
   'pointerdown',
   e => {
@@ -480,7 +525,16 @@ document.addEventListener(
     }
     const del = e.key === 'Delete' || (e.key === 'Backspace' && e.metaKey);
     if (!del || typing() || document.querySelector('.scrim') || openMenu) return;
-    const x = recordFrom(document.activeElement) || currentRecord();
+    // On a heading in the list, Delete must never reach the entry that happens to be open.
+    const at = document.activeElement,
+      c = categoryFrom(at),
+      f = folderFrom(at);
+    if (c || f) {
+      e.preventDefault();
+      return c ? confirmCategoryDelete(c.type, c.cat) : confirmFolderDelete(f.type, f.cat, f.folder);
+    }
+    if (at && at.closest('nav .group-row')) return;
+    const x = recordFrom(at) || currentRecord();
     if (x) {
       e.preventDefault();
       confirmDelete(x);
@@ -618,6 +672,28 @@ function editMenuItems(ed) {
     ['Select all', () => selectAllIn(ed), 'Ctrl+A']
   ];
 }
+// The same four for the Edit menu, for wherever the cursor was when the menu opened.
+function editCommands() {
+  const c = menuCursor,
+    field = c && (c.key || c.from != null) ? fieldOf(c) : null,
+    none = !field || (c.key ? !c.spots || sameSpot([c.spots[0]], [c.spots[1]]) : c.from === c.to);
+  return [
+    ['Cut', 'Ctrl+X', cutFromMenu, none && 'Select some text first'],
+    ['Copy', 'Ctrl+C', copyFromMenu, none && 'Select some text first'],
+    ['Paste', 'Ctrl+V', () => pasteFromMenu(field), !field],
+    ['Select all', 'Ctrl+A', () => selectAllIn(field), !field]
+  ];
+}
+// Everything you can type in.
+const TEXT_BOXES =
+  '[contenteditable="true"],textarea,input:not([type=checkbox],[type=radio],[type=range],[type=color])';
+// Outside text, Ctrl+A would select the whole window, menus and buttons included.
+document.addEventListener('keydown', e => {
+  if (!modKey(e) || e.altKey || e.shiftKey || e.key.toLowerCase() !== 'a') return;
+  const el = document.activeElement;
+  if (!el.closest(TEXT_BOXES))
+    e.preventDefault();
+});
 // A web page can't paste on its own, so the app reads the clipboard's text (clipboard plugin) and puts
 // it in where the cursor is. Text last copied in this window keeps its formatting, as with Ctrl+V.
 // With wordsOnly the text goes in plain. A title or another plain box takes it at its cursor.
@@ -647,6 +723,10 @@ document.addEventListener('keydown', e => {
   pasteFromMenu(document.activeElement, true);
 });
 function selectAllIn(ed) {
+  if (ed.select) {
+    ed.focus();
+    return ed.select();
+  }
   const r = document.createRange(),
     sl = getSelection();
   ed.focus();
@@ -655,25 +735,48 @@ function selectAllIn(ed) {
   sl.addRange(r);
 }
 
-// Right-click selected text in a scene to comment on it or flag it.
+// Right-click selected text to make it a heading or body text. In a scene, also to comment on it or flag it.
 document.addEventListener(
   'contextmenu',
   e => {
-    const ed = e.target.closest && e.target.closest('.prose[data-sid]'),
+    const ed = e.target.closest && e.target.closest('.prose[contenteditable="true"]'),
       sl = getSelection();
-    if (!ed || !sl || sl.isCollapsed || !ed.contains(sl.anchorNode) || view !== 'Write') return;
+    if (!ed || !sl || sl.isCollapsed || !ed.contains(sl.anchorNode) || nothingSelected) return;
     e.preventDefault();
     e.stopImmediatePropagation();
     const sid = ed.dataset.sid;
     textMenu(e, [
       ...editMenuItems(ed),
       '-',
-      ['Add comment', () => addComment(sid), 'Ctrl+Shift+M'],
-      ['Flag for revisit', flagSelection, 'Ctrl+Shift+R']
+      ...lineStyleItems(),
+      ...(view === 'Write' && sid
+        ? [
+            '-',
+            ['Add comment', () => addComment(sid), 'Ctrl+Shift+M'],
+            ['Flag for revisit', flagSelection, 'Ctrl+Shift+R']
+          ]
+        : [])
     ]);
   },
   true
 );
+// A right-click on a Mac selects the word under it. That word gets the system menu, with its spelling
+// suggestions, and only text selected beforehand gets ours.
+let nothingSelected = false;
+document.addEventListener('pointerdown', () => (nothingSelected = getSelection().isCollapsed), true);
+document.addEventListener('keydown', () => (nothingSelected = false), true);
+
+// Whatever nothing above has answered would get the web view's own menu, with Refresh, Print and Save as.
+// Only the places you type keep it, for its spelling suggestions. Selected text elsewhere can be copied.
+addEventListener('contextmenu', e => {
+  if (e.defaultPrevented) return;
+  const el = e.target.closest ? e.target : document.body;
+  if (el.closest(TEXT_BOXES)) return;
+  e.preventDefault();
+  const sl = getSelection();
+  if (sl.rangeCount && !sl.isCollapsed && sl.getRangeAt(0).intersectsNode(el))
+    textMenu(e, [['Copy', () => document.execCommand('copy'), 'Ctrl+C']]);
+});
 
 // Window zoom: Ctrl+= or Ctrl++ zooms in, Ctrl+- zooms out, Ctrl+0 resets.
 document.addEventListener(
@@ -695,23 +798,33 @@ document.addEventListener(
 );
 applyUiZoom();
 
+// npm run dev serves the page from a local address, where F5 reloads it to show changes to the code.
+// An installed Skaldry always runs from tauri.localhost or tauri://localhost, and there F5 does nothing.
+const inDevelopment = () => /^https?:$/.test(location.protocol) && location.hostname !== 'tauri.localhost';
+async function reloadWindow() {
+  if (ready && !(await finishSaving().catch(() => false)))
+    return toast('Not reloaded: your latest changes are not saved yet.');
+  location.reload();
+}
+
 // Keys the web view would act on by itself. Reloading would drop undo history and anything open in a window.
 // tauri.conf.json turns them off on Windows as well, so this is the second guard there.
 document.addEventListener(
   'keydown',
   e => {
     const k = e.key.toLowerCase(),
-      cmd = modKey(e) && !e.altKey,
-      free = ready && !document.querySelector('.scrim');
+      cmd = modKey(e) && !e.altKey;
     if (k === 'f5' || k === 'f7' || k === 'browserrefresh' || (cmd && (k === 'r' || k === 'j')))
       e.preventDefault();
+    if (k === 'f5' && !e.repeat && !e.ctrlKey && !e.shiftKey && !e.altKey && !e.metaKey && inDevelopment())
+      reloadWindow();
     if (k === 'f3' || (cmd && k === 'g')) {
       e.preventDefault();
-      if (free) findNext(e.shiftKey ? -1 : 1);
+      if (ready) findNext(e.shiftKey ? -1 : 1);
     }
     if (cmd && k === 'p' && !e.shiftKey) {
       e.preventDefault();
-      if (free) openPageView();
+      if (ready) openPageView();
     }
   },
   true

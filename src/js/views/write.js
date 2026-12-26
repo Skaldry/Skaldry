@@ -193,10 +193,14 @@ function noChapterGroup() {
   ];
 }
 function manuscriptNav(full) {
-  const nav = h(
+  // Until the book has a chapter, the page itself offers the first one. An open chapter has New scene on its
+  // page, so its row doesn't repeat it.
+  const open = records[uiState.Write],
+    starting = !bookChapters().length && !(open && !open.trashed),
+    nav = h(
     'nav',
     {},
-    full ? makeButton('New chapter', () => openRecord(createRecord('chapter')), 'newb') : null,
+    full && !starting ? makeButton('New chapter', () => openRecord(createRecord('chapter')), 'newb') : null,
     full && actsOn() ? makeButton('New act', () => (addAct(), render()), 'newb') : null,
     bookChapters().map((c, i, list) => [
       actHeading(list, i),
@@ -212,7 +216,7 @@ function manuscriptNav(full) {
           () => openRecord(c.id),
           countsOn() ? chapterWords(c.id) : null
         ),
-        full
+        full && uiState.Write !== c.id
           ? h(
               'button',
               {
@@ -298,10 +302,9 @@ function writeView(main) {
       bookChapters().length
         ? emptyState(
             'Pick a scene',
-            'New scene',
+            '',
             null,
-            'Choose a chapter or scene from the list, or click + to add a scene to the last chapter.',
-            newScene
+            'Choose a chapter or scene from the list. To add a scene, point at a chapter and click its +.'
           )
         : emptyState('Start your book', 'New chapter', () => openRecord(createRecord('chapter')))
     );
@@ -700,15 +703,11 @@ function refPanel(sceneId) {
       return d;
     })(),
     r.type === 'char' && sceneId ? knowledge(r.id, sceneId) : null,
+    // The book button above the page closes the panel.
     h(
       'div',
       {},
-      makeButton('Open', () => goToRecord(r)),
-      ' ',
-      makeButton('Close', () => {
-        uiState.ref = '';
-        render();
-      })
+      makeButton('Open', () => goToRecord(r))
     )
   );
 }

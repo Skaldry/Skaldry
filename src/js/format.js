@@ -219,8 +219,8 @@ function lineHtml(l) {
     return '<div' + sty + '>' + inlineHtml(l.slice(1)) + '</div>';
   if (/^#{1,2} /.test(l))
     return l[1] === '#'
-      ? '<h3' + sty + '>' + inlineHtml(l.slice(3)) + '</h3>'
-      : '<h2' + sty + '>' + inlineHtml(l.slice(2)) + '</h2>';
+      ? '<h3' + sty + '>' + (inlineHtml(l.slice(3)) || '<br>') + '</h3>'
+      : '<h2' + sty + '>' + (inlineHtml(l.slice(2)) || '<br>') + '</h2>';
   return '<div' + sty + '>' + (l ? inlineHtml(l) : '<br>') + '</div>';
 }
 const markdownToHtml = md => {
@@ -237,7 +237,7 @@ const markdownToHtml = md => {
         re = ul ? /^- / : /^\d+\. /;
       out += '<' + tag + '>';
       while (k < L.length && re.test(L[k])) {
-        out += '<li>' + inlineHtml(L[k].replace(re, '')) + '</li>';
+        out += '<li>' + (inlineHtml(L[k].replace(re, '')) || '<br>') + '</li>';
         k++;
       }
       out += '</' + tag + '>';
@@ -396,7 +396,11 @@ const isEditing = () => {
   const a = document.activeElement;
   return !!(a && a.isContentEditable);
 };
-const canFormat = () => isEditing() || !!(lastEditor && lastEditor.isConnected);
+// Comments are kept as plain text, so there is nothing to format in them.
+const isPlain = el => !!el && el.classList.contains('comment-text');
+const canFormat = () =>
+  !isPlain(isEditing() ? document.activeElement : lastEditor) &&
+  (isEditing() || !!(lastEditor && lastEditor.isConnected));
 function restoreSelection() {
   if (!lastEditor || !lastEditor.isConnected) return false;
   lastEditor.focus();
@@ -408,12 +412,20 @@ function restoreSelection() {
   return true;
 }
 function applyFormat(c, arg) {
-  if (isEditing() || restoreSelection()) {
+  if (canFormat() && (isEditing() || restoreSelection())) {
     editStarts(lastEditor);
     document.execCommand(c, false, arg);
   }
   syncFormatToolbar();
 }
+// The line styles, for the bar over selected text and the right-click menus. Stored headings are # and ##,
+// shown as h2 and h3 because a page's title is its h1.
+const LINE_STYLES = [
+  ['Heading 1', 'H1', () => applyFormat('formatBlock', 'h2')],
+  ['Heading 2', 'H2', () => applyFormat('formatBlock', 'h3')],
+  ['Body text', 'Body', () => applyFormat('formatBlock', 'div')]
+];
+const lineStyleItems = () => LINE_STYLES.map(([name, , fn]) => [name, fn]);
 function fontPick() {
   const s = h(
     'select',
@@ -465,7 +477,7 @@ function sizePick() {
   return s;
 }
 function clearFormatting() {
-  if (isEditing() || restoreSelection()) {
+  if (canFormat() && (isEditing() || restoreSelection())) {
     editStarts(lastEditor);
     document.execCommand('removeFormat');
     document.execCommand('formatBlock', false, 'div');
@@ -512,7 +524,7 @@ function formatToolbar() {
       {
         value: 'p'
       },
-      'Normal text'
+      'Body text'
     ),
     h(
       'option',

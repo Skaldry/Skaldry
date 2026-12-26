@@ -4,7 +4,7 @@
 async function openProject() {
   closeDialog();
   try {
-    if (await store.pickProject()) location.reload();
+    if (await store.pickProject(newProjectItems())) location.reload();
   } catch (e) {
     toast('Could not open that folder: ' + (e.message || e));
   }
@@ -16,7 +16,12 @@ function newProject() {
   });
   openDialog('New project', [
     h('label', {}, 'Project name', inp),
-    h('small', {}, 'Skaldry makes a folder with this name. Next you choose where it goes.'),
+    h(
+      'small',
+      {},
+      'Skaldry makes a folder with this name. Next you choose where it goes.' +
+        (Object.keys(savedTemplates()).length ? ' It starts with the templates you chose for new projects.' : '')
+    ),
     h(
       'div',
       {
@@ -34,7 +39,7 @@ function newProject() {
           if (!n) return inp.focus();
           closeDialog();
           try {
-            if (await store.createProject(n)) location.reload();
+            if (await store.createProject(n, newProjectItems())) location.reload();
           } catch (e) {
             toast('Could not create the project: ' + (e.message || e));
           }

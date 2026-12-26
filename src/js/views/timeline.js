@@ -332,7 +332,8 @@ function timelineView(main) {
           'div',
           { className: 'tl-lane-label', title: lane.name },
           h('span', { className: 'tl-lane-name' }, lane.name),
-          lane.line
+          // With one timeline, New event in the toolbar already adds to it.
+          lane.line && timelineLines().length > 1
             ? h(
                 'button',
                 {

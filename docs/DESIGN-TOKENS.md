@@ -42,6 +42,7 @@ Status is shown by shape and word: ○ Draft, ◐ In revision, ● Final, so it 
 - Hairlines divide regions. No floating cards in the chrome.
 - Selection is a solid row, rounded and inset 6px from the panel's edge. No colored edge stripes.
 - Titles are centered by default: record pages, the writing sheet and the start of a chapter set their title on the page's center line. Toolbar strips and side panels, which read left to right, set their labels left.
+- An action shows once on a screen. A button on the page, a toolbar icon and a link at the foot of a list are never the same action. The menu bar, right-click menus, the selection toolbar and shortcuts are other ways to reach it and don't count.
 - No uppercase letter-spaced labels, no pill chips, no colored rules under titles or headings, no gradients or glows.
 - Labels are words. Icons only where the meaning is universal, and only the app's own icons.
 - Empty fields ask a question in the manuscript face.

@@ -44,8 +44,7 @@ function showSelectionBar() {
     h('span', {
       className: 'toolbar-separator'
     }),
-    tool('H1', 'Heading 1', () => applyFormat('formatBlock', 'h2')),
-    tool('H2', 'Heading 2', () => applyFormat('formatBlock', 'h3')),
+    LINE_STYLES.map(([name, short, fn]) => tool(short, name, fn)),
     sceneId && records[sceneId] && records[sceneId].type === 'scene'
       ? [
           h('span', {
