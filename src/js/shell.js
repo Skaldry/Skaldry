@@ -276,7 +276,8 @@ function refToggle() {
   } else
     pickEntry('Show in the reference panel', x => {
       uiState.ref = x.id;
-      view = 'Write';
+      // Free write keeps its page; anywhere else the panel opens beside the scene in Write.
+      if (view !== 'Free write') view = 'Write';
       render();
     });
 }

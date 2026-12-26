@@ -505,6 +505,12 @@ function freeWriteView(main) {
       h(
         'div',
         { className: 'tools-end' },
+        iconBtn(
+          ICONS.ref,
+          records[uiState.ref] ? 'Close the reference panel' : 'Open an entry beside your writing',
+          refToggle,
+          !!records[uiState.ref]
+        ),
         iconBtn(ICONS.panel, so ? 'Hide the side panel' : 'Show the side panel', () => setSide(!so), so)
       )
     ),
@@ -575,5 +581,6 @@ function freeWriteView(main) {
           )
     )
   );
-  main.append(h('section', {}, page), side);
+  // The reference panel sits between the page and the side panel, as in Write.
+  main.append(...[h('section', {}, page), refPanel(null), side].filter(Boolean));
 }

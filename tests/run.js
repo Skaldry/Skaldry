@@ -834,6 +834,24 @@ test('research: links and files, previews, and the reference panel', async () =>
   assert.ok(t.q('main .ref').length, 'research shows beside a scene in the reference panel');
 });
 
+test('the reference panel opens beside Free write too', async () => {
+  const t = boot({ files: project(), project: '/home/u/Book' }); await t.ready();
+  t.ev("window.L=createRecord('loc',{name:'Harbor',text:'Fog most mornings.'});view='Free write';render()");
+  const btn = () => t.q('.tab-tools button, .tools-end button').find(b => /reference panel|beside your writing/.test(b.title || b.getAttribute('aria-label') || ''));
+  assert.ok(btn(), 'Free write has the reference panel button');
+  assert.ok(!t.q('main .ref').length, 'no panel until an entry is picked');
+  t.ev("uiState.ref='';pickEntry=(title,fn)=>fn(records[L]);refToggle()");
+  assert.equal(t.ev('view'), 'Free write', 'picking an entry keeps you on Free write');
+  assert.ok(t.q('main > .ref').length && /Fog most mornings/.test(t.q('main > .ref')[0].textContent), 'the entry shows beside the page');
+  const kids = t.q('main > *').map(k => k.tagName + '.' + k.className);
+  assert.ok(kids.findIndex(k => /\bref\b/.test(k)) > kids.findIndex(k => /text-pane/.test(k)) && kids.findIndex(k => /\bref\b/.test(k)) < kids.findIndex(k => /^ASIDE\.(?!ref)/.test(k)), 'it sits between the page and the side panel');
+  btn().click();
+  assert.equal(t.ev('uiState.ref'), '', 'the button closes it again');
+  assert.ok(!t.q('main .ref').length);
+  t.ev("view='Board';render();refToggle()");
+  assert.equal(t.ev('view'), 'Write', 'from other screens it still opens beside the scene in Write');
+});
+
 test('keywords: add, dots, board filter, search, and saved collections', async () => {
   const t = boot({ files: project(), project: '/home/u/Book' }); await t.ready();
   t.ev("const c=createRecord('chapter',{name:'One'});window.A=createRecord('scene',{parent:c,name:'Boat',cast:[]});window.B=createRecord('scene',{parent:c,name:'Market',cast:[]});openRecord(A)");

@@ -418,43 +418,8 @@ function writeView(main) {
   );
   page.querySelector('.writing-sheet').classList.add('scene-sheet');
   if (uiState.hist === scene.id) page.append(historyPanel(scene));
-  const r = records[uiState.ref];
-  if (r && !r.trashed)
-    main.insertBefore(
-      h(
-        'aside',
-        {
-          className: 'ref'
-        },
-        h(
-          'small',
-          {
-            className: 'kind'
-          },
-          LABEL[r.type]
-        ),
-        h('h3', {}, r.name),
-        (() => {
-          const d = h('div', {
-            className: 'refdoc'
-          });
-          d.innerHTML = markdownToHtml(r.text || '');
-          return d;
-        })(),
-        r.type === 'char' ? knowledge(r.id, scene.id) : null,
-        h(
-          'div',
-          {},
-          makeButton('Open', () => goToRecord(r)),
-          ' ',
-          makeButton('Close', () => {
-            uiState.ref = '';
-            render();
-          })
-        )
-      ),
-      side
-    );
+  const ref = refPanel(scene.id);
+  if (ref) main.insertBefore(ref, side);
   const chipList = (t, label) => {
     const k = linkField(t),
       mem = (scene[k] || []).filter(id => records[id] && !records[id].trashed),
@@ -707,5 +672,43 @@ function targetField(x) {
       })
     ),
     progress(x)
+  );
+}
+// The reference panel: one record kept open beside the page (View > Reference panel).
+// Write and Free write both show it; a character's knowledge needs a scene, so only Write has that.
+function refPanel(sceneId) {
+  const r = records[uiState.ref];
+  if (!r || r.trashed) return null;
+  return h(
+    'aside',
+    {
+      className: 'ref'
+    },
+    h(
+      'small',
+      {
+        className: 'kind'
+      },
+      LABEL[r.type]
+    ),
+    h('h3', {}, r.name),
+    (() => {
+      const d = h('div', {
+        className: 'refdoc'
+      });
+      d.innerHTML = markdownToHtml(r.text || '');
+      return d;
+    })(),
+    r.type === 'char' && sceneId ? knowledge(r.id, sceneId) : null,
+    h(
+      'div',
+      {},
+      makeButton('Open', () => goToRecord(r)),
+      ' ',
+      makeButton('Close', () => {
+        uiState.ref = '';
+        render();
+      })
+    )
   );
 }

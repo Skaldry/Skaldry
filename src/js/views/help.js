@@ -17,7 +17,7 @@ const HELP_FEATURES = [
       'Flag anything you want to come back to. Select text and press Ctrl+Shift+R (or right-click and choose Flag for revisit), or flag a whole scene or chapter from its \u22ef menu. Flagged text is shaded blue; click it to add a note, then choose Done or press Ctrl+Enter (Cancel takes back a flag you just made). Right-click it to resolve it. Revisit, at the right of the tabs above the page, lists every flag in book order, folded under its scene (it can resolve a flag or make it a task), and a small flag marks flagged scenes and chapters in the Write sidebar. Flags never change your text and stay out of every export.',
       'Free write, under Manuscript in the rail and the tab beside Write above the page, is one long page for writing without a scene or chapter. To turn part of it into a scene, select the text and right-click (or press Ctrl+Shift+S), or mark where the scene starts and ends by right-clicking or with Ctrl+Shift+B and Ctrl+Shift+E. Pick a chapter (or make a new one) and where the scene goes. The text is copied, and stays on the page shaded red with a note saying where it went.',
       'Type @ while writing to link to a character, plot, location, note or fact. Rename the entry later and every @ mention of it updates in your scenes, entries and comments. Skaldry saves a version of each scene before changing it. In a title or another one-line box, @ suggests names too and types the one you pick as plain text.',
-      'Keep a record open beside the scene you are writing in the reference panel (View > Reference panel), or open any scene or record in a window of its own with Ctrl+Shift+O.',
+      'Keep a record open beside the scene you are writing in the reference panel (View > Reference panel, or the book button above the page in Write and Free write), or open any scene or record in a window of its own with Ctrl+Shift+O.',
       'View > Focus mode hides everything except your writing. Press Esc to come back.',
       'Add pictures to character, plot, location, note and fact pages with Edit > Insert image. Scenes and chapters stay text only.'
     ]
@@ -242,7 +242,7 @@ const HELP_WALKS = [
     [
       'Select a passage in a scene, right-click it and choose Add comment, or press Ctrl+Shift+M.',
       'Type your note in the side panel. Type @ to link to an entry. Click the quoted passage to jump back to it, and Resolve when it is done.',
-      'Choose View > Reference panel and pick any record to keep it open beside your writing.'
+      'Choose View > Reference panel, or click the book button at the top right of the page in Write or Free write, and pick any record to keep it open beside your writing. Click the button again, or Close in the panel, to put it away.'
     ]
   ],
   [
