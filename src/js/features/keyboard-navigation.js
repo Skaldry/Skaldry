@@ -86,7 +86,7 @@ function newHere() {
 document.addEventListener(
   'keydown',
   e => {
-    if (!(e.ctrlKey || e.metaKey) || e.altKey || !ready) return;
+    if (!modKey(e) || e.altKey || !ready) return;
     const key = e.key.toLowerCase();
     if (key === 'n') {
       e.preventDefault();

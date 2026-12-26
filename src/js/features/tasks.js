@@ -299,7 +299,7 @@ function taskCard(t) {
   };
   card.onkeydown = e => {
     const move = TASK_KEYS[e.key];
-    if (!move || !(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey) return;
+    if (!move || !modKey(e) || e.altKey || e.shiftKey) return;
     e.preventDefault();
     e.stopPropagation();
     moveTaskBy(t.id, move[0], move[1]);

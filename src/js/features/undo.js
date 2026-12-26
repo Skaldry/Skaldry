@@ -258,7 +258,7 @@ addEventListener(
   true
 );
 document.addEventListener('keydown', e => {
-  if (!(e.ctrlKey || e.metaKey) || e.altKey || e.defaultPrevented) return;
+  if (!modKey(e) || e.altKey || e.defaultPrevented) return;
   const k = e.key.toLowerCase(),
     way = k === 'z' ? (e.shiftKey ? 'redo' : 'undo') : k === 'y' && !e.shiftKey ? 'redo' : '';
   if (!way) return;

@@ -13,7 +13,7 @@ try {
   if (t) document.documentElement.dataset.theme = t;
 } catch (e) {}
 document.addEventListener('keydown', e => {
-  if ((e.ctrlKey || e.metaKey) && e.key === 'k') {
+  if (modKey(e) && e.key === 'k') {
     e.preventDefault();
     searchInput.focus();
     searchInput.select();
@@ -123,13 +123,14 @@ document.addEventListener('keydown', e => {
     openMenu = null;
     drawHeader();
   }
-  if (!(e.ctrlKey || e.metaKey)) return;
+  if (!modKey(e)) return;
   const k = e.key.toLowerCase();
   if (k === 's') {
     e.preventDefault();
     saveNow();
   }
-  if (k === 'h') {
+  // Option changes the letter a Mac reports, so this goes by the key itself.
+  if (isMac() ? e.altKey && !e.shiftKey && e.code === 'KeyF' : k === 'h') {
     e.preventDefault();
     view = 'Search';
     render();
@@ -273,7 +274,8 @@ document.addEventListener(
   'keydown',
   e => {
     if (e.key === 'Alt') {
-      altArm = !e.ctrlKey && !e.shiftKey && !e.metaKey;
+      // Option on a Mac types accents and dashes. It has no menus to open.
+      altArm = !isMac() && !e.ctrlKey && !e.shiftKey && !e.metaKey;
       return;
     }
     altArm = false;
@@ -284,7 +286,7 @@ document.addEventListener(
       if (openMenu) focusItem(0);
       return;
     }
-    if ((e.ctrlKey || e.metaKey) && e.key === ',') {
+    if (modKey(e) && e.key === ',') {
       e.preventDefault();
       openSettings();
       return;
@@ -386,7 +388,7 @@ if (tauri && tauri.window) tauri.window.getCurrentWindow().onCloseRequested(save
 document.addEventListener(
   'keydown',
   e => {
-    if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
+    if (!modKey(e) || e.altKey) return;
     const k = e.key.toLowerCase();
     if (k === 'o' && !e.shiftKey && store.projects !== false) {
       e.preventDefault();
@@ -542,7 +544,7 @@ document.addEventListener(
   'keydown',
   e => {
     const k = e.key.toLowerCase();
-    if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && k === 'f') {
+    if (modKey(e) && !e.shiftKey && !e.altKey && k === 'f') {
       e.preventDefault();
       openFind();
     }
@@ -677,7 +679,7 @@ document.addEventListener(
 document.addEventListener(
   'keydown',
   e => {
-    if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
+    if (!modKey(e) || e.altKey) return;
     const d = {
       '=': 1,
       '+': 1,
@@ -693,11 +695,33 @@ document.addEventListener(
 );
 applyUiZoom();
 
+// Keys the web view would act on by itself. Reloading would drop undo history and anything open in a window.
+// tauri.conf.json turns them off on Windows as well, so this is the second guard there.
+document.addEventListener(
+  'keydown',
+  e => {
+    const k = e.key.toLowerCase(),
+      cmd = modKey(e) && !e.altKey,
+      free = ready && !document.querySelector('.scrim');
+    if (k === 'f5' || k === 'f7' || k === 'browserrefresh' || (cmd && (k === 'r' || k === 'j')))
+      e.preventDefault();
+    if (k === 'f3' || (cmd && k === 'g')) {
+      e.preventDefault();
+      if (free) findNext(e.shiftKey ? -1 : 1);
+    }
+    if (cmd && k === 'p' && !e.shiftKey) {
+      e.preventDefault();
+      if (free) openPageView();
+    }
+  },
+  true
+);
+
 // Ctrl+1 to Ctrl+9 open the views in rail order.
 document.addEventListener(
   'keydown',
   e => {
-    if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey || !ready) return;
+    if (!modKey(e) || e.altKey || e.shiftKey || !ready) return;
     const i = '123456789'.indexOf(e.key);
     if (i < 0) return;
     e.preventDefault();
@@ -710,7 +734,7 @@ document.addEventListener(
 document.addEventListener(
   'keydown',
   e => {
-    if (!(e.ctrlKey || e.metaKey) || e.altKey || !ready) return;
+    if (!modKey(e) || e.altKey || !ready) return;
     if (e.key === '[' || e.key === ']') {
       e.preventDefault();
       if (e.key === '[') toggleRail();

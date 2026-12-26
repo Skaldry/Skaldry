@@ -43,6 +43,11 @@ function openFind() {
     i.select();
   }
 }
+// F3 and Ctrl+G. With nothing to look for yet, they open the bar.
+function findNext(step) {
+  if (uiState.find && uiState.find.q) runFind(step);
+  else openFind();
+}
 function closeFind() {
   uiState.find = null;
   setHL('find', null);

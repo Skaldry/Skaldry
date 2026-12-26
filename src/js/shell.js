@@ -283,6 +283,10 @@ function refToggle() {
       render();
     });
 }
+function openPageView() {
+  view = 'Pages';
+  render();
+}
 function showKeys() {
   const K = [
     [
@@ -292,9 +296,10 @@ function showKeys() {
         ['Ctrl+Z, Ctrl+Y', 'Undo, redo'],
         ['Ctrl+X, Ctrl+C, Ctrl+V', 'Cut, copy, paste, with formatting, links and footnotes'],
         ['Ctrl+Shift+V', 'Paste only the words'],
+        ['Ctrl+P', 'Page view, for printing'],
         ['Ctrl+O', 'Switch project'],
         ['Ctrl+,', 'Settings'],
-        ['F10 or Alt', 'Open the menus, then use the arrow keys'],
+        [isMac() ? 'F10' : 'F10 or Alt', 'Open the menus, then use the arrow keys'],
         ['Esc', 'Close a menu or window, leave focus mode, or go back'],
         ['Delete', 'Move the selected item to the Trash']
       ]
@@ -349,6 +354,8 @@ function showKeys() {
       'Finding',
       [
         ['Ctrl+F', 'Find in this page'],
+        ['F3 or Ctrl+G', 'Next match'],
+        ['Shift+F3 or Ctrl+Shift+G', 'Previous match'],
         ['Ctrl+K', 'Search the whole project'],
         ['Tab', 'Change the filter while searching'],
         ['Ctrl+H', 'Find and replace']
@@ -560,14 +567,7 @@ function menus() {
         }
       ],
       '-',
-      [
-        'Page view',
-        '',
-        () => {
-          view = 'Pages';
-          render();
-        }
-      ],
+      ['Page view', 'Ctrl+P', openPageView],
       ['Focus mode', 'Esc exits', enterFocus],
       '-',
       [prefs.rcol ? 'Expand rail' : 'Collapse rail', 'Ctrl+[', toggleRail],

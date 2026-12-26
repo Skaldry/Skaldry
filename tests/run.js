@@ -3224,6 +3224,68 @@ test('on a Mac, Command+Shift+V pastes only the words and Redo shows its Mac key
   }
   assert.equal(t.ev("keyText('Ctrl+Z, Ctrl+Y')"), '\u2318Z, \u21e7\u2318Z');
 });
+test('keys that belong to the web view never reach it (#86)', async () => {
+  const { t } = await twoScenes('The lamp. The boat.');
+  const press = (key, o = {}, el = t.w.document.body) => {
+    const e = new t.w.KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...o });
+    el.dispatchEvent(e);
+    return e.defaultPrevented;
+  };
+  const title = t.q('textarea.title')[0], ctrl = { ctrlKey: true }, both = { ctrlKey: true, shiftKey: true };
+  for (const el of [t.w.document.body, title]) {
+    for (const k of ['F5', 'F7', 'F3', 'BrowserRefresh']) assert.ok(press(k, {}, el), k);
+    assert.ok(press('F5', ctrl, el) && press('r', ctrl, el) && press('R', both, el) && press('j', ctrl, el));
+  }
+  assert.equal(press('r', {}, title), false, 'plain letters still type');
+  // F3 and Ctrl+G open Find, then step through the matches.
+  assert.ok(t.q('.findbar input').length);
+  t.type(t.q('.findbar input')[0], 'the');
+  const at = () => t.q('.fcount')[0].textContent, seen = [at()];
+  press('F3'), seen.push(at());
+  press('g', ctrl), seen.push(at());
+  press('G', both), seen.push(at());
+  press('F3', { shiftKey: true }), seen.push(at());
+  assert.deepEqual(seen, ['1 of 2', '2 of 2', '1 of 2', '2 of 2', '1 of 2']);
+  t.ev('openSettings()');
+  assert.ok(press('p', ctrl));
+  assert.equal(t.ev('view'), 'Write', 'nothing moves behind an open window');
+  t.ev('closeDialog()');
+  assert.ok(press('p', ctrl));
+  assert.equal(t.ev('view'), 'Pages');
+  // The Windows app also turns them off itself, in every window.
+  const read = f => require('fs').readFileSync(require('path').join(__dirname, '..', f), 'utf8');
+  assert.ok(JSON.parse(read('src-tauri/tauri.conf.json')).app.windows.every(w => w.browserAcceleratorKeys === false));
+  assert.match(read('src/store.js'), /browserAcceleratorKeys: false/);
+});
+test('a Mac keeps its own keys, and only Command runs commands there (#86)', async () => {
+  const { t } = await twoScenes('Rain.');
+  const press = (key, o = {}) => {
+    const e = new t.w.KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...o });
+    t.w.document.body.dispatchEvent(e);
+    return e.defaultPrevented;
+  };
+  const menusOpen = () => (press('Alt', { altKey: true }), t.w.document.body.dispatchEvent(new t.w.KeyboardEvent('keyup', { key: 'Alt', bubbles: true })), t.ev('openMenu'));
+  // Elsewhere it is Ctrl, and the Windows key does nothing.
+  assert.equal(press('k', { metaKey: true }), false);
+  assert.ok(press('k', { ctrlKey: true }));
+  assert.equal(menusOpen(), 'File');
+  t.ev('openMenu=null;drawHeader()');
+  Object.defineProperty(t.w.navigator, 'platform', { value: 'MacIntel', configurable: true });
+  assert.equal(menusOpen(), null, 'Option types accents');
+  // Hide, hide others, full screen, and the text keys.
+  const cmd = { metaKey: true };
+  assert.equal(press('h', cmd), false);
+  assert.equal(press('\u02d9', { ...cmd, altKey: true, code: 'KeyH' }), false);
+  assert.equal(press('f', { ...cmd, ctrlKey: true }), false);
+  assert.equal(t.q('.findbar').length, 0);
+  for (const k of 'aefbnphdklot') assert.equal(press(k, { ctrlKey: true }), false, 'Ctrl+' + k);
+  assert.equal(t.ev('view'), 'Write');
+  assert.ok(press('f', cmd));
+  assert.equal(t.q('.findbar').length, 1);
+  assert.ok(press('\u0192', { ...cmd, altKey: true, code: 'KeyF' }));
+  assert.equal(t.ev('view'), 'Search');
+  assert.equal(t.ev("keyText('Ctrl+H')"), '\u2325\u2318F');
+});
 test('the Mac menu bar leaves quitting and undo to Skaldry (#70, #85)', () => {
   // The standard Quit ends the app before the last save, and the standard Undo stops after one step.
   const read = f => require('fs').readFileSync(require('path').join(__dirname, '..', 'src-tauri', 'src', f), 'utf8');

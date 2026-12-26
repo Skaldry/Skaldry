@@ -76,7 +76,7 @@ const HELP_FEATURES = [
   [
     'Search and tools',
     [
-      'Find text in the open page with Ctrl+F, and search the whole project with Ctrl+K. Press Tab while searching to change what kinds of entries you search.',
+      'Find text in the open page with Ctrl+F, step through the matches with F3 and Shift+F3, and search the whole project with Ctrl+K. Press Tab while searching to change what kinds of entries you search.',
       'Ctrl+H opens find and replace across every scene. Skaldry saves a version of each scene before replacing anything in it.',
       'Edit > Name generator suggests character names. Choose an origin, such as Celtic or Slavic, or one culture within it, such as Irish or Polish. A first name and surname always come from the same culture, and More names skips names you saw in the last few batches. Invented gives new names for fantasy and science fiction.',
       'View > Writing statistics shows how much you write each day and in this session, your history by day, week or month, and how close each scene and chapter is to its word target.',
@@ -87,7 +87,7 @@ const HELP_FEATURES = [
   [
     'Finishing',
     [
-      'Page view shows your book as 6 \u00d7 9 inch pages or as a standard manuscript.',
+      'Page view shows your book as 6 \u00d7 9 inch pages or as a standard manuscript, ready to print. Open it with Ctrl+P.',
       'Export a standard manuscript in Word for agents and publishers, or a print interior and an EPUB ebook for self-publishing. Markdown is there too.',
       'Export an outline: every chapter with its scenes and their summaries, in Word or Markdown.',
       'Choose chapter heading styles and, for the book interior, a font, size, line spacing and page size. Save them as presets.',

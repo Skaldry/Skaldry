@@ -145,12 +145,14 @@ On macOS, use Cmd in place of Ctrl.
 | Ctrl+Shift+N | New chapter |
 | Ctrl+1 to Ctrl+9 | Go to a view |
 | Ctrl+F | Find in this page |
-| Ctrl+H | Find and replace |
+| F3 or Ctrl+G, Shift+F3 | Next match, previous match |
+| Ctrl+H | Find and replace (Option+Cmd+F on a Mac) |
 | Ctrl+K | Search the whole project |
 | Ctrl+B, Ctrl+I, Ctrl+U | Bold, italic, underline |
 | Ctrl+Z, Ctrl+Y | Undo, redo |
 | Ctrl+X, Ctrl+C, Ctrl+V | Cut, copy, paste, with formatting, links and footnotes |
 | Ctrl+Shift+V | Paste only the words |
+| Ctrl+P | Page view, for printing |
 | Ctrl+S | Save now |
 | Ctrl+[ and Ctrl+] | Hide or show the sidebars |
 | Ctrl+Shift+O | Open in a new window |
@@ -163,7 +165,7 @@ On macOS, use Cmd in place of Ctrl.
 | ↑ ↓, Home, End | Move through sidebars and the Outline |
 | F2 | Rename the selected item |
 | Tab | Next column or card title on the Board |
-| F10 or Alt | Open the menus, then use the arrow keys |
+| F10 or Alt | Open the menus, then use the arrow keys (F10 only on a Mac) |
 | Esc | Close a menu or window, or leave focus mode |
 
 The full list is in **Help > Keyboard shortcuts**.

@@ -68,18 +68,22 @@ function h(tag, props, ...children) {
 }
 
 // Shortcut names follow the system: "Ctrl+Shift+N" on Windows and Linux, the Shift and Command symbols on
-// a Mac (where Command already does what Ctrl does). Only the wording changes; the keys work the same.
+// a Mac, where Command does what Ctrl does (modKey).
 const KEY_PROPS = ['title', 'placeholder', 'aria-label'];
 const isMac = () => /Mac/i.test(navigator.platform || '');
+// The key for commands: Command on a Mac, Ctrl elsewhere. A Mac keeps Ctrl for moving and deleting in text
+// (Ctrl+E goes to the end of the line), and Ctrl+Command for the system.
+const modKey = e => (isMac() ? e.metaKey && !e.ctrlKey : e.ctrlKey && !e.metaKey);
 const MAC_MODS = { Alt: '\u2325', Shift: '\u21e7', Ctrl: '\u2318' };
 // Skaldry's own writing commands (comment, revisit, footnote and Free write's scene keys) use Ctrl+Shift
 // and a letter. They used Ctrl+Alt, which many keyboards treat as AltGr to type a character
 // (Ctrl+Alt+E is the euro sign on a German keyboard).
-const appKey = (e, k) => (e.ctrlKey || e.metaKey) && e.shiftKey && !e.altKey && e.key.toLowerCase() === k;
+const appKey = (e, k) => modKey(e) && e.shiftKey && !e.altKey && e.key.toLowerCase() === k;
 function keyText(s) {
   if (typeof s !== 'string' || !isMac() || !/(Ctrl|Alt|Shift)\+/.test(s)) return s;
-  // Redo is Shift+Command+Z on a Mac. Command+Y works too.
-  return s.replace(/\bCtrl\+Y\b/g, 'Ctrl+Shift+Z').replace(/\b((?:(?:Ctrl|Alt|Shift)\+)+)([A-Za-z0-9]+|[^\sA-Za-z0-9])/g, (m, mods, key) => {
+  // Redo is Shift+Command+Z on a Mac. Command+Y works too. Command+H hides the app there, so find and
+  // replace is Option+Command+F.
+  return s.replace(/\bCtrl\+Y\b/g, 'Ctrl+Shift+Z').replace(/\bCtrl\+H\b/g, 'Ctrl+Alt+F').replace(/\b((?:(?:Ctrl|Alt|Shift)\+)+)([A-Za-z0-9]+|[^\sA-Za-z0-9])/g, (m, mods, key) => {
     const has = mods.split('+');
     return ['Alt', 'Shift', 'Ctrl'].filter(k => has.includes(k)).map(k => MAC_MODS[k]).join('') + key;
   });

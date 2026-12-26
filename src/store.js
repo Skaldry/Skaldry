@@ -439,7 +439,8 @@ class FolderStore {
         title: 'Skaldry',
         width: 1100,
         height: 800,
-        dragDropEnabled: false
+        dragDropEnabled: false,
+        browserAcceleratorKeys: false
       });
       return true;
     } catch (e) {
