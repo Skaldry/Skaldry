@@ -29,9 +29,9 @@ function setHL(name, ranges) {
 }
 // A page with writing on it is searched for its text. The Board, Outline, Timeline and other lists are searched
 // as a whole: names and summaries, but not the toolbar, menus and buttons.
-const FIND_WHOLE = ['Board', 'Outline', 'Timeline', 'Tasks', 'Revisit', 'Mind map'];
+const FIND_WHOLE = ['Board', 'Outline', 'Timeline', 'Tasks', 'Revisit', 'Mind map', 'Idea board'];
 const FIND_SKIP =
-  '.findbar,.view-toolbar,.record-header,details,select,.thb,.linkish,.col>button,.tl-lane-add,.timeline-hint,.task-new,.task-add-col,.map-key,.map-zoom';
+  '.findbar,.view-toolbar,.record-header,details,select,.thb,.linkish,.col>button,.tl-lane-add,.timeline-hint,.task-new,.task-add-col,.map-key,.map-zoom,.map-only,.map-focus,.map-around,.idea-bar,.idea-key,.idea-kind,.idea-hint';
 // Every match, in the order of the page: a range of text, or a box such as a card's title with the letters in it.
 function findMatches(q) {
   const texts = [...document.querySelectorAll('main .prose, main .refdoc')];
@@ -143,9 +143,12 @@ function runFind(step) {
   markMatches(rs, rs[f.i]);
   if (cnt) cnt.textContent = f.i + 1 + ' of ' + rs.length;
   const el = rs[f.i].box || rs[f.i].range.startContainer.parentElement;
-  // The mind map has nothing to scroll; it brings the entry into view itself.
+  // The mind map and the idea board have nothing to scroll; they bring the entry or note into view themselves.
   if (el && el.closest('.map-node')) step != null && showOnMap(el.closest('.map-node').dataset.id);
-  else if (el && el.scrollIntoView && step != null)
+  else if (el && el.closest('.idea-world')) {
+    const at = el.closest('[data-idea],[data-line]');
+    if (at && step != null) revealIdea(at.dataset.idea || at.dataset.line.split(' ')[0]);
+  } else if (el && el.scrollIntoView && step != null)
     el.scrollIntoView({
       block: 'center',
       inline: 'nearest'

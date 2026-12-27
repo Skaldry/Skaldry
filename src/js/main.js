@@ -201,7 +201,8 @@ document.addEventListener(
 );
 document.addEventListener('click', e => {
   const c = e.target.closest && e.target.closest('.wl');
-  if (!c) return;
+  // On the idea board a click also selects and moves notes, so it opens links itself (pressOnIdeas).
+  if (!c || (c.closest('.idea') && !c.closest('[contenteditable="true"]'))) return;
   e.preventDefault();
   openLink(c.dataset.link);
 });
@@ -754,7 +755,8 @@ document.addEventListener(
         ? [
             '-',
             ['Add comment', () => addComment(sid), 'Ctrl+Shift+M'],
-            ['Flag for revisit', flagSelection, 'Ctrl+Shift+R']
+            ['Flag for revisit', flagSelection, 'Ctrl+Shift+R'],
+            ['Send to idea board', sendToIdeas, 'Ctrl+Shift+P']
           ]
         : [])
     ]);

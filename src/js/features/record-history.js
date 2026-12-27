@@ -4,6 +4,7 @@
 
 const HISTORY_FIELD_NAMES = {
   name: 'Name',
+  title: 'Name',
   synopsis: 'Summary',
   text: 'Text',
   aliases: 'Other names',
@@ -33,13 +34,15 @@ function versionDifferences(x, v) {
       b = JSON.stringify(then[k] == null ? '' : then[k]);
     if (a !== b) out.push(HISTORY_FIELD_NAMES[k] || k.charAt(0).toUpperCase() + k.slice(1));
   }
-  return out;
+  return [...new Set(out)];
 }
 // The record open on screen, for Edit > Version history. Research items count here too.
 function historyTarget() {
   const x = currentRecord();
   if (x) return x;
-  const r = view === 'Research' && records[uiState.Research];
+  // On the idea board, the selected note. A card has nothing of its own to go back to.
+  const note = view === IDEA_VIEW && ideaState().sel.length === 1 && records[ideaState().sel[0]],
+    r = view === 'Research' ? records[uiState.Research] : note && !ideaEntry(note) && note;
   return r && !r.trashed ? r : null;
 }
 function openHistoryFor(x) {
@@ -54,7 +57,7 @@ function openHistoryFor(x) {
 function openRecordHistory(id) {
   const x = records[id];
   if (!x) return;
-  const title = 'Version history: ' + (x.name || LABEL[x.type] || 'Item'),
+  const title = 'Version history: ' + (nameOf(x) || LABEL[x.type] || 'Item'),
     list = h('div', { className: 'hist rhist' }, h('small', {}, 'Loading'));
   if (!versionsAvailable) list.replaceChildren(h('small', {}, 'History needs your saved project and is unavailable in offline mode.'));
   openDialog(title, [list, doneBtn()], true);
@@ -109,7 +112,7 @@ function previewRecordVersion(x, v) {
   if (x.type !== 'chapter' && v.text) {
     const body = h('div', {});
     body.innerHTML = markdownToHtml(
-      x.type === 'event' && !r.rich ? plainToStored(v.text) : r.fmt3 ? v.text : escape3(r.fmt2 ? v.text : legacyText(v.text))
+      x.type === 'idea' || (x.type === 'event' && !r.rich) ? plainToStored(v.text) : r.fmt3 ? v.text : escape3(r.fmt2 ? v.text : legacyText(v.text))
     );
     d.append(body);
   }

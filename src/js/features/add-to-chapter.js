@@ -2,6 +2,7 @@
 // or a Board card's menu. Search by name, or narrow the list by point of view and plot. A chapter
 // matches a point of view when the chapter or any of its scenes has it, and a plot when any of its
 // scenes has it (chapters have no plots of their own). The scene goes to the end of the chapter.
+// The idea board opens the same window for a note that becomes a scene, with Unassigned as a choice.
 'use strict';
 
 function chapterPovs(c) {
@@ -16,6 +17,18 @@ function chapterPlots(c) {
 function openAddToChapter(sceneId) {
   const scene = records[sceneId];
   if (!scene || scene.type !== 'scene') return;
+  pickChapter('Add \u201c' + (scene.name || 'scene') + '\u201d to a chapter', {
+    current: scene.parent,
+    done: c => {
+      placeScene(sceneId, c.id);
+      render();
+      toast((scene.name || 'Scene') + ' added to ' + c.name);
+    }
+  });
+}
+// The window itself. `current` is a chapter that can't be picked, `unassigned` adds that choice on top,
+// and `done` gets the chapter, or null for Unassigned.
+function pickChapter(title, { current, unassigned, done }) {
   const chapters = bookChapters(),
     f = (uiState.addCh = uiState.addCh || { pov: '', plot: '' }),
     used = fn =>
@@ -47,11 +60,9 @@ function openAddToChapter(sceneId) {
   let shown = [],
     at = 0;
   const choose = c => {
-    if (!c || c.id === scene.parent) return;
-    placeScene(sceneId, c.id);
+    if (!c || c.id === current) return;
     closeDialog();
-    render();
-    toast((scene.name || 'Scene') + ' added to ' + c.name);
+    done(c.id === NOT_ASSIGNED ? null : c);
   };
   const mark = () =>
     [...listEl.children].forEach((b, i) => {
@@ -67,17 +78,19 @@ function openAddToChapter(sceneId) {
         (!f.pov || chapterPovs(c).includes(f.pov)) &&
         (!f.plot || chapterPlots(c).includes(f.plot))
     );
+    if (unassigned && !q && !f.pov && !f.plot) shown.unshift({ id: NOT_ASSIGNED, name: 'Unassigned' });
     at = Math.max(
       0,
-      shown.findIndex(c => c.id !== scene.parent)
+      shown.findIndex(c => c.id !== current)
     );
     listEl.replaceChildren(
       ...(shown.length
         ? shown.map((c, i) => {
-            const here = c.id === scene.parent,
-              n = chapterNumber(c),
-              pov = chapterPovs(c).map(id => records[id].name),
-              plots = chapterPlots(c).map(id => records[id].name);
+            const here = c.id === current,
+              none = c.id === NOT_ASSIGNED,
+              n = none ? 0 : chapterNumber(c),
+              pov = none ? [] : chapterPovs(c).map(id => records[id].name),
+              plots = none ? [] : chapterPlots(c).map(id => records[id].name);
             return h(
               'button',
               {
@@ -119,13 +132,13 @@ function openAddToChapter(sceneId) {
     mark();
   };
   search.oninput = fill;
-  // Up and Down move through the list from the search box; Enter adds the scene to the marked chapter.
+  // Up and Down move through the list from the search box; Enter picks the marked chapter.
   search.onkeydown = e => {
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
       e.preventDefault();
       const step = e.key === 'ArrowDown' ? 1 : -1;
       for (let i = at + step; i >= 0 && i < shown.length; i += step)
-        if (shown[i].id !== scene.parent) {
+        if (shown[i].id !== current) {
           at = i;
           break;
         }
@@ -136,7 +149,7 @@ function openAddToChapter(sceneId) {
     }
   };
   openDialog(
-    'Add \u201c' + (scene.name || 'scene') + '\u201d to a chapter',
+    title,
     [
       h(
         'div',

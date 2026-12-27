@@ -7727,6 +7727,43 @@ main > aside.map-panel {
   text-align: left;
   overflow-wrap: anywhere;
 }
+/* Showing one entry's connections, and the way back, share a place under the entry's name. */
+.map-panel > .map-focus {
+  display: block;
+  width: 100%;
+  margin: 4px 0 12px;
+}
+.map-panel > .map-focus + .map-focus {
+  margin-top: -4px;
+}
+.map-around {
+  margin: 0 0 12px;
+  color: var(--mut);
+  font-size: var(--text-sm);
+}
+.map-around strong {
+  color: var(--ink);
+}
+/* The way back while the side panel is closed. */
+.map-only {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--ln);
+  background: var(--hov);
+  font-size: var(--text-sm);
+}
+.map-only > button {
+  flex: none;
+}
+.map-only > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .map-actions {
   display: flex;
   flex-wrap: wrap;
@@ -7804,4 +7841,498 @@ main > aside.map-panel {
 /* A pinch on a touch screen would enlarge the whole window. */
 html {
   touch-action: pan-x pan-y;
+}
+
+/* ===== Idea board ===== */
+section.idea-board {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  align-self: stretch;
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  overflow: hidden;
+}
+section.idea-board .view-toolbar.page-strip {
+  flex: none;
+  margin: 0;
+}
+.idea-board .idea-add {
+  margin-left: auto;
+}
+.idea-board .view-toolbar .toolbar-new {
+  margin-left: 0;
+}
+.idea-add .toolbar-panel {
+  right: 0;
+  left: auto;
+  min-width: 180px;
+}
+/* The board is a writing sheet that notes lie on. */
+.idea-sheet {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  margin: 18px 22px 22px;
+  border: 1px solid color-mix(in srgb, var(--ln), var(--mut) 30%);
+  border-radius: var(--radius-md);
+  background: var(--ctl);
+  box-shadow: var(--sh);
+  overflow: hidden;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.idea-sheet::after {
+  content: '';
+  position: absolute;
+  inset: 6px;
+  z-index: 3;
+  border: 1px solid color-mix(in srgb, var(--ln), var(--ctl) 35%);
+  border-radius: var(--radius-xs);
+  pointer-events: none;
+}
+.idea-sheet:focus {
+  outline: none;
+}
+.idea-sheet:focus-visible {
+  border-color: var(--acc);
+}
+.idea-sheet.grab {
+  cursor: grab;
+}
+.idea-sheet.panning,
+.idea-sheet.moving,
+.idea-sheet.moving .idea {
+  cursor: grabbing;
+}
+.idea-hint {
+  position: absolute;
+  top: 38%;
+  left: 0;
+  right: 0;
+  margin: 0;
+  color: var(--mut);
+  text-align: center;
+  pointer-events: none;
+}
+.idea-world {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 0;
+  transform-origin: 0 0;
+  font: var(--text-md) / 1.42 var(--font-ui);
+}
+.idea-world > svg {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1px;
+  height: 1px;
+  overflow: visible;
+  pointer-events: none;
+}
+.idea {
+  position: absolute;
+  box-sizing: border-box;
+  padding: 10px 13px 11px;
+  border: 1px solid color-mix(in srgb, var(--ln), var(--mut) 40%);
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--side) 45%, var(--ctl));
+  box-shadow: 0 1px 3px rgba(42, 36, 32, 0.1);
+  color: var(--ink);
+  cursor: default;
+}
+.idea.tint {
+  border-color: color-mix(in srgb, var(--c) 55%, var(--ctl));
+  background: color-mix(in srgb, var(--c) 17%, var(--ctl));
+}
+[data-theme='dark'] .idea {
+  background: color-mix(in srgb, var(--ink) 7%, var(--ctl));
+}
+[data-theme='dark'] .idea.tint {
+  border-color: color-mix(in srgb, var(--c) 80%, var(--ink));
+  background: color-mix(in srgb, var(--c) 34%, var(--ctl));
+}
+.idea:focus {
+  outline: none;
+}
+.idea.selected,
+.idea.target,
+[data-theme='dark'] .idea.selected,
+[data-theme='dark'] .idea.target {
+  border-color: var(--acc);
+  box-shadow: 0 0 0 1px var(--acc);
+}
+.idea-title,
+.idea-text {
+  overflow-wrap: anywhere;
+}
+.idea-title {
+  min-height: 1.42em;
+  font-weight: 600;
+  text-align: center;
+  text-wrap: balance;
+}
+.idea-text {
+  white-space: pre-wrap;
+}
+.idea-title + .idea-text {
+  margin-top: 2px;
+}
+.idea.one .idea-title {
+  font-weight: 400;
+}
+/* Writing in a note looks like the note: the same words in the same place. */
+.idea .comment-text {
+  min-height: 1.42em;
+  color: inherit;
+  font: inherit;
+  text-wrap: wrap;
+  user-select: text;
+  -webkit-user-select: text;
+}
+.idea .comment-text[hidden] {
+  display: none;
+}
+.idea .comment-text.idea-title {
+  font-weight: 600;
+}
+.idea.one .comment-text.idea-title {
+  font-weight: 400;
+}
+/* The first click on a note takes hold of it. Its links open once it is selected. */
+.idea .wl {
+  cursor: inherit;
+}
+.idea.selected .wl,
+.idea .comment-text .wl {
+  cursor: pointer;
+}
+/* An entry's card: its type over its name. */
+.idea-kind {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 2px;
+  color: var(--mut);
+  font-size: var(--text-xs);
+}
+.idea-kind svg,
+.idea-turn svg {
+  width: 15px;
+  height: 15px;
+  fill: none;
+  stroke: var(--type, var(--mut));
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.idea.entry .idea-title {
+  font: 700 18px/1.25 var(--font-display);
+}
+.idea.gone {
+  opacity: 0.6;
+}
+.idea.picture {
+  padding: 5px;
+}
+.idea.picture img {
+  display: block;
+  width: 100%;
+  border-radius: 3px;
+  object-fit: cover;
+  pointer-events: none;
+}
+.idea.picture .idea-title {
+  padding: 5px 6px 3px;
+  font-weight: 400;
+}
+.idea-missing {
+  padding: 24px 8px;
+  color: var(--mut);
+  text-align: center;
+}
+/* A titled area. Its inside is open board: only the title and the edges take hold of it. */
+.idea.area {
+  padding: 0;
+  background: color-mix(in srgb, var(--side) 40%, transparent);
+  box-shadow: none;
+  pointer-events: none;
+}
+.idea.area.tint {
+  background: color-mix(in srgb, var(--c) 7%, transparent);
+}
+.idea-area-title {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 35px;
+  padding: 6px 14px 4px;
+  pointer-events: auto;
+}
+.idea.area .idea-title {
+  flex: 1;
+  font: 600 var(--text-lg) / 1.3 var(--font-label);
+}
+.idea-edge {
+  position: absolute;
+  pointer-events: auto;
+}
+.idea-edge.l,
+.idea-edge.r {
+  top: 0;
+  bottom: 0;
+  left: -4px;
+  width: 9px;
+}
+.idea-edge.r {
+  right: -4px;
+  left: auto;
+}
+.idea-edge.b {
+  right: 0;
+  bottom: -4px;
+  left: 0;
+  height: 9px;
+}
+/* Lines */
+.idea-line {
+  fill: none;
+  stroke: var(--mut);
+  stroke-width: 1.8;
+}
+.idea-line.dashed {
+  stroke-dasharray: 8 6;
+}
+.idea-line.dotted {
+  stroke-width: 2.4;
+  stroke-dasharray: 0.1 6.5;
+  stroke-linecap: round;
+}
+.idea-line.tint {
+  stroke: var(--c);
+}
+.idea-line.drawing {
+  stroke: var(--acc);
+}
+.idea-arrow {
+  fill: var(--mut);
+}
+.idea-arrow.tint {
+  fill: var(--c);
+}
+[data-theme='dark'] .idea-line.tint {
+  stroke: color-mix(in srgb, var(--c) 65%, var(--ink));
+}
+[data-theme='dark'] .idea-arrow.tint {
+  fill: color-mix(in srgb, var(--c) 65%, var(--ink));
+}
+.idea-glow {
+  stroke: var(--acc);
+  stroke-opacity: 0.22;
+  stroke-width: 9;
+  stroke-linecap: round;
+}
+.idea-hit {
+  stroke: transparent;
+  stroke-width: var(--hit, 16px);
+  pointer-events: stroke;
+}
+.idea-label {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  max-width: 180px;
+  padding: 0 6px;
+  border-radius: var(--radius-sm);
+  background: var(--ctl);
+  color: var(--ink);
+  font-size: var(--text-sm);
+  text-align: center;
+  white-space: nowrap;
+}
+.idea-label.in-area {
+  background: color-mix(in srgb, var(--side) 40%, var(--ctl));
+}
+.idea-label.in-area.tint {
+  background: color-mix(in srgb, var(--c) 7%, var(--ctl));
+}
+input.idea-label {
+  width: 130px;
+  height: 26px;
+  border: 1px solid var(--acc);
+}
+/* What shows over the selected note or line keeps its size at every zoom. */
+.idea-over {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+}
+.idea-over > * {
+  pointer-events: auto;
+}
+.idea-dot,
+.idea-size {
+  position: absolute;
+  box-sizing: border-box;
+}
+.idea-dot {
+  width: 11px;
+  height: 11px;
+  margin: -5.5px;
+  border: 1.5px solid var(--acc);
+  border-radius: 50%;
+  background: var(--ctl);
+  cursor: crosshair;
+}
+.idea-dot.full {
+  background: var(--acc);
+}
+.idea-dot::before,
+.idea-size::before {
+  content: '';
+  position: absolute;
+  inset: -7px;
+}
+.idea-size {
+  width: 9px;
+  height: 9px;
+  margin: -5px;
+  border: solid var(--acc);
+  border-width: 0 2px 2px 0;
+  cursor: nwse-resize;
+}
+.idea-frame {
+  position: absolute;
+  box-sizing: border-box;
+  border: 1px solid var(--acc);
+  background: color-mix(in srgb, var(--acc) 8%, transparent);
+}
+.idea-bar {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  padding: 5px 7px;
+  border: 1px solid var(--ln);
+  border-radius: var(--radius-md);
+  background: var(--ctl);
+  box-shadow: var(--shadow-pop);
+  white-space: nowrap;
+}
+.idea-bar button:not(.idea-swatch) {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  height: 28px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--ink);
+  font-size: var(--text-sm);
+}
+.idea-bar button:not(.idea-swatch):hover {
+  background: var(--hov);
+}
+.idea-bar button.on:not(.idea-swatch) {
+  background: var(--sel);
+}
+.idea-bar .chev {
+  color: var(--mut);
+  font-size: var(--text-2xs);
+}
+.idea-bar svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.idea-bar svg.wide {
+  width: 30px;
+}
+.idea-rule {
+  width: 1px;
+  height: 20px;
+  margin: 0 6px;
+  background: var(--ln);
+}
+.idea-swatch {
+  flex: none;
+  box-sizing: border-box;
+  width: 19px;
+  height: 19px;
+  margin: 0 2px;
+  padding: 0;
+  border: 1px solid color-mix(in srgb, var(--c, var(--mut)) 80%, var(--ink));
+  border-radius: 50%;
+  background: var(--c, var(--ctl));
+}
+.idea-bar .idea-swatch.on {
+  border-color: color-mix(in srgb, var(--c, var(--mut)) 80%, var(--ink));
+  background: var(--c, var(--ctl));
+  box-shadow:
+    0 0 0 2px var(--ctl),
+    0 0 0 3.5px var(--ink);
+}
+.idea-turn {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+/* Names for colors, and the key that lists them. */
+.idea-color-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 6px;
+}
+.idea-color-row input {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+}
+.idea-key {
+  position: absolute;
+  bottom: 16px;
+  left: 18px;
+  z-index: 4;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  max-width: calc(100% - 200px);
+  padding: 4px 10px;
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--ctl) 88%, transparent);
+  color: var(--ink);
+  font-size: var(--text-xs);
+  pointer-events: none;
+}
+.idea-key[hidden] {
+  display: none;
+}
+.idea-key span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.idea-key i {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--c);
+}
+.idea-sheet .map-zoom {
+  right: 18px;
+  bottom: 18px;
 }

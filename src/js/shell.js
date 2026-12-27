@@ -15,6 +15,7 @@ function goToRecord(x) {
     return render();
   }
   if (x.type === 'task') return openTask(x.id);
+  if (x.type === 'idea') return openIdea(x.id);
   if (x.type === 'event') {
     view = 'Timeline';
     uiState.ev = x.id;
@@ -134,6 +135,7 @@ function render() {
     if (MENU_SCREENS.has(view) && !MENU_SCREENS.has(lastView)) backTo = lastView;
     // The mind map always opens for looking, with nothing to drag by accident.
     if (lastView === MAP_VIEW) mapState().editing = false;
+    if (lastView === IDEA_VIEW) finishIdea();
     // Revisit's Back button returns to the page it was opened from.
     if (view === 'Revisit' && lastView && !MENU_SCREENS.has(lastView)) uiState.revisitFrom = lastView;
     lastView = view;
@@ -169,6 +171,7 @@ function render() {
     Search: searchView,
     Timeline: timelineView,
     'Mind map': mindMapView,
+    'Idea board': ideaBoardView,
     Trash: trashView,
     Pages: pageView,
     Templates: templatesView,
@@ -334,7 +337,7 @@ function showKeys() {
         ['Enter', 'Edit the selected entry on the mind map'],
         ['Shift+\u2190 \u2191 \u2192 \u2193', 'Move the selected entry while editing the map\u2019s layout'],
         ['+, - and 0', 'Zoom the mind map in or out, or fit it all in'],
-        ['Ctrl+mouse wheel', 'Zoom the mind map (or pinch on a trackpad)'],
+        ['Ctrl+mouse wheel', 'Zoom the mind map or the idea board (or pinch on a trackpad)'],
         ['Ctrl+= and Ctrl+-', 'Zoom in or out'],
         ['Ctrl+0', 'Actual size']
       ]
@@ -342,14 +345,34 @@ function showKeys() {
     [
       'Writing',
       [
-        ['Ctrl+N', 'New scene, or a new entry, event or task on those screens (a menu on the mind map)'],
+        [
+          'Ctrl+N',
+          'New scene, or a new entry, event or task on those screens (a note on the idea board, a menu on the mind map)'
+        ],
         ['Ctrl+Shift+N', 'New chapter'],
         ['Ctrl+Shift+U', 'Unassign the scene from its chapter'],
         ['@', 'Link to an entry, or fill in a name in a title'],
         ['Ctrl+Shift+M', 'Add a comment'],
         ['Ctrl+Shift+R', 'Flag the selected text to revisit'],
         ['Ctrl+Enter', 'Save and close a revisit note'],
-        ['Ctrl+Shift+F', 'Insert a footnote']
+        ['Ctrl+Shift+F', 'Insert a footnote'],
+        ['Ctrl+Shift+P', 'Send the selected text to the idea board']
+      ]
+    ],
+    [
+      'Idea board',
+      [
+        ['Double-click', 'Add a note, or write in one'],
+        ['\u2190 \u2191 \u2192 \u2193', 'Go to the nearest note'],
+        ['Enter', 'Write in the selected note, or open an entry\u2019s card'],
+        ['Ctrl+Enter', 'Make a new note connected to this one'],
+        ['Ctrl+\u2190 \u2191 \u2192 \u2193', 'Move the selected notes'],
+        ['L', 'Select the selected note\u2019s lines, one after another'],
+        ['Shift+click, or drag a box', 'Select several notes'],
+        ['Ctrl+A', 'Select everything on the board'],
+        ['Delete', 'Delete the selected notes or line'],
+        ['Space and drag', 'Move around the board'],
+        ['+, - and 0', 'Zoom in or out, or fit it all in']
       ]
     ],
     [
@@ -543,6 +566,7 @@ function menus() {
       '-',
       ['Link to entry\u2026', '@', insertLink, off],
       ['Insert image\u2026', '', insertImageMenu, !canInsertImage()],
+      ['Send to idea board', 'Ctrl+Shift+P', sendToIdeas, !canSendToIdeas()],
       '-',
       [
         'Add comment',

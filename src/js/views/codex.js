@@ -586,7 +586,7 @@ function trashView(main) {
         h(
           'div',
           {},
-          h('strong', {}, x.name),
+          h('strong', {}, nameOf(x)),
           h('br'),
           h(
             'small',

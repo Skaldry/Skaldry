@@ -395,7 +395,7 @@ test('the rail lists every view, opens them, and Ctrl+number jumps', async () =>
   // The rail is always there. Expanded, it names each view under Planning, Manuscript and Memory.
   const rail = () => t.q('.rail > :not(.rail-foot), .rail-foot > *').map(b => b.getAttribute('aria-label') || b.textContent || b.className);
   assert.ok(t.q('.rail.open').length, 'expanded to start');
-  assert.deepEqual(rail(), ['Planning', 'Board', 'Outline', 'Timeline', 'Tasks', 'Manuscript', 'Write', 'Free write', 'Memory', 'Characters', 'Plots', 'Locations', 'World notes', 'Knowledge', 'Research', 'Mind map', 'rail-spacer', 'Trash', 'Collapse']);
+  assert.deepEqual(rail(), ['Planning', 'Board', 'Outline', 'Timeline', 'Tasks', 'Idea board', 'Manuscript', 'Write', 'Free write', 'Memory', 'Characters', 'Plots', 'Locations', 'World notes', 'Knowledge', 'Research', 'Mind map', 'rail-spacer', 'Trash', 'Collapse']);
   assert.equal(t.q('.rail .rail-button[aria-label="Tasks"] .rail-label')[0].textContent, 'Tasks', 'each icon has its name');
   t.q('.rail .rail-button[aria-label="Free write"]')[0].click();
   assert.equal(t.ev('view'), 'Free write');
@@ -421,7 +421,7 @@ test('the rail lists every view, opens them, and Ctrl+number jumps', async () =>
   assert.ok(t.ev('prefs.rcol') && !t.q('.rail.open').length, 'collapsed: icons alone');
   assert.ok(!t.q('.rail .rail-label, .rail .rail-heading').length, 'no names when collapsed');
   assert.ok(t.q('main > nav.binder:not(.hide) [data-id]').length, 'the list stays beside the collapsed rail');
-  assert.deepEqual(rail(), ['Board', 'Outline', 'Timeline', 'Tasks', 'rail-divider', 'Write', 'Free write', 'rail-divider', 'Characters', 'Plots', 'Locations', 'World notes', 'Knowledge', 'Research', 'Mind map', 'rail-spacer', 'Trash', 'Expand']);
+  assert.deepEqual(rail(), ['Board', 'Outline', 'Timeline', 'Tasks', 'Idea board', 'rail-divider', 'Write', 'Free write', 'rail-divider', 'Characters', 'Plots', 'Locations', 'World notes', 'Knowledge', 'Research', 'Mind map', 'rail-spacer', 'Trash', 'Expand']);
   // Collapsed, a Memory icon opens its list and the rail stays collapsed.
   t.q('.rail .rail-button[aria-label="Plots"]')[0].click();
   assert.equal(t.ev('view'), 'Plots');
@@ -2861,7 +2861,7 @@ test('body text sits with the headings in the selection bar and the right-click 
   t.q('.selection-bar button')[6].click();
   assert.deepEqual([...t.ev('done')], ['formatBlock false div']);
   select(); rightClick();
-  assert.deepEqual(items().slice(4), ['Heading 1', 'Heading 2', 'Body text', 'Add comment', 'Flag for revisit']);
+  assert.deepEqual(items().slice(4), ['Heading 1', 'Heading 2', 'Body text', 'Add comment', 'Flag for revisit', 'Send to idea board']);
   t.ev("closeContextMenu(); view='Characters'; uiState.Characters=N; render()"); select(); rightClick();
   assert.deepEqual(items().slice(4), ['Heading 1', 'Heading 2', 'Body text'], 'an entry has them too, without the scene tools');
   // A word the right-click itself selected is left to the system menu, with its spelling suggestions.
@@ -3104,7 +3104,7 @@ test('right-click menus start with Cut, Copy, Paste and Select all, then Skaldry
     pick = (a, b) => t.ev(`(() => { const n = document.querySelector('.prose[data-sid]'), w = document.createTreeWalker(n, NodeFilter.SHOW_TEXT), x = w.nextNode(), r = document.createRange(); r.setStart(x, ${a}); r.setEnd(x, ${b}); const s = getSelection(); s.removeAllRanges(); s.addRange(r); })()`);
   pick(5, 9);
   open();
-  assert.deepEqual(items(), ['Cut', 'Copy', 'Paste', 'Select all', '-', 'Heading 1', 'Heading 2', 'Body text', '-', 'Add comment', 'Flag for revisit']);
+  assert.deepEqual(items(), ['Cut', 'Copy', 'Paste', 'Select all', '-', 'Heading 1', 'Heading 2', 'Body text', '-', 'Add comment', 'Flag for revisit', 'Send to idea board']);
   assert.deepEqual(['Cut', 'Copy', 'Paste', 'Select all'].map(l => btn(l).querySelector('kbd').textContent), ['Ctrl+X', 'Ctrl+C', 'Ctrl+V', 'Ctrl+A']);
   assert.ok(!btn('Cut').disabled && !btn('Copy').disabled, 'Cut and Copy work on the selection');
   btn('Copy').click();
@@ -3141,7 +3141,7 @@ test('right-click menus start with Cut, Copy, Paste and Select all, then Skaldry
   fw.innerHTML = '<p>Before. Nora found the key. After.</p>';
   t.ev(`(() => { const n = document.querySelector('.prose.free-write p').firstChild, r = document.createRange(); r.setStart(n, 8); r.setEnd(n, 27); const s = getSelection(); s.removeAllRanges(); s.addRange(r); })()`);
   fw.querySelector('p').dispatchEvent(new t.w.MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 5, clientY: 5 }));
-  assert.deepEqual(items(), ['Cut', 'Copy', 'Paste', 'Select all', '-', 'Heading 1', 'Heading 2', 'Body text', '-', 'Make scene from selection\u2026']);
+  assert.deepEqual(items(), ['Cut', 'Copy', 'Paste', 'Select all', '-', 'Heading 1', 'Heading 2', 'Body text', '-', 'Make scene from selection\u2026', 'Send to idea board']);
 });
 test('the app may read text from the clipboard, and nothing more (#56)', async () => {
   const read = f => require('fs').readFileSync(require('path').join(__dirname, '..', 'src-tauri', f), 'utf8');
@@ -4250,11 +4250,19 @@ test('The mind map: selecting, filters, zoom and keys (#38)', async () => {
   node(t.w.P).click(); assert.deepEqual(names('.map-panel h4, .map-panel .mention-name'), ['Contains', 'The torn pages']);
   node(t.w.L).click(); assert.ok(/No connections yet/.test(t.q('.map-panel')[0].textContent)); assert.equal(names('.map-actions button').join(), 'Open page');
   // One entry with its connections, and back.
-  node(t.w.T).click(); t.q('.map-actions button')[1].click();
-  assert.deepEqual(names('.map-name').sort(), ['Gull Point', 'Nora Bell', 'Tomas Reed']); assert.equal(names('.map-actions button').join(), 'Open page');
+  node(t.w.T).click(); press('+'); const was = JSON.stringify(t.ev('mapState().at')); t.q('.map-focus')[0].click(); assert.equal(t.ev('mapState().at'), null);
+  assert.deepEqual(names('.map-name').sort(), ['Gull Point', 'Nora Bell', 'Tomas Reed']); assert.deepEqual(names('.map-focus'), ['\u2190 Back to full map']); assert.equal(t.q('.map-only').length, 0);
   node(t.w.N).click(); t.q('.map-panel .mention-name').find(x => x.textContent === 'Mrs. Abbot').click();
   assert.deepEqual(names('.map-name').sort(), ['Mrs. Abbot', 'Nora Bell']); assert.equal(picked(), t.w.A);
-  t.q('.filter-chip button')[0].click(); assert.equal(t.q('.map-node').length, 8);
+  assert.equal(t.ev("findMatches('connections').length"), 0);
+  // Back goes to the zoom and place from before, also after walking on to other entries. Esc does the same.
+  assert.deepEqual(names('.map-focus'), ['\u2190 Back to full map']); t.q('.map-panel .mention-name').find(x => x.textContent === 'Nora Bell').click();
+  assert.deepEqual(names('.map-focus'), ['\u2190 Back to full map', 'Show only its connections']); assert.equal(names('.map-around strong').join(), 'Mrs. Abbot');
+  // With the side panel closed, the way back is above the map.
+  t.ev('setSide(false)'); assert.equal(names('.map-only button').join(), '\u2190 Back to full map'); t.ev('setSide(true)'); assert.equal(t.q('.map-only').length, 0);
+  t.q('.map-focus')[0].click(); assert.equal(t.q('.map-node').length, 8); assert.deepEqual(names('.map-focus'), ['Show only its connections']); assert.equal(JSON.stringify(t.ev('mapState().at')), was);
+  node(t.w.N).click(); t.q('.map-focus')[0].click(); assert.ok(t.q('.map-node').length < 8); press('Escape'); assert.equal(picked(), null); assert.deepEqual(names('.map-focus'), ['\u2190 Back to full map']);
+  t.q('.map-focus')[0].focus(); press('Escape'); assert.equal(t.q('.map-focus').length, 0); assert.equal(t.q('.map-node').length, 8); assert.equal(JSON.stringify(t.ev('mapState().at')), was); press('0');
   // Types, and entries without a line.
   tick('Plots'); assert.equal(t.q('.map-node').length, 6); assert.ok(names('.toolbar-button').some(x => x.startsWith('Show: 4 types')));
   tick('Entries with no connections'); assert.equal(t.q('.map-node').length, 5); tick('Entries with no connections');
@@ -4399,6 +4407,193 @@ test('The mind map adds and edits entries in its panel (#38)', async () => {
   t.q('.map-actions button')[0].click(); assert.equal(t.ev('view'), 'Timeline'); assert.equal(t.q('.timeline-event .event-when').length, 2);
   // On an empty map too.
   t.ev("Object.values(records).forEach(x => { x.trashed = 1; }); goView('Mind map')"); add('Character'); assert.equal(t.q('.map-node').length, 1); assert.ok(title());
+  assert.deepEqual(t.errors, []);
+});
+// --- the idea board (#74) ---
+const boardTools = t => {
+  const press = (el, type, x, y, o = {}) => el.dispatchEvent(new t.w.MouseEvent(type, { bubbles: true, cancelable: true, clientX: x, clientY: y, button: 0, ...o })),
+    note = name => t.q('.idea').find(x => x.textContent.includes(name) ),
+    key = (k, o = {}) => (t.w.document.activeElement || t.w.document.body).dispatchEvent(new t.w.KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true, ...o })),
+    write = (el, text) => { el.focus(); if ('value' in el) el.value = text; else el.innerHTML = t.ev('commentHtml')(text); el.dispatchEvent(new t.w.Event('input', { bubbles: true })); },
+    drag = (el, from, to, o) => { press(el, 'pointerdown', ...from, o); press(t.w, 'pointermove', (from[0] + to[0]) / 2, (from[1] + to[1]) / 2, o); press(t.w, 'pointermove', ...to, o); press(t.w, 'pointerup', ...to, o); },
+    tool = label => t.q('.idea-bar button').find(b => b.getAttribute('aria-label') === label),
+    add = (x, y, title, text) => {
+      press(t.q('.idea-sheet')[0], 'dblclick', x, y); write(t.q('.comment-text.idea-title')[0], title);
+      if (text) { key('Enter'); write(t.q('.comment-text.idea-text')[0], text); }
+      key('Escape'); return t.ev('ideaState().sel[0]');
+    };
+  return { press, note, key, write, drag, tool, add, box: id => t.ev(`ideaBox('${id}')`), lines: () => JSON.parse(t.ev('JSON.stringify(drawnLines().map(l=>[ideaName(records[l.from]),ideaName(records[l.j.to])]))')), names: () => [...t.ev('ideas().map(ideaName)')].sort() };
+};
+const openIdeas = async (opts = {}) => {
+  const t = boot({ files: opts.files || project(), project: '/home/u/Book' }); await t.ready();
+  Object.defineProperty(t.w.HTMLElement.prototype, 'isContentEditable', { configurable: true, get() { return !!this.closest('[contenteditable="true"]'); } });
+  t.ev("goView('Idea board')"); return Object.assign(t, boardTools(t));
+};
+test('The idea board: notes go where you put them, are saved as files and come back (#74)', async () => {
+  const files = project(), t = await openIdeas({ files });
+  assert.ok(!t.q('.idea-hint')[0].hidden); const before = Object.keys(files).length;
+  const a = t.add(400, 220, 'Three pages torn out', 'Who had the key?');
+  assert.ok(t.q('.idea-hint')[0].hidden); assert.deepEqual([t.box(a).x, t.box(a).y], [300, 200]);
+  assert.equal(t.note('Three pages').querySelector('.idea-title').textContent, 'Three pages torn out'); assert.equal(t.note('Three pages').querySelector('.idea-text').textContent, 'Who had the key?');
+  // A note left empty is gone again, with nothing for Undo to take back.
+  t.press(t.q('.idea-sheet')[0], 'dblclick', 800, 500); assert.equal(t.q('.idea').length, 2); t.key('Escape'); assert.equal(t.q('.idea').length, 1); assert.equal(t.ev('ideaState().undo.length'), 1);
+  t.drag(t.note('Three pages'), [400, 220], [460, 300]); assert.deepEqual([t.box(a).x, t.box(a).y], [360, 280]);
+  await t.wait(1600);
+  const file = files['/home/u/Book/ideas/Three pages torn out.md']; assert.ok(/type: "idea"/.test(file) && /\nx: 360\n/.test(file) && /\nWho had the key\?\n$/.test(file), file);
+  assert.equal(Object.keys(files).filter(f => /\/ideas\/.*\.md$/.test(f)).length, 1); assert.ok(Object.keys(files).length > before);
+  // A file with no place, put there by hand, shows up without being changed.
+  files['/home/u/Book/ideas/By hand.md'] = 'Words from another program.';
+  const again = await openIdeas({ files }); assert.deepEqual(again.names(), ['By hand', 'Three pages torn out']); assert.deepEqual([again.box(a).x, again.box(a).y], [360, 280]); assert.equal(files['/home/u/Book/ideas/By hand.md'], 'Words from another program.');
+  assert.deepEqual([...t.errors, ...again.errors], []);
+});
+test('The idea board: lines snap to notes, follow them and can be changed (#74)', async () => {
+  const files = project(), t = await openIdeas({ files }), a = t.add(300, 200, 'The lamp'), b = t.add(800, 200, 'The coal boat'), c = t.add(800, 500, 'The storm');
+  t.press(t.note('The lamp'), 'pointerdown', 300, 200); t.press(t.w, 'pointerup', 300, 200); assert.equal(t.q('.idea-dot').length, 4);
+  const dot = side => t.q('.idea-dot').find(d => d.dataset.side === side);
+  t.drag(dot('r'), [400, 202], [790, 205]); assert.deepEqual(t.lines(), [['The lamp', 'The coal boat']]);
+  const line = () => t.ev('JSON.parse(JSON.stringify(findJoin(ideaState().line)))');
+  assert.equal(line().a, 'r'); t.tool('Dashed line').click(); assert.equal(line().style, 'dashed'); t.tool('Blue').click(); assert.equal(line().color, '#45597e');
+  t.tool('Arrows').click(); t.q('.ctx button').find(x => /at the end/.test(x.textContent)).click(); assert.equal(line().arrow, 'end'); assert.equal(t.q('.idea-arrow').length, 1);
+  t.tool('Label').click(); t.write(t.q('input.idea-label')[0], 'causes'); t.key('Enter'); assert.equal(t.q('span.idea-label')[0].textContent, 'causes');
+  const x1 = t.q('.idea-line')[0].getAttribute('x2'); t.drag(t.note('The coal boat'), [800, 200], [860, 260]); assert.equal(+t.q('.idea-line')[0].getAttribute('x2') - x1 > 50, true);
+  // Its end moves to another note. Dropped on nothing, it stays.
+  const pick = () => t.press(t.q('.idea-hit')[0], 'pointerdown', 600, 210); pick(); t.press(t.w, 'pointerup', 600, 210);
+  const end = w => t.q('.idea-dot').find(d => d.dataset.end === w);
+  t.drag(end('b'), [760, 260], [500, 640]); assert.deepEqual(t.lines(), [['The lamp', 'The coal boat']]);
+  t.drag(end('b'), [760, 260], [800, 500]); assert.deepEqual(t.lines(), [['The lamp', 'The storm']]); assert.equal(line().label, 'causes');
+  t.drag(end('a'), [400, 202], [860, 262]); assert.deepEqual(t.lines(), [['The coal boat', 'The storm']]); assert.equal(line().style, 'dashed');
+  // A line let go on an empty spot makes a note there, already connected.
+  t.press(t.note('The storm'), 'pointerdown', 800, 500); t.press(t.w, 'pointerup', 800, 500); t.drag(dot('l'), [700, 502], [400, 520]); t.write(t.q('.comment-text.idea-title')[0], 'Nine days'); t.key('Escape');
+  assert.ok(t.lines().some(l => l.join() === 'The storm,Nine days')); assert.equal(t.lines().length, 2);
+  // Ctrl+Enter does the same from the keyboard. Left empty, neither the note nor its line stays.
+  t.key('Enter', { ctrlKey: true }); assert.equal(t.lines().length, 3); t.key('Escape'); assert.equal(t.lines().length, 2);
+  await t.wait(1600); const again = await openIdeas({ files }); assert.deepEqual(again.lines(), t.lines());
+  // A note in the Trash takes its lines along and brings them back.
+  t.ev(`selectIdeas(['${c}'])`); t.key('Delete'); assert.equal(t.lines().length, 0); assert.ok(t.ev(`records['${c}'].trashed`)); t.ev(`restore(records['${c}'])`); assert.equal(t.lines().length, 2);
+  assert.ok(a && b); assert.deepEqual([...t.errors, ...again.errors], []);
+});
+test('The idea board: every change can be undone and redone (#74)', async () => {
+  const t = await openIdeas(), a = t.add(300, 200, 'The lamp', 'Broken?'), b = t.add(700, 200, 'The boat');
+  const shot = () => t.ev("JSON.stringify(ideas().map(x=>{const {rev,edited,created,...r}=x;return Object.keys(r).sort().map(k=>[k,r[k]])}).sort((p,q)=>JSON.stringify(p)<JSON.stringify(q)?-1:1))"), shots = [shot()];
+  const did = fn => { fn(); shots.push(shot()); assert.notEqual(shots[shots.length - 1], shots[shots.length - 2]); };
+  did(() => t.drag(t.note('The lamp'), [300, 200], [340, 260]));
+  did(() => t.tool('Red').click());
+  did(() => { t.ev(`selectIdeas(['${a}','${b}'])`); t.tool('Teal').click(); });
+  did(() => t.drag(t.note('The boat'), [700, 200], [740, 230]));
+  did(() => { t.ev(`paintIdeas(addIdeaJoin('${a}',{to:'${b}'}))`); });
+  did(() => { t.ev(`editIdea('${b}')`); t.write(t.q('.comment-text.idea-title')[0], 'The coal boat'); t.key('Escape'); });
+  did(() => { t.ev(`selectIdeas(['${a}','${b}'])`); t.key('Delete'); });
+  for (let i = shots.length - 2; i >= 0; i--) { t.ev("undoRedo('undo')"); assert.equal(shot(), shots[i], 'undo ' + i); }
+  for (let i = 1; i < shots.length; i++) { t.ev("undoRedo('redo')"); assert.equal(shot(), shots[i], 'redo ' + i); }
+  // Undoing the note itself puts it in the Trash. Its words are never thrown away.
+  for (let i = 0; i < 20; i++) t.ev("undoRedo('undo')"); assert.equal(t.q('.idea').length, 0); assert.equal(t.ev(`records['${a}'].text`), 'Broken?'); assert.ok(t.ev(`!!records['${a}'].trashed`));
+  // Holding an arrow key down is one step.
+  t.ev("undoRedo('redo')"); t.ev(`selectIdeas(['${a}'],true)`); const x = t.box(a).x, steps = t.ev('ideaState().undo.length'); for (let i = 0; i < 5; i++) t.key('ArrowRight', { ctrlKey: true });
+  assert.equal(t.box(a).x, x + 50); assert.equal(t.ev('ideaState().undo.length'), steps + 1); t.ev("undoRedo('undo')"); assert.equal(t.box(a).x, x);
+  assert.deepEqual(t.errors, []);
+});
+test('The idea board: a note becomes any record and stays as its card (#74)', async () => {
+  const t = await openIdeas(), words = t.ev('total()');
+  for (const [type, label] of [['scene', 'Scene'], ['chapter', 'Chapter'], ['char', 'Character'], ['plot', 'Plot'], ['place', 'Location'], ['note', 'World Note'], ['fact', 'Fact'], ['event', 'Event'], ['task', 'Task']]) {
+    const id = t.add(400, 200, 'Idea for ' + type, 'Say *why* it matters.'); t.tool('Turn into').click(); t.q('.ctx button').find(b => b.textContent === label).click();
+    const made = t.ev(`records[records['${id}'].ref]`); assert.equal(made.type, type); assert.equal(made.name, 'Idea for ' + type); assert.equal(t.ev('view'), 'Idea board');
+    if (type === 'scene' || type === 'chapter') assert.equal(made.synopsis, 'Say *why* it matters.');
+    else assert.equal(t.ev(`plainText(records['${made.id}'].text).split('\\n')[0]`), 'Say *why* it matters.', type);
+    assert.equal(t.note('Idea for ' + type).querySelector('.idea-kind').textContent, label); assert.equal(t.ev('namingId'), null);
+    // Taking the card off the board leaves the record alone, and so does undoing that.
+    t.key('Delete'); assert.ok(!t.ev(`records['${made.id}'].trashed`)); assert.equal(t.ev(`!!records['${id}']`), false); t.ev("undoRedo('undo')"); assert.equal(t.ev(`records['${id}'].ref`), made.id);
+    t.ev("undoRedo('undo')"); assert.ok(t.ev(`records['${made.id}'].trashed`)); assert.equal(t.note('Idea for ' + type).querySelector('.idea-text').textContent, 'Say *why* it matters.');
+    t.ev("undoRedo('redo')"); assert.ok(!t.ev(`records['${made.id}'].trashed`)); t.ev(`dropIdea('${id}'); paintIdeas()`);
+  }
+  assert.equal(t.ev('total()'), words, 'a new scene adds nothing to the manuscript'); assert.equal(t.ev("recordsOf('scene').find(s=>s.name==='Idea for scene').parent"), '');
+  assert.deepEqual(t.errors, []);
+});
+test('The idea board: existing entries, areas, pictures and color names (#74)', async () => {
+  const files = project(), t = await openIdeas({ files }); t.ev("window.N=createRecord('char',{name:'Nora Bell'}); window.S=createRecord('scene',{name:'Harbor',parent:'',cast:[],text:'The pier.'})");
+  const entry = name => { t.q('.idea-add .menu-choice')[0].click(); t.q('.dialog .plist button').find(b => b.textContent.startsWith(name)).click(); };
+  entry('Nora Bell'); entry('Harbor'); assert.deepEqual(t.names(), ['Harbor', 'Nora Bell']); entry('Nora Bell'); assert.equal(t.q('.idea').length, 2, 'an entry is on the board once');
+  t.ev("setField(N,'name','Nora Bellamy'); paintIdeas()"); assert.ok(t.note('Nora Bellamy'));
+  t.ev("records[N].trashed=1; paintIdeas()"); assert.ok(t.note('in the Trash')); t.ev("delete records[N].trashed; paintIdeas()");
+  t.ev(`selectIdeas([ideas().find(x=>x.ref===S).id],true)`); t.key('Enter'); assert.equal(t.ev('view + uiState.Write'), 'Write' + t.w.S); t.ev("goView('Idea board')");
+  // An area is put around what is selected and moves with it.
+  t.ev("Object.values(records).forEach(x=>{if(x.type==='idea')deleteForever(x.id)}); render()");
+  const a = t.add(300, 300, 'Clue one'), b = t.add(300, 420, 'Clue two'), c = t.add(900, 300, 'Elsewhere'); t.ev(`selectIdeas(['${a}','${b}'])`);
+  t.press(t.note('Clue one'), 'contextmenu', 300, 300); t.q('.ctx button').find(x => /titled area/.test(x.textContent)).click(); t.write(t.q('.comment-text.idea-title')[0], 'Clues'); t.key('Enter');
+  const area = t.ev('ideaState().sel[0]'); assert.equal(t.ev(`records['${area}'].kind`), 'area'); const at = id => [t.box(id).x, t.box(id).y], [pa, pb, pc] = [a, b, c].map(at);
+  t.drag(t.note('Clues').querySelector('.idea-area-title'), [300, 270], [350, 300]); assert.deepEqual([at(a), at(b), at(c)], [[pa[0] + 50, pa[1] + 30], [pb[0] + 50, pb[1] + 30], pc]);
+  t.ev(`selectIdeas(['${area}'],true)`); t.key('Delete'); assert.deepEqual(t.names(), ['Clue one', 'Clue two', 'Elsewhere'], 'deleting an area keeps its notes');
+  // Box select, then one color for all.
+  t.ev('selectIdeas([])'); t.drag(t.q('.idea-sheet')[0], [200, 200], [640, 640]); assert.deepEqual([...t.ev('ideaState().sel')].sort(), [a, b].sort()); t.tool('Plum').click(); assert.deepEqual([a, b, c].map(id => t.ev(`records['${id}'].color`) || ''), ['#74506f', '#74506f', '']);
+  t.press(t.note('Elsewhere'), 'pointerdown', 900, 300, { shiftKey: true }); assert.equal(t.ev('ideaState().sel.length'), 3);
+  // Colors have no names until you give them one.
+  assert.ok(t.q('.idea-key')[0].hidden); const boxes = t.q('.idea-color-row input'); assert.equal(boxes.length, 6); assert.ok(boxes.every(i => !i.value)); assert.ok(t.q('.idea-swatch').filter(s => s.title).every(s => s.title === 'No color'));
+  t.type(boxes[5], 'Clues'); assert.equal(t.q('.idea-key')[0].textContent, 'Clues'); t.ev('render()'); assert.equal(t.q('.idea-color-row input')[5].value, 'Clues'); await t.wait(700);
+  assert.deepEqual(JSON.parse(files['/home/u/Book/skaldry.json']).items.project.ideaColors, { '#74506f': 'Clues' }); t.type(t.q('.idea-color-row input')[5], ''); assert.ok(t.q('.idea-key')[0].hidden); assert.ok(!t.ev("'ideaColors' in records.project"));
+  // Pictures are copied into the project.
+  t.ev("window.Image=function(){this.naturalWidth=800;this.naturalHeight=400;setTimeout(()=>this.onload())}"); await t.ev("addIdeaPicture({type:'image/png',arrayBuffer:async()=>new ArrayBuffer(4)})"); await t.wait(50);
+  const pic = t.ev("ideas().find(x=>x.kind==='picture')"); assert.ok(pic); assert.deepEqual([pic.w, pic.h], [260, 130]); assert.ok(Object.keys(files).some(f => f.includes('/assets/' + pic.asset))); assert.ok(t.q('.idea.picture img').length);
+  t.ev(`selectIdeas(['${pic.id}'],true)`); t.key('Delete'); assert.ok(t.ev(`!!records['${pic.id}'].trashed`)); assert.ok(Object.keys(files).some(f => f.includes('/assets/' + pic.asset)));
+  assert.deepEqual(t.errors, []);
+});
+test('The idea board: Search, Find, Trash, keys and Send to idea board (#74)', async () => {
+  const t = await openIdeas(); t.ev("window.S=createRecord('scene',{name:'Harbor',parent:'',cast:[],text:'Nora **walked** to the pier.\\nThe light at [[Gull Point]] was out.'}); window.N=createRecord('char',{name:'Nora Bell',text:''})");
+  const a = t.add(300, 200, 'Tobacco tin'), b = t.add(700, 200, 'The boat', 'Tobacco again');
+  t.ev("ideas(); changeIdeas(()=>newIdea({name:'Nora Bell',ref:N,x:500,y:500})); changeIdeas(()=>newIdea({kind:'area',x:0,y:0,w:900,h:600})); paintIdeas()");
+  assert.deepEqual([...t.ev("quickSearch('tobacco').map(r=>r.x.name)")].sort(), ['The boat', 'Tobacco tin']); assert.deepEqual([...t.ev("quickSearch('nora bell').map(r=>r.x.type)")], ['char'], 'a card is not a second result');
+  t.ev("uiState.q=''; view='Search'; render()"); assert.ok(t.q('.search-hit button').every(x => x.textContent)); t.ev("closeSheet(); goView('Board')");
+  t.ev(`goToRecord(records['${b}'])`); assert.equal(t.ev('view'), 'Idea board'); assert.equal(t.ev('ideaState().sel[0]'), b); assert.equal(t.ev("findMatches('tobacco').length"), 2); assert.equal(t.ev("findMatches('zoom').length + findMatches('character').length"), 0);
+  // Arrow keys go to the nearest note, Ctrl+A takes everything, Ctrl+N makes a note.
+  t.ev(`selectIdeas(['${b}'],true)`); t.key('ArrowLeft'); assert.equal(t.ev('ideaState().sel[0]'), a); t.key('a', { ctrlKey: true }); assert.equal(t.ev('ideaState().sel.length'), 4);
+  assert.equal(t.ev('newHere()[0]'), 'New note on the board'); t.key('n', { ctrlKey: true }); assert.equal(t.q('.comment-text.idea-title').length, 1);
+  // Leaving the screen ends the writing.
+  t.write(t.q('.comment-text.idea-title')[0], 'Half a thought'); t.ev("goView('Board')"); assert.equal(t.ev('ideaState().editing'), null); assert.ok(t.names().includes('Half a thought')); assert.equal(t.ev('ideaStep'), null);
+  // Selected words from a scene, without formatting. The scene stays as it was.
+  const was = t.ev('records[S].text'); t.ev("openRecord(S); (()=>{const r=document.createRange();r.selectNodeContents(document.querySelector('.prose[data-sid]'));getSelection().removeAllRanges();getSelection().addRange(r)})(); sendToIdeas()");
+  const sent = t.ev('ideas().find(x=>x.src===S)'); assert.deepEqual([sent.name, sent.text], ['Nora walked to the pier.', 'The light at [[Gull Point]] was out.']); assert.equal(t.ev('records[S].text'), was); assert.equal(t.ev('view'), 'Write');
+  t.q('.toast button')[0].click(); assert.equal(t.ev('view + ideaState().sel[0]'), 'Idea board' + sent.id); t.press(t.note('Nora walked'), 'contextmenu', 10, 10); t.q('.ctx button').find(x => x.textContent === 'Go to its scene').click(); assert.equal(t.ev('view + uiState.Write'), 'Write' + t.w.S);
+  // A long passage has no title. Lists still have something to call it.
+  t.ev(`window.L=newIdeaFrom(${JSON.stringify('The harbor master kept two books. '.repeat(8).trim())})`); assert.equal(t.ev('records[L].name'), ''); assert.ok(t.ev('nameOf(records[L])').startsWith('The harbor master')); t.ev("trashRecord(L); view='Trash'; render()"); assert.ok(t.q('.row strong').some(x => x.textContent.startsWith('The harbor master')));
+  // Moving a note or drawing a line is no new version; changing its words is.
+  assert.equal(t.ev(`recordContent({...records['${a}'],x:9,joins:[{id:'q',to:'z'}]})===recordContent(records['${a}'])`), true); assert.equal(t.ev(`recordContent({...records['${a}'],text:'x'})===recordContent(records['${a}'])`), false);
+  assert.deepEqual(t.errors, []);
+});
+test('The idea board: @ links in notes open, follow a rename and count as mentions (#74)', async () => {
+  const files = project(), t = await openIdeas({ files }); t.ev("window.opened=[]; store.openWindow=h=>opened.push(h); window.N=createRecord('char',{name:'Nora Bell',text:''}); window.G=createRecord('place',{name:'Gull Point',text:''})");
+  const wait = () => t.wait(420), id = t.add(300, 200, 'Ask [[Nora Bell]] about the lamp', 'She was at [[Gull Point]].'), x = () => t.ev(`JSON.parse(JSON.stringify(records['${id}']))`);
+  assert.deepEqual([x().name, x().title, x().text], ['Ask Nora Bell about the lamp', 'Ask [[Nora Bell]] about the lamp', 'She was at [[Gull Point]].']);
+  assert.deepEqual(t.note('Nora Bell').querySelectorAll('.wl').length, 2); assert.equal(t.note('Nora Bell').querySelector('.idea-text').textContent, 'She was at Gull Point.');
+  // The @ list in a note's title puts a link in, and offers a new entry like other editors do.
+  t.ev(`selectIdeas(['${id}'],true); editIdea('${id}')`); const box = t.q('.comment-text.idea-title')[0]; box.append(t.w.document.createTextNode(' @Gull'));
+  t.ev("(()=>{const n=document.querySelector('.comment-text.idea-title').lastChild;getSelection().collapse(n,n.data.length);mentionPicker={node:n,at:n.data.indexOf('@'),sel:0};paintMentionPicker()})()"); assert.ok(t.q('.mp button').some(o => o.textContent.startsWith('Gull Point')));
+  t.ev('chooseMention(0)'); assert.equal(x().title, 'Ask [[Nora Bell]] about the lamp [[Gull Point]] '); t.key('Escape'); assert.equal(x().title, 'Ask [[Nora Bell]] about the lamp [[Gull Point]]'); assert.equal(x().name, 'Ask Nora Bell about the lamp Gull Point');
+  // The first click selects the note. A click on a name after that opens it; a drag or a double-click doesn't.
+  t.ev('selectIdeas([])'); const link = () => t.note('Nora Bell').querySelector('.wl'), click = () => { const l = link(); t.press(l, 'pointerdown', 300, 200); t.press(t.w, 'pointerup', 300, 200); t.press(l, 'click', 300, 200); };
+  click(); await wait(); assert.equal(t.w.opened.length, 0); assert.equal(t.ev('ideaState().sel[0]'), id); click(); await wait(); assert.deepEqual([...t.w.opened], ['#' + t.w.N]);
+  t.drag(link(), [300, 200], [360, 240]); await wait(); assert.equal(t.w.opened.length, 1); click(); click(); t.press(link(), 'dblclick', 300, 200); await wait(); assert.equal(t.w.opened.length, 1); assert.equal(t.ev('ideaState().editing'), id);
+  t.press(t.q('.comment-text .wl')[0], 'click', 300, 200); assert.equal(t.w.opened.length, 2, 'while writing it opens as in other editors'); t.key('Escape');
+  t.press(t.note('Nora Bell'), 'contextmenu', 10, 10); t.q('.ctx button').find(b => b.textContent === 'Open “Gull Point”').click(); assert.equal(t.w.opened.length, 3);
+  // Nora's page lists the note, once for the note and never for a card.
+  t.ev("changeIdeas(()=>newIdea({ref:N,x:900,y:500})); goToRecord(records[N])"); const by = t.q('.mention-group').find(g => /Mentioned by/.test(g.textContent)); assert.equal(by.querySelectorAll('.mention-row').length, 1); assert.ok(/Ask Nora Bell about the lamp/.test(by.textContent) && /Idea note/.test(by.textContent)); by.querySelector('.mention-name').click(); assert.equal(t.ev('view + ideaState().sel[0]'), 'Idea board' + id);
+  // Renaming Nora changes the link in the note, on disk and in what Undo brings back.
+  t.ev(`setIdeaAt=(x)=>changeIdeas(()=>setIdea('${id}',{text:x}))`); t.ev("setIdeaAt('Plain.')"); t.ev("records[N].name='Nora Bellamy'; relink('Nora Bell','Nora Bellamy'); records[G].name='Gull Rock'; relink('Gull Point','Gull Rock'); paintIdeas()");
+  assert.equal(x().title, 'Ask [[Nora Bellamy]] about the lamp [[Gull Rock]]'); assert.equal(x().name, 'Ask Nora Bellamy about the lamp Gull Rock'); t.ev("undoRedo('undo')"); assert.equal(x().text, 'She was at [[Gull Rock]].'); assert.equal(t.note('Nora Bellamy').querySelectorAll('.wl.miss').length, 0);
+  await t.wait(1600); const file = files['/home/u/Book/ideas/Ask Nora Bellamy about the lamp Gull Rock.md']; assert.ok(/title: "Ask \[\[Nora Bellamy\]\]/.test(file) && /\nShe was at \[\[Gull Rock\]\]\.\n$/.test(file), Object.keys(files).join());
+  // As a record, the note keeps its links where the text can hold them and plain names where it can't.
+  t.ev(`turnIdeaInto('${id}','task')`); assert.ok(t.ev(`records[records['${id}'].ref].text`).includes('[[Gull Rock]]')); t.ev("undoRedo('undo')"); t.ev(`turnIdeaInto('${id}','chapter')`); assert.deepEqual(JSON.parse(t.ev(`(()=>{const m=records[records['${id}'].ref];return JSON.stringify([m.name,m.synopsis])})()`)), ['Ask Nora Bellamy about the lamp Gull Rock', 'She was at Gull Rock.']);
+  assert.deepEqual(t.errors, []);
+});
+test('The idea board: a note that becomes a scene can go straight into a chapter (#74)', async () => {
+  const files = project(), t = await openIdeas({ files }), turn = id => { t.ev(`selectIdeas(['${id}'],true)`); t.tool('Turn into').click(); t.q('.ctx button').find(b => b.textContent === 'Scene').click(); }, made = id => t.ev(`JSON.parse(JSON.stringify(records[records['${id}'].ref]||null))`), key = k => t.q('.add-chapter-search')[0].dispatchEvent(new t.w.KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true })), rows = () => t.q('.add-chapter-item').map(b => b.querySelector('.add-chapter-name').textContent);
+  t.ev("recordsOf('scene').concat(recordsOf('chapter')).forEach(x=>deleteForever(x.id)); render()"); const first = t.add(300, 200, 'No chapters yet'); turn(first); assert.ok(!t.q('.dialog').length, 'with no chapters there is nothing to ask'); assert.equal(made(first).parent, '');
+  t.ev("window.V=createRecord('char',{name:'Nora Bell'}); window.C1=createRecord('chapter',{name:'Arrival',order:1}); window.C2=createRecord('chapter',{name:'Departure',order:2,pov:V}); window.S1=createRecord('scene',{name:'Quay',parent:C2,cast:[],order:1}); render()");
+  const a = t.add(600, 200, 'The storm', 'Nine days.'); turn(a); assert.deepEqual(rows(), ['Unassigned', '1.Arrival', '2.Departure']); assert.ok(t.q('.add-chapter-item')[0].classList.contains('on'));
+  // Cancel leaves the note a note.
+  t.q('.dialog button').find(b => b.textContent === 'Cancel').click(); assert.equal(made(a), null); assert.equal(t.ev('view'), 'Idea board');
+  turn(a); key('ArrowDown'); key('ArrowDown'); key('Enter'); assert.ok(!t.q('.dialog').length); assert.equal(made(a).parent, t.w.C2); assert.equal(made(a).synopsis, 'Nine days.'); assert.equal(made(a).pov, t.w.V, 'it follows the chapter’s point of view'); assert.deepEqual(t.ev('chapterScenes(C2).map(s=>s.name).join()'), 'Quay,The storm'); assert.ok(/in Departure/.test(t.q('.toast')[0].textContent)); assert.equal(t.note('The storm').querySelector('.idea-kind').textContent, 'Scene');
+  t.ev("undoRedo('undo')"); assert.ok(t.ev("chapterScenes(C2).length") === 1); t.ev("undoRedo('redo')"); assert.equal(t.ev('chapterScenes(C2).map(s=>s.name).join()'), 'Quay,The storm');
+  // Searching or filtering leaves only chapters, and Enter alone keeps the scene unassigned.
+  const b = t.add(600, 420, 'A letter'); turn(b); t.type(t.q('.add-chapter-search')[0], 'arr'); assert.deepEqual(rows(), ['1.Arrival']); t.type(t.q('.add-chapter-search')[0], ''); key('Enter'); assert.equal(made(b).parent, '');
+  await t.wait(1600); assert.ok(Object.keys(files).some(f => /manuscript\/02 Departure\/02 The storm\.md$/.test(f)), Object.keys(files).join());
   assert.deepEqual(t.errors, []);
 });
 (async () => {

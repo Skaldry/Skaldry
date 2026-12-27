@@ -2,7 +2,14 @@
 'use strict';
 
 // Changes that only move a record around; they do not count as editing it.
-const ORG_KEYS = new Set(['order', 'parent', 'cat', 'folder']);
+const ORG_KEYS = new Set([
+  'order',
+  'parent',
+  'cat',
+  'folder',
+  // Where a note is on the idea board, its lines, and the entry it became or stands for.
+  ...['x', 'y', 'w', 'h', 'joins', 'ref']
+]);
 // Saving happens on its own. The first change to a record starts a short timer, and the record is written
 // when it runs out even if the typing never stops, so the file on disk is at most this far behind.
 const SAVE_EVERY = 500;
@@ -379,7 +386,7 @@ async function loadVersions(id) {
 // details, fields and text can all come back. Scenes keep their text-only versions above.
 const VERSION_SKIP = new Set(['rev', 'edited', 'firstAlias']);
 // Restoring leaves where a record sits as it is now, so nothing moves or loses its place.
-const RESTORE_KEEP = new Set(['id', 'type', 'trashed', 'created', 'order', 'parent', 'book', 'act', 'cat', 'folder']);
+const RESTORE_KEEP = new Set(['id', 'type', 'trashed', 'created', 'book', 'act', ...ORG_KEYS]);
 const savedState = {};
 const keepsRecordHistory = x => !!(x && x.id && LABEL[x.type] && x.type !== 'scene');
 function rememberSavedStates(ids) {

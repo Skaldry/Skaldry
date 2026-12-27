@@ -6,7 +6,7 @@ const HELP_FEATURES = [
     'Writing',
     [
       'Write one scene at a time. Chapters gather scenes, and opening a chapter shows all of its scenes as one page you can keep writing in. Settings > Writing > Scenes on chapter pages picks what marks each scene there: a divider and its name, either one, or neither. At the top or bottom edge of a scene, the Up and Down arrows move into the scene next to it.',
-      'Press Ctrl+N (or choose File > New) for a new scene in the current chapter, or Ctrl+Shift+N for a new chapter. On a Codex screen, the Timeline or Tasks, Ctrl+N makes a new entry, event or task instead, and the File menu names what it will make. On the mind map it opens the New entry menu.',
+      'Press Ctrl+N (or choose File > New) for a new scene in the current chapter, or Ctrl+Shift+N for a new chapter. On a Codex screen, the Timeline or Tasks, Ctrl+N makes a new entry, event or task instead, and the File menu names what it will make. On the mind map it opens the New entry menu, and on the idea board it adds a note.',
       'Click any title to rename it. Long titles wrap onto more lines so you can read the whole name, and Enter leaves the field. Anything new opens with its name selected, so you can type the real name straight away.',
       'Format with bold, italic, underline, strikethrough, headings, alignment and lists from the Format menu, or from the small toolbar that appears when you select text. View > Formatting toolbar keeps a full toolbar above the page.',
       'Heading 1 is the large heading and Heading 2 a smaller one for subtitles. Select text and choose H1, H2 or Body from the small toolbar, or right-click it for Heading 1, Heading 2 and Body text. Enter in a heading goes on in body text.',
@@ -60,6 +60,22 @@ const HELP_FEATURES = [
     ]
   ],
   [
+    'The idea board',
+    [
+      'The idea board, last under Planning in the rail, is a blank page for ideas you haven\u2019t placed yet. Double-click anywhere and type. The first line is the title and Enter goes on to the text under it. Drag a note wherever you want it, and drag its corner to make it wider.',
+      'To connect two notes, click one and drag from a dot on its edge to the other. The line snaps on and follows both notes when they move. Let go over an empty spot instead and a new note starts there, already connected. Ctrl+Enter makes a connected note from the keyboard.',
+      'Click a line to make it solid, dashed or dotted, add arrows, color it or write a label on it. Drag either end to connect it to a different note. The lines are for you to look at: they change nothing in your records.',
+      'Give notes and lines one of six colors, or none. The colors mean whatever you decide. Open Colors above the board to name the ones you use, and the names show in a corner of the board.',
+      'Type @ in a note to link to an entry, the same as in a scene. Click a note to select it, then click the name to open that entry, or right-click the note and choose it there. The link follows the entry when you rename it, and the note is listed under Mentions on the entry\u2019s page.',
+      'Turn into, over a selected note, makes it a scene, a chapter, a Codex entry, an event or a task. The note stays on the board as a card for the new record. For a scene, a window asks which chapter it goes in. It is added at the end of that chapter, or you can leave it under Unassigned. Your note becomes the summary of the scene, so it adds nothing to the word count, and a chapter gets a summary too. Everything else gets the note as its text.',
+      'Add, above the board, brings in more: a card for a scene, entry, event or task you already have, a titled area to keep notes together, or a picture. You can also drop a picture on the board, or paste one or some text (on Linux, copied pictures can\u2019t be pasted, so use Add). A card always shows the record\u2019s current name. Moving an area moves everything in it.',
+      'In a scene or in Free write, select some text and right-click, or press Ctrl+Shift+P, to send it to the idea board. The text is copied and your page stays as it was. Right-click the note to go back to its scene.',
+      'Drag a box around notes, or Shift+click them, to move, color or delete several at once. Ctrl+Z takes back any change to the board and Ctrl+Y puts it back.',
+      'Move around with the wheel or two fingers on a trackpad, or hold Space and drag. Zoom with a pinch, Ctrl and the wheel, or the buttons in the corner. Fit shows the whole board.',
+      'Deleted notes go to the Trash with their lines, and restoring one puts it back where it was. Taking a card off the board leaves its record alone. Notes show up in Search, and Find looks through the whole board.'
+    ]
+  ],
+  [
     'The Codex',
     [
       'The Codex holds your characters, plots, locations, World Notes, knowledge and research. Each entry has its own page and document, and the Memory views in the rail open them, with each type’s entries listed beside the rail.',
@@ -71,13 +87,13 @@ const HELP_FEATURES = [
       'Drag an entry onto the top or bottom edge of another to place it above or below. The sort button sorts by name, date created or date edited; your own drag order stays saved until you choose Clear sort order.',
       'Give a character a photo by clicking the picture at the top of the page, or by dropping an image on it. Add aliases under the name, and Skaldry counts them as mentions too. Press Enter after each one, or type several with commas between them.',
       'A new character gets its first name as an alias once you have typed the name. Articles and titles such as The, Sir or Capt. are passed over, and a first name that another entry already goes by is left out. The alias follows when you rename the character. Click its \u00d7 to remove it, and it stays away.',
-      'Mentions, under each entry\u2019s page and each event\u2019s notes, shows how it ties in with everything else. Mentioned by lists the entries and events whose text names it, Mentions lists the ones it names, and Scenes lists the scenes it appears in. Each row shows the first sentence with the name in it. Click a name to open that entry or scene. A link to a name no entry has comes with a Create button.',
+      'Mentions, under each entry\u2019s page and each event\u2019s notes, shows how it ties in with everything else. Mentioned by lists the entries, events and idea board notes whose text names it, Mentions lists the ones it names, and Scenes lists the scenes it appears in. Each row shows the first sentence with the name in it. Click a name to open that entry or scene. A link to a name no entry has comes with a Create button.',
       'You don\u2019t need an @ to be counted: a name or alias counts by itself. It has to be the whole name or a whole alias, so add nicknames as aliases. Characters and World Notes can have aliases. When one name sits inside a longer one, such as Bell inside Bell Harbor, only the longer one counts. For characters and locations, capitals have to match unless you choose Ignore capitalization under Settings > Story > Name matching. Names that are also everyday words can be counted too often.',
       'A scene is also listed under Mentions when it is linked to the entry, set there or told from that point of view, even if its text never names it. A line marks where the entry is absent for several scenes or chapters in a row, and Gaps sets how many or turns the lines off. A chapter counts only when the entry is in none of its scenes. Scenes with nothing in them yet don\u2019t count as absences. Unassigned scenes come last and never count toward a gap.',
       'Mind map, last under Memory in the rail, draws your whole Codex at once. Open in Mind Map, on every entry and event, goes there with that one selected. Every entry and event is a circle with its type\u2019s icon and color, and plots use the color you gave them. A solid line means one entry names the other, by name, alias or link. A dashed line means one is inside the other, such as a sub-plot. The more lines an entry has, the larger its circle. Entries with no lines sit in rows at the bottom.',
       'The map opens with everything in view. On a trackpad, pinch to zoom and scroll with two fingers to move around. With a mouse, the wheel scrolls, Shift and the wheel go sideways, and Ctrl and the wheel zoom. You can also use the + and \u2212 buttons and drag the map. Fit shows it all again. On a crowded map some names wait until there is room for them; point at a circle to read its name.',
       'The map arranges itself. To arrange it your way, click Edit layout and drag the entries, or move the selected one with Shift and the arrow keys. The layout is saved with your project as you go, and Ctrl+Z takes back a move. Click Done when you are finished, so nothing moves by accident. From then on every entry keeps its place, and new ones are fitted in around them. Reset, beside Done, puts everything back where the map would place it. Moving entries never changes the entries themselves.',
-      'Click an entry on the map to see what it is connected to, with the sentences that do it. Click a name in that panel to go on to the next entry. Double-click a circle, or choose Details in the panel, to edit the entry without leaving the map: its name, text, category, keywords and custom fields. The lines catch up a moment after you stop typing. Open page has everything else. To add something, click New entry above the map and choose what it is. Show only its connections leaves out everything else. Show chooses the types on the map, and Deselect all in it clears them so you can tick only the ones you want. Lines can also connect entries that appear in the same scenes, with dotted lines. There, a plot or location counts only its own scenes and not those of the ones inside it.',
+      'Click an entry on the map to see what it is connected to, with the sentences that do it. Click a name in that panel to go on to the next entry. Double-click a circle, or choose Details in the panel, to edit the entry without leaving the map: its name, text, category, keywords and custom fields. The lines catch up a moment after you stop typing. Open page has everything else. To add something, click New entry above the map and choose what it is. Show only its connections, under the name in the panel, leaves out everything else. The button then becomes Back to full map, which returns to the view you had. Show chooses the types on the map, and Deselect all in it clears them so you can tick only the ones you want. Lines can also connect entries that appear in the same scenes, with dotted lines. There, a plot or location counts only its own scenes and not those of the ones inside it.',
       'Character, plot and World Note pages chart where each one appears across your scenes. Click a bar to open that scene.',
       'Knowledge tracks what each character knows as of any scene.',
       'Edit > Templates sets the headings each new character, location, plot, World Note, fact or research item starts with. World Note categories can have headings of their own.',
@@ -89,7 +105,7 @@ const HELP_FEATURES = [
   [
     'Search and tools',
     [
-      'Find text on the open page with Ctrl+F. On the Board, Outline, Timeline, Tasks, Revisit and the mind map it looks through everything on the screen. F3 and Shift+F3 step through the matches. To search the whole project, press Ctrl+K, and press Tab there to change what kinds of entries you search.',
+      'Find text on the open page with Ctrl+F. On the Board, Outline, Timeline, Tasks, Revisit, the idea board and the mind map it looks through everything on the screen. F3 and Shift+F3 step through the matches. To search the whole project, press Ctrl+K, and press Tab there to change what kinds of entries you search.',
       'Ctrl+H opens find and replace across every scene. Skaldry saves a version of each scene before replacing anything in it.',
       'Press F10 to use the menus with the arrow keys. On Windows and Linux you can also tap Alt to go to the menu bar, then press an underlined letter or the down arrow, or hold Alt and press the letter to open that menu at once. Esc or a second tap of Alt leaves the menu and puts the cursor back where you were writing. Closing Find puts it right after the match.',
       'While a window such as Settings, Help or a task is open, shortcuts that make something or go somewhere wait until you close it. Press Esc to close it.',
@@ -112,7 +128,7 @@ const HELP_FEATURES = [
   [
     'Look and layout',
     [
-      'The rail on the left opens every view: Planning (Board, Outline, Timeline, Tasks), the Manuscript (Write and Free write), and Memory (the Codex and its mind map), with Trash at the bottom. Beside it, a list shows what is on the open screen: chapters and scenes on Write, or a Codex type’s entries. The Timeline has none: click an event on the chart to open it, and use New event in its toolbar. The mind map has none either. Collapse at the foot of the rail, or Ctrl+[, shrinks it to icons; the same button, now an arrow pointing right, expands it again. The list stays beside the rail either way. Clicking an icon always shows that screen\u2019s list. Click the open screen\u2019s icon again to hide its list, and again to bring it back (or use View > Sidebar list). Write and Free write are tabs above the page, beside Revisit; Focus mode is in the View menu. Ctrl+1 to Ctrl+9 open Write, Board, Outline, Timeline and the first five Codex views.',
+      'The rail on the left opens every view: Planning (Board, Outline, Timeline, Tasks and the idea board), the Manuscript (Write and Free write), and Memory (the Codex and its mind map), with Trash at the bottom. Beside it, a list shows what is on the open screen: chapters and scenes on Write, or a Codex type’s entries. The Timeline has none: click an event on the chart to open it, and use New event in its toolbar. The mind map and the idea board have none either. Collapse at the foot of the rail, or Ctrl+[, shrinks it to icons; the same button, now an arrow pointing right, expands it again. The list stays beside the rail either way. Clicking an icon always shows that screen\u2019s list. Click the open screen\u2019s icon again to hide its list, and again to bring it back (or use View > Sidebar list). Write and Free write are tabs above the page, beside Revisit; Focus mode is in the View menu. Ctrl+1 to Ctrl+9 open Write, Board, Outline, Timeline and the first five Codex views.',
       'Drag the edge of either sidebar to resize it, and double-click the edge to reset it. Collapse the rail with Ctrl+[ or the arrow at its foot, and hide the right panel with Ctrl+], the panel button above the page in Write and Free write, or the arrow on its edge on other screens. In a window narrower than about 1,200 pixels the right panel steps aside on its own and comes back when the window is wider; showing or hiding it yourself always wins.',
       'Choose Match system, Light or Dark in Settings > Appearance. Match system switches between Light and Dark with your computer. For another look, use your own colors: pick a background and an accent, and Skaldry chooses readable text and the remaining colors.',
       'Everything you write sits on a writing sheet, a bordered page set apart from the title and fields around it. Scenes, Free write, events, Codex entries, tasks and the reference panel each have one, and a chapter is one sheet with its scene names dividing it. In Write and Free write the formatting toolbar stays pinned above the page; elsewhere it sits at the top of the sheet. Focus mode keeps the sheet.',
@@ -186,6 +202,17 @@ const HELP_WALKS = [
     ]
   ],
   [
+    'Work out ideas on the idea board',
+    [
+      'Open Idea board, the last item under Planning in the rail. Double-click an empty spot, type a few words and press Esc.',
+      'Press Ctrl+Enter for a second note connected to the first, or drag from a dot on the note\u2019s edge to wherever the next idea belongs.',
+      'Click a line to change how it looks. Choose Label to say what connects the two, such as \u201ccauses\u201d or \u201clies to\u201d.',
+      'Select a few notes by dragging a box around them and pick a color. Name that color under Colors if it stands for something.',
+      'Right-click the selected notes and choose Put in a titled area to keep them together.',
+      'When an idea is ready, click the note, choose Turn into and pick what it should be. A scene also asks for its chapter. Click Open on its card to carry on there.'
+    ]
+  ],
+  [
     'Plan on the Board',
     [
       'Open the Board and choose how to group the cards from Group, for example Chapters.',
@@ -255,7 +282,7 @@ const HELP_WALKS = [
     [
       'Open Mind map, the last item under Memory in the rail. It starts with your whole Codex in view. To start from one entry instead, click Open in Mind Map on its page, or right-click it in a list and choose the same.',
       'Click an entry. The lines to everything it is connected to stand out, and the panel shows the sentence behind each one.',
-      'Click a name in the panel to move on to that entry, or Show only its connections to leave the rest out. The \u00d7 beside Only around, above the map, brings everything back.',
+      'Click a name in the panel to move on to that entry, or Show only its connections to leave the rest out. The same button then reads Back to full map and returns to where you were.',
       'Pinch on a trackpad, hold Ctrl and turn the mouse wheel, or click + to zoom in. Fit shows it all again. If two entries sit too close, click Edit layout, drag them apart and click Done.',
       'Missing someone? Click New entry, choose Character and type the name in the panel. Mention another entry in the text and a line joins the two.',
       'To see who appears together in the manuscript, open Lines and choose Shared scenes.'

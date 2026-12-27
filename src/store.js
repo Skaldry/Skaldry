@@ -20,7 +20,8 @@ const FOLDER = {
   act: 'acts',
   research: 'research',
   freewrite: 'freewrite',
-  task: 'tasks'
+  task: 'tasks',
+  idea: 'ideas'
 };
 const TYPE_OF = Object.fromEntries(Object.entries(FOLDER).map(([k, v]) => [v, k]));
 const VERSIONS_KEPT = 30; // versions kept per scene or record

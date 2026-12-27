@@ -33,6 +33,13 @@ function relink(from, to) {
       setField(x.id, k, swap(v));
       n++;
     }
+    // The title of a note on the idea board can hold links too, and its name is the same words without them.
+    if (x.type === 'idea' && has(ideaTitle(x))) {
+      const { name, title } = titled(swap(ideaTitle(x)));
+      setField(x.id, 'title', title);
+      setField(x.id, 'name', name);
+      n++;
+    }
     if (Array.isArray(x.comments) && x.comments.some(c => has(c.text))) {
       setField(
         x.id,
@@ -43,6 +50,7 @@ function relink(from, to) {
     }
   }
   renameInHistory(swap);
+  renameInIdeas(swap);
   // Open editors still hold the old name, and would save it back on the next keystroke.
   for (const c of document.querySelectorAll('.wl'))
     if ((c.dataset.link || '').trim().toLowerCase() === from.toLowerCase()) {
@@ -359,9 +367,8 @@ function chooseMention(k) {
       })
     );
 }
-function pickEntry(title, fn) {
-  const list = Object.keys(VIEWS).flatMap(t => recordsOf(t)),
-    res = h('div', {
+function pickEntry(title, fn, list = entries()) {
+  const res = h('div', {
       className: 'plist'
     }),
     inp = h('input', {

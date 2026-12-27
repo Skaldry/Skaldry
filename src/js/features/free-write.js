@@ -406,6 +406,7 @@ function freeWriteMenuItems(ed, x, y) {
       () => makeSceneDialog(range),
       'Ctrl+Shift+S'
     ]);
+    items.push(['Send to idea board', sendToIdeas, 'Ctrl+Shift+P']);
   } else {
     const at = caretAt(x, y);
     if (at && ed.contains(at.startContainer)) {

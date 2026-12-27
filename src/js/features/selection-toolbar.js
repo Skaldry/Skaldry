@@ -72,7 +72,14 @@ function showSelectionBar() {
               if (range) makeSceneDialog(range);
             })
           ]
-        : null
+        : null,
+    canSendToIdeas()
+      ? tool(
+          'Idea board',
+          'Send to idea board (Ctrl+Shift+P)',
+          sendToIdeas
+        )
+      : null
   );
   document.body.append(selectionBar);
   const r = sel.getRangeAt(0).getBoundingClientRect(),

@@ -67,6 +67,12 @@ function jumpTo(sid, q) {
 function commentHtml(t) {
   return chips(escapeHtml(t || '')).replace(/\n/g, '<br>');
 }
+// For writing in, each line is a block of its own, which is what the Enter key makes too. Undo finds the cursor's
+// place by counting lines, so the two have to match.
+function commentLines(t) {
+  const lines = (t || '').split('\n').map(l => chips(escapeHtml(l)));
+  return lines.length < 2 ? lines[0] : lines.map(l => '<div>' + (l || '<br>') + '</div>').join('');
+}
 function commentText(el) {
   let out = '';
   const walk = n => {
@@ -96,7 +102,7 @@ function commentBox(id, text, save) {
     'aria-label': 'Comment',
     'data-ph': 'Write a comment. Type @ to link an entry.'
   });
-  el.innerHTML = commentHtml(text);
+  el.innerHTML = commentLines(text);
   trackEdits(el, 'comment ' + id, text || '');
   el.oninput = () => {
     const v = commentText(el);
@@ -108,7 +114,7 @@ function commentBox(id, text, save) {
   el.addEventListener('beforeinput', e => /^format/.test(e.inputType) && e.preventDefault());
   el.onpaste = e => {
     e.preventDefault();
-    document.execCommand('insertText', false, (e.clipboardData || window.clipboardData).getData('text/plain'));
+    pasteInto(el, (e.clipboardData || window.clipboardData).getData('text/plain'));
   };
   return el;
 }

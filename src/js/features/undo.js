@@ -194,7 +194,7 @@ const inPlainBox = () =>
   !!document.activeElement && /^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName);
 function undoRedo(way, ed = inPlainBox() ? null : boxInUse()) {
   if (inPlainBox() && !ed) return document.execCommand(way);
-  if (!isWriting(document.activeElement) && stepLayout(way)) return true;
+  if (!isWriting(document.activeElement) && (stepLayout(way) || stepIdeas(way))) return true;
   if (!ed) return false;
   // The latest edit among the boxes, or for redo, the one undone last.
   let pick = null;
@@ -227,7 +227,7 @@ function showText(ed, text, cursor) {
       ...(record.footnotes || {}),
       ...Object.fromEntries(lost.map(id => [id, notes[id]]))
     });
-  if (comment) ed.innerHTML = commentHtml(text);
+  if (comment) ed.innerHTML = commentLines(text);
   else replaceLines(ed, markdownToHtml(text));
   if (document.activeElement !== ed) ed.focus({ preventScroll: true });
   const [a, z] = cursor.map(spot => pointAt(ed, spot)),

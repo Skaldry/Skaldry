@@ -69,6 +69,15 @@ function mentionedBy(record) {
     .map(x => ({ x, ...namedIn(entryTexts(x), record, find) }))
     .filter(r => r.m);
 }
+// Notes on the idea board that name an entry. Cards are left out, since they stand for a record of their own.
+function notesNaming(record) {
+  const find = nameFinder(record);
+  if (!find) return [];
+  return ideas()
+    .filter(x => !ideaEntry(x))
+    .map(x => ({ x, ...namedIn([ideaTitle(x), x.text].map(plainToStored), record, find) }))
+    .filter(r => r.m);
+}
 // Working out a name's pattern takes longer than ruling out a name that isn't there, so texts are first looked
 // through in this form.
 const looseText = s => evenText(s).toLowerCase().replace(/\s+/g, ' ');
@@ -152,14 +161,14 @@ function quoteOf({ sentence, at, long }) {
     sentence.slice(end, to < 0 ? sentence.length : to) + (to < 0 ? '' : ' \u2026')
   );
 }
-const mentionRow = (x, notes, quote, title = 'Open ' + x.name, open = () => goToRecord(x)) =>
+const mentionRow = (x, notes, quote, title = 'Open ' + nameOf(x), open = () => goToRecord(x)) =>
   h(
     'li',
     { className: 'mention-row' },
     h(
       'div',
       {},
-      h('button', { className: 'mention-name', title, onclick: open }, x.name),
+      h('button', { className: 'mention-name', title, onclick: open }, nameOf(x)),
       h('small', {}, notes.filter(Boolean).join(' \u00b7 '))
     ),
     quote
@@ -293,7 +302,7 @@ function mentionsSection(record, page) {
     draw = () => {
       const x = records[record.id];
       if (!x) return;
-      const by = mentionedBy(x),
+      const by = [...mentionedBy(x), ...notesNaming(x)],
         to = mentionsIn(x),
         missing = missingLinks(x),
         inScenes = sceneRows(x),

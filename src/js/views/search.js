@@ -33,7 +33,8 @@ const SEARCH_TYPES = [
   ['note', 'Notes'],
   ['fact', 'Facts'],
   ['event', 'Events'],
-  ['research', 'Research']
+  ['research', 'Research'],
+  ['idea', 'Idea notes']
 ];
 const searchableText = x =>
   plainText(
@@ -170,12 +171,13 @@ function quickSearch(q) {
       x =>
         LABEL[x.type] &&
         !x.trashed &&
+        isSearchable(x) &&
         matchesTypeFilter(uiState.qks, x) &&
-        terms.every(t => (x.name + ' ' + searchableText(x)).toLowerCase().includes(t))
+        terms.every(t => (nameOf(x) + ' ' + searchableText(x)).toLowerCase().includes(t))
     ),
-    r = x => (terms.some(t => x.name.toLowerCase().includes(t)) ? 0 : 1);
+    r = x => (terms.some(t => nameOf(x).toLowerCase().includes(t)) ? 0 : 1);
   return hits
-    .sort((a, b) => r(a) - r(b) || a.name.localeCompare(b.name))
+    .sort((a, b) => r(a) - r(b) || nameOf(a).localeCompare(nameOf(b)))
     .map(x => {
       const b = searchableText(x),
         i = Math.max(0, b.toLowerCase().indexOf(terms[0]) - 30);
@@ -207,7 +209,7 @@ function paintSearchDropdown() {
       row,
       ...(hs.length
         ? hs.slice(0, 8).flatMap(({ x, s }) => [
-            makeButton(x.name, () => {
+            makeButton(nameOf(x), () => {
               searchInput.blur();
               openInNewWindow(x);
             }),
@@ -237,11 +239,12 @@ function searchView(main) {
       x =>
         LABEL[x.type] &&
         !x.trashed &&
+        isSearchable(x) &&
         matchesTypeFilter(uiState.kinds, x) &&
-        terms.every(t => (x.name + ' ' + searchableText(x)).toLowerCase().includes(t))
+        terms.every(t => (nameOf(x) + ' ' + searchableText(x)).toLowerCase().includes(t))
     );
-    const rank = x => (terms.some(t => x.name.toLowerCase().includes(t)) ? 0 : 1);
-    hits.sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name));
+    const rank = x => (terms.some(t => nameOf(x).toLowerCase().includes(t)) ? 0 : 1);
+    hits.sort((a, b) => rank(a) - rank(b) || nameOf(a).localeCompare(nameOf(b)));
     results.replaceChildren(
       h('small', {}, hits.length + ' results'),
       ...hits.map(x => {
@@ -254,7 +257,7 @@ function searchView(main) {
           {
             className: 'row search-hit'
           },
-          makeButton(x.name, () => openInNewWindow(x)),
+          makeButton(nameOf(x), () => openInNewWindow(x)),
           h('small', {}, b.slice(i, i + 110)),
           h('small', {}, LABEL[x.type])
         );

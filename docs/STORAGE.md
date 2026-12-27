@@ -79,6 +79,7 @@ Each header line is `key: value`, where the value is written as JSON. JSON value
 | Character, plot, location, note, fact, event | `characters/`, `plots/`, `locations/`, `notes/`, `facts/`, `timeline/` |
 | Free write page | `freewrite/Free write.md` |
 | Tasks | `tasks/<title>.md` |
+| Idea board notes | `ideas/<title>.md` |
 | Deleted item | `trash/` until restored or deleted for good |
 | Image | `assets/<id>.<ext>` |
 | Versions | `.skaldry/versions/<id>/<time>.md`, the 30 most recent for each scene or record |
@@ -88,7 +89,7 @@ When you rename or reorder something, Skaldry moves and renumbers the affected f
 
 ## Editing outside Skaldry
 
-Edit files in another program only while Skaldry is closed, or Skaldry may overwrite the change. A Markdown file you add to `characters/`, `plots/`, `locations/`, `notes/` or `facts/` without a header block is picked up as a new entry the next time Skaldry opens the project, named after the file.
+Edit files in another program only while Skaldry is closed, or Skaldry may overwrite the change. A Markdown file you add to `characters/`, `plots/`, `locations/`, `notes/`, `facts/` or `ideas/` without a header block is picked up as a new entry the next time Skaldry opens the project, named after the file.
 
 ## Books, acts and project settings
 
@@ -122,6 +123,16 @@ A scene or chapter can hold a `revisit` list. Each flag has an `id`, the time `t
 
 Each task is a record of type `task`, saved in `tasks/` and named after its title. Its notes are the text body, so @ links are kept as `[[Name]]` like everywhere else. Fields: `col` (the id of its column), `order` (its place in the column), `pri` (`high`, `low`, or empty for Normal), `due` (a date as `YYYY-MM-DD`, or empty). A task made from a revisit flag also keeps `src` (the scene or chapter id) and, for a passage, `flag` (the flag id). The columns are saved in `skaldry.json` under the project settings as `taskCols`, a list of `{id, name}`; without it the board uses To do, In progress and Done. A task whose column no longer exists shows in the first column. Deleting a column moves its tasks to another column first. Tasks go to the Trash like other records and keep whole-record versions.
 
+## Idea board
+
+Everything on the idea board is a record of type `idea`, saved in `ideas/` and named after its title. A note's words are the text body, in plain text with `[[Name]]` for an @ link. `name` is always plain words; when the title has links in it, `title` holds the same words with the links and is used as long as the two agree. Fields: `x`, `y` and `w` (its place and width; pictures and titled areas have a height, `h`, too), `color` (a hex code, or absent), and `kind`, which is `picture`, `area` or absent for a note. A picture's `asset` names its file in `assets/`. A note sent from a scene keeps the scene's id as `src`.
+
+`ref` makes a card for another record: the id of a scene, chapter, Codex entry, event or task. The card shows that record's name and holds no copy of it, so the file of a card added from the Add menu is called `Untitled`. A note that was turned into a record gets a `ref` and keeps its own words, so undoing the change brings them back. Deleting a card never touches the record.
+
+Lines are kept in `joins` on the note they start from. Each has an `id`, `to` (the note at the other end), `a` and `b` (the sides they are fastened to: `t`, `r`, `b` or `l`), and optionally `style` (`dashed` or `dotted`), `arrow` (`end`, `start` or `both`), `color` and `label`. A line whose other end is gone or in the Trash isn't drawn.
+
+Names for the colors are in `skaldry.json` as `ideaColors`, keyed by hex code. It is absent until one is named. Notes and pictures go to the Trash and keep versions like other records; moving a note or drawing a line makes no new version, and restoring an old version leaves the note's place and lines as they are. A Markdown file put in `ideas/` by hand shows up as a note in the first free spot, and the file is left alone until you change it.
+
 ## Version history
 
-A scene's version holds its text. Every other record (chapters, characters, plots, locations, world notes, facts, events, books, acts and research) keeps the whole record: the header line `rec` holds all of its fields as JSON, `full: 1` marks it, and the body holds its text. Skaldry keeps the state from before you start editing a record, then one every five minutes while you edit, and always one before a large cut or a restore. Restoring brings back the name, details, fields and text, and leaves the record's place as it is now (its order, parent, book, act, category and folder, a chapter's point of view, and an event's timelines). Links to records deleted for good are left out.
+A scene's version holds its text. Every other record (chapters, characters, plots, locations, world notes, facts, events, books, acts and research) keeps the whole record: the header line `rec` holds all of its fields as JSON, `full: 1` marks it, and the body holds its text. Skaldry keeps the state from before you start editing a record, then one every five minutes while you edit, and always one before a large cut or a restore. Restoring brings back the name, details, fields and text, and leaves the record's place as it is now (its order, parent, book, act, category and folder, a chapter's point of view, an event's timelines, and a note's position and lines on the idea board). Links to records deleted for good are left out.

@@ -18,7 +18,7 @@ const MAP_LANDMARKS = 15;
 
 // What the map is showing, for this session: where entries are (pos), the zoom and place (at, or null while
 // everything is fitted to the window), the types switched off, the lines drawn, the one entry whose connections
-// are shown alone (only), the entry whose details are in the panel (details), and whether the layout is being
+// are shown alone (only) and where the map was before that (before), the entry whose details are in the panel (details), and whether the layout is being
 // edited, with the layouts Undo and Redo go back to.
 const mapState = () =>
   uiState.mindMap ||
@@ -29,6 +29,7 @@ const mapState = () =>
     lone: true,
     lines: 'names',
     only: null,
+    before: null,
     details: null,
     editing: false,
     undo: [],
@@ -374,6 +375,34 @@ function editOnMap(id) {
   if (!sideOpen()) setSide(true);
 }
 
+// One entry and what it is connected to, with the rest left out. Going back returns to the zoom and place the map
+// had before.
+function onlyAround(id) {
+  const state = mapState();
+  if (!state.only) state.before = state.at;
+  state.only = id;
+  state.at = null;
+  render();
+  focusMap();
+}
+// The keys go on working on the map once the button that was clicked is gone.
+function focusMap() {
+  const node = $('.map-node.selected') || $('.map-node');
+  if (node) node.focus({ preventScroll: true });
+}
+function backToMap() {
+  const state = mapState();
+  state.at = state.before;
+  state.only = state.before = null;
+  render();
+  focusMap();
+}
+// Both ways use one spot, under the entry's name. A double click there counts once.
+const focusButton = (label, go) => makeButton(label, e => e.detail > 1 || go(), 'map-focus'),
+  backButton = () => focusButton('\u2190 Back to full map', backToMap),
+  onlyNote = () =>
+    h('span', {}, 'Showing only the connections of ', h('strong', {}, records[mapState().only].name));
+
 // With a panel, only the map is drawn again: someone is typing in the panel.
 function mindMapView(main, panel) {
   openMap = null;
@@ -608,7 +637,14 @@ function mindMapView(main, panel) {
     placeNames();
     if (!panel || !state.details) {
       panel = null;
-      aside.replaceChildren(...mapPanel(id && records[id], pick, showTab));
+      aside.replaceChildren(
+        ...mapPanel(
+          id && records[id],
+          pick,
+          showTab,
+          id && linksOf(id).some(l => !state.off.includes(records[otherEnd(l, id)].type))
+        )
+      );
       aside.scrollTop = 0;
     }
     if (id && focus) {
@@ -619,9 +655,8 @@ function mindMapView(main, panel) {
   // From the panel: an entry left out by Show only its connections becomes the one the map is drawn around.
   function pick(id) {
     if (nodes.has(id)) return select(id, true);
-    uiState[MAP_VIEW] = state.only = id;
-    state.at = null;
-    render();
+    uiState[MAP_VIEW] = id;
+    onlyAround(id);
     showOnMap(id);
   }
   // The panel's two sides: what an entry is connected to, and its details.
@@ -674,10 +709,20 @@ function mindMapView(main, panel) {
   };
   aside.onchange = () => state.details && catchUp();
   aside.onkeydown = e => {
-    if (e.key !== 'Escape' || e.defaultPrevented || !state.details) return;
+    if (e.key !== 'Escape' || e.defaultPrevented) return;
+    if (state.details) showTab(state.details, false);
+    else if (!stepBack()) return;
     e.preventDefault();
-    showTab(state.details, false);
+    if (!state.details) focusMap();
   };
+
+  // Esc: first nothing is selected, then the whole map is back.
+  function stepBack() {
+    if (uiState[MAP_VIEW]) select(null);
+    else if (state.only) backToMap();
+    else return false;
+    return true;
+  }
 
   // --- mouse and keyboard ---
   // Entries only move while the layout is being edited. Otherwise a drag moves the map, wherever it starts.
@@ -782,7 +827,7 @@ function mindMapView(main, panel) {
       const next = uiState[MAP_VIEW] === id ? neighbor(id, way) : id;
       if (next) select(next, true);
     } else if (e.key === 'Enter' && id) showTab(id, true);
-    else if (e.key === 'Escape' && uiState[MAP_VIEW]) select(null);
+    else if (e.key === 'Escape' && stepBack());
     else if (e.key === '+' || e.key === '=') zoomBy(1.25);
     else if (e.key === '-') zoomBy(0.8);
     else if (e.key === '0') fit();
@@ -806,7 +851,11 @@ function mindMapView(main, panel) {
       zoomButton('+', 'Zoom in on the map', () => zoomBy(1.25))
     )
   );
-  section.append(mapToolbar(all), canvas);
+  section.append(mapToolbar(all));
+  // With the side panel closed, the way back is above the map.
+  if (state.only && !sideOpen())
+    section.append(h('div', { className: 'map-only' }, backButton(), onlyNote()));
+  section.append(canvas);
   if (!panel) main.append(aside);
   if (!list.length) {
     canvas.replaceChildren(h('p', { className: 'map-none' }, 'Nothing to show. Choose a type under Show.'));
@@ -938,8 +987,7 @@ function mapToolbar(all) {
           }
         }),
         label
-      ),
-    only = records[state.only];
+      );
   return h(
     'div',
     { className: 'view-toolbar page-strip', role: 'toolbar', 'aria-label': 'Mind map' },
@@ -992,26 +1040,6 @@ function mapToolbar(all) {
             'Solid: one entry names the other. Dashed: one is inside the other. Dotted: they share a scene.'
           )
         ]),
-    only
-      ? h(
-          'span',
-          { className: 'chip filter-chip' },
-          'Only around ' + only.name,
-          h(
-            'button',
-            {
-              'aria-label': 'Show the whole map again',
-              title: 'Show the whole map again',
-              onclick: () => {
-                state.only = null;
-                state.at = null;
-                render();
-              }
-            },
-            '\u00d7'
-          )
-        )
-      : null,
     all.length ? layoutButtons() : null,
     newOnMap()
   );
@@ -1059,10 +1087,12 @@ const mapButton = x => makeButton('Open in Mind Map', () => openOnMap(x), 'open-
 
 // The panel: what the selected entry is connected to, and why, or its details. A name among the connections
 // selects that entry on the map.
-function mapPanel(x, pick, showTab) {
+function mapPanel(x, pick, showTab, connected) {
   const state = mapState();
   if (!x)
     return [
+      state.only ? backButton() : null,
+      state.only ? h('p', { className: 'map-around' }, onlyNote()) : null,
       h(
         'p',
         { className: 'muted map-hint' },
@@ -1070,18 +1100,23 @@ function mapPanel(x, pick, showTab) {
           ? 'Drag entries to where you want them. The layout is saved with your project as you go, and Reset puts everything back.'
           : 'Click an entry to see what it is connected to, or double-click it to edit it here. Drag to move around the map.'
       )
-    ];
+    ].filter(Boolean);
   const editing = state.details === x.id,
     head = [
       h('p', { className: 'entry-kind' }, LABEL[x.type]),
       editing ? entryTitle(x) : h('h2', { className: 'map-entry' }, x.name),
+      state.only ? backButton() : null,
+      connected && state.only !== x.id
+        ? focusButton('Show only its connections', () => onlyAround(x.id))
+        : null,
+      state.only && state.only !== x.id ? h('p', { className: 'map-around' }, onlyNote()) : null,
       h(
         'div',
         { className: 'seg compact', role: 'group', 'aria-label': 'Show in the panel' },
         makeButton('Connections', () => editing && showTab(x.id, false), editing ? '' : 'on'),
         makeButton('Details', () => editing || showTab(x.id, true), editing ? 'on' : '')
       )
-    ],
+    ].filter(Boolean),
     openPage = makeButton('Open page', () => goToRecord(x), 'linkish');
   if (editing) return [...head, h('div', { className: 'map-actions' }, openPage), ...mapDetails(x)];
   const allowed = r => !state.off.includes(r.x.type),
@@ -1146,22 +1181,7 @@ function mapPanel(x, pick, showTab) {
     ].filter(Boolean);
   return [
     ...head,
-    h(
-      'div',
-      { className: 'map-actions' },
-      openPage,
-      state.only === x.id || !groups.length
-        ? null
-        : makeButton(
-            'Show only its connections',
-            () => {
-              state.only = x.id;
-              state.at = null;
-              render();
-            },
-            'linkish'
-          )
-    ),
+    h('div', { className: 'map-actions' }, openPage),
     ...(groups.length
       ? groups
       : [

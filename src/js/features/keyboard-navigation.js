@@ -111,6 +111,17 @@ function newHere() {
         openNewOnMap();
       }
     ];
+  if (v === IDEA_VIEW)
+    return [
+      'New note on the board',
+      () => {
+        if (view !== v) {
+          view = v;
+          render();
+        }
+        newIdeaNote();
+      }
+    ];
   if (v === 'Tasks') return ['New task', () => newTask()];
   return ['New scene', newScene];
 }

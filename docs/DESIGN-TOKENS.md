@@ -39,6 +39,8 @@ Status is shown by shape and word: ○ Draft, ◐ In revision, ● Final, so it 
 
 The mind map gives each other type of entry a muted color, `--type-char`, `--type-place`, `--type-note`, `--type-fact`, `--type-research` and `--type-event`, with a lighter set for dark themes. They tint a circle that always carries the type's icon from the rail, and plots are filled with their own color, so no type is told by color alone.
 
+The idea board uses the same six pigments for notes and lines, softened over `--ctl` for a note's fill. They carry no meaning of their own: their names stay empty until the writer types one.
+
 ## House rules
 
 - Hairlines divide regions. No floating cards in the chrome.
@@ -115,7 +117,7 @@ Menus, the right-click menu, the selection toolbar, comment and Revisit cards, t
 
 ## Page strips
 
-Planning pages (Board, Outline, Timeline, Tasks) and Revisit open with a 38px strip on `--side`: the page's name in `--font-label` at 19px, then its tools. View switches in the strip (Columns / Plot grid, Table / Tree, Board / Table, Open / Resolved) read as tabs: plain words, the chosen one in semibold over a 2px `--acc` underline. The Write and Free write tabs above the page use the same underline, with Revisit and the panel buttons at the right. Focus mode is in the View menu.
+Planning pages (Board, Outline, Timeline, Tasks, Idea board) and Revisit open with a 38px strip on `--side`: the page's name in `--font-label` at 19px, then its tools. View switches in the strip (Columns / Plot grid, Table / Tree, Board / Table, Open / Resolved) read as tabs: plain words, the chosen one in semibold over a 2px `--acc` underline. The Write and Free write tabs above the page use the same underline, with Revisit and the panel buttons at the right. Focus mode is in the View menu.
 
 ## Writing sheet
 

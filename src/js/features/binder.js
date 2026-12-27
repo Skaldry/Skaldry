@@ -6,7 +6,7 @@
 // Focus mode is in the View menu.
 'use strict';
 
-const PLANNING_VIEWS = ['Board', 'Outline', 'Timeline', 'Tasks'];
+const PLANNING_VIEWS = ['Board', 'Outline', 'Timeline', 'Tasks', 'Idea board'];
 const MEMORY_VIEWS = ['Characters', 'Plots', 'Locations', 'World Notes', 'Knowledge', 'Research', 'Mind map'];
 // Names as the rail shows them, in sentence case.
 const BINDER_NAMES = { 'World Notes': 'World notes' };

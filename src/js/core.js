@@ -134,7 +134,8 @@ const LABEL = {
   book: 'Book',
   act: 'Act',
   research: 'Research item',
-  task: 'Task'
+  task: 'Task',
+  idea: 'Idea note'
 };
 const entries = () => Object.keys(VIEWS).flatMap(t => recordsOf(t));
 const total = () => scenes().reduce((n, s) => n + words(s.text), 0),

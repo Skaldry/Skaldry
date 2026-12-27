@@ -33,7 +33,7 @@ It runs on Windows, macOS and Linux, works entirely offline, and has no accounts
 - Leave comments on passages. Hover a highlighted passage to read its comment. Comments never appear in exports.
 - **Revisit flags:** flag a passage (Ctrl+Shift+R, or Revisit on the selection toolbar), a scene or a chapter to come back to, with an optional note. Revisit, beside the Write and Free write tabs, lists every open flag in book order, with resolved ones under their own tab.
 - **Tasks:** a to-do list for everything around the writing, as a board or a table. Columns start as To do, In progress and Done and can be renamed, reordered, added or deleted. Each task has a title, priority, due date and notes with @ links, and entries list the tasks that link to them.
-- Ctrl+N (File > New) makes a new scene, or on a Codex screen, the Timeline or Tasks, a new entry, event or task. Anything new opens with its name selected, ready to type.
+- Ctrl+N (File > New) makes a new scene, or on a Codex screen, the Timeline, Tasks or the idea board, a new entry, event, task or note. Anything new opens with its name selected, ready to type.
 - Find and replace within a page, and search the whole project.
 - The reference panel (View > Reference panel) keeps a second record beside the one you are writing, and you can open any record in its own window for a second monitor.
 - Add footnotes with Edit > Insert footnote (Ctrl+Shift+F). They export as real footnotes in Word.
@@ -47,6 +47,7 @@ It runs on Windows, macOS and Linux, works entirely offline, and has no accounts
 - **Filters:** show only the scenes with certain characters, plots or locations.
 - **Outline:** a table of every scene, grouped by chapter, point of view, status, location or plot, and sortable by any column. A tree view is also available.
 - **Timeline:** story events on a calendar of your own design, linked to the scenes they happen in, viewed in story time or manuscript order. Keep as many parallel timelines as the story needs, put one event on several of them, or lay the chart out by character.
+- **Idea board:** a blank page for loose ideas. Put notes anywhere, connect them with lines that snap on (solid, dashed or dotted, with arrows and labels), and color both if you like, with your own names for the colors. Any note can become a scene (in the chapter you pick), a chapter, Codex entry, event or task. Pictures, titled areas and cards for entries you already have fit on it too, and Ctrl+Shift+P sends selected text there from a scene. `@` links work in notes as they do in scenes.
 - **Plot colors:** each plot has a color that marks its scenes across the Board, Outline and grid.
 - **Keywords:** colored tags on scenes and records, shown as dots, usable as Board filters, and found by search. Save any search as a collection to run it again.
 - **Writing statistics:** words written today and this session, your streak and averages, history by day, week or month, and progress toward every scene and chapter target. Daily totals are kept in the project, so they follow it to another computer.
@@ -145,7 +146,7 @@ On macOS, use Cmd in place of Ctrl.
 
 | Keys | Action |
 | :-- | :-- |
-| Ctrl+N | New scene in the current chapter; on a Codex screen, the Timeline or Tasks, a new entry, event or task |
+| Ctrl+N | New scene in the current chapter; on a Codex screen, the Timeline, Tasks or the idea board, a new entry, event, task or note |
 | Ctrl+Shift+N | New chapter |
 | Ctrl+1 to Ctrl+9 | Go to a view |
 | Ctrl+F | Find on this page |
@@ -168,10 +169,15 @@ On macOS, use Cmd in place of Ctrl.
 | Ctrl+, | Settings |
 | @ | Link to a Codex entry while writing; in a title, fill in a name |
 | ↑ ↓, Home, End | Move through sidebars and the Outline |
+| Ctrl+Shift+P | Send the selected text to the idea board |
+| Ctrl+Enter | On the idea board, make a new note connected to this one |
+| ← ↑ → ↓, Enter | On the idea board, go to the nearest note, write in the selected one |
+| Ctrl+← ↑ → ↓ | Move the selected notes on the idea board |
+| L, Delete | On the idea board, select the note's lines one after another, delete what is selected |
 | ← ↑ → ↓, Enter | On the mind map, go to the nearest entry, edit the selected one |
 | Shift+← ↑ → ↓ | Move the selected entry while editing the mind map's layout |
-| +, - and 0 | On the mind map, zoom in or out, or fit it all in |
-| Ctrl+mouse wheel | Zoom the mind map (or pinch on a trackpad; two fingers scroll it) |
+| +, - and 0 | On the mind map and the idea board, zoom in or out, or fit it all in |
+| Ctrl+mouse wheel | Zoom the mind map or the idea board (or pinch on a trackpad; two fingers scroll it) |
 | F2 | Rename the selected item |
 | Tab | Next column or card title on the Board |
 | F10 | Open the File menu, then use the arrow keys |
