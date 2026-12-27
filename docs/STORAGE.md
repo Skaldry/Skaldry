@@ -31,6 +31,7 @@ Each header line is `key: value`, where the value is written as JSON. JSON value
 | `order` | Sorting position; only the relative order matters |
 | `parent` | For scenes, the chapter's `id`; for locations, the parent location's `id` |
 | `synopsis` | The summary shown on cards |
+| `purpose` | What a scene is there to do, in the author's words. The "Purpose:" in front of it on screen is not saved |
 | `cast`, `plots`, `pov`, `loc` | A scene's characters, plots, point-of-view character and location, as ids |
 | `aliases`, `photo` | A character's other names and the id of their photo in `assets/` |
 | `trashed` | Present when the item is in the Trash, holding the time it was deleted |

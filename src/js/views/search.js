@@ -38,7 +38,7 @@ const SEARCH_TYPES = [
 ];
 const searchableText = x =>
   plainText(
-    [x.synopsis, x.text, (x.tags || []).join(' ')]
+    [x.synopsis, x.purpose, x.text, (x.tags || []).join(' ')]
       .filter(Boolean)
       .join('\n')
       .replace(/!\[\]\(asset:[0-9a-f]{32}\)/g, '')

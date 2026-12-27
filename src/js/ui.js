@@ -103,23 +103,46 @@ function keepMenuInside(menu) {
 }
 const autoGrow = t => {
   if (t.tagName !== 'TEXTAREA') return;
+  // The first line of a purpose starts after its prefix, however wide that is in this font.
+  const prefix = t.previousElementSibling;
+  if (prefix && prefix.matches('.purpose-prefix')) t.style.textIndent = prefix.offsetWidth + 'px';
   t.style.height = 'auto';
   t.style.height = t.scrollHeight + 'px';
 };
-const summaryField = x =>
+const sceneNoteField = (x, key, placeholder, label) =>
   h('textarea', {
     className: 'sum',
     rows: 1,
-    value: x.synopsis || '',
-    placeholder: 'Add a summary',
-    ariaLabel: 'Summary of ' + x.name,
+    value: x[key] || '',
+    placeholder,
+    ariaLabel: label + ' of ' + x.name,
     draggable: false,
     ondragstart: e => e.stopPropagation(),
     oninput: e => {
-      setField(x.id, 'synopsis', e.target.value);
+      setField(x.id, key, e.target.value);
       autoGrow(e.target);
     }
   });
+const SUMMARY_HINTS = { scene: 'What happens in this scene?', chapter: 'What happens in this chapter?' };
+const summaryHint = x => SUMMARY_HINTS[x.type] || 'Add a summary';
+const summaryField = x => sceneNoteField(x, 'synopsis', summaryHint(x), 'Summary');
+// What a scene is there to do. Where no heading names the box, a prefix does. It is only drawn: the record
+// holds the author's words alone.
+const PURPOSE_PREFIX = 'Purpose:',
+  PURPOSE_HINT = 'What is the intent for this scene?';
+const purposeField = x => sceneNoteField(x, 'purpose', PURPOSE_HINT, 'Purpose');
+const prefixedPurpose = x =>
+  h(
+    'div',
+    { className: 'purpose' },
+    h('span', { className: 'purpose-prefix', 'aria-hidden': 'true' }, PURPOSE_PREFIX),
+    purposeField(x)
+  );
+// The same words where they are only read: a table cell, a row of the tree.
+const purposeText = (x, tag) =>
+  x.purpose
+    ? h(tag, { className: 'outline-purpose' }, h('span', { className: 'purpose-prefix' }, PURPOSE_PREFIX), ' ' + x.purpose)
+    : null;
 // Where the cursor was when a window opened.
 let cursorBefore = null;
 function closeDialog() {

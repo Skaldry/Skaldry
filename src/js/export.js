@@ -171,6 +171,7 @@ function blocks() {
           if (i) put('Center', o.sep);
           if (o.scenes) put('Heading2', s.name);
           if (o.synopsis) put('Synopsis', s.synopsis);
+          if (o.purpose && s.purpose) put('Synopsis', PURPOSE_PREFIX + ' ' + s.purpose);
           putBody(numberFootnotes((s.text || '').replace(/\[\[([^\]\n]+)\]\]/g, '$1'), s));
         });
     });
@@ -932,6 +933,7 @@ function buildView(main) {
     tick('Chapter titles', o.chapters, v => setExportOption('chapters', v)),
     tick('Scene titles', o.scenes, v => setExportOption('scenes', v)),
     tick('Scene summaries', o.synopsis, v => setExportOption('synopsis', v)),
+    tick('Scene purposes', o.purpose, v => setExportOption('purpose', v)),
     ms
       ? tick('End with THE END', o.theEnd !== false, v => setExportOption('theEnd', v))
       : text('sep', 'Scene separator'),

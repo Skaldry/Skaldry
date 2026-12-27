@@ -112,7 +112,7 @@ function outlineTable(main) {
       : c.key === 'status'
         ? h('td', { className: 'outline-status' }, statusMark(s))
         : c.key === 'summary'
-          ? h('td', { className: 'outline-gist' }, h('div', {}, c.text(s)))
+          ? h('td', { className: 'outline-gist' }, h('div', {}, c.text(s)), purposeText(s, 'div'))
           : h('td', {}, String(c.text(s) ?? ''));
   const table = h(
     'table',
@@ -533,10 +533,9 @@ function outlineView(main) {
         ),
         h(
           'span',
-          {
-            className: 'outline-summary'
-          },
-          s.synopsis || ''
+          { className: 'outline-about' },
+          h('span', { className: 'outline-summary' }, s.synopsis || ''),
+          purposeText(s, 'span')
         )
       ]),
       ex
@@ -702,17 +701,19 @@ function outlineView(main) {
     ariaLabel: 'Name',
     oninput: e => rename(sel.id, e.target.value)
   });
-  const sum = x =>
-    h(
-      'label',
-      {},
-      'Summary',
-      h('textarea', {
-        rows: 3,
-        value: x.synopsis || '',
-        oninput: e => setField(x.id, 'synopsis', e.target.value)
-      })
-    );
+  const textBox = (label, x, key, placeholder = '') =>
+      h(
+        'label',
+        {},
+        label,
+        h('textarea', {
+          rows: 3,
+          value: x[key] || '',
+          placeholder,
+          oninput: e => setField(x.id, key, e.target.value)
+        })
+      ),
+    sum = x => textBox('Summary', x, 'synopsis', summaryHint(x));
   d.append(
     ...[
       back,
@@ -742,6 +743,7 @@ function outlineView(main) {
   else if (sel.type === 'scene') {
     d.append(
       sum(sel),
+      textBox('Purpose', sel, 'purpose', PURPOSE_HINT),
       chapterPick(sel),
       scenePovPick(sel),
       sceneStatusPick(sel),

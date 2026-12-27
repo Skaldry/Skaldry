@@ -1,5 +1,5 @@
 // Outline export: a synopsis of the book on screen, chapter by chapter, with each scene's summary
-// and, if chosen, its point of view, plots, word count and custom fields. Word or Markdown.
+// and, if chosen, its purpose, point of view, plots, word count and custom fields. Word or Markdown.
 'use strict';
 
 function outlineEntries() {
@@ -43,6 +43,7 @@ function outlineEntries() {
           kind: 'scene',
           title: s.name,
           summary: s.synopsis || '',
+          purpose: (o.oPurpose && s.purpose) || '',
           meta: meta.join(' \u00b7 ')
         });
       });
@@ -58,6 +59,7 @@ function outlineMarkdown() {
     else
       lines.push(
         '**' + e.title + '.** ' + (e.summary || ''),
+        ...(e.purpose ? ['', '**' + PURPOSE_PREFIX + '** ' + e.purpose] : []),
         ...(e.meta ? ['', '*' + e.meta + '*'] : []),
         ''
       );
@@ -90,6 +92,13 @@ function outlineDocx() {
       '</w:pPr><w:rPr>' +
       r +
       '</w:rPr></w:style>';
+  // A scene's title or the word Purpose in bold, with its text after it.
+  const led = (lead, text) =>
+    '<w:p><w:pPr><w:pStyle w:val="Normal"/></w:pPr><w:r><w:rPr><w:b/></w:rPr><w:t xml:space="preserve">' +
+    escapeXml(lead + ' ') +
+    '</w:t></w:r><w:r><w:t xml:space="preserve">' +
+    escapeXml(text) +
+    '</w:t></w:r></w:p>';
   const body = [para('Title', o.title || (currentBook() && seriesOn() ? currentBook().name : 'Outline'))];
   for (const e of outlineEntries()) {
     if (e.kind === 'act') body.push(para('Heading1', e.title));
@@ -97,13 +106,8 @@ function outlineDocx() {
       body.push(para('Heading2', e.title));
       if (e.summary) body.push(para('Normal', e.summary));
     } else {
-      body.push(
-        '<w:p><w:pPr><w:pStyle w:val="Normal"/></w:pPr><w:r><w:rPr><w:b/></w:rPr><w:t xml:space="preserve">' +
-          escapeXml(e.title + '. ') +
-          '</w:t></w:r><w:r><w:t xml:space="preserve">' +
-          escapeXml(e.summary) +
-          '</w:t></w:r></w:p>'
-      );
+      body.push(led(e.title + '.', e.summary));
+      if (e.purpose) body.push(led(PURPOSE_PREFIX, e.purpose));
       if (e.meta) body.push(para('Meta', e.meta));
     }
   }
@@ -188,6 +192,7 @@ function outlineExportControls() {
       },
       'Include for each scene'
     ),
+    tick('Purpose', 'oPurpose', false),
     tick('Point of view', 'oPov', true),
     tick('Plots', 'oPlots', true),
     tick('Word count', 'oWords', false),

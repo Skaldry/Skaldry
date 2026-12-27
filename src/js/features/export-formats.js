@@ -101,7 +101,8 @@ const PRESET_KEYS = [
   'sep',
   'chapters',
   'scenes',
-  'synopsis'
+  'synopsis',
+  'purpose'
 ];
 const exportPresets = () => projectSettings().exportPresets || {};
 function saveExportPreset(name) {

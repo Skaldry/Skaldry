@@ -117,7 +117,7 @@ A test fails when padding, a margin or a gap is written in pixels at a size the 
 
 ## Fields and drop-downs
 
-Text fields and drop-down lists share one shape: `--field-h` (32px) tall, `--field-pad-x` (10px) side padding, `--radius-sm` corners, `--ctl` fill and a 1px `--ln` border. The label sits above in `--mut` at medium weight; the value inside is regular weight in `--ink`. Hints (placeholders) are muted italic and disappear as you type. Drop-downs draw a small muted chevron in place of the system arrow; the open list keeps the system's own menu, tinted with the theme where the system allows. Disabled fields lose their fill.
+Text fields and drop-down lists share one shape: `--field-h` (32px) tall, `--field-pad-x` (10px) side padding, `--radius-sm` corners, `--ctl` fill and a 1px `--ln` border. The label sits above in `--mut` at medium weight; the value inside is regular weight in `--ink`. Hints (placeholders) are muted italic and disappear as you type. Drop-downs draw a small muted chevron in place of the system arrow; the open list keeps the system's own menu, tinted with the theme where the system allows. Disabled fields lose their fill. Boxes for longer text in a side panel (a summary, a purpose, a comment, an entry's notes) wear the same frame; on a Board card or a page a summary stays plain until you point at it.
 
 ## States
 

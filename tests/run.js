@@ -4823,6 +4823,19 @@ test('A name too long for the list is cut with an ellipsis and shows whole on ho
   assert.ok(/\.nav-header \{\n  position: relative;\n  flex-wrap: wrap;/.test(css)); assert.ok(/\.sort-menu > div \{[^}]*max-width: calc\(100% - 4px\)/.test(css)); assert.ok(/\.chip,\nselect\.chip\.add \{\n  max-width: 100%;/.test(css));
   assert.deepEqual(t.errors, []);
 });
+test('Text boxes in the side panels look like fields', async () => {
+  const css = require('fs').readFileSync(require('path').join(__dirname, '..', 'src', 'app.css'), 'utf8').replace(/\r/g, '');
+  const boxes = css.match(/\naside :is\(([^)]*)\) \{([^}]*)\}/);
+  assert.match(boxes[2], /border: 1px solid var\(--ln\);/); assert.match(boxes[2], /background: var\(--ctl\);/);
+  assert.match(css, /\naside :is\([^)]*\):focus \{\n  border-color: var\(--acc\);/);
+  // Every box without a frame of its own is on that list: anything else you type in is a plain input or textarea.
+  const t = boot({ files: project(), project: '/home/u/Book' }); await t.ready();
+  t.ev("window.C=createRecord('chapter',{name:'Arrival'});window.S=createRecord('scene',{parent:C,name:'Harbor',cast:[],text:'Fog.',comments:[{id:'c1',q:'Fog',text:'Colder?',t:1,done:false}]});window.N=createRecord('char',{name:'Nora Bell',text:''});prefs.rhide=false");
+  const framed = where => { const all = t.q('main aside :is(textarea,[contenteditable="true"]):not(.title)'); assert.ok(all.length, where); for (const x of all) assert.ok(x.matches('aside :is(' + boxes[1] + '), label > textarea'), where + ': ' + x.className); };
+  t.ev('openRecord(S)'); framed('scene'); assert.ok(t.q('main aside .comment-text').length); t.ev('openRecord(C)'); framed('chapter');
+  t.ev("view='Outline';uiState.om='tree';uiState.osel=S;render()"); framed('Outline, scene'); t.ev('uiState.osel=N;render()'); framed('Outline, character');
+  assert.deepEqual(t.errors, []);
+});
 test('Padding, margins and gaps use the spacing scale (#11)', () => {
   const read = (...p) => require('fs').readFileSync(require('path').join(__dirname, '..', ...p), 'utf8').replace(/\r/g, '');
   const css = read('src', 'app.css').replace(/\/\*[^]*?\*\//g, '');
@@ -4835,6 +4848,38 @@ test('Padding, margins and gaps use the spacing scale (#11)', () => {
     if ([...value.matchAll(/(?<![\w.])(\d+)px/g)].some(m => sizes.includes(+m[1]))) raw.push(prop + ': ' + value.trim());
   assert.deepEqual(raw, [], 'use --space-* for these');
   for (const [, n] of css.matchAll(/var\(--space-(\d+)/g)) assert.ok(scale.some(s => s[0] === +n), '--space-' + n + ' is not a step');
+});
+test('A scene has a purpose under its summary, wherever the summary shows (#24)', async () => {
+  const files = project(), t = boot({ files, project: '/home/u/Book' }); await t.ready();
+  t.ev("window.C=createRecord('chapter',{name:'Arrival',synopsis:'Nora lands.'});window.A=createRecord('scene',{parent:C,name:'Harbor',synopsis:'She steps off the boat.',cast:[],text:'Fog.'});window.B=createRecord('scene',{parent:C,name:'The stairs',cast:[],text:'Steps.'});openRecord(A)");
+  const section = name => t.q('main aside .panel-section').find(s => s.querySelector('summary').textContent === name), box = () => section('Purpose').querySelector('textarea');
+  // Write: a section of its own right after Synopsis, with the same kind of box, and only on scenes.
+  assert.equal(section('Synopsis').nextElementSibling, section('Purpose')); const summary = section('Synopsis').querySelector('textarea');
+  assert.equal(box().className, summary.className); assert.equal(box().parentElement.children.length, summary.parentElement.children.length);
+  assert.equal(summary.placeholder, 'What happens in this scene?'); assert.equal(box().placeholder, 'What is the intent for this scene?');
+  t.type(box(), 'Show that Nora & the town <do not> trust each other');
+  const saved = t.ev('records[A].purpose'); assert.equal(saved, 'Show that Nora & the town <do not> trust each other', 'saved without the prefix');
+  await t.wait(1500); assert.ok(Object.values(files).some(f => typeof f === 'string' && f.includes('\npurpose: ' + JSON.stringify(saved) + '\n')), 'on disk');
+  t.ev('openRecord(C)'); assert.ok(section('Synopsis')); assert.ok(!section('Purpose'));
+  // Board: on the card once there is one, and added from the card's menu before that.
+  t.ev("view='Board';render()"); const card = n => t.q('.card').find(c => c.querySelector('input[data-sid]').value === n), add = n => [...card(n).querySelectorAll('.more button')].find(b => b.textContent === 'Add purpose');
+  assert.equal(card('Harbor').querySelector('.purpose textarea').value, saved); assert.equal(card('Harbor').querySelector('.purpose-prefix').textContent, 'Purpose:'); assert.ok(!card('Harbor').querySelector('.purpose').hidden); assert.ok(!add('Harbor'));
+  assert.ok(card('The stairs').querySelector('.purpose').hidden); add('The stairs').click(); const fresh = card('The stairs').querySelector('.purpose'); assert.ok(!fresh.hidden); assert.equal(t.w.document.activeElement, fresh.querySelector('textarea'));
+  t.type(fresh.querySelector('textarea'), 'Plant the number'); assert.equal(t.ev('records[B].purpose'), 'Plant the number');
+  // Outline: under the summary in the table and the tree, and a box of its own in the panel.
+  t.ev("view='Outline';uiState.om='table';render()"); assert.deepEqual([...t.q('.outline-gist')[0].children].map(x => x.textContent), ['She steps off the boat.', 'Purpose: ' + saved]);
+  t.ev("uiState.om='tree';uiState.osel=A;render()"); assert.deepEqual([...t.q('.outline-row.sc .outline-about')[0].children].map(x => x.textContent), ['She steps off the boat.', 'Purpose: ' + saved]);
+  const field = t.q('.outline-panel label').find(l => l.firstChild.textContent === 'Purpose').querySelector('textarea'); assert.equal(field.placeholder, 'What is the intent for this scene?'); assert.equal(field.value, saved); t.type(field, 'Set the town against her'); assert.equal(t.ev('records[A].purpose'), 'Set the town against her');
+  assert.ok(t.ev('searchableText(records[A])').includes('Set the town against her'));
+  // Exports leave it out until it is asked for.
+  assert.ok(!/Set the town/.test(t.ev('outlineMarkdown()') + t.ev('markdown()')));
+  t.ev("setExportOption('oPurpose',true);setExportOption('purpose',true)");
+  assert.match(t.ev('outlineMarkdown()'), /She steps off the boat\.\n\n\*\*Purpose:\*\* Set the town against her\n/); assert.ok(t.ev('markdown()').includes('Purpose: Set the town against her'));
+  t.ev("records[A].purpose=" + JSON.stringify(saved) + ";window.__cap={};const _f=JSZip.prototype.file;JSZip.prototype.file=function(n,d){if(typeof d==='string')__cap[n]=d;return _f.apply(this,arguments)};outlineDocx()");
+  const doc = new t.w.DOMParser().parseFromString(t.ev("__cap['word/document.xml']"), 'application/xml'); assert.ok(!doc.querySelector('parsererror')); assert.ok(doc.documentElement.textContent.includes('Purpose: ' + saved));
+  // Emptied, it leaves no line behind.
+  t.ev("setField(A,'purpose','');view='Outline';uiState.om='table';render()"); assert.equal(t.q('.outline-gist')[0].children.length, 1);
+  assert.deepEqual(t.errors, []);
 });
 (async () => {
   let failed = 0;

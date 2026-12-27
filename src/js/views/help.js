@@ -19,6 +19,7 @@ const HELP_FEATURES = [
       'Flag anything you want to come back to. Select text and press Ctrl+Shift+R (or right-click and choose Flag for revisit), or flag a whole scene or chapter from its \u22ef menu. Flagged text is shaded blue; click it to add a note, then choose Done or press Ctrl+Enter (Cancel takes back a flag you just made). Right-click it to resolve it. Revisit, at the right of the tabs above the page, lists every flag in book order, folded under its scene (it can resolve a flag or make it a task), and a small flag marks flagged scenes and chapters in the Write sidebar. Flags never change your text and stay out of every export.',
       'Free write, under Manuscript in the rail and the tab beside Write above the page, is one long page for writing without a scene or chapter. To turn part of it into a scene, select the text and right-click (or press Ctrl+Shift+S), or mark where the scene starts and ends by right-clicking or with Ctrl+Shift+B and Ctrl+Shift+E. Pick a chapter (or make a new one) and where the scene goes. The text is copied, and stays on the page shaded red with a note saying where it went.',
       'Type @ while writing to link to a character, plot, location, note or fact. Move through the list with the arrow keys and press Enter or Tab to pick the shaded name, or click one. To link a name you have already written, type @ right in front of it. A full name links straight away, just as you wrote it; for a first name or an alias, the list offers the entry and puts its full name in place of those words. Ctrl+Z takes a link out again and leaves what you typed. Rename the entry later and every @ mention of it updates in your scenes, entries and comments. Skaldry saves a version of each scene before changing it. In a title or another one-line box, @ suggests names too and types the one you pick as plain text.',
+      'Purpose, under Synopsis in a scene\u2019s side panel, is for what you want the scene to do. It also shows on the Board and in the Outline, and Search finds it. Exports leave it out unless you tick it.',
       'Keep a record open beside the scene you are writing in the reference panel (View > Reference panel, or the book button above the page in Write and Free write), or open any scene or record in a window of its own with Ctrl+Shift+O.',
       'View > Focus mode hides everything except your writing. Press Esc to come back.',
       'Add pictures to character, plot, location, note and fact pages with Edit > Insert image. Scenes and chapters stay text only.'
@@ -30,6 +31,7 @@ const HELP_FEATURES = [
       'The Board shows scenes as cards in columns by chapter, plot, character or location. Choose which from Group on the toolbar.',
       'Drag a card to another column to move the scene there. Drop it above or below another card to change where the scene sits in the book. Hold Ctrl or Alt as you drop to add the scene to a second plot or character and keep the first.',
       'The No plot, No characters and None columns appear only when a scene belongs in them. Grouped by chapter, the last column is Unassigned: drag a card there to take the scene out of its chapter, or drag it from there into a chapter. Double-click a card to open its scene.',
+      'A card shows the scene\u2019s summary and, under it, its purpose. To add a purpose, open the card\u2019s \u22ef menu and choose Add purpose.',
       'Add a scene with New scene at the bottom of a column. Delete a column from the \u22ef in its corner; its scenes stay on the Board.',
       'Plots can have sub-plots, and each sub-plot gets its own column.',
       'Each plot has a color, shown on cards, in the Outline and in the plot grid. Change it on the plot\u2019s page.',
@@ -40,7 +42,7 @@ const HELP_FEATURES = [
   [
     'Outline and Timeline',
     [
-      'The Outline shows chapters and scenes as a table or a tree. The table opens with each scene\u2019s status, summary, point of view, plots and location. Columns turns any of them off, and adds characters, story time and your own fields. A summary shows its first two lines; rest the pointer on it to read the rest. In the tree, a panel beside it edits whatever you select.',
+      'The Outline shows chapters and scenes as a table or a tree. The table opens with each scene\u2019s status, summary, point of view, plots and location. Columns turns any of them off, and adds characters, story time and your own fields. A scene\u2019s purpose sits under its summary. Both show their first two lines; rest the pointer on one to read the rest. In the tree, a panel beside it edits whatever you select.',
       'Group sorts the table under headings by chapter, point of view, status, location or plot. The rows leave out what their heading says. Grouped by plot, a scene sits under its first plot and Other plots lists the rest.',
       'Drag the line at the right of a heading in the Outline table to make the column wider or narrower. Double-click the line to fit the column to its longest entry, or press Shift with the left or right arrow while the heading is selected. Skaldry remembers the widths on this computer. Columns > Reset column widths goes back to the original layout.',
       'Drag scenes and chapters in the Outline tree or the Write sidebar to reorder them. The Outline table allows the same while it is unsorted. Scenes are renumbered after every move.',
@@ -122,7 +124,7 @@ const HELP_FEATURES = [
     [
       'Page view shows your book as 6 \u00d7 9 inch pages or as a standard manuscript, ready to print. Open it with Ctrl+P.',
       'Export a standard manuscript in Word for agents and publishers, or a print interior and an EPUB ebook for self-publishing. Markdown is there too.',
-      'Export an outline: every chapter with its scenes and their summaries, in Word or Markdown.',
+      'Export an outline: every chapter with its scenes and their summaries, in Word or Markdown. Tick Purpose to add each scene\u2019s purpose.',
       'Choose chapter heading styles and, for the book interior, a font, size, line spacing and page size. Save them as presets.',
       'Add footnotes with Edit > Insert footnote (Ctrl+Shift+F). The number goes in at the cursor, or right after the words you have selected. Click a footnote number to edit it.'
     ]
@@ -169,8 +171,8 @@ const HELP_WALKS = [
     [
       'Choose File > New project and name it. Skaldry creates a folder for the book.',
       'In Write, click New chapter, then the + beside the chapter to add a scene.',
-      'Click the scene title to name it, add a one-line summary under it, and start writing.',
-      'Use the side panel on the right for the point of view, status and location.',
+      'Click the scene title to name it, and start writing.',
+      'Use the side panel on the right for the point of view, status and location. Synopsis is for a short summary, and Purpose for what the scene has to do.',
       'To set a word target, open the \u22ef menu above the scene and choose Word target.'
     ]
   ],

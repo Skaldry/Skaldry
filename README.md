@@ -44,6 +44,7 @@ It runs on Windows, macOS and Linux, works entirely offline, and has no accounts
 ### Planning
 
 - **Board:** scenes as cards in columns, grouped by chapter, plot, character or location. Drag cards to move them.
+- **Purpose:** a note under each scene's summary for what the scene has to do. It shows on the Board, in the Outline and, if you tick it, in an exported outline.
 - **Plot grid:** plots as rows and scenes as columns, in manuscript order or story order. Click a cell to add or remove a plot from a scene.
 - **Filters:** show only the scenes with certain characters, plots or locations.
 - **Outline:** a table of every scene, grouped by chapter, point of view, status, location or plot, sortable by any column, with columns you can choose and drag to size. A tree view is also available.

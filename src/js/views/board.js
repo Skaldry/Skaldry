@@ -193,6 +193,7 @@ function boardView(main) {
                         })
                       ),
                       summaryField(s),
+                      cardPurpose(s),
                       // Plots are named on their own line, each with its color square (plot-colors.js).
                       h('div', { className: 'card-plots' }),
                       // Status by mark and word, then point of view and place, then the count.
@@ -213,6 +214,7 @@ function boardView(main) {
                           : null
                       ),
                       moreMenu([
+                        ...(s.purpose ? [] : [['Add purpose', showCardPurpose]]),
                         ['Add to chapter\u2026', () => openAddToChapter(s.id)],
                         ...(inChapter(s) ? [['Unassign scene', () => unassignScene(s.id)]] : [])
                       ])
@@ -262,6 +264,21 @@ function boardView(main) {
       el.select();
     }
   }
+}
+// A card shows the scene's purpose once there is one, so cards without it stay short. Add purpose in the
+// card's menu opens the box.
+function cardPurpose(s) {
+  const box = prefixedPurpose(s);
+  box.hidden = !s.purpose;
+  return box;
+}
+function showCardPurpose(e) {
+  const box = e.target.closest('.card').querySelector('.purpose'),
+    text = box.querySelector('textarea');
+  e.target.closest('details').open = false;
+  box.hidden = false;
+  autoGrow(text);
+  text.focus();
 }
 function wireBoardDrag(main) {
   let ghost = null,

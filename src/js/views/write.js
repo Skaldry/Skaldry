@@ -356,7 +356,7 @@ function writeView(main) {
           chapterPlacement(scene),
           scene.target ? progress(scene) : null
         ]),
-        panelSection('chapter-synopsis', 'Synopsis', subtitleSummary(scene)),
+        panelSection('chapter-synopsis', 'Synopsis', summaryField(scene)),
         panelSection(
           'chapter-scenes',
           'Scenes',
@@ -513,7 +513,8 @@ function writeView(main) {
         selectField('Location', scene.loc, placeOpts(), v => setField(scene.id, 'loc', v)),
         scene.target ? progress(scene) : null
       ]),
-      panelSection('synopsis', 'Synopsis', subtitleSummary(scene)),
+      panelSection('synopsis', 'Synopsis', summaryField(scene)),
+      panelSection('purpose', 'Purpose', purposeField(scene)),
       panelSection('cast', 'Characters and plots', [
         chipList('char', 'Characters'),
         chipList('plot', 'Plots')
