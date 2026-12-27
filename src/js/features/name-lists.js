@@ -19,6 +19,8 @@ const czechFeminine = s =>
           : s + 'ova';
 const greekFeminine = s =>
   s.replace(/idis$/, 'idou').replace(/os$/, 'ou').replace(/is$/, 'i').replace(/as$/, 'a');
+// Old Norse and Icelandic: Haraldsson, Haraldsdottir.
+const patronymicFeminine = s => s.replace(/son$/, 'dottir');
 
 const NAME_STYLES = {
   anglo: {
@@ -277,68 +279,191 @@ const NAME_STYLES = {
   norse: {
     label: 'Norse',
     groups: {
-      scandinavian: {
-        label: 'Scandinavian',
+      oldNorse: {
+        label: 'Old Norse',
+        womanSurname: patronymicFeminine,
         feminine: nameList(`
-          Astrid Brynja Dagny Freydis Gudrun Helga Ingrid Liv Ragna Sigrid Solveig Thora Ylva Aase Agnete
-          Alfhild Asa Aslaug Asta Aud Bergljot Birgit Birgitta Bodil Borghild Dagmar Dagrun Disa Ebba Edda
-          Eir Elin Embla Estrid Eydis Freja Frida Gerd Gry Gunhild Gunvor Gyda Hallgerd Halla Hedda Hedvig
-          Hege Hilde Hildur Hjordis Idun Inga Ingeborg Ingegerd Inger Ingunn Jorunn Karen Karin Kari Katla
-          Kirsten Linnea Lisbet Magnhild Malin Marit Mette Nanna Oda Ragnhild Randi Rannveig Runa Saga Sif
-          Signe Sigrun Siv Sunniva Svanhild Synnove Tora Tove Turid Tyra Unn Valborg Vigdis Alva Annika
-          Asdis Bera Bjorg Brita Dagfrid Eldrid Erika Geirny Gro Gudny Hallveig Hanna Heidrun Herdis Hrefna
-          Jofrid Jonna Kaja Kolfinna Liva Lovisa Maja Marta Maren Oddny Oddrun Ragnfrid Rakel Ronja Sanna
-          Selma Signy Sissel Steinunn Stina Sylvi Thordis Thorunn Thyra Torhild Torunn Unni Vanja Vibeke
-          Aasta Audhild Elsa Gudlaug Haldis Hallfrid Ingrun Ingvild Jorid Kristin Lene Magna Margit Norunn
-          Reidun Rigmor Sigfrid Solrun Svea Tordis Trine Ulla Ulrika Valdis Vilde Viveka Borgny Eyvor
-          Gjertrud Hallbjorg Ingfrid Kjersti Lovise Siri Tonje Torgerd Turi Unnur Yrsa Benedikte Cecilie
-          Froya Gunnhild Helle Ida Lone Marianne Merete Pernille Ragnheid Sofie Tuva Vigga Ase Ella Hulda
-          Iben Johanne Lykke Ottilia Petrine Ragnvor Ellinor Eldbjorg Gunnbjorg Solbjorg Torborg
+          Aldis Alof Asa Asgerd Aslaug Astrid Asvor Aud Bera Bergljot Bergthora Borghild Brynhild Dalla Disa
+          Freydis Geirrid Gerd Groa Gudny Gudrid Gudrun Gunnhild Gunnvor Gyda Halla Hallbera Hallgerd Hallveig
+          Helga Herdis Hild Hildigunn Hlif Hrefna Hrodny Ingibjorg Ingigerd Ingunn Isgerd Jofrid Jorunn Katla
+          Kolfinna Oddny Ragnfrid Ragnhild Rannveig Saeunn Signy Sigrid Sigrun Steingerd Steinunn Svanhild
+          Svanlaug Thjodhild Thora Thorbjorg Thordis Thorgerd Thorhalla Thorhild Thorkatla Thorunn Thurid Tofa
+          Ulfhild Unn Valgerd Vigdis Yngvild Yrsa
         `),
         masculine: nameList(`
-          Arne Bjorn Einar Erik Gunnar Halvard Ivar Leif Ragnar Sigurd Torvald Ulf Vidar Agnar Alf Anders
-          Ansgar Arild Arnbjorn Arvid Asbjorn Asger Askel Audun Axel Bard Bendik Birger Bjarne Bo Bodvar
-          Brand Brynjar Dag Eilif Eskil Eyvind Finn Folke Frode Gaute Geir Gisle Gorm Grim Gudmund Gunnstein
-          Guttorm Haakon Halfdan Halstein Harald Hauk Helge Hjalmar Hrafn Ingvar Jarl Jens Joar Kare Ketil
-          Kjartan Knut Kolbein Lars Magnus Njal Odd Oddvar Olaf Orm Ottar Ragnvald Rolf Rune Rurik Sindre
-          Snorre Solve Stein Steinar Sten Stig Sune Svein Sven Sverre Thorbjorn Thorgeir Thorkel Thorstein
-          Toke Tor Tore Torgeir Torkil Torleif Tormod Trond Trygve Ulrik Valdemar Vemund Vegard Viggo Yngvar
-          Yngve Amund Anund Arnfinn Asmund Atle Baldur Bersi Bjarke Bror Dagfinn Egil Eindride Elling Erlend
-          Even Eystein Fridtjof Gard Gest Glum Gunnulf Hallbjorn Hemming Herleif Hrolf Ingemar Jostein
-          Kolbjorn Lodin Nils Ove Peder Reidar Roald Runolf Sigmund Sigvald Skule Starkad Steinulf Sveinung
-          Toralf Torbjorn Torolf Torstein Ulv Vali Vebjorn Hallgeir Hogni Hrafnkel Ingolf Leidulf Ozur
-          Rognvald Saemund Sigtrygg Skeggi Sturla Thrain Ulfar Vigfus Asvald Bolli Dyre Gudbrand Halldor
-          Ingebrigt Jomar Magne Oddbjorn Olav Rasmus Sigbjorn Teit Torfinn Ulvar Mikkel Esben Jesper Kasper
-          Morten Soren Torben Aksel Eilert Haldan Iver Kjell Ola Per Sigvard
+          Agnar Ari Arngrim Arnkel Arnor Asbjorn Asgeir Asgrim Asmund Atli Audun Bard Bersi Bjarni Bjorn
+          Bodvar Bolli Bork Brand Egil Einar Eirik Erling Eyjolf Eystein Eyvind Finnbogi Flosi Geir Gest Gizur
+          Glum Gorm Grettir Grim Gudmund Gunnar Gunnlaug Hakon Halfdan Hall Hallbjorn Halldor Hallfred Harald
+          Hauk Havard Helgi Herjolf Hogni Hoskuld Hrafn Hrafnkel Hrapp Hrolf Hrut Illugi Ingimund Ingolf Ivar
+          Kalf Kari Ketil Kjartan Kolbein Kolskegg Kormak Leif Ljot Magnus Mord Njal Odd Olaf Onund Orm Ottar
+          Ozur Ragnar Rognvald Runolf Saemund Sighvat Sigmund Sigtrygg Sigurd Skapti Skarphedin Skeggi Snorri
+          Starkad Steinar Steinthor Sturla Styrmir Svein Teit Thorarin Thorbjorn Thord Thorfinn Thorgeir
+          Thorgils Thorgrim Thorir Thorkel Thorleif Thorolf Thorstein Thrain Thrand Tosti Tryggvi Ulf Vagn
+          Valgard Vermund Vigfus
         `),
         surnames: nameList(`
-          Arnesen Berg Dahl Eriksson Haugen Lindqvist Nyberg Solberg Strand Vik Holm Lund Aasen Andersen
-          Andersson Aune Bakke Bakken Berglund Bergman Bergstrom Birkeland Bjork Bjorklund Blom Bratt Brekke
-          Bruun Dahlberg Dahlgren Edvardsen Ek Ekberg Ekdahl Eklund Ekstrom Engberg Engstrom Falk Fjeld
-          Fjell Forsberg Fosse Frisk Gran Gronlund Hagen Hallberg Halvorsen Hammar Hansen Hedlund Hedman
-          Hellstrom Hermansson Hjort Hoff Holmberg Holmgren Hovland Hult Isaksen Jakobsen Jensen Johansen
-          Karlsen Kjeldsen Kristiansen Kvist Larsen Lie Lind Lindahl Lindberg Lindgren Lindholm Lindstrom
-          Ljung Lofgren Lundberg Lundgren Lundqvist Moe Moen Myhre Nilsen Nordahl Nordberg Nordin Nordstrom
-          Norberg Nyland Nystrom Olsen Ostberg Pedersen Rasmussen Rud Rydberg Sandberg Sandvik Sjoberg Skog
-          Skoglund Sollid Stenberg Strom Stromberg Sund Sundberg Svensson Tangen Thorsen Tveit Vang Viken
-          Wahl Westberg Wiik Ahlberg Alm Almqvist Asplund Backstrom Bergh Boman Borg Dahlin Eide Ellingsen
-          Enger Fagerlund Fjellstad Flaten Grimstad Haug Helland Hovde Jahr Kvam Lien Lunde Myklebust Naess
-          Opsahl Ringstad Rolfsen Saeter Seland Skjold Sorensen Stene Tofte Torvik Ulland Vatne Vestby
-          Aalberg Aker Berntsen Bjerke Dalen Elvestad Engen Gjerde Grande Hagland Hegg Hjelm Holte Kolstad
-          Krog Lyng Mjelde Nesse Nordvik Ostby Ramberg Rindal Rosseland Skaar Solheim Sorlie Stavik Steen
-          Storm Sunde Thorvaldsen Tollefsen Ulvang Vinje Voll Wold Bjornstad Einarsen Fredriksen Gundersen
-          Haraldsen Ingebretsen Iversen Knudsen Magnussen Mikkelsen Nygaard Olafsen Sigurdsen Svendsen
-          Torgersen Arvidsson Bengtsson Bjornsson Dahlqvist Danielsson Einarsson Eklof Fransson Gustafsson
-          Hakansson Hallgren Henriksson Ivarsson Jonsson Karlsson Knutsson Lindblom Magnusson Nilsson
-          Olofsson Persson Ragnarsson Sigurdsson Sundqvist Thorsson Torkelsson Wikstrom Gunnarsson Leifsson
-          Vidarsson Engdahl Granberg Hellberg Ljungberg Nordqvist Sjostrom Soderberg Soderlund Strandberg
-          Wallin Ostlund Ekman Lindell Rosen Sahlin Aagaard Abrahamsen Bech Bendtsen Bjerregaard Dahle
-          Damgaard Eliasson Fjeldstad Frederiksen Gaarder Hald Hauge Hedberg Hogstad Holst Hovden Jacobsson
-          Juhl Kjaer Klausen Krogh Lauritsen Lundeby Madsen Mathiesen Mortensen Norgaard Nyhus Ottesen
-          Poulsen Ravn Riis Schou Skov Stromstad Thomsen Ulriksen Valen Vestergaard Wennberg Westergaard
-          Ahlgren Bostrom Carlsson Dalgaard Engelsen Hoel Kvale Lindvall Nordlund Ostergaard Sandstrom
-          Sjogren Stenstrom Tornqvist Akerlund Bergqvist Fjellheim Haaland Kleppe Rognstad Steinsland
-          Tveiten Ulstein
+          Arason Arngrimsson Arnkelsson Arnorsson Asbjarnarson Asgeirsson Asgrimsson Asmundarson Atlason
+          Audunarson Bardarson Bjarnarson Bodvarsson Bollason Brandsson Egilsson Einarsson Eiriksson
+          Erlingsson Eyjolfsson Eysteinsson Eyvindarson Finnbogason Flosason Geirsson Gestsson Gizurarson
+          Glumsson Gormsson Grimsson Gudmundarson Gunnarsson Gunnlaugsson Hakonarson Halfdanarson Halldorsson
+          Hallfredarson Hallsson Haraldsson Hauksson Havardarson Helgason Herjolfsson Hognason Hoskuldsson
+          Hrafnkelsson Hrafnsson Hrappsson Hrolfsson Hrutsson Illugason Ingimundarson Ingolfsson Ivarsson
+          Kalfsson Karason Ketilsson Kjartansson Kolbeinsson Kormaksson Leifsson Ljotsson Magnusson Njalsson
+          Oddsson Olafsson Onundarson Ormsson Ottarsson Ozurarson Ragnarsson Rognvaldsson Runolfsson
+          Saemundarson Sighvatsson Sigmundarson Sigtryggsson Sigurdarson Skallagrimsson Skaptason Skeggjason
+          Skulason Snorrason Starkadarson Steinarsson Steinthorsson Sturluson Sveinsson Teitsson Thorarinsson
+          Thorbjarnarson Thordarson Thorfinnsson Thorgeirsson Thorgilsson Thorgrimsson Thorisson Thorkelsson
+          Thorleifsson Thorolfsson Thorsteinsson Thrainsson Thrandarson Tryggvason Ulfsson Vagnsson
+          Valgardsson Vermundarson Vigfusson
+        `)
+      },
+      danish: {
+        label: 'Danish',
+        feminine: nameList(`
+          Aase Abelone Agnete Alberte Amalie Ane Anette Anna Anne Asta Astrid Benedikte Birgit Birgitte Birthe
+          Bodil Caroline Cathrine Cecilie Charlotte Clara Dagmar Dagny Ditte Dorthe Ebba Edel Ella Ellen Else
+          Emilie Esther Estrid Eva Freja Frida Gerda Grethe Gudrun Hanne Hedvig Helle Henriette Iben Ida Inge
+          Ingeborg Inger Jette Johanne Josefine Julie Jytte Karen Karin Katrine Kirsten Kirstine Laerke Lene
+          Lis Lisbeth Lise Lone Lotte Lykke Maja Maren Margrethe Marianne Marie Mathilde Merete Mette Mille
+          Nanna Nina Pernille Petrine Pia Ragnhild Rigmor Rikke Sanne Sidsel Signe Sille Sine Sofie Stine
+          Susanne Thea Thyra Tine Tove Trine Ulla Vibeke Vigga
+        `),
+        masculine: nameList(`
+          Aage Aksel Albert Anders Anker Arne Asger Asmus Bent Bertel Birger Bjarke Bo Borge Carl Carsten
+          Christen Christian Claus Ditlev Ebbe Egon Ejler Ejnar Emil Erik Esben Flemming Folmer Frederik Frode
+          Gert Gorm Gregers Gunnar Hans Harald Helge Hemming Henning Henrik Herluf Holger Ib Iver Jakob Jens
+          Jeppe Jesper Johannes Jorgen Jorn Kaj Kasper Keld Kim Kjeld Klaus Knud Kristian Lars Lasse Lauge
+          Laurits Leif Mads Magnus Malthe Mikkel Mogens Morten Niels Nikolaj Ole Oluf Otto Ove Palle Peder
+          Peter Poul Preben Rasmus Rune Soren Steen Sten Svend Tage Terkel Thorkild Thorvald Toke Torben
+          Troels Uffe Ulrik Vagn Valdemar Verner Viggo Villads Villy
+        `),
+        surnames: nameList(`
+          Aagaard Abildgaard Abrahamsen Andersen Andreasen Bach Bang Bech Bendtsen Berthelsen Bisgaard Bjerre
+          Bjerregaard Bonde Brandt Bruun Buch Christensen Christiansen Clausen Dahl Dalgaard Dam Damgaard
+          Davidsen Ditlevsen Enevoldsen Eriksen Eskildsen Frandsen Frederiksen Friis Gade Gregersen Hald
+          Hansen Hedegaard Henriksen Hjort Hoj Holm Holst Hougaard Iversen Jacobsen Jensen Jepsen Jespersen
+          Jorgensen Juhl Justesen Juul Kjaer Kjaergaard Kjeldsen Klausen Knudsen Kofoed Kristensen Krog Krogh
+          Kruse Lassen Lauridsen Lauritsen Laursen Lind Lorentzen Lund Lundgaard Madsen Mathiesen Mikkelsen
+          Mogensen Moller Mortensen Munk Nielsen Nissen Norgaard Nygaard Olesen Ostergaard Overgaard Pedersen
+          Petersen Poulsen Rasmussen Ravn Riis Schmidt Schou Simonsen Skov Skovgaard Sondergaard Sorensen
+          Steffensen Svendsen Therkildsen Thomsen Thygesen Toft Ulriksen Vestergaard Villadsen Vinther
+          Westergaard Winther
+        `)
+      },
+      icelandic: {
+        label: 'Icelandic',
+        womanSurname: patronymicFeminine,
+        feminine: nameList(`
+          Adalbjorg Agnes Andrea Anna Arna Arndis Arny Asdis Asgerdur Asta Audur Birna Bjorg Bjork Bryndis
+          Brynhildur Brynja Dagbjort Dagny Dora Edda Elin Elisabet Elva Embla Erla Erna Eva Eydis Eyglo Eyrun
+          Frida Fridrika Gerdur Gudbjorg Gudlaug Gudny Gudrun Gunnhildur Gyda Halldora Hanna Heida Heidrun
+          Helga Herdis Hildur Hjordis Holmfridur Hrafnhildur Hrefna Hronn Hulda Ingibjorg Ingunn Iris Johanna
+          Jona Jonina Jorunn Katla Katrin Kolbrun Kristin Kristjana Lara Lilja Lovisa Margret Maria Olof Osk
+          Ragna Ragnheidur Ragnhildur Rakel Rosa Runa Saeunn Salka Salome Sigridur Sigrun Sigurbjorg Soffia
+          Solrun Solveig Steinunn Svala Svanhildur Svava Thora Thorbjorg Thordis Thorgerdur Thorhildur Thorunn
+          Thuridur Unnur Valdis Valgerdur Vigdis Yrsa
+        `),
+        masculine: nameList(`
+          Adalsteinn Agust Andri Ari Arnar Arni Arnor Aron Asgeir Asgrimur Atli Baldur Baldvin Benedikt Birgir
+          Birkir Bjarki Bjarni Bjorgvin Bjorn Bragi Brynjar Dadi Dagur David Eggert Egill Einar Eirikur Elias
+          Elvar Erlendur Erlingur Eythor Finnur Fridrik Geir Gisli Grimur Gudjon Gudlaugur Gudmundur Gunnar
+          Gunnlaugur Gylfi Hafthor Halldor Hallgrimur Hannes Haraldur Haukur Heimir Helgi Hermann Hilmar
+          Hjalti Hjortur Hlynur Hordur Hrafn Hreinn Ingi Ingolfur Ingvar Isak Ivar Jakob Jon Jonas Julius Kari
+          Karl Ketill Kjartan Kolbeinn Kristinn Kristjan Larus Logi Magnus Matthias Oddur Ofeigur Olafur Omar
+          Orri Oskar Ottar Pall Petur Ragnar Reynir Runar Saevar Sigfus Sighvatur Sigmundur Sigurbjorn
+          Sigurdur Sigurjon Skuli Snorri Stefan Steinar Steinn Steinthor Sturla Sveinn Teitur Thorarinn
+          Thorbergur Thordur Thorgeir Thorir Thorlakur Thormodur Thorsteinn Thrainn Throstur Tomas Torfi
+          Tryggvi Ulfar Valdimar Valur Vidar Vigfus Vilhjalmur
+        `),
+        surnames: nameList(`
+          Adalsteinsson Agustsson Andrason Arason Arnarson Arnason Arnorsson Asgeirsson Asgrimsson Atlason
+          Baldursson Baldvinsson Benediktsson Birgisson Bjarkason Bjarnason Bjorgvinsson Bjornsson Bragason
+          Brynjarsson Dadason Dagsson Davidsson Eggertsson Egilsson Einarsson Eiriksson Eliasson Erlendsson
+          Erlingsson Eythorsson Finnsson Fridriksson Geirsson Gislason Grimsson Gudjonsson Gudlaugsson
+          Gudmundsson Gunnarsson Gunnlaugsson Gylfason Hafthorsson Halldorsson Hallgrimsson Hannesson
+          Haraldsson Hardarson Hauksson Heimisson Helgason Hermannsson Hilmarsson Hjaltason Hjartarson
+          Hlynsson Hrafnsson Hreinsson Ingason Ingolfsson Ingvarsson Isaksson Ivarsson Jakobsson Jonasson
+          Jonsson Juliusson Karason Karlsson Ketilsson Kjartansson Kolbeinsson Kristinsson Kristjansson
+          Larusson Logason Magnusson Matthiasson Oddsson Ofeigsson Olafsson Omarsson Orrason Oskarsson
+          Ottarsson Palsson Petursson Ragnarsson Reynisson Runarsson Saevarsson Sigfusson Sighvatsson
+          Sigmundsson Sigurbjornsson Sigurdsson Sigurjonsson Skulason Snorrason Stefansson Steinarsson
+          Steinthorsson Sturluson Sveinsson Teitsson Thorarinsson Thorbergsson Thordarson Thorgeirsson
+          Thorisson Thorlaksson Thormodsson Thorsteinsson Thrainsson Thrastarson Tomasson Torfason Tryggvason
+          Ulfarsson Valdimarsson Valsson Vidarsson Vigfusson Vilhjalmsson
+        `)
+      },
+      norwegian: {
+        label: 'Norwegian',
+        feminine: nameList(`
+          Aagot Aase Aashild Aasta Alfhild Anne Aslaug Astrid Aud Audhild Bente Bergljot Berit Birgit Bjorg
+          Bodil Borghild Borgny Brit Brita Cecilie Dagny Dagrun Eldbjorg Eldrid Elin Eline Ellinor Else Embla
+          Froydis Gerd Gjertrud Gro Gry Gudrun Gunhild Gunnbjorg Gunvor Guri Haldis Hallfrid Hanne Hedda Hege
+          Helga Henriette Hilde Hjordis Idun Inger Ingfrid Ingrid Ingrun Ingunn Ingvild Jorid Jorunn Kaja Kari
+          Kjersti Kristin Laila Liv Live Lovise Magna Magnhild Maren Margit Marit Marte Nora Norunn Oda Oddny
+          Oddrun Ragna Ragnhild Randi Rannveig Reidun Sigrid Sigrun Silje Siri Sissel Siv Solbjorg Solfrid
+          Solrun Solveig Sunniva Sylvi Synne Synnove Tiril Tone Tonje Tora Torborg Tordis Torgerd Torhild
+          Torill Torunn Tove Turi Turid Tuva Unni Vibeke Vigdis Vilde Wenche
+        `),
+        masculine: nameList(`
+          Aksel Amund Anders Are Arild Arne Arnfinn Asbjorn Asle Atle Audun Bard Bendik Birger Bjarne Bjorn
+          Dag Dagfinn Eilert Eilif Einar Eindride Eirik Eivind Elling Endre Erlend Erling Espen Even Finn
+          Fredrik Fridtjof Frode Gard Gaute Geir Gisle Gudbrand Gunnar Gunnstein Gunnulf Guttorm Haakon
+          Hallgeir Halvard Halvor Harald Havard Helge Henrik Herleif Idar Ingebrigt Ivar Jarle Jens Joar Jon
+          Jostein Kare Ketil Kjell Kjetil Knut Kolbjorn Lars Leidulf Leif Lodin Magne Magnus Morten Njal Odd
+          Oddbjorn Oddvar Ola Olav Oystein Oyvind Pal Per Ragnar Reidar Roald Roar Rolf Rune Sigbjorn Sigurd
+          Sigvald Sindre Sivert Skjalg Skule Snorre Stein Steinar Steinulf Stian Svein Sveinung Sverre Terje
+          Tor Toralf Torbjorn Tore Torfinn Torgeir Torkil Torleif Tormod Torolf Torstein Torvald Trond Trygve
+          Ulf Vebjorn Vegard Vemund Vetle Vidar Yngvar Yngve
+        `),
+        surnames: nameList(`
+          Aalberg Aasen Aker Andersen Arnesen Aune Bakke Bakken Berg Berge Bergersen Bergh Berntsen Birkeland
+          Bjerke Bjornstad Bratt Brekke Dahl Dahle Dalen Edvardsen Eide Einarsen Ellingsen Elvestad Engelsen
+          Engen Enger Eriksen Evensen Fjeld Fjeldstad Fjell Fjellheim Fjellstad Flaten Foss Fosse Fredriksen
+          Gaarder Gjerde Gran Grande Grimstad Gundersen Haaland Haga Hagen Hagland Halvorsen Haraldsen Haug
+          Hauge Haugen Hegg Helgesen Helland Hjelm Hoel Hoff Hogstad Holte Hovde Hovden Hovland Ingebretsen
+          Isaksen Iversen Jahr Jakobsen Johansen Karlsen Kleppe Knutsen Kolstad Kristiansen Kvale Kvam Kvamme
+          Larsen Lie Lien Lunde Lundeby Lyng Magnussen Mjelde Moe Moen Myhre Myklebust Naess Nesse Nilsen
+          Nordahl Nordberg Nordvik Nygard Nyhus Nyland Olafsen Olsen Opsahl Ostby Ottesen Paulsen Pettersen
+          Ramberg Rindal Ringstad Rognstad Rolfsen Rosseland Rud Saether Sandvik Seland Sigurdsen Skaar Skjold
+          Skog Solberg Solheim Sollid Sorlie Stavik Steen Steinsland Stene Storm Strand Strom Stromstad Sund
+          Sunde Tangen Thorsen Thorvaldsen Tofte Tollefsen Torgersen Torvik Tveit Tveiten Ulland Ulstein
+          Ulvang Valen Vang Vatne Vestby Vik Viken Vinje Voll Wahl Wiik Wold
+        `)
+      },
+      swedish: {
+        label: 'Swedish',
+        feminine: nameList(`
+          Agda Agneta Alva Anna Annika Asa Astrid Barbro Berit Birgitta Britt Britta Cajsa Carin Cecilia
+          Dagmar Ebba Edla Elin Elsa Emma Erika Ester Estrid Eva Frida Gerda Greta Gudrun Gun Gunborg Gunilla
+          Gunvor Hanna Hedvig Helena Hillevi Hilma Ida Inga Ingeborg Ingegerd Inger Ingrid Jonna Karin
+          Katarina Kerstin Klara Kristina Lena Linnea Lisa Lisbet Lova Lovisa Maja Malin Margareta Marta
+          Matilda Moa Mona Nanna Pernilla Ragnhild Rigmor Ronja Saga Sanna Selma Signe Sigrid Siri Siv Sofia
+          Solveig Stina Svea Sylvia Tilda Tora Tove Tuva Tyra Ulla Ulrika Valborg Vanja Vendela Vera Viveka
+          Wilma Ylva
+        `),
+        masculine: nameList(`
+          Ake Albin Alf Algot Allan Alvar Anders Anton Anund Arne Arvid Assar Axel Bengt Bertil Birger Bjorn
+          Bo Borje Bror Claes Dag Einar Elis Elof Emil Erik Erland Eskil Evert Filip Folke Fredrik Goran Gosta
+          Gunnar Gustaf Gustav Hakan Hampus Hans Harald Harry Helge Henning Henrik Hjalmar Holger Hugo Inge
+          Ingemar Ingvar Isak Ivar Jan Jarl Jerker Johan Jonas Jorgen Karl Kjell Klas Knut Lage Lars Leif
+          Lennart Linus Ludvig Magnus Marten Mats Nils Ola Olle Olof Orjan Ossian Osten Ove Par Per Ragnar
+          Roland Rolf Rune Rutger Sigvard Sixten Solve Staffan Stellan Sten Stig Sture Sune Svante Sven Tage
+          Torbjorn Tord Tore Torsten Ture Ulf Uno Urban Valdemar Valter Verner Vidar Viggo Viktor Vilhelm
+          Yngve
+        `),
+        surnames: nameList(`
+          Ahlberg Ahlgren Akerlund Alm Almqvist Andersson Arvidsson Asplund Backstrom Bengtsson Berglund
+          Bergman Bergqvist Bergstrom Bjorklund Blom Boman Borg Bostrom Carlsson Dahlberg Dahlgren Dahlin
+          Dahlqvist Danielsson Edlund Ek Ekberg Ekdahl Eklof Eklund Ekman Ekstrom Eliasson Engberg Engdahl
+          Engstrom Eriksson Fagerlund Falk Forsberg Fransson Frisk Granberg Gronlund Gunnarsson Gustafsson
+          Hakansson Hallberg Hallgren Hammar Hedberg Hedlund Hedman Hellberg Hellstrom Henriksson Hermansson
+          Holmberg Holmgren Hult Isaksson Ivarsson Jakobsson Jansson Johansson Jonsson Karlsson Knutsson Kvist
+          Larsson Lindahl Lindberg Lindblom Lindell Lindgren Lindholm Lindqvist Lindstrom Lindvall Ljung
+          Ljungberg Lofgren Lundberg Lundgren Lundqvist Magnusson Mattsson Nilsson Norberg Nordin Nordlund
+          Nordqvist Nordstrom Nyberg Nystrom Olofsson Olsson Ostberg Ostlund Persson Pettersson Rosen Rydberg
+          Sahlin Samuelsson Sandberg Sandstrom Sjoberg Sjogren Sjostrom Skoglund Soderberg Soderlund Stenberg
+          Stenstrom Strandberg Stromberg Sundberg Sundqvist Svensson Torkelsson Tornqvist Wallin Wennberg
+          Westberg Wikstrom
         `)
       }
     }

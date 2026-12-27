@@ -93,7 +93,7 @@ const HELP_FEATURES = [
       'Ctrl+H opens find and replace across every scene. Skaldry saves a version of each scene before replacing anything in it.',
       'Press F10 to use the menus with the arrow keys. On Windows and Linux you can also tap Alt to go to the menu bar, then press an underlined letter or the down arrow, or hold Alt and press the letter to open that menu at once. Esc or a second tap of Alt leaves the menu and puts the cursor back where you were writing. Closing Find puts it right after the match.',
       'While a window such as Settings, Help or a task is open, shortcuts that make something or go somewhere wait until you close it. Press Esc to close it.',
-      'Edit > Name generator suggests character names. Choose an origin, such as Celtic or Slavic, or one culture within it, such as Irish or Polish. A first name and surname always come from the same culture, and More names skips names you saw in the last few batches. Invented gives new names for fantasy and science fiction.',
+      'Edit > Name generator suggests character names. Choose an origin, such as Celtic or Slavic, or one culture within it, such as Irish, Old Norse or Polish. A first name and surname always come from the same culture, and More names skips names you saw in the last few batches. Invented gives new names for fantasy and science fiction.',
       'View > Writing statistics shows how much you write each day and in this session, your history by day, week or month, and how close each scene and chapter is to its word target.',
       'Group chapters into acts, or make the project a series of books, in Settings > Story. You can turn either on at any time without losing work.',
       'Add your own fields to any kind of entry in Settings > Organize.'

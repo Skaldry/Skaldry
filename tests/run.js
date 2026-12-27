@@ -907,6 +907,14 @@ test('name generator and writing statistics', async () => {
   t.ev('openNameGenerator()');
   assert.equal(t.q('.dialog label')[0].firstChild.textContent, 'Origin');
   assert.ok(t.q('.dialog option').some(o => o.value === 'celtic.irish' && o.textContent === 'Irish'), 'one culture can be picked');
+  const norse = t.q('.dialog optgroup').find(g => g.label === 'Norse');
+  assert.deepEqual([...norse.children].map(o => o.textContent), ['Any Norse', 'Old Norse', 'Danish', 'Icelandic', 'Norwegian', 'Swedish'], 'Norse is a heading with its cultures (#81)');
+  for (const origin of ['norse.oldNorse', 'norse.icelandic']) {
+    assert.ok(t.ev("generateNames('" + origin + "','feminine',20)").every(n => /dottir$/.test(n)), origin + ' surnames for women end in dottir');
+    assert.ok(t.ev("generateNames('" + origin + "','masculine',20)").every(n => /son$/.test(n)), origin + ' surnames for men end in son');
+  }
+  const strays = t.ev("generateNames('norse','masculine',80).filter(n=>{const [a,b]=n.split(' ');return !Object.values(NAME_STYLES.norse.groups).some(g=>g.masculine.includes(a)&&g.surnames.includes(b))})");
+  assert.deepEqual(strays, [], 'Any Norse takes both names from one culture');
   t.ev('closeDialog()');
   t.ev("const d=new Date();d.setDate(d.getDate()-1);projectSettings().history={[d.toLocaleDateString('en-CA')]:100};const c=createRecord('chapter',{name:'One'});const s=createRecord('scene',{parent:c,name:'A',cast:[]});records[s].text='one two three four five';recordWritingHistory()");
   assert.equal(t.ev('wordsPerDay(1)[0].words'), 0, 'today: total fell below yesterday, so nothing counted as written');
