@@ -172,6 +172,11 @@ function applyDrop(dragged, spot, group) {
   }
   render();
 }
+// A name too long for the list ends in an ellipsis, so resting the pointer on it shows the whole name.
+function fullNameTip(name) {
+  if (name.scrollWidth > name.clientWidth) name.title = name.textContent.trim();
+  else name.removeAttribute('title');
+}
 function startRename(el) {
   const x = records[el.dataset.id];
   if (!x || !LABEL[x.type] || document.querySelector('input.rename-input')) return;

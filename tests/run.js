@@ -4596,6 +4596,28 @@ test('The idea board: a note that becomes a scene can go straight into a chapter
   await t.wait(1600); assert.ok(Object.keys(files).some(f => /manuscript\/02 Departure\/02 The storm\.md$/.test(f)), Object.keys(files).join());
   assert.deepEqual(t.errors, []);
 });
+test('A menu near the edge of its page moves left to stay inside it', async () => {
+  const t = boot({ files: project(), project: '/home/u/Book' }); await t.ready(); t.ev("goView('Board')");
+  const menu = t.q('section details.pop')[0], panel = menu.lastElementChild, at = (el, right) => (el.getBoundingClientRect = () => ({ right })), open = () => { menu.open = true; menu.dispatchEvent(new t.w.Event('toggle')); };
+  at(menu.closest('section'), 800); at(panel, 843); open(); assert.equal(panel.style.translate, '-51px');
+  at(panel, 700); open(); assert.equal(panel.style.translate || '', '');
+  assert.deepEqual(t.errors, []);
+});
+test('A name too long for the list is cut with an ellipsis and shows whole on hover (#75)', async () => {
+  const t = boot({ files: project(), project: '/home/u/Book' }); await t.ready();
+  t.ev("window.N=createRecord('char',{name:'Nora Bell, keeper of the light at Gull Point',text:''}); if(view!=='Characters')goView('Characters'); render()");
+  const name = () => t.q('main nav [data-id="' + t.w.N + '"] .item-name')[0], width = (all, seen) => { Object.defineProperty(name(), 'scrollWidth', { value: all, configurable: true }); Object.defineProperty(name(), 'clientWidth', { value: seen, configurable: true }); }, hover = () => name().dispatchEvent(new t.w.MouseEvent('mouseover', { bubbles: true }));
+  width(300, 180); hover(); assert.equal(name().title, 'Nora Bell, keeper of the light at Gull Point');
+  t.ev("rename(N,'Nora Bell of Gull Point, keeper')"); hover(); assert.equal(name().title, 'Nora Bell of Gull Point, keeper');
+  // Once the list is wide enough there is nothing more to show.
+  width(180, 180); hover(); assert.ok(!name().hasAttribute('title'));
+  // Every row keeps to the list's width: in a group, a button left to size itself runs past the edge.
+  const css = require('fs').readFileSync(require('path').join(__dirname, '..', 'src', 'app.css'), 'utf8').replace(/\r/g, '');
+  assert.ok(/nav\.binder \[data-id\] \{\n  width: calc\(100% - 12px\);/.test(css)); assert.ok(/\.item-name \{[^}]*text-overflow: ellipsis/.test(css));
+  // The header's icons drop to a second line, and its menu and the chips stay as narrow as what holds them.
+  assert.ok(/\.nav-header \{\n  position: relative;\n  flex-wrap: wrap;/.test(css)); assert.ok(/\.sort-menu > div \{[^}]*max-width: calc\(100% - 4px\)/.test(css)); assert.ok(/\.chip,\nselect\.chip\.add \{\n  max-width: 100%;/.test(css));
+  assert.deepEqual(t.errors, []);
+});
 (async () => {
   let failed = 0;
   for (const {

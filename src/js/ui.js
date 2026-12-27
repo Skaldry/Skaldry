@@ -92,6 +92,15 @@ function closePops(t) {
     if (!(t && d.contains(t))) d.open = false;
   });
 }
+// A menu near the right edge of its page moves left until all of it shows.
+function keepMenuInside(menu) {
+  const panel = menu.lastElementChild,
+    page = menu.closest('section');
+  if (!panel || !page) return;
+  panel.style.translate = '';
+  const over = panel.getBoundingClientRect().right + 8 - page.getBoundingClientRect().right;
+  if (over > 0) panel.style.translate = -Math.ceil(over) + 'px';
+}
 const autoGrow = t => {
   if (t.tagName !== 'TEXTAREA') return;
   t.style.height = 'auto';

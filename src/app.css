@@ -5859,6 +5859,10 @@ nav.binder button {
   background: none;
   font-weight: 400;
 }
+/* A button left to size itself grows with its name. Held to the list's width, a long name ends in an ellipsis. */
+nav.binder [data-id] {
+  width: calc(100% - 12px);
+}
 nav.binder button:hover {
   background: var(--hov);
 }
@@ -7736,6 +7740,17 @@ main > aside.map-panel {
 .map-panel > .map-focus + .map-focus {
   margin-top: -4px;
 }
+/* The accent color marks the button to press next: the way in, or the way back once in. */
+.map-focus:not(.map-focus + .map-focus) {
+  border-color: var(--acc);
+  background: var(--acc);
+  color: var(--onacc, var(--pg));
+  font-weight: 600;
+}
+.map-focus:not(.map-focus + .map-focus):hover {
+  border-color: var(--ink);
+  background: color-mix(in srgb, var(--acc) 86%, var(--ink));
+}
 .map-around {
   margin: 0 0 12px;
   color: var(--mut);
@@ -8335,4 +8350,57 @@ input.idea-label {
 .idea-sheet .map-zoom {
   right: 18px;
   bottom: 18px;
+}
+
+/* ===== Nothing runs past the edge of a list or side panel, however narrow it is dragged ===== */
+/* The list's icons drop under its name when the two no longer fit side by side. */
+.nav-header {
+  position: relative;
+  flex-wrap: wrap;
+}
+.nav-title {
+  white-space: nowrap;
+}
+.nav-header-buttons {
+  margin-left: auto;
+}
+nav.binder .nav-header-buttons button {
+  margin: 0;
+}
+/* The sorting choices are placed by the header, so they can be no wider than the list. */
+nav .nav-header-buttons > .sort-menu {
+  position: static;
+}
+nav .nav-header-buttons > .sort-menu > div {
+  top: calc(100% - 6px);
+  right: 2px;
+  min-width: min(200px, calc(100% - 4px));
+  max-width: calc(100% - 4px);
+}
+nav.binder .nav-header-buttons > .sort-menu > div > button {
+  width: 100%;
+}
+.binder-label {
+  flex-wrap: wrap;
+  column-gap: 8px;
+}
+/* A name in a box on the Board ends in an ellipsis until the box is clicked. */
+.col input.ch,
+.card-title input {
+  text-overflow: ellipsis;
+}
+/* WebKit counts the full text of a closed menu toward its panel's width, which let the panel scroll sideways. */
+aside select {
+  overflow: hidden;
+}
+/* A long name wraps inside its chip or row, in mid-word if it has no spaces. */
+.chip,
+select.chip.add {
+  max-width: 100%;
+}
+.chip button.cn,
+.chapter-scene-list button,
+.filter-group .ck {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }

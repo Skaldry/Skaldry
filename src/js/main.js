@@ -114,6 +114,7 @@ const searchDropdown = h('div', {
   );
 addEventListener('hashchange', route);
 document.addEventListener('pointerdown', e => closePops(e.target), true);
+document.addEventListener('toggle', e => e.target.matches('details.pop[open]') && keepMenuInside(e.target), true);
 addEventListener('blur', () => closePops(null));
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape')
@@ -647,6 +648,10 @@ document.addEventListener(
   }
 })();
 
+document.addEventListener('mouseover', e => {
+  const name = e.target.closest && e.target.closest('main nav .item-name');
+  if (name) fullNameTip(name);
+});
 // Double-click a name in a sidebar tree or the outline to rename it.
 document.addEventListener('dblclick', e => {
   // Sidebars, the Outline (tree and table) and the plot grid's labels all rename on double-click.
