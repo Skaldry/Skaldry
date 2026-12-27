@@ -215,7 +215,7 @@ function pageView(main) {
           view = 'Build';
           render();
         },
-        'toolbar-text'
+        'small-button'
       ),
       pvMode !== 'ms'
         ? h(
@@ -234,7 +234,7 @@ function pageView(main) {
             'Chapters on right-hand pages'
           )
         : null,
-      store.kind === 'folder' ? makeButton('Print\u2026', printPages, 'toolbar-text') : null
+      store.kind === 'folder' ? makeButton('Print\u2026', printPages, 'small-button') : null
     ),
     box
   );

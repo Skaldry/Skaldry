@@ -111,7 +111,7 @@ Categories and the folders inside them are also saved in `skaldry.json` (`catego
 
 The list of timelines is saved with the calendar settings in `skaldry.json` (`timeline.lines`, each with an `id`, a `name` and `hidden` when it is switched off). A project with no list has one timeline, Main. Deleting a timeline removes it from its events and never deletes an event; an event left on no timeline moves to the first one.
 
-The mind map's layout is in `skaldry.json` too, as `mapPlaces`: each entry's id with its place, `[x, y]`. It is written only when an entry is moved with Edit layout, and holds every entry's place from then on. Without it the map arranges itself, which is also what Reset goes back to. An entry with no place, such as a new one, is fitted in around the others. Entries in the Trash keep their place, and ones deleted for good leave the list the next time the layout changes. A place that isn't two numbers is ignored.
+The mind map's layout is in `skaldry.json` too, as `mapPlaces`: each entry's id with its place, `[x, y]`. It is written only when an entry is moved with Edit layout, and holds every entry's place from then on. Without it the map arranges itself, which is also what Reset goes back to. An entry with no place, such as a new one, is fitted in around the others. Entries in the Trash keep their place, and ones deleted for good leave the list the next time the layout changes. A place that isn't two numbers is ignored. Entries saved on top of each other are drawn side by side, and the file keeps their places until the layout is changed again.
 
 ## Templates for new projects
 

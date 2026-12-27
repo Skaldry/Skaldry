@@ -16,10 +16,11 @@ function opensRecord(id, button) {
   button.dataset.open = id;
   return button;
 }
-function danger(label, fn) {
+function danger(label, fn, cls) {
   return h(
     'button',
     {
+      className: cls || '',
       onclick: e => {
         const b = e.target;
         if (b.dataset.arm) fn();
@@ -299,7 +300,7 @@ function emptyState(title, label, fn, sub) {
     },
     h('h3', {}, title),
     sub ? h('p', {}, sub) : null,
-    fn ? makeButton(label, fn, 'on') : null
+    fn ? makeButton(label, fn) : null
   );
 }
 function moreMenu(items) {

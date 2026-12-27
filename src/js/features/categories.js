@@ -238,11 +238,11 @@ function categoriesTab(paint) {
                   view = 'Templates';
                   render();
                 },
-                'linkish'
+                'small-button'
               ),
               h(
                 'button',
-                { className: 'linkish', 'aria-label': 'Delete category ' + cat, onclick: () => remove(cat) },
+                { className: 'small-button', 'aria-label': 'Delete category ' + cat, onclick: () => remove(cat) },
                 'Delete'
               )
             )

@@ -4377,7 +4377,7 @@ test('Every entry lists what mentions it and what it mentions, with the sentence
     ['The logbook', 'Plot', 'Nora Bell looks for it.'],
     ['Gull Point', 'Location', 'See Nora Bell and Harbour wall.']
   ]);
-  const more = () => t.q('.mention-group > .linkish')[0];
+  const more = () => t.q('.mention-group > .small-button')[0];
   assert.equal(more().textContent, 'Show 2 more'); more().click(); assert.equal(more().textContent, 'Show fewer');
   assert.deepEqual(group('Mentioned by').map(r => r[0]).sort(), ['Gull Point', 'Lamp oil', 'The logbook', 'The storm', 'Tides', 'Tomas Reed', 'Who took it']);
   assert.deepEqual(group('Mentions'), [['Tomas Reed', 'Character \u00b7 2 mentions', 'Tomas Reed taught her.'], ['Mrs. Abbot', 'Character', 'She works for Mrs. Abbot.']]);
@@ -4681,6 +4681,34 @@ test('The mind map can connect entries that share scenes (#38)', async () => {
   t.ev("setField(recordsOf('scene')[0].id,'text','Dark.'); render()"); assert.ok(!pairs().some(p => /Lamp oil/.test(p)));
   assert.deepEqual(t.errors, []);
 });
+test('Every name on the mind map shows, and none cover another', async () => {
+  const files = project(), t = boot({ files, project: '/home/u/Book' }); await t.ready();
+  t.ev(`Object.values(records).forEach(x => { x.trashed = 1; });
+    window.ids=Array.from({length:60},(_,i)=>createRecord(['char','plot','note','place'][i%4],{name:['The Lantern Keeper\u2019s Oath','Quay','Finding the Drowned Bell'][i%3]+' '+i,cast:[]}));
+    ids.forEach((id,i)=>{if(i%3)records[id].text='Knows '+records[ids[(i*7)%60]].name+' and '+records[ids[i>>2]].name+'.'});
+    // How many pairs touch at a zoom: circle and name together, as draw() sizes them.
+    window.touching=s=>{const n=mentionEntries(),c=mapLinks('names'),half=measureNames(n),k=Math.min(1.6,s),f=Math.min(1.3,s);
+      const box=n.map(x=>{const p=mapState().pos[x.id],r=mapRadius(c.filter(l=>l.a===x.id||l.b===x.id).length),w=Math.max(r*k,half.get(x.id)*f);return [p.x*s-w,p.y*s-r*k,p.x*s+w,p.y*s+r*k+19.5*f]});
+      return box.flatMap((a,i)=>box.slice(i+1).filter(b=>a[0]<b[2]&&b[0]<a[2]&&a[1]<b[3]&&b[1]<a[3])).length};
+    goView('Mind map')`);
+  const clear = () => [0.1, 0.5, 0.748, 1, 1.5, 3].every(s => t.ev(`touching(${s})`) === 0), node = id => t.q(`.map-node[data-id="${id}"]`)[0],
+    size = () => parseFloat(t.q('.map-canvas')[0].style.getPropertyValue('--name-size'));
+  assert.ok(clear()); assert.equal(t.q('.map-name').length, 60); assert.equal(t.q('.unnamed').length, 0);
+  // Names shrink with the map, and stop growing once they are easy to read.
+  t.ev('mapState().at={s:0.4,x:0,y:0}; render()'); assert.ok(Math.abs(size() - 5.2) < 0.01); t.ev('mapState().at={s:3,x:0,y:0}; render()'); assert.ok(Math.abs(size() - 16.9) < 0.01);
+  // A longer name makes room for itself.
+  t.ev("rename(ids[1],'A much longer name than before'); render()"); assert.ok(clear());
+  // In a saved layout, only an entry on top of another is drawn elsewhere, and the saved places stay as they are.
+  t.ev("window.P={}; ids.forEach((id,i)=>P[id]=[(i%8)*220,Math.floor(i/8)*120]); P[ids[9]]=[...P[ids[8]]]; projectSettings().mapPlaces=P; window.was=JSON.stringify(P); render()");
+  assert.ok(clear()); assert.equal(t.ev('JSON.stringify(projectSettings().mapPlaces)'), t.w.was);
+  assert.equal(t.ev('ids.filter(id=>mapState().pos[id].x!==P[id][0]||mapState().pos[id].y!==P[id][1]).length'), 1);
+  // Moved with the keys, an entry goes on past the one in its way.
+  t.ev('mapState().editing=true; render()'); node(t.ev('ids[16]')).click();
+  const x = () => t.ev('mapState().pos[ids[16]].x'), from = x();
+  for (let i = 0; i < 30; i++) { t.w.document.activeElement.dispatchEvent(new t.w.KeyboardEvent('keydown', { key: 'ArrowRight', shiftKey: true, bubbles: true, cancelable: true })); assert.ok(clear()); }
+  assert.ok(x() > from + 220); assert.equal(t.ev('projectSettings().mapPlaces[ids[16]][0]'), Math.round(x()));
+  assert.deepEqual(t.errors, []);
+});
 test('The mind map keeps the layout made with Edit layout, and Reset goes back (#38)', async () => {
   const files = project(), t = boot({ files, project: '/home/u/Book' }); await t.ready();
   t.ev(mapBook + "goView('Mind map')"); await t.wait(1500);
@@ -4711,7 +4739,9 @@ test('The mind map keeps the layout made with Edit layout, and Reset goes back (
   const extra = again.ev(`createRecord('char',{name:'Ida Marsh',text:'Works at Gull Point.'})`); again.ev(`createRecord('note',{name:'Tides'}); setField('${t.w.L}','text','Nora Bell'); trashRecord('${t.w.E}'); render()`);
   assert.ok(held(again)); assert.equal(again.ev(`!!savedPlaces()['${extra}']`), false);
   const xy = again.ev('Object.values(mapState().pos).map(p=>Math.round(p.x)+","+Math.round(p.y))'); assert.equal(new Set(xy).size, xy.length);
-  again.ev(`mapState().editing=true; render(); keepLayout(); records['${t.w.E}'].trashed=0; render()`); assert.deepEqual([...again.ev(`savedPlaces()['${t.w.E}']`)], [...places[t.w.E]]); assert.ok(held(again));
+  again.ev(`mapState().editing=true; render(); keepLayout(); records['${t.w.E}'].trashed=0; render()`); assert.deepEqual([...again.ev(`savedPlaces()['${t.w.E}']`)], [...places[t.w.E]]);
+  // The new entry has taken that spot since, so the one from the Trash is drawn beside it and its saved place stays.
+  assert.ok(again.ev(`Object.entries(savedPlaces()).every(([id,[x,y]])=>!mapState().pos[id]||(id==='${t.w.E}')===(mapState().pos[id].x!==x||mapState().pos[id].y!==y))`));
   // Reset, and Undo on its message.
   button('Edit layout').click(); button('Reset').click(); assert.equal(saved(), 'null'); assert.equal(spots(), first); t.q('.toast button')[0].click(); assert.equal(saved(), mine);
   button('Reset').click(); await t.wait(1500); assert.ok(!('mapPlaces' in onDisk()));
@@ -5306,6 +5336,117 @@ test('Read aloud says so when there is no voice, and with the cursor at the end 
   const none = boot({ files: project(), project: '/home/u/Book' }); await none.ready(); scenesOf(none, 'One came in.'); none.ev('openRecord(SC[0]);readAloud()'); await none.wait(20); assert.match(none.q('.toast')[0].textContent, /available on this system/); assert.equal(none.q('.read-bar').length, 0);
   const t = await speaking(); scenesOf(t, 'One came in. Two sat down.'); t.ev("openRecord(SC[0]);(ed=>{ed.focus();selectRange(...pointAt(ed,{line:0,at:99}))})(document.querySelector('.prose[data-sid]'));readAloud()"); await t.wait(20); assert.equal(t.ev('said[0]'), 'One came in.'); t.key('Escape');
   t.ev("VOICES=[]"); t.ev('readAloud()'); await t.wait(20); assert.match(t.q('.toast')[0].textContent, /No voice found/); assert.deepEqual([...none.errors, ...t.errors], []);
+});
+test('a Codex screen opens on its last entry, or the first, and is empty only with no entries (#59)', async () => {
+  const files = project(), t = boot({ files, project: '/home/u/Book' }); await t.ready();
+  const open = (w = t) => w.ev('records[uiState[view]] && records[uiState[view]].name');
+  // Nothing in it: plain words and a button that isn't filled.
+  t.ev("view='Characters'; render()");
+  assert.ok(/No characters yet/.test(t.q('main .empty')[0].textContent));
+  assert.ok(!t.q('main .empty button.on').length, 'the button is outlined');
+  t.ev(`for (const [type, v] of Object.entries(VIEWS)) for (const n of ['Alder', 'Birch', 'Cedar']) createRecord(type, { name: n });
+    namingId = null; render()`);
+  const views = t.ev('Object.values(VIEWS).join()').split(',');
+  await t.wait(900);
+  const saved = JSON.stringify(files);
+  for (const v of views) {
+    t.ev(`view='${v}'; uiState[view]=null; render()`);
+    assert.equal(t.q('main .empty').length, 0, v);
+    assert.equal(open(), 'Alder', v + ' starts with the first in its list');
+    assert.equal(t.q('main nav button.on[data-id]').length, 1, v + ' marks it in the list');
+    assert.ok(t.w.document.title.startsWith('Alder'), 'and the window is named after it');
+    t.q('main nav [data-id]')[1].click();
+    assert.equal(open(), 'Birch', v);
+  }
+  // Leaving and coming back, then closing and opening again.
+  t.ev("view='Board'; render(); view='Characters'; render()");
+  assert.equal(open(), 'Birch');
+  await t.wait(900);
+  assert.equal(JSON.stringify(files), saved, 'the project is never written to');
+  const kept = t.w.localStorage.getItem('skaldry-last-entries');
+  const again = boot({ files, project: '/home/u/Book', storage: { 'skaldry-last-entries': kept } }); await again.ready();
+  for (const v of views) { again.ev(`view='${v}'; render()`); assert.equal(open(again), 'Birch', v + ' after a restart'); }
+  // The next one down follows a deletion, the last one when there is none below, and Undo changes nothing else.
+  again.ev("view='Plots'; render(); deleteRecord(records[uiState.Plots])");
+  assert.equal(open(again), 'Cedar');
+  again.ev('deleteRecord(records[uiState.Plots])');
+  assert.equal(open(again), 'Alder');
+  again.ev('deleteRecord(records[uiState.Plots])');
+  assert.equal(again.q('main .empty').length, 1, 'empty once the last one is gone');
+  // Another project has a memory of its own, and a remembered entry that is gone gives way to the first.
+  const other = boot({ files: { ...files, ...project('Second') }, project: '/home/u/Second', storage: { 'skaldry-last-entries': kept } }); await other.ready();
+  other.ev("createRecord('char',{name:'Dogwood'}); namingId=null; view='Characters'; uiState[view]=null; render()");
+  assert.equal(open(other), 'Dogwood');
+  assert.deepEqual(Object.keys(JSON.parse(other.w.localStorage.getItem('skaldry-last-entries'))), ['/home/u/Book', '/home/u/Second']);
+  const stale = boot({ files, project: '/home/u/Book', storage: { 'skaldry-last-entries': JSON.stringify({ '/home/u/Book': { char: 'gone' } }) } }); await stale.ready();
+  stale.ev("view='Characters'; render()");
+  assert.equal(open(stale), 'Alder');
+  const broken = boot({ files, project: '/home/u/Book', storage: { 'skaldry-last-entries': '{' } }); await broken.ready();
+  broken.ev("view='Characters'; render()");
+  assert.equal(open(broken), 'Alder');
+  // The order on screen counts, and closed categories still open something.
+  broken.ev("setSort('char','za'); uiState.Characters=null; uiState.entryPlace=null; localStorage.removeItem('skaldry-last-entries'); render()");
+  assert.equal(open(broken), 'Cedar');
+  broken.ev("for (const c of [...categoriesOf('char'), '']) uiState.gcol['char:' + c] = true; uiState.Characters=null; uiState.entryPlace=null; localStorage.removeItem('skaldry-last-entries'); render()");
+  assert.equal(open(broken), 'Cedar');
+});
+test('entry pages label where the entry appears, and keep the details after the writing (#59)', async () => {
+  const t = boot({ files: project(), project: '/home/u/Book' }); await t.ready();
+  t.ev(`window.C=createRecord('chapter',{name:'Arrival',order:1}); window.N=createRecord('char',{name:'Nora Bell'}); window.T=createRecord('char',{name:'Tomas Reed'});
+    window.P=createRecord('plot',{name:'The light'}); window.G=createRecord('place',{name:'Gull Point'}); window.W=createRecord('note',{name:'The lamp'}); window.F=createRecord('fact',{name:'The step'});
+    window.S=createRecord('scene',{name:'Harbor',parent:C,order:1,cast:[N],plots:[P],loc:G,text:'Nora Bell saw The lamp. Nora Bell left.'});
+    createRecord('scene',{name:'Stairs',parent:C,order:2,cast:[],text:'Rain.'}); namingId=null`);
+  for (const id of ['N', 'P', 'G', 'W']) {
+    t.ev(`goToRecord(records[${id}])`);
+    assert.equal(t.q('.appears-in > h3')[0].textContent, 'Appears in', id);
+    assert.deepEqual(t.q('.bar2').map(b => b.classList.contains('on')), [true, false], id);
+    assert.equal(t.q('.bar2')[0].style.height, '64px', id);
+  }
+  t.ev('goToRecord(records[N])');
+  assert.deepEqual(t.q('.bar2').map(b => b.title), ['Arrival: Harbor, 2 mentions', 'Arrival: Stairs, not present']);
+  // In no scene yet: no row of dashes under a label that says otherwise.
+  t.ev('goToRecord(records[T])');
+  assert.equal(t.q('.appears-in').length, 0);
+  t.ev("window.R=createRecord('research',{name:'Lens',kind:'link',url:'https://example.org'}); namingId=null");
+  for (const id of ['N', 'P', 'G', 'W', 'F', 'R']) {
+    t.ev(`goToRecord(records[${id}])`);
+    const kids = [...t.q('.codex-page')[0].children], at = c => kids.findIndex(e => e.classList.contains(c));
+    assert.ok(at('writing-sheet') >= 0 && at('writing-sheet') < at('entry-details'), id);
+  }
+});
+test('buttons look like buttons, and only names go without a frame', async () => {
+  const css = require('fs').readFileSync(require('path').join(__dirname, '../src/app.css'), 'utf8').replace(/\r/g, '');
+  const rule = css.match(/\nbutton\.small-button \{([^}]*)\}/)[1];
+  assert.match(rule, /border-color: var\(--button-ln\)/);
+  assert.match(rule, /background: var\(--ctl\)/);
+  const t = boot({ files: project(), project: '/home/u/Book' }); await t.ready();
+  t.ev(`window.C=createRecord('chapter',{name:'Arrival'}); window.N=createRecord('char',{name:'Nora Bell'});
+    window.S=createRecord('scene',{name:'Harbor',parent:C,cast:[N],text:'Nora Bell came  in.',comments:[{id:'c',quote:'came',text:'When?',t:1,done:true}],
+      revisit:[{id:'f',a:'',z:'',n:0,q:'',note:'Check',t:1}]});
+    window.R=createRecord('research',{name:'Lens',kind:'link',url:'https://example.org'});
+    records[createRecord('fact',{name:'Old'})].trashed=1; createRecord('task',{name:'Check tides',col:'todo',src:S}); namingId=null`);
+  const framed = label => {
+    const found = t.q('button').filter(b => b.textContent === label);
+    assert.ok(found.length, label + ' is on the page');
+    for (const b of found) assert.ok(b.classList.contains('small-button'), label);
+  };
+  const show = (v, id) => t.ev(`view=${JSON.stringify(v)}; ${id ? 'uiState[view]=' + id + ';' : ''} render()`);
+  // A button without a frame is a name that opens what it names, a column heading or the \u00d7 beside a saved search.
+  const names = new Set(['Harbor', 'Task', 'Status', 'Status \u25be', 'Priority', 'Due', '\u00d7']);
+  const plain = where => t.q('.linkish').forEach(b => assert.ok(names.has(b.textContent), where + ': ' + b.textContent));
+  for (const [v, id, labels] of [
+    ['Mind map', 'N', ['Open page', 'Edit layout']], ['Write', 'S', ['Polish', 'Revisit (1)', 'Edit list\u2026', 'Show 1 resolved']],
+    ['Write', 'C', ['Add a field\u2026']], ['Research', 'R', ['Open beside a scene']], ['Trash', '', ['\u2039 Back', 'Restore', 'Delete forever', 'Empty trash']],
+    ['Revisit', '', ['Open in the scene']], ['Pages', '', ['Export settings\u2026']], ['Timeline', '', ['New event']], ['Idea board', '', ['New note']], ['Tasks', '', []], ['Polish', '', []]
+  ]) {
+    show(v, id);
+    labels.forEach(framed);
+    plain(v);
+  }
+  t.ev("prefs.taskView='table'"); show('Tasks'); plain('Tasks table');
+  t.ev("uiState.om='tree'"); show('Outline'); ['Expand all', 'Collapse all'].forEach(framed);
+  t.ev('openNameGenerator()'); ['Copy', 'Create character'].forEach(framed); plain('Name generator');
+  t.ev("openSettings('Organize')"); ['Template\u2026', 'Delete'].forEach(framed); plain('Settings');
 });
 (async () => {
   let failed = 0;

@@ -143,7 +143,7 @@ function boardFilterMenu() {
             uiState.boardFilters = { char: [], plot: [], place: [], tag: [] };
             render();
           },
-          'linkish'
+          'small-button'
         )
       : null
   ]);

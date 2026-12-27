@@ -468,7 +468,7 @@ function taskSheet(t) {
                   uiState.task = null;
                   if (t.flag) uiState.jumpFlag = t.flag;
                   openRecord(src.id);
-                }, 'linkish'))
+                }, 'small-button'))
               )
             : null,
           writingSheet(formatToolbar(), notes),

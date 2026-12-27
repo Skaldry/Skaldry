@@ -266,10 +266,10 @@ function appearanceTab(paint) {
               ),
               t.n
             ),
-            h('button', { className: 'linkish edit-theme', onclick: () => edit(k) }, 'Edit')
+            h('button', { className: 'small-button edit-theme', onclick: () => edit(k) }, 'Edit')
           )
         ),
-        h('button', { className: 'linkish new-theme', onclick: () => edit('new') }, 'New colors\u2026')
+        h('button', { className: 'small-button new-theme', onclick: () => edit('new') }, 'New colors\u2026')
       )
     ),
     settingsRow(

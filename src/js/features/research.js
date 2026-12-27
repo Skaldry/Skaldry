@@ -73,8 +73,8 @@ function researchPreview(record) {
       { className: 'research-actions' },
       kind !== 'link' && record.asset ? h('small', { className: 'research-file-name' }, record.fileName || '') : null,
       h('span', { className: 'research-actions-gap' }),
-      kind !== 'link' && record.asset ? makeButton('Show in folder', () => revealResearchFile(record), 'linkish') : null,
-      besideButton(record, 'linkish')
+      kind !== 'link' && record.asset ? makeButton('Show in folder', () => revealResearchFile(record), 'small-button') : null,
+      besideButton(record, 'small-button')
     ),
     view
   );

@@ -1,36 +1,44 @@
 // Pages for characters, plots, locations, facts and the Trash.
 'use strict';
 
+// Where an entry appears: a bar for every scene in reading order, tall for a scene with a lot of it and a
+// faint dash for one without it. An entry that is in no scene yet has nothing to show.
+function appearsIn(bars) {
+  if (!bars.some(b => b.on)) return null;
+  const most = Math.max(1, ...bars.map(b => (b.on ? b.size : 0)));
+  return h(
+    'div',
+    { className: 'appears-in' },
+    h('h3', { className: 'sec' }, 'Appears in'),
+    h(
+      'div',
+      { className: 'bars' },
+      bars.map(({ scene, on, size, note }) => {
+        const bar = h('button', {
+          className: 'bar2' + (on ? ' on' : ''),
+          title: chapterNameOf(scene) + ': ' + scene.name + ', ' + note,
+          ariaLabel: 'Open ' + scene.name,
+          'data-open': scene.id,
+          onclick: () => openRecord(scene.id)
+        });
+        bar.style.height = on ? Math.max(6, Math.round((size / most) * 64)) + 'px' : '3px';
+        return bar;
+      })
+    ),
+    h(
+      'div',
+      { className: 'axis' },
+      h('small', {}, chapterNameOf(bars[0].scene)),
+      h('small', {}, chapterNameOf(bars[bars.length - 1].scene))
+    )
+  );
+}
+
 function characterHeader(record, name) {
   const ap = mentionsByScene(record),
     on = ap.filter(a => a.on),
-    tot = ap.reduce((n, a) => n + a.m, 0),
-    mx = Math.max(1, ...ap.map(a => a.m)),
-    scene = ap.map(a => a.s);
+    tot = ap.reduce((n, a) => n + a.m, 0);
   const chips = h('div', { className: 'chips' }, aliasChips(record));
-  const bars = h(
-    'div',
-    {
-      className: 'bars'
-    },
-    ap.map(a => {
-      const b = h('button', {
-        className: 'bar2' + (a.on ? ' on' : ''),
-        title:
-          chapterNameOf(a.s) +
-          ': ' +
-          a.s.name +
-          (a.on
-            ? ', ' + a.m + ' mention' + (a.m === 1 ? '' : 's') + (a.pov ? ', point of view' : '')
-            : ', not present'),
-        ariaLabel: 'Open ' + a.s.name,
-        'data-open': a.s.id,
-        onclick: () => openRecord(a.s.id)
-      });
-      b.style.height = a.on ? Math.max(6, Math.round((a.m / mx) * 64)) + 'px' : '3px';
-      return b;
-    })
-  );
   return h(
     'div',
     {
@@ -62,58 +70,27 @@ function characterHeader(record, name) {
       h('span', {}, 'First seen ', h('strong', {}, on[0] ? chapterNameOf(on[0].s) : 'not yet')),
       h('span', {}, h('strong', {}, formatNumber(tot)), tot === 1 ? ' mention' : ' mentions')
     ),
-    scene.length
-      ? [
-          bars,
-          h(
-            'div',
-            {
-              className: 'axis'
-            },
-            h('small', {}, chapterNameOf(scene[0])),
-            h('small', {}, chapterNameOf(scene[scene.length - 1]))
-          )
-        ]
-      : null
+    appearsIn(
+      ap.map(a => ({
+        scene: a.s,
+        on: a.on,
+        size: a.m,
+        note: a.on
+          ? a.m + ' mention' + (a.m === 1 ? '' : 's') + (a.pov ? ', point of view' : '')
+          : 'not present'
+      }))
+    )
   );
 }
-function sceneBars(on, val) {
-  const scene = scenes();
-  if (!scene.length) return null;
-  const mx = Math.max(1, ...scene.map(s => (on(s) ? val(s) : 0)));
-  return [
-    h(
-      'div',
-      {
-        className: 'bars'
-      },
-      scene.map(s => {
-        const o = on(s),
-          b = h('button', {
-            className: 'bar2' + (o ? ' on' : ''),
-            title:
-              records[s.parent].name +
-              ': ' +
-              s.name +
-              (o ? ', ' + formatNumber(val(s)) + ' words' : ', not included'),
-            ariaLabel: 'Open ' + s.name,
-            'data-open': s.id,
-            onclick: () => openRecord(s.id)
-          });
-        b.style.height = o ? Math.max(6, Math.round((val(s) / mx) * 64)) + 'px' : '3px';
-        return b;
-      })
-    ),
-    h(
-      'div',
-      {
-        className: 'axis'
-      },
-      h('small', {}, records[scene[0].parent].name),
-      h('small', {}, records[scene[scene.length - 1].parent].name)
-    )
-  ];
-}
+// For plots and locations, a bar's height is the length of the scene.
+const sceneBars = has =>
+  appearsIn(
+    scenes().map(scene => {
+      const on = has(scene),
+        size = words(scene.text);
+      return { scene, on, size, note: on ? formatNumber(size) + ' words' : 'not included' };
+    })
+  );
 function recordHeader(record, name, o) {
   name.className = 'title';
   return h(
@@ -159,36 +136,29 @@ function recordView(main) {
     it0 = records[uiState[view]],
     record = it0 && !it0.trashed ? it0 : null,
     lab = LABEL[type];
-  const list = type === 'place' ? locationTree() : recordsOf(type).map(x => [x, 0]),
-    choose = id => {
-      uiState[view] = id;
-      render();
-    };
-  const nav = h('nav', {}, sidebarHeader(type, choose, !list.length), sectionNav(type, record, choose));
+  const choose = id => {
+    uiState[view] = id;
+    render();
+  };
+  const nav = h('nav', {}, sidebarHeader(type, choose, !recordsOf(type).length), sectionNav(type, record, choose));
   gatherHeaderButtons(nav);
+  notePlace(type, nav);
   const page = h('div', {
     className: 'page'
   });
   main.append(nav, h('section', {}, page));
   if (!record) {
     page.append(
-      list.length
+      type === 'research'
         ? emptyState(
-            'Pick a ' + lab.toLowerCase(),
+            'No research yet',
             '',
             null,
-            'Choose one from the list. To add one, use the buttons above the list.'
+            'Use the buttons above the list to start a blank document, add files such as PDFs, images, audio and video, or save a web link.'
           )
-        : type === 'research'
-          ? emptyState(
-              'No research yet',
-              '',
-              null,
-              'Use the buttons above the list to start a blank document, add files such as PDFs, images, audio and video, or save a web link.'
-            )
-          : emptyState('No ' + VIEWS[type].toLowerCase() + ' yet', 'New ' + lab.toLowerCase(), () =>
-              choose(createRecord(type))
-            )
+        : emptyState('No ' + VIEWS[type].toLowerCase() + ' yet', 'New ' + lab.toLowerCase(), () =>
+            choose(createRecord(type))
+          )
     );
     return;
   }
@@ -292,7 +262,7 @@ function recordView(main) {
         h('span', {}, 'First seen ', h('strong', {}, inn[0] ? records[inn[0].parent].name : 'not yet')),
         countsOn() ? statItem(formatNumber(inn.reduce((n, s) => n + words(s.text), 0)), 'words') : null
       ].filter(Boolean);
-      o.bars = sceneBars(on, s => words(s.text));
+      o.bars = sceneBars(on);
     }
     if (type === 'place') {
       const ids = [record.id, ...childLocations(record.id)],
@@ -344,7 +314,7 @@ function recordView(main) {
         statItem(formatNumber(inn.length), inn.length === 1 ? 'scene set here' : 'scenes set here'),
         h('span', {}, 'First seen ', h('strong', {}, inn[0] ? records[inn[0].parent].name : 'not yet'))
       ];
-      o.bars = sceneBars(on, s => words(s.text));
+      o.bars = sceneBars(on);
     }
     if (type === 'note') {
       Object.assign(o, noteHeader(record, choose));
@@ -387,18 +357,6 @@ function recordView(main) {
   else head.append(mapButton(record));
   page.append(head);
   if (file) page.append(researchPreview(record));
-  page.append(
-    h(
-      'div',
-      { className: 'entry-details' },
-      h('h3', { className: 'sec' }, 'Details'),
-      recordFields(record, choose),
-      type === 'plot' ? plotColorPicker(record) : null,
-      h('div', { className: 'record-keywords' }, h('h3', { className: 'sec' }, 'Keywords'), keywordField(record)),
-      customFieldsSection(record),
-      type === 'research' && !file ? commentsPanel(record) : null
-    )
-  );
   {
     const fb = formatToolbar(),
       d = editor(record.id, record.text, 'Start writing', null);
@@ -418,6 +376,19 @@ function recordView(main) {
     );
     page.append(writingSheet(fb, d));
   }
+  // After the writing, which is where the details go when the window has no room for a second column.
+  page.append(
+    h(
+      'div',
+      { className: 'entry-details' },
+      h('h3', { className: 'sec' }, 'Details'),
+      recordFields(record, choose),
+      type === 'plot' ? plotColorPicker(record) : null,
+      h('div', { className: 'record-keywords' }, h('h3', { className: 'sec' }, 'Keywords'), keywordField(record)),
+      customFieldsSection(record),
+      type === 'research' && !file ? commentsPanel(record) : null
+    )
+  );
   page.append(mentionsSection(record, page));
   const taskBox = taskMentions(record);
   if (taskBox) page.append(taskBox);
@@ -554,8 +525,7 @@ function trashView(main) {
     const empty = danger('Empty trash', () => {
       list.forEach(x => deleteForever(x.id));
       render();
-    });
-    empty.classList.add('toolbar-new');
+    }, 'small-button toolbar-new');
     bar.append(h('small', {}, list.length + (list.length === 1 ? ' item' : ' items')), empty);
   }
   drawScreen(main, bar, page);
@@ -592,11 +562,11 @@ function trashView(main) {
               new Date(x.trashed).toLocaleDateString()
           )
         ),
-        makeButton('Restore', () => restore(x)),
+        makeButton('Restore', () => restore(x), 'small-button'),
         danger('Delete forever', () => {
           deleteForever(x.id);
           render();
-        })
+        }, 'small-button')
       )
     )
   );

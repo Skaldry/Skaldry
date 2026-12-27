@@ -179,7 +179,7 @@ function keywordsTab(paint) {
                 onchange: e => rename(name, e.target.value)
               }),
               h('small', { className: 'muted' }, uses(name) + (uses(name) === 1 ? ' use' : ' uses')),
-              makeButton('Remove', () => remove(name), 'linkish')
+              makeButton('Remove', () => remove(name), 'small-button')
             )
           )
         )

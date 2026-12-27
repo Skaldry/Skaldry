@@ -9,7 +9,7 @@ Skaldry's look is set by a small set of CSS custom properties at the top of `src
 | Brand | `--font-ui`, `--font-display`, `--font-label`, `--font-mono`, `--brand-parchment`, `--brand-espresso`, `--brand-rust` | `app.css`. Replace these to rebrand. |
 | Fixed marks | `--status-draft`, `--status-revised`, `--status-final`, `--hl-find`, `--hl-find-current`, `--hl-select`, `--hl-moved`, `--hl-revisit` | `app.css`. The same in every theme, except that Nightwatch gets lighter versions of `--hl-select`, `--hl-moved` and `--hl-revisit`. `--hl-select` (selected text) is a neutral gray so it never looks like a comment, flag or moved text. |
 | Theme colors | `--pg`, `--bar`, `--side`, `--ctl`, `--ink`, `--mut`, `--ln`, `--hov`, `--sel`, `--acc`, `--accbg`, `--trk`, `--hl-comment` | Vellum and Nightwatch in `app.css`. A theme of your own sets the first twelve from a background and an accent (`features/custom-themes.js`). |
-| Scale | `--text-*`, `--space-*`, `--radius-*`, `--shadow-dialog`, `--dur` | `app.css`. Shared by every theme. |
+| Scale | `--text-*`, `--space-*`, `--radius-*`, `--button-ln`, `--shadow-dialog`, `--dur` | `app.css`. Shared by every theme. |
 
 The theme color names are short because saved custom themes store them. Keep the names, and change only their values.
 
@@ -118,6 +118,15 @@ A test fails when padding, a margin or a gap is written in pixels at a size the 
 ## Fields and drop-downs
 
 Text fields and drop-down lists share one shape: `--field-h` (32px) tall, `--field-pad-x` (10px) side padding, `--radius-sm` corners, `--ctl` fill and a 1px `--ln` border. The label sits above in `--mut` at medium weight; the value inside is regular weight in `--ink`. Hints (placeholders) are muted italic and disappear as you type. Drop-downs draw a small muted chevron in place of the system arrow; the open list keeps the system's own menu, tinted with the theme where the system allows. Disabled fields lose their fill. Boxes for longer text in a side panel (a summary, a purpose, a comment, an entry's notes) wear the same frame; on a Board card or a page a summary stays plain until you point at it.
+
+## Buttons
+
+Anything with words that does something when clicked wears a frame: `--ctl` fill, a 1px `--button-ln` border and `--radius-sm` corners. `--button-ln` is the theme's hairline with 18% ink, a step stronger than a field's border, so a button shows in Nightwatch too.
+
+- The plain size suits dialogs, empty pages and full-width buttons such as New scene.
+- `.small-button` is for toolbars, side panels, lists and rows. Toolbar drop-downs share its size and frame.
+- The accent fill (`.on`) marks the one button to press next, such as Done.
+- No frame: menu items, tabs and other view switches, list rows, column headings, section headings that fold, icon buttons, the status bar, and names that open what they name (`.linkish`).
 
 ## States
 

@@ -45,7 +45,7 @@ function accomplishmentsField(scene) {
         )
       )
     ),
-    makeButton('Edit list\u2026', () => openAccomplishmentsDialog(), 'linkish')
+    makeButton('Edit list\u2026', () => openAccomplishmentsDialog(), 'small-button')
   );
 }
 

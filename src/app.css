@@ -188,6 +188,8 @@
   --radius-lg: 8px;
   /* Corners are soft, never round: chips and the search field take the button corner. */
   --radius-pill: 5px;
+  /* A button's frame: a step stronger than a hairline, so that it stands out from fields in both themes. */
+  --button-ln: color-mix(in srgb, var(--ln), var(--ink) 18%);
   /* Fields and drop-downs */
   --field-h: 32px;
   --field-pad-x: 10px;
@@ -299,6 +301,7 @@ textarea {
 }
 button,
 summary {
+  border-color: var(--button-ln);
   background: var(--ctl);
   cursor: pointer;
 }
@@ -757,12 +760,6 @@ td button {
 }
 .col > button {
   width: 100%;
-  border-style: dashed;
-  background: none;
-  color: var(--mut);
-}
-.col > button:hover {
-  color: var(--ink);
 }
 .card {
   background: var(--ctl);
@@ -896,9 +893,7 @@ input.chip.add {
   display: flex;
   align-items: flex-end;
   gap: 3px;
-  height: 70px;
   width: 100%;
-  margin-top: var(--space-6);
 }
 .bar2 {
   flex: 1;
@@ -1554,7 +1549,7 @@ body.focus footer {
 }
 .toast button {
   background: none;
-  border-color: transparent;
+  border-color: color-mix(in srgb, var(--pg), transparent 55%);
   color: var(--pg);
   font-weight: 700;
 }
@@ -1713,14 +1708,14 @@ aside h3.sec:first-child {
   display: flex;
   gap: var(--space-2);
 }
-nav .newb {
-  border: 1px dashed var(--ln);
+nav.binder button.newb {
   justify-content: center;
-  color: var(--mut);
   margin-bottom: var(--space-4);
+  border: 1px solid var(--button-ln);
+  background: var(--ctl);
 }
-nav .newb:hover {
-  color: var(--ink);
+nav.binder button.newb:hover {
+  background: var(--hov);
 }
 .nav-row {
   display: flex;
@@ -2861,26 +2856,11 @@ input.chip.add {
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
 }
 
-/* "New" actions are plain text buttons, not dashed boxes. */
-nav .newb {
-  border: 0;
-  justify-content: flex-start;
-  padding-left: var(--space-5);
-}
-nav .newb::before,
-.col > button::before {
+/* "New" buttons in lists and columns: a full-width button in the same frame as the others. */
+nav .newb::before {
   content: '+';
   margin-right: var(--space-4);
   font-weight: 400;
-}
-.col > button {
-  border: 0;
-  text-align: left;
-  padding-left: var(--space-5);
-}
-.col > button:hover,
-nav .newb:hover {
-  background: var(--hov);
 }
 
 /* Board: flat columns and cards, titles get the room. */
@@ -4108,7 +4088,7 @@ textarea.title {
 .filter-group .ck:hover {
   background: var(--hov);
 }
-.toolbar-panel > .linkish {
+.toolbar-panel > .small-button {
   align-self: flex-end;
   margin: var(--space-1) var(--space-2) 0;
 }
@@ -4116,13 +4096,13 @@ textarea.title {
   margin-left: var(--space-2);
   font-size: var(--text-sm);
 }
-/* Toolbar menus are plain text until hovered or opened. */
+/* Toolbar menus are framed like the buttons beside them. */
 details.pop.toolbar-menu > summary.toolbar-button {
-  border: 0;
-  background: none;
+  border: 1px solid var(--button-ln);
+  background: var(--ctl);
   box-shadow: none;
   font-weight: 500;
-  padding: var(--space-3) var(--space-5);
+  padding: 3px var(--space-5);
 }
 details.pop.toolbar-menu > summary.toolbar-button:hover,
 details.pop.toolbar-menu[open] > summary.toolbar-button {
@@ -4476,17 +4456,6 @@ sup.footnote-ref {
 }
 
 /* ===== Shared view toolbar pieces ===== */
-.toolbar-text {
-  padding: var(--space-3) var(--space-5);
-  border: 0;
-  border-radius: var(--radius-sm);
-  background: none;
-  color: var(--ink);
-  font-size: var(--text-sm);
-}
-.toolbar-text:hover {
-  background: var(--hov);
-}
 .view-toolbar .tools-end {
   display: inline-flex;
   gap: var(--space-1);
@@ -4921,7 +4890,7 @@ div.row.search-hit {
   gap: var(--space-3);
 }
 .settings-group .field-def {
-  grid-template-columns: 1fr 160px 64px;
+  grid-template-columns: 1fr 160px auto;
 }
 .settings-group .field-def > button {
   grid-column: 3;
@@ -4932,10 +4901,10 @@ div.row.search-hit {
   grid-row: 2;
 }
 .settings-group .category-line {
-  grid-template-columns: 1fr 72px auto 64px;
+  grid-template-columns: 1fr 72px auto auto;
 }
 .settings-group .keyword-line {
-  grid-template-columns: auto 1fr 56px 64px;
+  grid-template-columns: auto 1fr 56px auto;
   margin-bottom: var(--space-3);
 }
 .settings-group .category-line > small,
@@ -4943,8 +4912,7 @@ div.row.search-hit {
   font-size: var(--text-xs);
   text-align: right;
 }
-.settings-group .linkish {
-  font-size: var(--text-sm);
+.settings-group .small-button {
   justify-self: end;
 }
 .settings-group input,
@@ -5357,21 +5325,6 @@ label[hidden] {
 .task-due.late {
   color: var(--ink);
   font-weight: 700;
-}
-.task-add-col {
-  flex: none;
-  width: 200px;
-  border-style: dashed;
-  background: none;
-  color: var(--mut);
-}
-.task-add-col::before {
-  content: '+';
-  margin-right: var(--space-4);
-}
-.task-add-col:hover {
-  color: var(--ink);
-  background: var(--hov);
 }
 .task-table {
   width: 100%;
@@ -5860,9 +5813,6 @@ nav.binder .item-count {
 .binder-manuscript .nav-row > [data-id] {
   font-weight: 600;
 }
-.binder-manuscript .newb {
-  color: var(--mut);
-}
 /* The rail, on every screen. Collapsed: icons alone, short rules between the groups. */
 .rail {
   width: 52px;
@@ -5958,7 +5908,7 @@ nav.binder .item-count {
   background: var(--side);
 }
 /* Where the strip has to take two lines, each is as tall as one. */
-.tabstrip > :not(.strip-rule) {
+.tabstrip > :not(.strip-rule, .strip-button) {
   min-height: 37px;
 }
 .wtabs {
@@ -5967,7 +5917,6 @@ nav.binder .item-count {
   gap: var(--space-1);
 }
 .wtab,
-.strip-button,
 .tab-tools > button {
   display: inline-flex;
   align-items: center;
@@ -5989,7 +5938,6 @@ nav.binder .item-count {
   box-shadow: inset 0 -2px 0 var(--acc);
 }
 .wtab:hover,
-.strip-button:hover,
 .tab-tools > button:hover {
   background: none;
   color: var(--ink);
@@ -6000,6 +5948,10 @@ nav.binder .item-count {
 }
 .tab-spacer {
   flex: 1;
+}
+.strip-button {
+  align-self: center;
+  margin: var(--space-2) var(--space-3) var(--space-2) 0;
 }
 .strip-rule {
   width: 1px;
@@ -6436,12 +6388,6 @@ section .view-toolbar.page-strip {
 .card .word-total {
   margin: 0;
 }
-.col > button {
-  padding: var(--space-3) var(--space-1);
-}
-.col > button::before {
-  content: none;
-}
 
 /* Outline: the table sits on a sheet; chapters head their rows in the title face; status by mark and word. */
 section > .otree,
@@ -6615,13 +6561,10 @@ section > .wide:has(> .tl-lanes) {
   text-underline-offset: 2px;
 }
 .task-add-col {
+  flex: none;
+  align-self: flex-start;
   width: 160px;
   margin-left: var(--space-7);
-  border: 0;
-  text-align: left;
-}
-.task-add-col::before {
-  content: none;
 }
 
 /* ===== Revisit (December 2026 redesign) ===== */
@@ -6698,16 +6641,11 @@ section > .wide:has(> .tl-lanes) {
 }
 .revisit-when {
   display: flex;
+  align-items: center;
   gap: var(--space-7);
   margin: var(--space-3) 0 0;
   font-size: var(--text-xs);
   color: var(--mut);
-}
-.revisit-when .linkish {
-  padding: 0;
-  color: var(--mut);
-  text-decoration: underline;
-  text-underline-offset: 2px;
 }
 .revisit-icons {
   align-items: center;
@@ -6715,7 +6653,7 @@ section > .wide:has(> .tl-lanes) {
 }
 .revisit-resolve {
   padding: var(--space-2) var(--space-5);
-  border: 1px solid var(--ln);
+  border: 1px solid var(--button-ln);
   border-radius: var(--radius-sm);
   background: var(--ctl);
   color: var(--ink);
@@ -6955,13 +6893,6 @@ section > .wide:has(> .tl-lanes) {
 .research-actions-gap {
   flex: 1;
 }
-.research-actions .linkish {
-  padding: 0;
-  color: var(--mut);
-}
-.research-actions .linkish:hover {
-  color: var(--ink);
-}
 .research-preview > :not(.research-actions) {
   margin: 22px;
 }
@@ -6984,6 +6915,9 @@ section > .wide:has(> .tl-lanes) {
   letter-spacing: 0;
 }
 @media (max-width: 980px) {
+  .page.codex-page.entry-research {
+    grid-template-columns: minmax(0, 1fr);
+  }
   .page.codex-page.entry-research > .research-preview {
     grid-column: 1;
     grid-row: auto;
@@ -7394,7 +7328,7 @@ nav button.group-add.group-menu:hover {
   color: var(--ink);
   font-weight: 600;
 }
-.mention-group > .linkish {
+.mention-group > .small-button {
   margin-top: var(--space-2);
 }
 .mention-gap {
@@ -7557,10 +7491,10 @@ section.mind-map .view-toolbar.page-strip {
 }
 .map-name {
   position: absolute;
-  top: calc(var(--dot) / 2 + 2px);
+  top: calc(var(--dot) / 2 + 0.15em);
   left: 0;
   max-width: 14em;
-  padding: 0 var(--space-2);
+  padding: 0 0.3em;
   border-radius: var(--radius-xs);
   overflow: hidden;
   background: color-mix(in srgb, var(--pg) 84%, transparent);
@@ -7568,12 +7502,26 @@ section.mind-map .view-toolbar.page-strip {
   font-weight: 400;
   line-height: 1.35;
   text-overflow: ellipsis;
+  text-rendering: geometricPrecision;
   white-space: nowrap;
   transform: translateX(-50%);
 }
-/* Names without room, until the pointer or the keyboard is on them. */
-.map-node.unnamed:not(:hover, :focus-visible, .found) .map-name {
+/* A name on a map seen from far off can be read by pointing at it. */
+.map-node:hover .map-name {
+  background: var(--pg);
+  font-size: max(var(--name-size), 12px);
+}
+/* Where measureNames in mind-map.js reads the width of the names at full size. */
+.map-ruler {
+  --dot: 0px;
+  --name-size: 13px;
+  position: fixed;
+  top: 0;
+  left: 0;
   visibility: hidden;
+}
+.map-ruler .map-name {
+  font-weight: 700;
 }
 /* With an entry selected, the ones it isn't connected to step back. */
 .map-canvas.picked .map-node:not(.selected, .near, .found, :hover) {
@@ -7722,9 +7670,6 @@ main > aside.map-panel {
   flex-wrap: wrap;
   gap: var(--space-2) 18px;
 }
-.map-actions .linkish {
-  padding: 0;
-}
 .map-panel .mention-row {
   grid-template-columns: 1fr;
   gap: var(--space-1);
@@ -7737,15 +7682,9 @@ main > aside.map-panel {
   display: inline;
   font-weight: 600;
 }
-/* Edit layout, Reset and New entry in the toolbar. */
-.map-edit,
-.map-reset {
-  padding: var(--space-3) var(--space-5);
-  border-color: transparent;
-  background: none;
-  font-size: var(--text-sm);
-}
-.map-edit.on {
+/* Edit layout stays pressed in while it is on. */
+button.map-edit.on {
+  border-color: var(--button-ln);
   background: var(--sel);
   color: var(--ink);
   font-weight: 600;
@@ -8552,7 +8491,7 @@ aside :is(.comment-text, .odoc):empty::before {
 .checklist label.ck {
   margin: var(--space-2) 0;
 }
-.accomplishments > .linkish {
+.accomplishments > .small-button {
   margin-top: var(--space-3);
 }
 /* A labeled group in the Outline's panel, spaced like the labels above and below it. */
@@ -8641,11 +8580,11 @@ aside :is(.comment-text, .odoc):empty::before {
 }
 /* Back, before the screen's name. */
 .page-strip .strip-back {
-  padding: var(--space-1) var(--space-3) var(--space-1) 0;
-  color: var(--mut);
+  margin: 0 var(--space-2) 0 calc(-1 * var(--space-3));
+  padding: 3px var(--space-4);
 }
-.page-strip .strip-back:hover {
-  color: var(--ink);
+.page-strip .strip-back + .view-title {
+  margin-right: var(--space-4);
 }
 /* Counts at the far end of the bar. */
 .page-strip .strip-end {
@@ -8728,16 +8667,9 @@ aside :is(.comment-text, .odoc):empty::before {
 .polish-actions {
   display: flex;
   flex: none;
-  gap: var(--space-5);
-  padding: var(--space-4) 0;
+  gap: var(--space-3);
+  padding: var(--space-3) 0;
   font-size: var(--text-sm);
-}
-.polish-actions .linkish {
-  padding: 0;
-  font-size: inherit;
-}
-.polish-fold .linkish {
-  font-weight: 400;
 }
 .polish-fold {
   border-top: 1px solid var(--ln);
@@ -8772,9 +8704,8 @@ aside :is(.comment-text, .odoc):empty::before {
   flex: none;
   margin-left: 0;
 }
-.polish-fold > summary > .linkish {
+.polish-fold > summary > .small-button {
   margin-left: auto;
-  padding: var(--space-1) 0;
 }
 .polish-fold > .polish-row {
   margin-left: var(--space-8);
@@ -8847,4 +8778,95 @@ main > section:has(.polish-bar) .polish-button {
   stroke-width: 1.5;
   stroke-linejoin: round;
   stroke-linecap: round;
+}
+
+/* ===== Where an entry appears ===== */
+/* The row is as tall as its tallest bar, so the label sits right above it. */
+.appears-in {
+  width: 100%;
+  margin-top: var(--space-6);
+}
+.appears-in > h3.sec {
+  margin: 0 0 var(--space-3);
+  text-align: center;
+  font-size: 15px;
+}
+/* The details sit under the writing beside a research file, and on every entry in a narrow window. */
+.page.entry-research > .entry-details {
+  margin-top: var(--space-10);
+}
+@media (max-width: 980px) {
+  .page.codex-page > .entry-details {
+    margin-top: var(--space-10);
+  }
+}
+
+/* ===== Long names on entry pages ===== */
+/* Scene and chapter names, and web addresses, stay inside the page however long they are. */
+.codex-page .stats > span,
+.codex-page .axis small,
+.codex-page .slider small,
+.codex-page .know h3,
+.codex-page .tagged .row > :is(button, small) {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.codex-page .stats > span {
+  max-width: 100%;
+}
+.codex-page .axis small {
+  max-width: 48%;
+}
+.codex-page .axis small:last-child {
+  text-align: right;
+}
+.codex-page .tagged .row > button {
+  white-space: normal;
+  text-align: left;
+}
+.page.codex-page > label {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.page.codex-page > label > select {
+  max-width: 100%;
+}
+.page.entry-research .research-link {
+  box-sizing: border-box;
+  max-width: calc(100% - 44px);
+  flex-wrap: wrap;
+}
+.page.entry-research .research-url {
+  flex-basis: 140px;
+}
+/* A closed list of choices counts the full length of its longest one as part of the page's width. */
+.codex-page select {
+  overflow: hidden;
+}
+
+/* ===== Small buttons ===== */
+/* The size for buttons in toolbars, side panels, lists and rows. Anything that does something when clicked wears
+   the frame every button has; .linkish is left for names that open what they name. */
+button.small-button {
+  flex: none;
+  padding: 3px var(--space-5);
+  border-color: var(--button-ln);
+  background: var(--ctl);
+  color: var(--ink);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  white-space: nowrap;
+}
+button.small-button:not(:disabled):hover {
+  background: var(--hov);
+}
+.view-toolbar.page-strip {
+  column-gap: var(--space-2);
+}
+.no-fields > .small-button {
+  display: block;
+  margin-top: var(--space-3);
+}
+.idea-bar button.idea-word:not(.idea-swatch) {
+  border: 1px solid var(--button-ln);
 }

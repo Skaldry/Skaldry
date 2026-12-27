@@ -297,10 +297,10 @@ function mentionsSection(record, page) {
               () => {
                 open[key] = !open[key];
                 draw();
-                const again = box.querySelector('[aria-label="' + title + '"] > .linkish');
+                const again = box.querySelector('[aria-label="' + title + '"] > .small-button');
                 if (again) again.focus({ preventScroll: true });
               },
-              'linkish'
+              'small-button'
             )
           : null
       );

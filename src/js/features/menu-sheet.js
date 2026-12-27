@@ -46,7 +46,7 @@ function screenBar(...tools) {
   return h(
     'div',
     { className: 'view-toolbar page-strip' },
-    MENU_SCREENS.has(view) ? makeButton('\u2039 Back', goBack, 'linkish strip-back') : null,
+    MENU_SCREENS.has(view) ? makeButton('\u2039 Back', goBack, 'small-button strip-back') : null,
     h('h1', { className: 'view-title' }, screenName(view)),
     tools
   );

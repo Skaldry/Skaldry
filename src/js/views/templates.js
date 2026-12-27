@@ -103,7 +103,7 @@ function newProjectControls(type, cat, key, text) {
           () => saveTemplate(key, before) && draw()
         );
       },
-      'keep-template'
+      'small-button keep-template'
     );
   function draw() {
     const saved = savedTemplates(),
@@ -126,7 +126,7 @@ function newProjectControls(type, cat, key, text) {
           h(
             'button',
             {
-              className: 'linkish',
+              className: 'small-button',
               'aria-label': 'Remove ' + templateName(k) + ' from new projects',
               onclick: () => {
                 if (!saveTemplate(k)) return;

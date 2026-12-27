@@ -43,10 +43,8 @@ function noteHeader(record, choose) {
   const ap = mentionsByScene(record),
     on = ap.filter(a => a.m > 0),
     tot = ap.reduce((n, a) => n + a.m, 0),
-    mx = Math.max(1, ...ap.map(a => a.m)),
     par = noteParent(record),
-    kids = recordsOf('note').filter(n => n.parent === record.id),
-    scene = ap.map(a => a.s);
+    kids = recordsOf('note').filter(n => n.parent === record.id);
   const chips = h(
     'div',
     {
@@ -89,40 +87,6 @@ function noteHeader(record, choose) {
     ),
     aliasChips(record)
   );
-  const bars =
-    scene.length && tot
-      ? [
-          h(
-            'div',
-            {
-              className: 'bars'
-            },
-            ap.map(a => {
-              const b = h('button', {
-                className: 'bar2' + (a.m ? ' on' : ''),
-                title:
-                  chapterNameOf(a.s) +
-                  ': ' +
-                  a.s.name +
-                  (a.m ? ', ' + a.m + (a.m === 1 ? ' mention' : ' mentions') : ', not mentioned'),
-                ariaLabel: 'Open ' + a.s.name,
-                'data-open': a.s.id,
-                onclick: () => openRecord(a.s.id)
-              });
-              b.style.height = a.m ? Math.max(6, Math.round((a.m / mx) * 64)) + 'px' : '3px';
-              return b;
-            })
-          ),
-          h(
-            'div',
-            {
-              className: 'axis'
-            },
-            h('small', {}, chapterNameOf(scene[0])),
-            h('small', {}, chapterNameOf(scene[scene.length - 1]))
-          )
-        ]
-      : null;
   return {
     chips,
     stats: [
@@ -131,6 +95,13 @@ function noteHeader(record, choose) {
         (tot === 1 ? 'mention' : 'mentions') + ' in ' + on.length + (on.length === 1 ? ' scene' : ' scenes')
       )
     ],
-    bars
+    bars: appearsIn(
+      ap.map(a => ({
+        scene: a.s,
+        on: a.m > 0,
+        size: a.m,
+        note: a.m ? a.m + (a.m === 1 ? ' mention' : ' mentions') : 'not mentioned'
+      }))
+    )
   };
 }

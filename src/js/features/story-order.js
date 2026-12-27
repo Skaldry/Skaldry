@@ -178,7 +178,7 @@ function timelineToolbar(main) {
             )
           : null;
       }),
-      makeButton('New event', () => newEvent(), 'toolbar-new')
+      makeButton('New event', () => newEvent(), 'small-button toolbar-new')
     )
   );
   // The Timeline is chronological by default; manuscript order lists events as the book reaches them.

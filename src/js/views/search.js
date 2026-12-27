@@ -342,7 +342,7 @@ function searchView(main) {
           }),
           'Match case'
         ),
-        danger('Replace in all scenes', () => replaceAll(paint))
+        danger('Replace in all scenes', () => replaceAll(paint), 'small-button')
       )
     ),
     results

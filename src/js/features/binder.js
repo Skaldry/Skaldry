@@ -73,7 +73,7 @@ function drawTabStrip() {
       ? h(
           'button',
           {
-            className: 'strip-button polish-button',
+            className: 'small-button strip-button polish-button',
             title: 'Repeated words, overused phrases and dialogue tags in ' + (chapterToPolish() ? 'this chapter' : 'the whole book'),
             'data-view': 'Polish',
             onclick: polishHere
@@ -84,7 +84,7 @@ function drawTabStrip() {
     h(
       'button',
       {
-        className: 'strip-button',
+        className: 'small-button strip-button',
         title: 'Everything flagged to revisit',
         'data-view': 'Revisit',
         onclick: () => goView('Revisit')

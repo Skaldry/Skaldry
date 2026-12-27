@@ -31,7 +31,7 @@ function setHL(name, ranges) {
 // as a whole: names and summaries, but not the toolbar, menus and buttons.
 const FIND_WHOLE = ['Board', 'Outline', 'Timeline', 'Tasks', 'Revisit', 'Mind map', 'Idea board', 'Polish'];
 const FIND_SKIP =
-  '.findbar,.view-toolbar,.record-header,details.pop,.repl,.panel-section,select,.thb,.linkish,.col>button,.tl-lane-add,.timeline-hint,.task-new,.task-add-col,.map-key,.map-zoom,.map-only,.map-focus,.map-around,.idea-bar,.idea-key,.idea-kind,.idea-hint,.write-bar';
+  '.findbar,.view-toolbar,.record-header,details.pop,.repl,.panel-section,select,.thb,.linkish,.small-button,.col>button,.tl-lane-add,.timeline-hint,.task-new,.task-add-col,.map-key,.map-zoom,.map-only,.map-focus,.map-around,.idea-bar,.idea-key,.idea-kind,.idea-hint,.write-bar';
 // Every match, in the order of the page: a range of text, or a box such as a card's title with the letters in it.
 function findMatches(q) {
   const texts = [...document.querySelectorAll('main .prose, main .refdoc')];

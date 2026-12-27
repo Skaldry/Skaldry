@@ -154,6 +154,7 @@ function render() {
     uiState.routed = 1;
     route();
   }
+  if (ready) settleEntry();
   const hd = $('header'),
     main = $('main');
   // Keep the sidebar's scroll while the view stays the same, and the page's scroll while the record does.

@@ -61,15 +61,17 @@ It runs on Windows, macOS and Linux, works entirely offline, and has no accounts
 
 The Codex holds what you know about your story world:
 
-- **Characters**, with photos, aliases, and a strip showing which scenes they appear in.
+- **Characters**, with photos, aliases, and an Appears in graph of the scenes they are in.
 - **Plots and sub-plots.**
 - **Locations**, nested as deeply as you like (a market inside a district inside a city).
 - **World Notes** for history, culture, technology and anything else.
 - **Knowledge**: facts and who learns them when, so you can check what a character knows in any scene.
 
+Each of these screens opens on the entry you had open there last.
+
 Every entry lists its **mentions**: the entries that name it, the ones it names, and its scenes, each with the sentence that does. Plain names and aliases count, with no `@` needed (a new character gets its first name as an alias), and a line marks where an entry is absent for several scenes or chapters in a row.
 
-The **mind map** draws the whole Codex: entries as circles colored by type, with lines between the ones that name each other, sit inside one another or, if you like, share scenes. It opens with everything in view, and clicking an entry shows what it is connected to and the sentences behind it. Double-click one to edit it beside the map, or add a new one there. Every entry and event also has an Open in Mind Map button. The map arranges itself; Edit layout lets you move entries where you want them, and Reset goes back.
+The **mind map** draws the whole Codex: entries as circles colored by type, with lines between the ones that name each other, sit inside one another or, if you like, share scenes. It opens with everything in view, and clicking an entry shows what it is connected to and the sentences behind it. Double-click one to edit it beside the map, or add a new one there. Every entry and event also has an Open in Mind Map button. The map arranges itself so that no name covers another; Edit layout lets you move entries where you want them, and Reset goes back.
 
 **Research** keeps documents you write yourself, PDFs, images, audio, video and web links with your book. A document starts as a blank page; files and links each have a page for notes. Any of them can sit beside your writing in the reference panel.
 

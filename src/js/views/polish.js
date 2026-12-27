@@ -167,8 +167,8 @@ function polishRow(place, list, { note, where, all }) {
     h(
       'span',
       { className: 'polish-actions' },
-      makeButton('Ignore', () => drop({ sid: place.sid, key: place.key, name: clip(place.passage, 80) }), 'linkish'),
-      all ? makeButton('Ignore all', () => drop(all), 'linkish') : null
+      makeButton('Ignore', () => drop({ sid: place.sid, key: place.key, name: clip(place.passage, 80) }), 'small-button'),
+      all ? makeButton('Ignore all', () => drop(all), 'small-button') : null
     )
   );
 }
@@ -202,7 +202,7 @@ const polishGroup = (g, quoted) =>
         ignorePolish({ kind: polishState().tab, all: g.all, name: g.name });
         render();
       },
-      'linkish polish-actions'
+      'small-button'
     )
   );
 function polishSection(name, hint, count, ...body) {
@@ -227,7 +227,7 @@ function firstRows(rows) {
             state.shown += POLISH_FIRST;
             render();
           },
-          'linkish polish-more'
+          'small-button polish-more'
         )
       ];
 }
@@ -351,7 +351,7 @@ function ignoredList() {
             'div',
             { className: 'polish-row' },
             h('span', { className: 'polish-quote' }, x.name, x.all ? h('span', { className: 'polish-note' }, 'Everywhere') : null),
-            makeButton('Stop ignoring', () => noticePolish(x), 'linkish polish-actions')
+            makeButton('Stop ignoring', () => noticePolish(x), 'small-button')
           )
         )
       )
@@ -492,12 +492,12 @@ function drawPolishBar() {
   if (!step) return drawWriteBar('polish-bar');
   drawWriteBar(
     'polish-bar',
-    makeButton('\u2039 Polish', backToPolish, 'linkish'),
+    makeButton('\u2039 Polish', backToPolish, 'small-button'),
     h('span', { className: 'write-bar-text' }, place.note),
     h('small', { className: 'num' }, formatNumber(step.i + 1) + ' of ' + formatNumber(step.list.length)),
     iconText('\u2191', 'Previous', () => nextPolish(-1)),
     iconText('\u2193', 'Next', () => nextPolish(1)),
-    makeButton('Ignore', ignoreHere, 'linkish'),
+    makeButton('Ignore', ignoreHere, 'small-button'),
     iconText('\u00d7', 'Close', closePolishBar)
   );
   if (!step.fresh) return;

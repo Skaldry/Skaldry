@@ -101,7 +101,7 @@ function noFieldsYet(type) {
         uiState.fieldType = type;
         openSettings('Organize');
       },
-      'linkish'
+      'small-button'
     )
   );
 }
@@ -196,7 +196,7 @@ function fieldsTab(paint) {
               h(
                 'button',
                 {
-                  className: 'linkish',
+                  className: 'small-button',
                   'aria-label': 'Remove ' + f.name,
                   onclick: () => {
                     saveFieldDefs(

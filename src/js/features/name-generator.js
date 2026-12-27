@@ -171,7 +171,7 @@ function openNameGenerator() {
             'Copy',
             () =>
               navigator.clipboard && navigator.clipboard.writeText(name).then(() => toast('Copied ' + name)),
-            'linkish'
+            'small-button'
           ),
           makeButton(
             'Create character',
@@ -182,7 +182,7 @@ function openNameGenerator() {
               followName(uiState.Characters);
               render();
             },
-            'linkish'
+            'small-button'
           )
         )
       )

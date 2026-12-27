@@ -374,7 +374,7 @@ function revisitView(main) {
             : null,
           h(
             'button',
-            { className: 'linkish', 'data-open': x.id, onclick: e => (e.stopPropagation(), goTo(x, f)) },
+            { className: 'small-button', 'data-open': x.id, onclick: e => (e.stopPropagation(), goTo(x, f)) },
             x.type === 'chapter' ? 'Open the chapter' : 'Open in the scene'
           )
         )

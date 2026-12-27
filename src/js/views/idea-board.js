@@ -1131,7 +1131,9 @@ const wideIcon = paths => {
   return icon;
 };
 function ideaTool(content, label, fn, on) {
-  const b = h('button', { 'aria-label': label, title: label, onclick: fn }, content);
+  // Words get a frame, so that they read as a button among the icons.
+  const words = typeof content === 'string' || Array.isArray(content),
+    b = h('button', { className: words ? 'idea-word' : '', 'aria-label': label, title: label, onclick: fn }, content);
   if (on != null) {
     b.setAttribute('aria-pressed', String(on));
     b.classList.toggle('on', on);
@@ -1843,7 +1845,7 @@ function ideaToolbar() {
     h('h1', { className: 'view-title' }, IDEA_VIEW),
     ideaColorsMenu(),
     add,
-    makeButton('New note', () => newIdeaNote(), 'toolbar-new')
+    makeButton('New note', () => newIdeaNote(), 'small-button toolbar-new')
   );
 }
 function ideaBoardView(main) {

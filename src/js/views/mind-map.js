@@ -14,7 +14,9 @@ const MAP_LINES = [
 // The most a whole map is enlarged to fill the window, and how far zooming goes.
 const MAP_FIT_MAX = 1.5,
   MAP_ZOOM = [0.1, 3];
-const MAP_LANDMARKS = 15;
+// The size of the names at full size, as in app.css, and the least room kept between two entries.
+const MAP_NAME_SIZE = 13,
+  MAP_GAP = 8;
 
 // What the map is showing, for this session: where entries are (pos), the zoom and place (at, or null while
 // everything is fitted to the window), the types switched off, the lines drawn, the one entry whose connections
@@ -187,14 +189,68 @@ function mapLinks(lines) {
 
 // --- Arrangement ---
 const mapRadius = lines => 15 + Math.min(11, lines * 1.5);
-// Half the room a name takes. Long names are cut short in app.css at the same width.
-const mapNameHalf = name => Math.min(90, name.length * 3.6 + 5);
+// Half the width of each name at full size, by id. They are measured bold, as the selected entry's name is, so
+// selecting an entry never makes it touch its neighbor. Without a screen to measure on, the length has to do.
+function measureNames(list) {
+  const names = list.map(x => h('span', { className: 'map-name' }, x.name)),
+    ruler = h('div', { className: 'map-ruler', 'aria-hidden': 'true' }, names);
+  document.body.append(ruler);
+  const half = new Map(
+    list.map((x, i) => [
+      x.id,
+      Math.ceil(names[i].getBoundingClientRect().width) / 2 || Math.min(91, x.name.length * 3.6 + 5)
+    ])
+  );
+  ruler.remove();
+  return half;
+}
+// The room an entry takes around its point, from the top of the circle to the foot of the name.
+const mapRoom = (lines, half) => {
+  const r = mapRadius(lines);
+  return { side: Math.max(r, half), up: r, down: r + 20 };
+};
+const tooClose = (p, a, q, b, gap) =>
+  Math.abs(p.x - q.x) < a.side + b.side + gap &&
+  p.y - a.up < q.y + b.down + gap &&
+  q.y - b.up < p.y + a.down + gap;
+
+// The nearest place to p that is clear of the others, or the first one in a direction.
+function clearSpot(p, room, others, way) {
+  const clear = spot => !others.some(o => tooClose(spot, room, o.p, o.room, MAP_GAP));
+  for (let out = 0; ; out += 4) {
+    const turns = way || !out ? 1 : Math.min(48, 8 + out / 4);
+    for (let i = 0; i < turns; i++) {
+      const turn = (i / turns) * 2 * Math.PI,
+        [dx, dy] = way || [Math.cos(turn), Math.sin(turn)],
+        spot = { ...p, x: p.x + dx * out, y: p.y + dy * out };
+      if (clear(spot)) return spot;
+    }
+  }
+}
+// The last step of every arrangement: an entry that would still cover another moves to the nearest clear place.
+// Saved places come first, then the entries with the most lines. In a saved layout this only changes what is
+// drawn. A little less than the full gap is let through, because saved places are whole numbers.
+function clearOverlaps(list, rooms, pos) {
+  const kept = [],
+    over = [];
+  [...list]
+    .sort((a, b) => !!pos[b.id].held - !!pos[a.id].held || rooms.get(b.id).up - rooms.get(a.id).up)
+    .forEach(({ id }) => {
+      const entry = { p: pos[id], room: rooms.get(id), id },
+        clash = kept.some(o => tooClose(entry.p, entry.room, o.p, o.room, MAP_GAP - 3));
+      (clash ? over : kept).push(entry);
+    });
+  for (const entry of over) {
+    entry.p = pos[entry.id] = clearSpot(entry.p, entry.room, kept);
+    kept.push(entry);
+  }
+}
 
 // Finds a place for every entry: connected ones draw together, all of them push apart, and then names are moved
 // clear of each other and of lines that aren't theirs. Entries with no lines go in rows underneath. The same Codex
 // always gives the same map. Entries that have a place already start from it, so an edit doesn't rearrange
 // everything, and ones with a saved place don't move.
-function arrangeMap(all, links, pos) {
+function arrangeMap(all, links, pos, half) {
   const tied = new Set(links.flatMap(l => [l.a, l.b])),
     list = all.filter(x => tied.has(x.id)),
     n = list.length,
@@ -273,7 +329,7 @@ function arrangeMap(all, links, pos) {
   for (let i = 0; i < n; i++) X[i] *= WIDE;
 
   const R = degree.map(mapRadius),
-    W = list.map((x, i) => Math.max(R[i], mapNameHalf(x.name)) + 8),
+    W = list.map((x, i) => Math.max(R[i], half.get(x.id)) + 8),
     move = (i, dx, dy) => {
       if (held[i]) return;
       X[i] += dx;
@@ -324,16 +380,17 @@ function arrangeMap(all, links, pos) {
   arrangeLoose(
     loose.filter(x => !(pos[x.id] && pos[x.id].held)),
     [...list, ...loose].map(x => pos[x.id]).filter((p, i) => p && (i < n || p.held)),
-    pos
+    pos,
+    half
   );
 }
 // Rows of entries with no lines, centered under the rest of the map and about as wide.
-function arrangeLoose(list, above, pos) {
+function arrangeLoose(list, above, pos, half) {
   const left = Math.min(...above.map(p => p.x)),
     right = Math.max(...above.map(p => p.x)),
     center = above.length ? (left + right) / 2 : 0,
     width = Math.max(above.length ? right - left : 0, 190 * Math.sqrt(list.length)),
-    room = x => mapNameHalf(x.name) * 2 + 24;
+    room = x => half.get(x.id) * 2 + 24;
   let y = above.length ? Math.max(...above.map(p => p.y)) + 110 : 0,
     row = [];
   const place = () => {
@@ -434,12 +491,15 @@ function mindMapView(main, panel) {
   // Only a change to the entries, their lines or the saved layout moves anything.
   const saved = savedPlaces(),
     kept = Object.keys(saved).length > 0,
-    drawn = JSON.stringify([all.map(x => [x.id, x.name]), links, saved]);
+    half = measureNames(all),
+    rooms = new Map(all.map(x => [x.id, mapRoom(count.get(x.id), half.get(x.id))])),
+    drawn = JSON.stringify([all.map(x => [x.id, half.get(x.id)]), links, saved]);
   if (state.drawn !== drawn) {
     if (kept || state.kept) state.pos = {};
     for (const id of Object.keys(state.pos)) if (!count.has(id)) delete state.pos[id];
     for (const [id, [x, y]] of Object.entries(saved)) if (count.has(id)) state.pos[id] = { x, y, held: true };
-    if (!kept || all.some(x => !state.pos[x.id])) arrangeMap(all, links, state.pos);
+    if (!kept || all.some(x => !state.pos[x.id])) arrangeMap(all, links, state.pos, half);
+    clearOverlaps(all, rooms, state.pos);
     state.drawn = drawn;
     state.kept = kept;
   }
@@ -473,7 +533,7 @@ function mindMapView(main, panel) {
     lineLayer.append(el);
     return { ...l, el };
   });
-  // Entries with the most lines come first, so theirs are the names that stay when there isn't room for all.
+  // Entries with the most lines come first when tabbing through the map.
   for (const x of [...list].sort((a, b) => count.get(b.id) - count.get(a.id))) {
     const lines = count.get(x.id),
       el = h(
@@ -489,16 +549,17 @@ function mindMapView(main, panel) {
         h('span', { className: 'map-name' }, x.name)
       );
     el.style.setProperty('--type', mapColor(x));
-    nodes.set(x.id, { x, el, r: mapRadius(lines), half: mapNameHalf(x.name) });
+    nodes.set(x.id, { x, el, r: mapRadius(lines), half: half.get(x.id) });
     canvas.append(el);
   }
 
   const size = () => [canvas.clientWidth || 1000, canvas.clientHeight || 700];
   let at = null;
   const onScreen = id => [state.pos[id].x * at.s + at.x, state.pos[id].y * at.s + at.y],
-    // Circles and names grow and shrink with the map, but only as far as they can still be made out.
-    dotScale = (s = at.s) => Math.max(0.3, Math.min(1.6, s)),
-    nameScale = (s = at.s) => Math.max(0.85, Math.min(1.3, s));
+    // Circles and names shrink with the map, so entries that are clear of each other stay clear at every zoom.
+    // Zooming in stops enlarging them once they are easy to read.
+    dotScale = (s = at.s) => Math.min(1.6, s),
+    nameScale = (s = at.s) => Math.min(1.3, s);
   // The left, right, top and bottom of the whole map at a zoom, names included.
   function mapEnds(s) {
     const placed = [...nodes.values()].map(n => ({ ...n, ...state.pos[n.x.id] })),
@@ -540,44 +601,16 @@ function mindMapView(main, panel) {
           el.setAttribute(name, value.toFixed(1));
       }
   }
-  // Names keep a size that can be read. Where one would cover another name or a circle, it is left out until there
-  // is room. The selected entry and what it is connected to go first, then the entries with the most lines. Those
-  // and the MAP_LANDMARKS most connected may cover a circle, so a crowded map still has names to go by.
-  function placeNames() {
-    const k = dotScale(),
-      font = nameScale(),
-      dots = [...nodes.values()].map(n => {
-        const [x, y] = onScreen(n.x.id),
-          half = n.r * k;
-        return { n, box: [x - half, y - half, x + half, y + half] };
-      }),
-      taken = [],
-      covers = (t, box) => t[0] < box[2] && box[0] < t[2] && t[1] < box[3] && box[1] < t[3],
-      first = n => (n.el.classList.contains('selected') ? 0 : n.el.classList.contains('near') ? 1 : 2);
-    [...nodes.values()]
-      .map((n, i) => ({ n, i, rank: first(n) }))
-      .sort((a, b) => a.rank - b.rank || a.i - b.i)
-      .forEach(({ n, i, rank }) => {
-        const [x, y] = onScreen(n.x.id),
-          box = [x - n.half * font, y + n.r * k, x + n.half * font, y + n.r * k + 19 * font],
-          free =
-            !taken.some(t => covers(t, box)) &&
-            (rank < 2 || i < MAP_LANDMARKS || !dots.some(d => d.n !== n && covers(d.box, box)));
-        n.el.classList.toggle('unnamed', !free && rank > 0);
-        if (free || !rank) taken.push(box);
-      });
-  }
   function draw() {
     at = state.at || fitted();
     const k = dotScale();
     lineLayer.setAttribute('transform', 'translate(' + at.x + ' ' + at.y + ') scale(' + at.s + ')');
-    canvas.style.setProperty('--name-size', 13 * nameScale() + 'px');
+    canvas.style.setProperty('--name-size', MAP_NAME_SIZE * nameScale() + 'px');
     canvas.classList.toggle('far-out', k < 0.55);
     nodes.forEach(({ el, r }, id) => {
-      el.style.setProperty('--dot', Math.round(r * 2 * k) + 'px');
+      el.style.setProperty('--dot', (r * 2 * k).toFixed(1) + 'px');
       placeNode(id);
     });
-    placeNames();
     fitButton.disabled = !state.at;
   }
   function zoomBy(factor, x, y) {
@@ -634,7 +667,6 @@ function mindMapView(main, panel) {
     lineEls.forEach(l => l.el.classList.toggle('on', !!id && (l.a === id || l.b === id)));
     const start = nodes.get(id) || nodes.values().next().value;
     if (start) start.el.tabIndex = 0;
-    placeNames();
     if (!panel || !state.details) {
       panel = null;
       aside.replaceChildren(
@@ -731,8 +763,12 @@ function mindMapView(main, panel) {
     placeNode(id);
     placeLines(id);
   };
-  const layoutMoved = nudged => {
-    keepLayout(nudged);
+  // An entry left on top of another goes to the nearest clear place, or on past it in the direction of the key.
+  const settle = (id, way) => {
+    const others = all.filter(x => x.id !== id).map(x => ({ p: state.pos[x.id], room: rooms.get(x.id) })),
+      { x, y } = clearSpot(state.pos[id], rooms.get(id), others, way);
+    moveNode(id, x, y);
+    keepLayout(way && id);
     const reset = $('.map-reset');
     if (reset) reset.disabled = false;
   };
@@ -768,8 +804,7 @@ function mindMapView(main, panel) {
       canvas.onpointermove = canvas.onpointerup = canvas.onpointercancel = null;
       canvas.classList.remove('dragging', 'panning');
       if (moved) {
-        placeNames();
-        if (mover) layoutMoved();
+        if (mover) settle(id);
       } else if (ev.type === 'pointerup') select(id || null, !!id);
     };
     canvas.onpointermove = move;
@@ -820,7 +855,7 @@ function mindMapView(main, panel) {
       if (!state.editing) return;
       const p = state.pos[id];
       moveNode(id, p.x + (way[0] * 12) / at.s, p.y + (way[1] * 12) / at.s);
-      layoutMoved(id);
+      settle(id, way);
       draw();
       reveal(id);
     } else if (way && id) {
@@ -960,11 +995,11 @@ function layoutButtons() {
         render();
         $('.map-edit').focus();
       },
-      'map-edit' + (state.editing ? ' on' : '')
+      'small-button map-edit' + (state.editing ? ' on' : '')
     );
   edit.setAttribute('aria-pressed', String(state.editing));
   if (!state.editing) return [edit];
-  const reset = makeButton('Reset', resetLayout, 'map-reset');
+  const reset = makeButton('Reset', resetLayout, 'small-button map-reset');
   reset.title = 'Put every entry back where the map would place it';
   reset.disabled = !Object.keys(savedPlaces()).length;
   return [edit, reset];
@@ -1118,7 +1153,7 @@ function mapPanel(x, pick, showTab, connected) {
         makeButton('Details', () => editing || showTab(x.id, true), editing ? 'on' : '')
       )
     ].filter(Boolean),
-    openPage = opensRecord(x.id, makeButton('Open page', () => goToRecord(x), 'linkish'));
+    openPage = opensRecord(x.id, makeButton('Open page', () => goToRecord(x), 'small-button'));
   if (editing) return [...head, h('div', { className: 'map-actions' }, openPage), ...mapDetails(x)];
   const allowed = r => !state.off.includes(r.x.type),
     row = (r, notes, quote) =>

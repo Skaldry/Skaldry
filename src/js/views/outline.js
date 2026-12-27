@@ -227,6 +227,19 @@ function outlineColumnsMenu() {
         },
         h('span', { className: 'check', 'aria-hidden': 'true' }, on ? '\u2713' : ''),
         label
+      ),
+    command = (label, run) =>
+      h(
+        'button',
+        {
+          className: 'menu-choice',
+          onclick: () => {
+            uiState.openToolbarMenu = null;
+            run();
+          }
+        },
+        h('span', { className: 'check', 'aria-hidden': 'true' }),
+        label
       );
   return toolbarMenu('outline-columns', 'Columns', [
     builtIn.map(c =>
@@ -240,25 +253,11 @@ function outlineColumnsMenu() {
       })
     ),
     h('hr'),
-    makeButton(
-      'Manage custom fields\u2026',
-      () => {
-        uiState.openToolbarMenu = null;
-        uiState.fieldType = fieldsFor('scene').length || !fieldsFor('chapter').length ? 'scene' : 'chapter';
-        openSettings('Organize');
-      },
-      'linkish'
-    ),
-    columnsResized()
-      ? makeButton(
-          'Reset column widths',
-          () => {
-            uiState.openToolbarMenu = null;
-            resetColumns();
-          },
-          'linkish'
-        )
-      : null
+    command('Manage custom fields\u2026', () => {
+      uiState.fieldType = fieldsFor('scene').length || !fieldsFor('chapter').length ? 'scene' : 'chapter';
+      openSettings('Organize');
+    }),
+    columnsResized() ? command('Reset column widths', resetColumns) : null
   ]);
 }
 
@@ -449,7 +448,7 @@ function outlineView(main) {
               bookScenes().forEach(s => (uiState.osx[s.id] = 1));
               render();
             },
-            'toolbar-text'
+            'small-button'
           ),
           makeButton(
             'Collapse all',
@@ -458,7 +457,7 @@ function outlineView(main) {
               bookChapters().forEach(c => (uiState.ox[c.id] = 0));
               render();
             },
-            'toolbar-text'
+            'small-button'
           )
         )
       : null

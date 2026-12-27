@@ -227,7 +227,7 @@ function commentsPanel(scene) {
       ? h(
           'button',
           {
-            className: 'linkish',
+            className: 'small-button',
             onclick: () => {
               uiState.cdone = show ? null : scene.id;
               render();
