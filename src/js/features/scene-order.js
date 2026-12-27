@@ -17,6 +17,7 @@ function inChapter(s) {
 }
 const unassignedScenes = () => recordsOf('scene').filter(s => !inChapter(s));
 const chapterKey = s => (inChapter(s) ? s.parent : '');
+const chapterNameOf = s => (inChapter(s) ? records[s.parent].name : 'Unassigned');
 
 function chapterScenes(chapterId) {
   return chapterId ? recordsOf('scene').filter(s => s.parent === chapterId) : unassignedScenes();

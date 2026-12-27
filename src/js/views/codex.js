@@ -1,68 +1,13 @@
 // Pages for characters, plots, locations, facts and the Trash.
 'use strict';
 
-function mentionsByScene(c) {
-  const rx = mentionPattern(c);
-  return scenes().map(s => {
-    const main = rx ? ((s.text || '').match(rx) || []).length : 0,
-      pov = s.pov === c.id;
-    return {
-      s,
-      m: main,
-      pov,
-      on: main > 0 || pov || sceneHas(s, 'char', c.id)
-    };
-  });
-}
 function characterHeader(record, name) {
   const ap = mentionsByScene(record),
     on = ap.filter(a => a.on),
     tot = ap.reduce((n, a) => n + a.m, 0),
     mx = Math.max(1, ...ap.map(a => a.m)),
-    scene = scenes();
-  const chips = h(
-    'div',
-    {
-      className: 'chips'
-    },
-    (record.aliases || []).map((a, k) =>
-      h(
-        'span',
-        {
-          className: 'chip'
-        },
-        a,
-        h(
-          'button',
-          {
-            ariaLabel: 'Remove ' + a,
-            onclick: () => {
-              setField(
-                record.id,
-                'aliases',
-                (records[record.id].aliases || []).filter((_, j) => j !== k)
-              );
-              render();
-            }
-          },
-          '\u00d7'
-        )
-      )
-    ),
-    h('input', {
-      className: 'chip add',
-      placeholder: '+ Alias',
-      ariaLabel: 'Add an alias',
-      onkeydown: e => {
-        const v = e.target.value.trim();
-        if (e.key === 'Enter' && v) {
-          setField(record.id, 'aliases', [...(records[record.id].aliases || []), v]);
-          uiState.aliasFocus = 1;
-          render();
-        }
-      }
-    })
-  );
+    scene = ap.map(a => a.s);
+  const chips = h('div', { className: 'chips' }, aliasChips(record));
   const bars = h(
     'div',
     {
@@ -72,7 +17,7 @@ function characterHeader(record, name) {
       const b = h('button', {
         className: 'bar2' + (a.on ? ' on' : ''),
         title:
-          records[a.s.parent].name +
+          chapterNameOf(a.s) +
           ': ' +
           a.s.name +
           (a.on
@@ -85,13 +30,6 @@ function characterHeader(record, name) {
       return b;
     })
   );
-  requestAnimationFrame(() => {
-    if (uiState.aliasFocus) {
-      uiState.aliasFocus = 0;
-      const i = document.querySelector('input.chip.add');
-      if (i) i.focus();
-    }
-  });
   return h(
     'div',
     {
@@ -120,7 +58,7 @@ function characterHeader(record, name) {
         className: 'stats'
       },
       h('span', {}, h('strong', {}, formatNumber(on.length)), on.length === 1 ? ' scene' : ' scenes'),
-      h('span', {}, 'First seen ', h('strong', {}, on[0] ? records[on[0].s.parent].name : 'not yet')),
+      h('span', {}, 'First seen ', h('strong', {}, on[0] ? chapterNameOf(on[0].s) : 'not yet')),
       h('span', {}, h('strong', {}, formatNumber(tot)), tot === 1 ? ' mention' : ' mentions')
     ),
     scene.length
@@ -131,8 +69,8 @@ function characterHeader(record, name) {
             {
               className: 'axis'
             },
-            h('small', {}, records[scene[0].parent].name),
-            h('small', {}, records[scene[scene.length - 1].parent].name)
+            h('small', {}, chapterNameOf(scene[0])),
+            h('small', {}, chapterNameOf(scene[scene.length - 1]))
           )
         ]
       : null
@@ -247,6 +185,7 @@ function recordView(main) {
     onchange: e => {
       relink(uiState.old, e.target.value);
       uiState.old = e.target.value;
+      followName(record.id);
     }
   });
   const del = () => {
@@ -403,17 +342,7 @@ function recordView(main) {
       o.bars = sceneBars(on, s => words(s.text));
     }
     if (type === 'note') {
-      const out = new Set(linksIn(record)).size,
-        back = entries().filter(
-          x => x.id !== record.id && linksIn(x).some(n => n.toLowerCase() === record.name.toLowerCase())
-        ).length;
-      Object.assign(
-        o,
-        noteHeader(record, choose, [
-          statItem(out, out === 1 ? 'link out' : 'links out'),
-          statItem(back, back === 1 ? 'link in' : 'links in')
-        ])
-      );
+      Object.assign(o, noteHeader(record, choose));
     }
     if (type === 'fact') {
       const kn = recordsOf('char').filter(c => (record.known || {})[c.id]);
@@ -474,10 +403,7 @@ function recordView(main) {
     );
     page.append(writingSheet(fb, d));
   }
-  const box = h('div');
-  page.append(box);
-  linksBox(record, box);
-  page.oninput = () => linksBox(records[record.id], box);
+  page.append(mentionsSection(record, page));
   const taskBox = taskMentions(record);
   if (taskBox) page.append(taskBox);
   if (type === 'fact')
@@ -599,27 +525,6 @@ function recordView(main) {
         )
       )
     );
-  if (type === 'place') {
-    const ids = [record.id, ...childLocations(record.id)],
-      used = scene.filter(s => ids.includes(s.loc));
-    if (used.length)
-      page.append(
-        h(
-          'h3',
-          {
-            className: 'sec'
-          },
-          'Scenes set here'
-        ),
-        ...used.map(s =>
-          h(
-            'div',
-            {},
-            makeButton(s.name, () => openRecord(s.id))
-          )
-        )
-      );
-  }
   requestAnimationFrame(() => main.querySelectorAll('textarea.sum').forEach(autoGrow));
 }
 function trashView(main) {
@@ -801,16 +706,4 @@ function factsKnownBy(c, sid) {
       i = ids.indexOf(v);
     return v === 'start' || (i >= 0 && i <= end);
   });
-}
-function mentionPattern(c) {
-  const n = [c.name, ...(c.aliases || [])]
-    .map(x => (x || '').trim())
-    .filter(x => x.length > 1)
-    .sort((a, b) => b.length - a.length);
-  return n.length
-    ? new RegExp(
-        '(?<![\\p{L}\\p{N}_])(?:' + n.map(escapeRegex).join('|') + ')(?![\\p{L}\\p{N}_])',
-        'gu' + (prefs.mci ? 'i' : '')
-      )
-    : null;
 }

@@ -6,6 +6,17 @@
 const PLOT_COLUMN_WIDTH = 220,
   SCENE_COLUMN_WIDTH = 120;
 
+// A scene's number in the book: its chapter in Roman numerals, then its place there, such as IV.2.
+function sceneNumber(s) {
+  const c = records[s.parent];
+  if (!c || !bookChapters().includes(c)) return '';
+  const k = chapterKind(c),
+    i = chapterScenes(c.id).indexOf(s) + 1,
+    many = chapterScenes(c.id).length > 1;
+  if (k === 'chapter') return roman(chapterNumber(c)) + '.' + i;
+  return (k === 'prologue' ? 'Prologue' : 'Epilogue') + (many ? ' ' + i : '');
+}
+
 function plotGrid(main) {
   const filtered = bookScenes().filter(sceneMatchesFilters),
     scenesShown = uiState.gridOrder === 'story' ? inStoryOrder(filtered) : filtered,
@@ -71,17 +82,7 @@ function plotGrid(main) {
         )
       )
     );
-  // Each scene column is headed by its number in the book (chapter in Roman numerals, then the scene)
-  // and its name; the number stands in for a row of chapter headings.
-  const sceneNumber = s => {
-    const c = chapterOf(s);
-    if (!c || !bookChapters().includes(c)) return '';
-    const k = chapterKind(c),
-      i = chapterScenes(c.id).indexOf(s) + 1,
-      many = chapterScenes(c.id).length > 1;
-    if (k === 'chapter') return roman(chapterNumber(c)) + '.' + i;
-    return (k === 'prologue' ? 'Prologue' : 'Epilogue') + (many ? ' ' + i : '');
-  };
+  // Each scene column is headed by its number and its name; the number stands in for a row of chapter headings.
   head.append(
     h(
       'tr',

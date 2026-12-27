@@ -137,6 +137,8 @@ function createRecord(type, extra = {}) {
   if (!('name' in extra)) namingId = id;
   if (extra.cat) rememberCategory(type, extra.cat);
   if (extra.cat && extra.folder) rememberFolder(type, extra.cat, extra.folder);
+  // Filled in once the character has a name: see followName.
+  if (type === 'char') records[id].firstAlias = '';
   if (type === 'plot' && !('color' in extra)) records[id].color = nextPlotColor();
   // A new chapter joins the book on screen and, with acts on, the last act of that book.
   if (type === 'chapter') {
@@ -151,7 +153,10 @@ function createRecord(type, extra = {}) {
     if (c && c.pov && records[c.pov]) {
       records[id].pov = c.pov;
       records[id].povOwn = false;
-      records[id].cast = [...new Set([...(records[id].cast || []), c.pov])];
+      if (!sceneHas(records[id], 'char', c.pov)) {
+        records[id].cast = [...(records[id].cast || []), c.pov];
+        records[id].povCast = c.pov;
+      }
     }
   }
   saveRecord(id);
@@ -204,6 +209,8 @@ function rename(id, v) {
 function linkRecords(sid, t, id, on) {
   const k = linkField(t),
     rest = (records[sid][k] || []).filter(x => x !== id);
+  // Linking or unlinking by hand settles it: the link no longer depends on the point of view.
+  if (t === 'char' && records[sid].povCast === id) delete records[sid].povCast;
   setField(sid, k, on ? [...rest, id] : rest);
   if (!on && t === 'char' && records[sid].pov === id) setField(sid, 'pov', '');
 }
@@ -370,7 +377,7 @@ async function loadVersions(id) {
 // Version history for every record other than a scene (chapters, characters, plots, locations,
 // world notes, facts, events, books, acts and research). The whole record is kept, so its name,
 // details, fields and text can all come back. Scenes keep their text-only versions above.
-const VERSION_SKIP = new Set(['rev', 'edited']);
+const VERSION_SKIP = new Set(['rev', 'edited', 'firstAlias']);
 // Restoring leaves where a record sits as it is now, so nothing moves or loses its place.
 const RESTORE_KEEP = new Set(['id', 'type', 'trashed', 'created', 'order', 'parent', 'book', 'act', 'cat', 'folder']);
 const savedState = {};
@@ -510,6 +517,20 @@ function followPov(s) {
   const c = records[s.parent],
     v = c && c.pov && records[c.pov] && !records[c.pov].trashed ? c.pov : '';
   records[s.id].povOwn = false;
-  setField(s.id, 'pov', v);
-  if (v) linkRecords(s.id, 'char', v, true);
+  setPov(s.id, v);
+}
+// A point-of-view character is linked to the scene as well. povCast remembers a link made this way, so that
+// it goes when the point of view does. A character who was linked already stays.
+function setPov(sid, v) {
+  const s = records[sid],
+    made = s.povCast;
+  if (made && made !== v) {
+    delete s.povCast;
+    s.cast = (s.cast || []).filter(x => x !== made);
+  }
+  if (v && !sceneHas(s, 'char', v)) {
+    s.cast = [...(s.cast || []), v];
+    s.povCast = v;
+  }
+  setField(sid, 'pov', v);
 }

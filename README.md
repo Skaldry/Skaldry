@@ -63,6 +63,8 @@ The Codex holds what you know about your story world:
 - **World Notes** for history, culture, technology and anything else.
 - **Knowledge**: facts and who learns them when, so you can check what a character knows in any scene.
 
+Every entry lists its **mentions**: the entries that name it, the ones it names, and its scenes, each with the sentence that does. Plain names and aliases count, with no `@` needed (a new character gets its first name as an alias), and a line marks where an entry is absent for several scenes or chapters in a row.
+
 **Research** keeps PDFs, images, audio, video and web links with your book, each with its own notes, and any of them can sit beside your writing in the reference panel.
 
 Type `@` while writing, or in a comment, task or event's notes, to link a name to its Codex entry. Typing `@` right in front of a name that is already there links it, and Ctrl+Z turns a link back into what you typed. In a title, `@` fills in a name as plain text. A name generator (Edit > Name generator) suggests character names by origin (English, Celtic, Germanic, Norse, Slavic, Mediterranean, East Asian or invented), or from one culture within an origin, such as Irish or Japanese. Organize entries into categories with the button at the top of each sidebar, and add folders inside a category; deleting either one asks whether to keep, move or trash its entries. Characters start with Main, Secondary and Supporting Characters categories. Give each category its own template, choose which templates new projects start with, and add custom fields (text, numbers, yes or no, or a choice from a list) to any kind of record.
@@ -238,7 +240,6 @@ Next:
 
 Later:
 
-- A Mentions view listing the scenes each character appears in ([#5](https://github.com/skaldry/skaldry/issues/5))
 - Fading the interface while you type ([#10](https://github.com/skaldry/skaldry/issues/10))
 - Spacing tokens in the CSS ([#11](https://github.com/skaldry/skaldry/issues/11))
 - Scrivener import ([#4](https://github.com/skaldry/skaldry/issues/4))

@@ -585,8 +585,7 @@ function scenePovPick(scene) {
       if (v === '@ch') followPov(scene);
       else {
         records[scene.id].povOwn = true;
-        setField(scene.id, 'pov', v);
-        if (v) linkRecords(scene.id, 'char', v, true);
+        setPov(scene.id, v);
       }
       render();
     }

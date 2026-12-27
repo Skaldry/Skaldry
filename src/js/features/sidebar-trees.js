@@ -189,6 +189,7 @@ function startRename(el) {
     if (save && v && v !== old) {
       rename(x.id, v);
       relink(old, v);
+      followName(x.id);
     }
     render();
   };

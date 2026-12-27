@@ -150,6 +150,9 @@ function render() {
     scroll = [...main.querySelectorAll('nav,section,aside')].map(e =>
       (e.tagName === 'NAV' ? sameView : sameRecord) ? [e.scrollTop, e.scrollLeft] : null
     );
+  // A shortcut can leave the page while a name is being typed. This finishes the name, as a click elsewhere would.
+  const naming = main.querySelector('textarea.title:focus');
+  if (naming && !sameRecord && !MENU_SCREENS.has(view)) naming.blur();
   renderedKey = here;
   holdCursor();
   drawHeader();

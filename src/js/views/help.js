@@ -69,7 +69,11 @@ const HELP_FEATURES = [
       'To delete a folder, choose Delete folder from its \u22ef or right-click menu. It asks the same question, and you can also keep the entries in the category without a folder.',
       'Locations, plots and World Notes nest: drag one onto the middle of another of the same kind to put it inside, or onto empty space in the list to bring it back to the top. Collapse any entry with children using its arrow.',
       'Drag an entry onto the top or bottom edge of another to place it above or below. The sort button sorts by name, date created or date edited; your own drag order stays saved until you choose Clear sort order.',
-      'Give a character a photo by clicking the picture at the top of the page, or by dropping an image on it. Add aliases under the name, and Skaldry counts them as mentions too.',
+      'Give a character a photo by clicking the picture at the top of the page, or by dropping an image on it. Add aliases under the name, and Skaldry counts them as mentions too. Press Enter after each one, or type several with commas between them.',
+      'A new character gets its first name as an alias once you have typed the name. Articles and titles such as The, Sir or Capt. are passed over, and a first name that another entry already goes by is left out. The alias follows when you rename the character. Click its \u00d7 to remove it, and it stays away.',
+      'Mentions, under each entry\u2019s page and each event\u2019s notes, shows how it ties in with everything else. Mentioned by lists the entries and events whose text names it, Mentions lists the ones it names, and Scenes lists the scenes it appears in. Each row shows the first sentence with the name in it. Click a name to open that entry or scene. A link to a name no entry has comes with a Create button.',
+      'You don\u2019t need an @ to be counted: a name or alias counts by itself. It has to be the whole name or a whole alias, so add nicknames as aliases. Characters and World Notes can have aliases. When one name sits inside a longer one, such as Bell inside Bell Harbor, only the longer one counts. For characters and locations, capitals have to match unless you choose Ignore capitalization under Settings > Story > Name matching. Names that are also everyday words can be counted too often.',
+      'A scene is also listed under Mentions when it is linked to the entry, set there or told from that point of view, even if its text never names it. A line marks where the entry is absent for several scenes or chapters in a row, and Gaps sets how many or turns the lines off. A chapter counts only when the entry is in none of its scenes. Scenes with nothing in them yet don\u2019t count as absences. Unassigned scenes come last and never count toward a gap.',
       'Character, plot and World Note pages chart where each one appears across your scenes. Click a bar to open that scene.',
       'Knowledge tracks what each character knows as of any scene.',
       'Edit > Templates sets the headings each new character, location, plot, World Note, fact or research item starts with. World Note categories can have headings of their own.',
@@ -231,6 +235,24 @@ const HELP_WALKS = [
       'Open the Timelines menu and choose Manage timelines. Add one for each thread of the story, and rename or reorder them.',
       'Open an event and tick the timelines it belongs to in its Timelines checklist. Add a time if several things happen on one day.',
       'Use the Timelines menu to show or hide lanes, and switch Lanes to Characters to see the same events laid out by cast.'
+    ]
+  ],
+  [
+    'Trace an entry through the Codex',
+    [
+      'Open an entry, such as a character or a location, and go down to Mentions, under its page.',
+      'Mentioned by lists the entries that name it, each with the sentence that does. Mentions lists the entries this one names.',
+      'Click a name to open that entry, and keep going from there.',
+      'If an entry you expected is missing, look at how its text spells the name. A nickname counts once you add it as an alias on a character\u2019s or World Note\u2019s page.'
+    ]
+  ],
+  [
+    'Find characters who drop out',
+    [
+      'Open the character\u2019s page and go down to Scenes, the last list under Mentions.',
+      'Look for a line that says how long they are absent, or read Longest gap beside the heading. Point at a line to see where the gap starts and ends.',
+      'Open Gaps to look at whole chapters, or to pass over short absences.',
+      'Click the scene before or after a gap to open it.'
     ]
   ],
   [

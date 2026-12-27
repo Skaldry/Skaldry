@@ -39,14 +39,14 @@ const noteParent = n => {
   const p = records[n.parent];
   return p && !p.trashed && p.type === 'note' ? p : null;
 };
-function noteHeader(record, choose, stats) {
+function noteHeader(record, choose) {
   const ap = mentionsByScene(record),
     on = ap.filter(a => a.m > 0),
     tot = ap.reduce((n, a) => n + a.m, 0),
     mx = Math.max(1, ...ap.map(a => a.m)),
     par = noteParent(record),
     kids = recordsOf('note').filter(n => n.parent === record.id),
-    scene = scenes();
+    scene = ap.map(a => a.s);
   const chips = h(
     'div',
     {
@@ -87,52 +87,8 @@ function noteHeader(record, choose, stats) {
       },
       '+ Sub-note'
     ),
-    (record.aliases || []).map((a, k) =>
-      h(
-        'span',
-        {
-          className: 'chip'
-        },
-        a,
-        h(
-          'button',
-          {
-            ariaLabel: 'Remove ' + a,
-            onclick: () => {
-              setField(
-                record.id,
-                'aliases',
-                (records[record.id].aliases || []).filter((_, j) => j !== k)
-              );
-              render();
-            }
-          },
-          '\u00d7'
-        )
-      )
-    ),
-    h('input', {
-      className: 'chip add',
-      placeholder: '+ Alias',
-      ariaLabel: 'Add an alias',
-      onkeydown: e => {
-        const v = e.target.value.trim();
-        if (e.key === 'Enter' && v) {
-          e.preventDefault();
-          setField(record.id, 'aliases', [...(records[record.id].aliases || []), v]);
-          uiState.aliasFocus = 1;
-          render();
-        }
-      }
-    })
+    aliasChips(record)
   );
-  requestAnimationFrame(() => {
-    if (uiState.aliasFocus) {
-      uiState.aliasFocus = 0;
-      const i = document.querySelector('input.chip.add');
-      if (i) i.focus();
-    }
-  });
   const bars =
     scene.length && tot
       ? [
@@ -145,7 +101,7 @@ function noteHeader(record, choose, stats) {
               const b = h('button', {
                 className: 'bar2' + (a.m ? ' on' : ''),
                 title:
-                  records[a.s.parent].name +
+                  chapterNameOf(a.s) +
                   ': ' +
                   a.s.name +
                   (a.m ? ', ' + a.m + (a.m === 1 ? ' mention' : ' mentions') : ', not mentioned'),
@@ -161,15 +117,14 @@ function noteHeader(record, choose, stats) {
             {
               className: 'axis'
             },
-            h('small', {}, records[scene[0].parent].name),
-            h('small', {}, records[scene[scene.length - 1].parent].name)
+            h('small', {}, chapterNameOf(scene[0])),
+            h('small', {}, chapterNameOf(scene[scene.length - 1]))
           )
         ]
       : null;
   return {
     chips,
     stats: [
-      ...stats,
       statItem(
         formatNumber(tot),
         (tot === 1 ? 'mention' : 'mentions') + ' in ' + on.length + (on.length === 1 ? ' scene' : ' scenes')

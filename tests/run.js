@@ -4013,6 +4013,179 @@ test('deleting a category offers the same choice for its entries, in the sidebar
   assert.deepEqual(again.ev("[categoriesOf('note'),recordsOf('note').length,recordsOf('note').find(x=>x.name==='Gull Point').text]"), [['Coast'], 5, 'A lamp.'], 'restoring them does not bring the category back');
   assert.deepEqual([...t.errors, ...again.errors], []);
 });
+test('Every entry lists what mentions it and what it mentions, with the sentence (#5)', async () => {
+  const files = project(), t = boot({ files, project: '/home/u/Book' }); await t.ready();
+  t.ev(`Object.values(records).forEach(x => { x.trashed = 1; });
+    window.N=createRecord('char',{name:'Nora Bell',aliases:['the keeper'],text:'She works for Mrs. Abbot. Tomas Reed taught her. She misses Tomas Reed. Tomas left.'});
+    window.T=createRecord('char',{name:'Tomas Reed',text:'# Past\\n\\nHe kept the light. St. Ives knew **Nora** Bell\u2019s father. Nora Bell left.'}); createRecord('char',{name:'Mrs. Abbot'});
+    window.P=createRecord('plot',{name:'The logbook',synopsis:'Nora Bell looks for it.'}); window.G=createRecord('place',{name:'Gull Point',text:'See [[nora bell]] and [[Harbour wall]].'});
+    createRecord('note',{name:'Lamp oil',text:'The keeper buys it.'}); createRecord('fact',{name:'Who took it',text:'Not Nora Bell.'}); createRecord('research',{name:'Tides',text:'For Nora Bell.'}); window.E=createRecord('event',{name:'The storm',start:0,text:'Nora Bell sees LAMP OIL burn.'});
+    createRecord('note',{name:'Unrelated',text:'Noraline, Nora and Bell.'})`);
+  await t.wait(1500);
+  const before = JSON.stringify(files),
+    group = title => t.q('.mention-group').filter(g => g.getAttribute('aria-label') === title).flatMap(g => [...g.querySelectorAll('.mention-row')].map(r => [r.querySelector('.mention-name,span').textContent, r.querySelector('small').textContent, r.lastChild.textContent])),
+    bold = () => t.q('.mention-quote strong').map(x => x.textContent);
+  t.ev('goToRecord(records[N])');
+  assert.deepEqual(group('Mentioned by').slice(0, 3), [
+    ['Tomas Reed', 'Character \u00b7 2 mentions', 'St. Ives knew Nora Bell\u2019s father.'],
+    ['The logbook', 'Plot', 'Nora Bell looks for it.'],
+    ['Gull Point', 'Location', 'See Nora Bell and Harbour wall.']
+  ]);
+  const more = () => t.q('.mention-group > .linkish')[0];
+  assert.equal(more().textContent, 'Show 2 more'); more().click(); assert.equal(more().textContent, 'Show fewer');
+  assert.deepEqual(group('Mentioned by').map(r => r[0]).sort(), ['Gull Point', 'Lamp oil', 'The logbook', 'The storm', 'Tides', 'Tomas Reed', 'Who took it']);
+  assert.deepEqual(group('Mentions'), [['Tomas Reed', 'Character \u00b7 2 mentions', 'Tomas Reed taught her.'], ['Mrs. Abbot', 'Character', 'She works for Mrs. Abbot.']]);
+  assert.ok(bold().includes('Nora Bell') && bold().includes('Mrs. Abbot'));
+  // A name with a link but no entry can be made from here.
+  t.q('.mention-name').find(b => b.textContent === 'Gull Point').click();
+  assert.equal(t.ev('view'), 'Locations');
+  assert.deepEqual(group('Mentions'), [['Nora Bell', 'Character', 'See Nora Bell and Harbour wall.'], ['Harbour wall', 'No entry with this name', 'Create Harbour wall']]);
+  // An event has the section too, in the Timeline.
+  t.ev('goToRecord(records[E])'); assert.deepEqual(group('Mentions').map(r => [r[0], r[2]]), [['Nora Bell', 'Nora Bell sees LAMP OIL burn.'], ['Lamp oil', 'Nora Bell sees LAMP OIL burn.']]);
+  await t.wait(1500);
+  assert.equal(JSON.stringify(files), before, 'looking changes no file');
+  t.ev('goToRecord(records[G])'); t.q('.mention-row button').find(b => /^Create/.test(b.textContent)).click();
+  assert.deepEqual([t.ev("records[uiState['World Notes']].name"), group('Mentioned by').map(r => r[0])], ['Harbour wall', ['Gull Point']]);
+  // Typing brings the lists up to date a moment later, and the page keeps the cursor.
+  t.ev("goToRecord(records[P]); window.__ed=document.querySelector('main [contenteditable]'); __ed.focus(); __ed.innerHTML='<div>Mrs. Abbot has it.</div>'; __ed.dispatchEvent(new Event('input',{bubbles:true}))");
+  await t.wait(700);
+  assert.deepEqual(group('Mentions').map(r => r[0]), ['Nora Bell', 'Mrs. Abbot']);
+  assert.ok(t.ev('__ed.isConnected && document.activeElement===__ed'));
+  assert.deepEqual(t.errors, []);
+});
+test('An entry lists its scenes and marks where it is absent, in scenes or chapters (#5)', async () => {
+  const t = boot({ files: project(), project: '/home/u/Book' }); await t.ready();
+  t.ev(`Object.values(records).forEach(x => { x.trashed = 1; });
+    window.N=createRecord('char',{name:'Nora'}); window.A=createRecord('char',{name:'Ada'}); const P=createRecord('plot',{name:'The logbook'}), Q=createRecord('plot',{name:'Torn pages',parent:P}); window.P=P; window.G=createRecord('place',{name:'Gull Point'}); const H=createRecord('place',{name:'The jetty',parent:G});
+    const S=[['One',['Nora. Nora.','Rain.']],['Two',['Rain.','Rain.']],['Three',['','']],['Four',['Rain.']],['Five',['Rain.','Then Nora came.']],['Six',['Rain.']]]
+      .map(([name,texts],i)=>{const parent=createRecord('chapter',{name,order:i+1}); return texts.map((text,k)=>createRecord('scene',{parent,text,name:name+' '+(k+1),order:k+1,cast:[]}))});
+    linkRecords(S[0][1],'char',A,true); setPov(S[3][0],A); setField(S[1][0],'plots',[Q]); setField(S[1][1],'loc',H); window.F=createRecord('fact',{name:'Who',known:{x:S[1][0],y:'start'}});
+    window.L=createRecord('scene',{parent:'',name:'Loose',text:'Nora.',cast:[]}); setPref('mgapin','scene'); setPref('mgap',3)`);
+  const group = () => t.q('.mention-group').find(g => g.getAttribute('aria-label') === 'Scenes'),
+    lines = who => { t.ev(`goToRecord(records[${who}])`); return group() ? [...group().querySelectorAll('li')].map(x => [...(x.className === 'mention-row' ? x.querySelectorAll('.mention-name,small,.mention-quote') : [x])].map(e => e.textContent).filter(Boolean).join(' | ')) : []; },
+    pick = label => { t.ev("uiState.openToolbarMenu='mention-gap'; render()"); t.q('.toolbar-menu[open] .menu-choice').find(b => b.textContent.includes(label)).click(); };
+  const first = 'One 1 | I.1 \u00b7 2 mentions | Nora.', last = 'Five 2 | V.2 | Then Nora came.', loose = ['Unassigned', 'Loose | Nora.'];
+  assert.deepEqual(lines('N'), [first, 'Absent for 5 scenes', last, ...loose], 'blank scenes are no absence');
+  assert.equal(group().querySelector('.mention-group-head').textContent.replace(/Gaps.*/, ''), 'Scenes3Longest gap: 5 scenes');
+  assert.equal(t.q('.mention-gap')[0].title, 'From I.2 One 2 to V.1 Five 1');
+  // Chapters count only when the entry is in none of their scenes.
+  pick('1 chapter'); assert.deepEqual(lines('N'), [first, 'Absent for 2 chapters', last, 'Absent for the last chapter', ...loose]);
+  assert.equal(t.q('.mention-gap')[0].title, 'From Two to Four');
+  pick('Off'); assert.deepEqual(lines('N'), [first, last, ...loose]); assert.ok(!/Longest/.test(group().textContent));
+  // A scene that never names the entry says why it is here.
+  assert.deepEqual(lines('A'), ['One 2 | I.2 \u00b7 Linked | Not named in the text.', 'Four 1 | IV.1 \u00b7 Point of view | Not named in the text.']);
+  assert.deepEqual(lines('P'), ['Two 1 | II.1 \u00b7 Linked | Not named in the text.']); assert.deepEqual(lines('F'), ['Two 1 | II.1 \u00b7 Linked | Not named in the text.']);
+  assert.deepEqual(lines('G'), ['Two 2 | II.2 \u00b7 Set here | Not named in the text.']);
+  // A name opens its scene in Write.
+  lines('N'); group().querySelector('.mention-name').click(); assert.deepEqual(t.ev('[view, records[uiState.Write].name]'), ['Write', 'One 1']);
+  t.ev("goToRecord(records[createRecord('note',{name:'Alone'})])"); assert.match(t.q('.mentions')[0].textContent, /Nothing mentions this yet/);
+  assert.deepEqual(t.errors, []);
+});
+test('Plain names count as mentions with no @, and stop counting when they are taken out (#5)', async () => {
+  const t = boot({ files: project(), project: '/home/u/Book' }); await t.ready();
+  t.ev(`Object.values(records).forEach(x => { x.trashed = 1; });
+    window.C=createRecord('chapter',{name:'Arrival'}); window.N=createRecord('char',{name:'Nora Bell',aliases:['Keeper','the red lady','O\u2019Dell, J']});
+    createRecord('char',{name:'Tomas Reed'}); createRecord('char',{name:'Ida Reed'}); createRecord('place',{name:'Bell Harbor'});
+    window.S=createRecord('scene',{parent:C,name:'One',cast:[],text:''});`);
+  const count = (text, who = 'N') => t.ev(`setField(S,'text',${JSON.stringify(text)}); mentionsByScene(records[${who}])[0].m`);
+  for (const [text, n] of [
+    ['Nora Bell left.', 1], ['[[Nora Bell]] left.', 1], ['Nora\u00a0Bell left.', 1], ['Nora left. Bell\u2019s coat.', 0], ['Nora Bell\u2019s coat.', 1], ['NORA BELL!', 1],
+    ['Nora **Bell** left.', 1], ['The Keeper left; Keeper\u2019s lamp.', 2], ['The keeper left.', 0], ['The Red Lady. The red lady.', 2],
+    ["O'Dell and J left.", 2], ['Noraline and Bellamy left.', 0], ['The bell rang in Bell Harbor.', 0], ['Keeper-to-be and the ex-Keeper.', 0], ['Gone--Keeper--gone.', 1], ['', 0]
+  ]) assert.equal(count(text), n, text);
+  t.ev("prefs.mci=1"); assert.equal(count('The keeper left.'), 1); t.ev('prefs.mci=0');
+  // Only a whole name counts, whatever the type, and the longest one wins.
+  t.ev(`window.T=recordsOf('char').find(x=>x.name==='Tomas Reed').id; window.W=createRecord('note',{name:'The Salt Council'}); window.R=createRecord('place',{name:'Iron Gate'}); window.O=createRecord('research',{name:'Lamp'}); window.V=createRecord('event',{name:'The Lamp Festival',start:0});
+    window.K=createRecord('note',{name:'Iron Gate Lock'}); createRecord('fact',{name:'Tomas Reed took the logbook'}); createRecord('plot',{name:'Leaving Iron Gate'});`);
+  for (const [who, text, n] of [
+    ['T', 'Tomas met Reed.', 0], ['T', 'Tomas Reed took the logbook.', 1], ['W', 'Salt for the council.', 0], ['W', 'The salt council met.', 1],
+    ['R', 'Iron on the gate.', 0], ['R', 'The Iron Gate lock froze.', 0], ['K', 'The Iron Gate lock froze.', 1], ['R', 'After leaving Iron Gate.', 1],
+    ['O', 'The lamp festival. A lamp.', 1], ['O', 'A lamp-lit room.', 0], ['V', 'The lamp festival. A lamp.', 1]
+  ]) assert.equal(count(text, who), n, who + ': ' + text);
+  // Unassigned scenes are listed, and a character whose name is deleted leaves the scene unless linked.
+  t.ev("window.L=createRecord('scene',{parent:'',name:'Loose',cast:[],text:'Nora Bell waited.'}); setField(S,'text',''); goToRecord(records[N])");
+  const rows = () => t.q('.mentions li').map(x => x.textContent);
+  assert.deepEqual(rows(), ['Unassigned', 'LooseNora Bell waited.']);
+  assert.match(t.q('.record-header .stats')[0].textContent, /^1 scene.*First seen Unassigned.*1 mention$/);
+  t.ev("setField(L,'text','She waited.'); render()"); assert.deepEqual(rows(), []);
+  t.ev("linkRecords(L,'char',N,true); render()"); assert.deepEqual(rows(), ['Unassigned', 'LooseLinkedNot named in the text.']);
+  assert.deepEqual(t.errors, []);
+});
+test('An alias is saved when you leave its box, and commas make several', async () => {
+  const t = boot({ files: project(), project: '/home/u/Book' }); await t.ready();
+  t.ev("window.N=createRecord('char',{name:'Nora Bell'}); window.W=createRecord('note',{name:'Lamp oil'})");
+  for (const id of ['N', 'W']) {
+    t.ev(`goToRecord(records[${id}])`);
+    const box = () => t.q('input.chip.add')[0], shown = () => t.q('.chips span.chip').map(x => x.firstChild.textContent);
+    box().focus(); box().value = 'Keeper'; box().blur();
+    assert.deepEqual([t.ev(`records[${id}].aliases`), shown(), box().value], [['Keeper'], ['Keeper'], '']);
+    box().focus(); box().value = 'Red, Keeper, Old Red'; t.ev("document.activeElement.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true,cancelable:true}))");
+    assert.deepEqual([t.ev(`records[${id}].aliases`), shown()], [['Keeper', 'Red', 'Old Red'], ['Keeper', 'Red', 'Old Red']]);
+    t.q('.chips span.chip button')[0].click(); assert.deepEqual(t.ev(`records[${id}].aliases`), ['Red', 'Old Red']);
+  }
+  assert.deepEqual(t.errors, []);
+});
+test('A new character gets its first name as an alias, which follows the name until it is removed (#5)', async () => {
+  const files = project(), t = boot({ files, project: '/home/u/Book' }); await t.ready();
+  for (const [name, short] of [
+    ['Nora Bell', 'Nora'], ['Nora', ''], ['The Keeper', 'Keeper'], ['A Stranger', 'Stranger'], ['The Red Lady', 'Red Lady'], ['Sir Edmund Vale', 'Edmund'], ['Dr Ida Marsh', 'Ida'],
+    ['Dr. Ida Marsh', 'Ida'], ['CAPT. Ida Marsh', 'Ida'], ['The Lord Captain Edmund Vale', 'Edmund'], ['Mrs. Abbot', 'Abbot'], ['The Captain', ''], ['Lord Captain', ''], ['The', ''], ['', ''],
+    ['Lady of the Lake', ''], ['J. R. Reed', ''], ['Old Tom Reed', 'Tom'], ['Vale, Edmund', 'Vale'], ['nora bell', 'nora']
+  ]) assert.equal(t.ev(`shortName(${JSON.stringify(name)})`), short, name);
+  t.ev(`Object.values(records).forEach(x => { x.trashed = 1; }); window.Old=createRecord('char',{name:'Hal Marsh'}); delete records[Old].firstAlias;
+    window.C=createRecord('chapter',{name:'One'}); createRecord('scene',{parent:C,name:'Pier',cast:[],text:'Nora waited.'}); view='Characters'; window.N=createRecord('char'); uiState.Characters=N; render()`);
+  const chips = () => t.q('.chips span.chip').map(x => x.firstChild.textContent),
+    state = id => t.ev(`[records['${id}'].aliases || [], records['${id}'].firstAlias]`),
+    type = v => t.ev(`(()=>{const e=document.querySelector('textarea.title');e.focus();e.value=${JSON.stringify(v)};e.dispatchEvent(new Event('input',{bubbles:true}))})()`),
+    leave = () => t.ev("(()=>{const e=document.querySelector('textarea.title');e.dispatchEvent(new Event('change',{bubbles:true}));e.blur()})()");
+  // Half a name makes no alias; the finished one does, and the scenes catch up.
+  type('No'); type('Nora Bell'); assert.deepEqual(state(t.w.N), [[], '']);
+  leave(); assert.deepEqual([state(t.w.N), chips()], [[['Nora'], 'Nora'], ['Nora']]);
+  await t.wait(600); assert.match(t.q('.mentions')[0].textContent, /Nora waited/);
+  // A new name replaces it and leaves the others alone.
+  t.ev("setField(N,'aliases',['Nora','Keeper']); render()"); type('Captain Ida Bell'); leave(); assert.deepEqual([state(t.w.N), chips()], [[['Ida', 'Keeper'], 'Ida'], ['Ida', 'Keeper']]);
+  type('Ida'); leave(); assert.deepEqual(state(t.w.N), [['Keeper'], '']);
+  type('Ida Bell'); leave(); assert.deepEqual(state(t.w.N), [['Ida', 'Keeper'], 'Ida']);
+  // Still known after reopening.
+  await t.wait(1500); const again = boot({ files, project: '/home/u/Book' }); await again.ready();
+  assert.equal(again.ev(`records['${t.w.N}'].firstAlias`), 'Ida');
+  // Removed by hand, it stays away.
+  t.q('.chips span.chip button')[0].click(); type('Mara Bell'); leave(); assert.deepEqual(state(t.w.N), [['Keeper'], undefined]);
+  // A shortcut that leaves the page finishes the name too.
+  t.ev("window.G=createRecord('char'); uiState.Characters=G; render()"); type('Tomas Reed'); t.ev("document.activeElement.addEventListener('blur',e=>e.target.dispatchEvent(new Event('change',{bubbles:true}))); view='Board'; render()");
+  assert.deepEqual(state(t.w.G), [['Tomas'], 'Tomas']);
+  // Shared with another entry, or a character from before this: no alias.
+  const second = t.ev("createRecord('char',{name:'Hal Reed'})"); t.ev(`followName('${second}')`); assert.deepEqual(state(second), [[], '']);
+  t.ev("rename(Old,'Hugh Marsh'); followName(Old)"); assert.deepEqual(state(t.w.Old), [[], undefined]);
+  t.ev(`rename('${second}','Hal Vale'); followName('${second}')`); assert.deepEqual(state(second), [['Hal'], 'Hal']);
+  assert.equal(t.ev("'firstAlias' in records[createRecord('note',{name:'Salt Council'})]"), false);
+  assert.deepEqual([...t.errors, ...again.errors], []);
+});
+test('A link made by a point of view goes with it, and one made by hand stays (#5)', async () => {
+  const files = project(), t = boot({ files, project: '/home/u/Book' }); await t.ready();
+  t.ev(`Object.values(records).forEach(x => { x.trashed = 1; });
+    window.N=createRecord('char',{name:'Nora Bell'}); window.T=createRecord('char',{name:'Tomas Reed'});
+    window.C=createRecord('chapter',{name:'Arrival',pov:N}); window.D=createRecord('chapter',{name:'Storm',pov:T}); window.E=createRecord('chapter',{name:'After'});
+    window.S=createRecord('scene',{parent:C,name:'One',cast:[],text:''})`);
+  const state = () => t.ev("[records[S].cast.map(x=>records[x].name), (records[records[S].pov]||{}).name||'']"),
+    pick = v => { t.ev('openRecord(S)'); t.choose(t.q('main label').find(l => l.textContent.startsWith('Point of view')).querySelector('select'), v); };
+  assert.deepEqual(state(), [['Nora Bell'], 'Nora Bell']);
+  // Another chapter, one with no point of view, and one picked for the scene itself.
+  t.ev("setField(S,'parent',D)"); assert.deepEqual(state(), [['Tomas Reed'], 'Tomas Reed']);
+  t.ev("setField(S,'parent',E)"); assert.deepEqual(state(), [[], '']);
+  pick(t.w.N); assert.deepEqual(state(), [['Nora Bell'], 'Nora Bell']);
+  // It is still known after reopening.
+  await t.wait(1500);
+  const again = boot({ files, project: '/home/u/Book' }); await again.ready();
+  assert.equal(again.ev(`records['${t.w.S}'].povCast`), t.w.N);
+  pick(t.w.T); assert.deepEqual(state(), [['Tomas Reed'], 'Tomas Reed']);
+  // Linked by hand first, or again afterwards, a character stays. So does any link from before this was kept.
+  t.ev("linkRecords(S,'char',N,true)"); pick(t.w.N); pick(''); assert.deepEqual(state(), [['Nora Bell'], '']);
+  pick(t.w.T); t.ev("linkRecords(S,'char',T,true)"); pick(''); assert.deepEqual(state(), [['Nora Bell', 'Tomas Reed'], '']);
+  t.ev('records[S].pov=T; records[S].povOwn=true'); pick(''); assert.deepEqual(state(), [['Nora Bell', 'Tomas Reed'], '']);
+  assert.equal(t.ev("'povCast' in records[S]"), false);
+  assert.deepEqual([...t.errors, ...again.errors], []);
+});
 (async () => {
   let failed = 0;
   for (const {

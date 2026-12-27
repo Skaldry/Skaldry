@@ -179,6 +179,7 @@ function openNameGenerator() {
               closeDialog();
               view = 'Characters';
               uiState.Characters = createRecord('char', { name, text: templateFor('char') });
+              followName(uiState.Characters);
               render();
             },
             'linkish'

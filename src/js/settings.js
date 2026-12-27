@@ -352,7 +352,11 @@ function openSettings(tab) {
         ],
         v => setPref('mci', v === 'any')
       ),
-      h('small', {}, 'How character pages count mentions of a name.')
+      h(
+        'small',
+        {},
+        'How names of characters and locations are found in scenes and entries. An @ is never needed.'
+      )
     ],
     // Custom fields, categories and keywords: how records are organized.
     Organize: () => [

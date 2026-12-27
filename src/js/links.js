@@ -3,48 +3,6 @@
 
 const linksIn = x =>
   [...((x.want || '') + '\n' + (x.text || '')).matchAll(/\[\[([^\]\n]+)\]\]/g)].map(main => main[1].trim());
-function linksBox(record, box) {
-  const list = entries(),
-    find = n => list.find(x => x.name.toLowerCase() === n.toLowerCase());
-  const out = [...new Set(linksIn(record))],
-    back = list.filter(
-      x => x.id !== record.id && linksIn(x).some(n => n.toLowerCase() === record.name.toLowerCase())
-    );
-  const sig = JSON.stringify([out, back.map(x => x.id)]);
-  if (box.dataset.sig === sig) return;
-  box.dataset.sig = sig;
-  box.replaceChildren(
-    ...[
-      out.length &&
-        h(
-          'div',
-          {},
-          h('small', {}, 'Links to '),
-          out.map(n => {
-            const x = find(n);
-            return x
-              ? makeButton(x.name, () => goToRecord(x))
-              : makeButton('Create ' + n, () =>
-                  goToRecord(
-                    records[
-                      createRecord('note', {
-                        name: n
-                      })
-                    ]
-                  )
-                );
-          })
-        ),
-      back.length &&
-        h(
-          'div',
-          {},
-          h('small', {}, 'Linked from '),
-          back.map(x => makeButton(x.name, () => goToRecord(x)))
-        )
-    ].filter(Boolean)
-  );
-}
 // When an entry is renamed, every [[mention]] of it follows the new name: in the manuscript,
 // in other entries and in comments. Nothing else in the text changes. A scene gets a saved
 // version first, and other entries keep theirs through record history, so the old text can

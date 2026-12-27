@@ -40,9 +40,11 @@ Each header line is `key: value`, where the value is written as JSON. JSON value
 | `comments` | A scene's comments: quote, text, date, and whether resolved. Never exported |
 | `revisit` | Scenes and chapters: flags to come back to (see Revisit flags below). Never exported |
 | `povOwn` | `true` when a scene chose its own point of view instead of following its chapter |
+| `povCast` | The character in `cast` who was linked only by being the scene's point of view. The link goes when the point of view changes |
 | `cat` | The category a character, plot, location, world note or fact is filed under |
 | `parent` | For locations, plots and world notes, the record it sits inside (a sub-plot's parent plot, for example) |
 | `aliases` | Other names a character or world note goes by |
+| `firstAlias` | The alias Skaldry gave a character from its first name, so a new name can replace it. Empty until there is one, and gone once the alias is removed by hand |
 | `color` | A plot's color, as a hex code |
 | `fields` | Values of custom fields, keyed by field id |
 | `book`, `act` | For chapters, the book (in a series) and act they belong to |

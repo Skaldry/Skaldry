@@ -458,6 +458,7 @@ function timelineView(main) {
       customFieldsSection(ev),
       makeButton('Delete event\u2026', () => confirmDelete(ev))
     );
+  if (ev) edit.lastChild.before(mentionsSection(ev, edit));
   // No list beside the rail here: events open from the chart, and New event is in the toolbar.
   main.append(h('section', {}, chart, edit));
   timelineToolbar(main);
