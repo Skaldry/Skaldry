@@ -194,6 +194,7 @@ const inPlainBox = () =>
   !!document.activeElement && /^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName);
 function undoRedo(way, ed = inPlainBox() ? null : boxInUse()) {
   if (inPlainBox() && !ed) return document.execCommand(way);
+  if (!isWriting(document.activeElement) && stepLayout(way)) return true;
   if (!ed) return false;
   // The latest edit among the boxes, or for redo, the one undone last.
   let pick = null;

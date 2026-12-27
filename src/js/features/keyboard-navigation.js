@@ -103,6 +103,14 @@ function newHere() {
         newEvent();
       }
     ];
+  if (v === MAP_VIEW)
+    return [
+      'New entry on the map\u2026',
+      () => {
+        view = v;
+        openNewOnMap();
+      }
+    ];
   if (v === 'Tasks') return ['New task', () => newTask()];
   return ['New scene', newScene];
 }

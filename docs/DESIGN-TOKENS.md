@@ -37,6 +37,8 @@ Four surface steps, darkest at the edge of the window and brightest on the sheet
 
 Status is shown by shape and word: ○ Draft, ◐ In revision, ● Final, so it reads in any theme, by color-blind writers and in print. The status colors stay for the Board's and Outline's quiet marks. Plot colors are six earth pigments of similar weight (#9a4a3a, #a8743a, #6b7a3e, #3f6b70, #45597e, #74506f), the defaults for new plots; saved colors stay as the writer set them.
 
+The mind map gives each other type of entry a muted color, `--type-char`, `--type-place`, `--type-note`, `--type-fact`, `--type-research` and `--type-event`, with a lighter set for dark themes. They tint a circle that always carries the type's icon from the rail, and plots are filled with their own color, so no type is told by color alone.
+
 ## House rules
 
 - Hairlines divide regions. No floating cards in the chrome.

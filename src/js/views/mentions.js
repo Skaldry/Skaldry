@@ -69,16 +69,18 @@ function mentionedBy(record) {
     .map(x => ({ x, ...namedIn(entryTexts(x), record, find) }))
     .filter(r => r.m);
 }
-function mentionsIn(record) {
+// Working out a name's pattern takes longer than ruling out a name that isn't there, so texts are first looked
+// through in this form.
+const looseText = s => evenText(s).toLowerCase().replace(/\s+/g, ' ');
+// The mind map goes through every entry and passes a finder that remembers the patterns.
+function mentionsIn(record, finderFor = nameFinder) {
   const texts = entryTexts(record).filter(Boolean),
-    plain = s => evenText(s).toLowerCase().replace(/\s+/g, ' '),
-    all = plain(texts.map(plainText).join('\n')),
-    // Working out a name's pattern takes longer than ruling out a name that isn't here.
-    maybe = x => namesOf(x).some(n => all.includes(plain(n)));
+    all = looseText(texts.map(plainText).join('\n')),
+    maybe = x => namesOf(x).some(n => all.includes(looseText(n)));
   return mentionEntries()
     .filter(x => x.id !== record.id && maybe(x))
     .map(x => {
-      const find = nameFinder(x);
+      const find = finderFor(x);
       return { x, ...(find ? namedIn(texts, x, find) : { m: 0 }) };
     })
     .filter(r => r.m);
@@ -150,18 +152,14 @@ function quoteOf({ sentence, at, long }) {
     sentence.slice(end, to < 0 ? sentence.length : to) + (to < 0 ? '' : ' \u2026')
   );
 }
-const mentionRow = (x, notes, quote) =>
+const mentionRow = (x, notes, quote, title = 'Open ' + x.name, open = () => goToRecord(x)) =>
   h(
     'li',
     { className: 'mention-row' },
     h(
       'div',
       {},
-      h(
-        'button',
-        { className: 'mention-name', title: 'Open ' + x.name, onclick: () => goToRecord(x) },
-        x.name
-      ),
+      h('button', { className: 'mention-name', title, onclick: open }, x.name),
       h('small', {}, notes.filter(Boolean).join(' \u00b7 '))
     ),
     quote

@@ -7470,3 +7470,338 @@ nav button.group-add.group-menu:hover {
   flex: 1;
   border-top: 1px solid var(--ln);
 }
+
+/* ===== Mind map ===== */
+/* A color for each type of entry. Plots have their own (plot-colors.js). */
+:root {
+  --type-char: #8f4630;
+  --type-place: #4c6b37;
+  --type-note: #355d86;
+  --type-fact: #86640f;
+  --type-research: #665b52;
+  --type-event: #7d4069;
+}
+:root[data-theme='dark'] {
+  --type-char: #d99c7e;
+  --type-place: #a5bd87;
+  --type-note: #8fb2d3;
+  --type-fact: #d6b45a;
+  --type-research: #b5a99b;
+  --type-event: #cf98bb;
+}
+section.mind-map {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  overflow: hidden;
+}
+section.mind-map .view-toolbar.page-strip {
+  flex: none;
+  margin: 0;
+}
+.map-canvas {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.map-canvas.editing .map-node {
+  cursor: move;
+}
+.map-canvas.panning,
+.map-canvas.dragging .map-node {
+  cursor: grabbing;
+}
+.map-canvas > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+/* Lines keep their width at every zoom. */
+.map-line {
+  stroke: var(--mut);
+  stroke-width: 1.1;
+  stroke-opacity: 0.45;
+  vector-effect: non-scaling-stroke;
+}
+.map-line.inside {
+  stroke-dasharray: 5 4;
+}
+.map-line.scenes {
+  stroke-dasharray: 0.1 4;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+}
+.map-canvas.picked .map-line:not(.on) {
+  stroke-opacity: 0.25;
+}
+.map-line.on {
+  stroke: var(--ink);
+  stroke-width: 1.8;
+  stroke-opacity: 0.85;
+}
+.map-line.scenes.on {
+  stroke-width: 2.4;
+}
+/* The button has no size of its own: the circle sits on the entry's point, and the name hangs under it. */
+.map-node {
+  --tint: var(--type);
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  cursor: pointer;
+}
+.map-node:hover {
+  z-index: 3;
+  background: none;
+}
+.map-node.near {
+  z-index: 1;
+}
+.map-node.selected,
+.map-node.found {
+  z-index: 2;
+}
+.map-node:focus-visible {
+  outline: none;
+}
+.map-dot {
+  position: absolute;
+  top: calc(var(--dot) / -2);
+  left: calc(var(--dot) / -2);
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: var(--dot);
+  height: var(--dot);
+  border: 1.5px solid var(--tint);
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--tint) 17%, var(--pg));
+  color: var(--tint);
+}
+.map-node.solid .map-dot {
+  background: var(--tint);
+  color: #fdfaf4;
+}
+[data-theme='dark'] .map-node.solid .map-dot {
+  border-color: color-mix(in srgb, var(--tint) 55%, var(--ink));
+}
+.map-dot svg {
+  width: 58%;
+  height: 58%;
+}
+.map-dot svg,
+.map-key svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.map-canvas.far-out .map-dot svg {
+  display: none;
+}
+.map-name {
+  position: absolute;
+  top: calc(var(--dot) / 2 + 2px);
+  left: 0;
+  max-width: 14em;
+  padding: 0 4px;
+  border-radius: var(--radius-xs);
+  overflow: hidden;
+  background: color-mix(in srgb, var(--pg) 84%, transparent);
+  font-size: var(--name-size);
+  font-weight: 400;
+  line-height: 1.35;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+/* Names without room, until the pointer or the keyboard is on them. */
+.map-node.unnamed:not(:hover, :focus-visible, .found) .map-name {
+  visibility: hidden;
+}
+/* With an entry selected, the ones it isn't connected to step back. */
+.map-canvas.picked .map-node:not(.selected, .near, .found, :hover) {
+  --tint: color-mix(in srgb, var(--type) 52%, var(--pg));
+  color: var(--mut);
+}
+.map-node.near .map-dot {
+  border-width: 2px;
+}
+.map-node.selected .map-dot,
+[data-theme='dark'] .map-node.solid.selected .map-dot {
+  border: 3px solid var(--ink);
+}
+.map-node.selected .map-name {
+  font-weight: 700;
+}
+.map-node:focus-visible .map-dot,
+.map-node.found .map-dot {
+  outline: 2px solid var(--acc);
+  outline-offset: 2px;
+}
+.map-key {
+  position: absolute;
+  bottom: 8px;
+  left: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  z-index: 4;
+  max-width: calc(100% - 190px);
+  padding: 4px 6px;
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--pg) 88%, transparent);
+  font-size: var(--text-sm);
+  pointer-events: none;
+}
+.map-key > span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.map-key svg {
+  width: 16px;
+  height: 16px;
+  color: var(--type);
+}
+.map-key-plots {
+  display: flex;
+  gap: 3px;
+}
+.map-key-plots i {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+}
+.map-zoom {
+  position: absolute;
+  right: 16px;
+  bottom: 14px;
+  z-index: 4;
+  display: flex;
+  border: 1px solid var(--ln);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  background: var(--bar);
+}
+.map-zoom-button {
+  min-width: 34px;
+  padding: 4px 10px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  font-size: var(--text-sm);
+}
+.map-zoom-button + .map-zoom-button {
+  border-left: 1px solid var(--ln);
+}
+.map-none {
+  margin: 20vh 0 0;
+  color: var(--mut);
+  text-align: center;
+}
+main > aside.map-panel {
+  padding: 18px 20px 24px;
+}
+.map-panel .entry-kind {
+  margin: 0;
+  text-align: left;
+}
+.map-entry {
+  margin: 2px 0 6px;
+  font: 700 var(--text-xl) / 1.25 var(--font-display);
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.map-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+}
+.map-actions .linkish {
+  padding: 0;
+}
+.map-panel .mention-row {
+  grid-template-columns: 1fr;
+  gap: 2px;
+}
+.map-panel .mention-row small {
+  display: inline;
+  margin-left: 8px;
+}
+.map-panel .mention-name {
+  display: inline;
+  font-weight: 600;
+}
+/* Edit layout, Reset and New entry in the toolbar. */
+.map-edit,
+.map-reset {
+  padding: 6px 10px;
+  border-color: transparent;
+  background: none;
+  font-size: var(--text-sm);
+}
+.map-edit.on {
+  background: var(--sel);
+  color: var(--ink);
+  font-weight: 600;
+}
+.toolbar-menu.toolbar-new .toolbar-panel {
+  right: 0;
+  left: auto;
+}
+/* An entry's details in the panel: one narrow column. */
+.map-panel > .seg {
+  width: max-content;
+  margin: 6px 0 14px;
+}
+.map-panel textarea.title {
+  width: calc(100% + 14px);
+  margin: 2px -7px 6px;
+  padding: 2px 6px;
+  font: 700 var(--text-xl) / 1.25 var(--font-display);
+  text-align: left;
+}
+.map-panel .chips {
+  justify-content: flex-start;
+  margin-top: 12px;
+}
+.map-panel .writing-sheet {
+  margin: 12px 0 18px;
+}
+.map-panel .entry-details,
+.map-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin-bottom: 18px;
+  font-size: var(--text-sm);
+}
+.map-fields .event-when {
+  grid-template-columns: minmax(0, 1fr);
+}
+/* Under the name and counts, on the same center line. */
+.open-on-map {
+  align-self: center;
+  justify-self: center;
+  width: fit-content;
+  margin: 10px auto 4px;
+}
+/* A pinch on a touch screen would enlarge the whole window. */
+html {
+  touch-action: pan-x pan-y;
+}

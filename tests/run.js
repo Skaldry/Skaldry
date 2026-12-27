@@ -395,7 +395,7 @@ test('the rail lists every view, opens them, and Ctrl+number jumps', async () =>
   // The rail is always there. Expanded, it names each view under Planning, Manuscript and Memory.
   const rail = () => t.q('.rail > :not(.rail-foot), .rail-foot > *').map(b => b.getAttribute('aria-label') || b.textContent || b.className);
   assert.ok(t.q('.rail.open').length, 'expanded to start');
-  assert.deepEqual(rail(), ['Planning', 'Board', 'Outline', 'Timeline', 'Tasks', 'Manuscript', 'Write', 'Free write', 'Memory', 'Characters', 'Plots', 'Locations', 'World notes', 'Knowledge', 'Research', 'rail-spacer', 'Trash', 'Collapse']);
+  assert.deepEqual(rail(), ['Planning', 'Board', 'Outline', 'Timeline', 'Tasks', 'Manuscript', 'Write', 'Free write', 'Memory', 'Characters', 'Plots', 'Locations', 'World notes', 'Knowledge', 'Research', 'Mind map', 'rail-spacer', 'Trash', 'Collapse']);
   assert.equal(t.q('.rail .rail-button[aria-label="Tasks"] .rail-label')[0].textContent, 'Tasks', 'each icon has its name');
   t.q('.rail .rail-button[aria-label="Free write"]')[0].click();
   assert.equal(t.ev('view'), 'Free write');
@@ -421,7 +421,7 @@ test('the rail lists every view, opens them, and Ctrl+number jumps', async () =>
   assert.ok(t.ev('prefs.rcol') && !t.q('.rail.open').length, 'collapsed: icons alone');
   assert.ok(!t.q('.rail .rail-label, .rail .rail-heading').length, 'no names when collapsed');
   assert.ok(t.q('main > nav.binder:not(.hide) [data-id]').length, 'the list stays beside the collapsed rail');
-  assert.deepEqual(rail(), ['Board', 'Outline', 'Timeline', 'Tasks', 'rail-divider', 'Write', 'Free write', 'rail-divider', 'Characters', 'Plots', 'Locations', 'World notes', 'Knowledge', 'Research', 'rail-spacer', 'Trash', 'Expand']);
+  assert.deepEqual(rail(), ['Board', 'Outline', 'Timeline', 'Tasks', 'rail-divider', 'Write', 'Free write', 'rail-divider', 'Characters', 'Plots', 'Locations', 'World notes', 'Knowledge', 'Research', 'Mind map', 'rail-spacer', 'Trash', 'Expand']);
   // Collapsed, a Memory icon opens its list and the rail stays collapsed.
   t.q('.rail .rail-button[aria-label="Plots"]')[0].click();
   assert.equal(t.ev('view'), 'Plots');
@@ -4185,6 +4185,213 @@ test('A link made by a point of view goes with it, and one made by hand stays (#
   t.ev('records[S].pov=T; records[S].povOwn=true'); pick(''); assert.deepEqual(state(), [['Nora Bell', 'Tomas Reed'], '']);
   assert.equal(t.ev("'povCast' in records[S]"), false);
   assert.deepEqual([...t.errors, ...again.errors], []);
+});
+const mapBook = `Object.values(records).forEach(x => { x.trashed = 1; });
+    window.N=createRecord('char',{name:'Nora Bell',aliases:['Nora'],text:'She works for Mrs. Abbot.'}); window.T=createRecord('char',{name:'Tomas Reed',text:'He taught Nora.'}); window.A=createRecord('char',{name:'Mrs. Abbot'});
+    window.P=createRecord('plot',{name:'The logbook',color:'#3f6b70'}); window.Q=createRecord('plot',{name:'The torn pages',parent:P,color:'#9a4a3a'});
+    window.G=createRecord('place',{name:'Gull Point',text:'See [[tomas reed]].'}); window.L=createRecord('note',{name:'Lamp oil'}); window.E=createRecord('event',{name:'The storm',start:0,text:'It reaches Gull Point.'});`;
+test('The mind map draws every entry and what connects them, and looking saves nothing (#38)', async () => {
+  const files = project(), t = boot({ files, project: '/home/u/Book' }); await t.ready();
+  t.ev("Object.values(records).forEach(x => { x.trashed = 1; }); goView('Mind map')");
+  assert.ok(/Nothing on the map yet/.test(t.q('main .empty')[0].textContent)); assert.equal(t.q('main .empty button').length, 0);
+  t.ev(mapBook); await t.wait(1500);
+  const before = JSON.stringify(files), held = t.ev('JSON.stringify(records)'),
+    name = id => t.ev(`records['${id}'].name`),
+    lines = () => t.ev('mapLinks(mapState().lines)').map(l => [l.kind, ...[name(l.a), name(l.b)].sort()].join(' | ')).sort(),
+    shown = () => t.q('.map-node').map(n => n.querySelector('.map-name').textContent).sort();
+  t.ev('render()');
+  assert.deepEqual(shown(), ['Gull Point', 'Lamp oil', 'Mrs. Abbot', 'Nora Bell', 'The logbook', 'The storm', 'The torn pages', 'Tomas Reed']);
+  assert.deepEqual(lines(), ['inside | The logbook | The torn pages', 'named | Gull Point | The storm', 'named | Gull Point | Tomas Reed', 'named | Mrs. Abbot | Nora Bell', 'named | Nora Bell | Tomas Reed']);
+  assert.equal(t.q('.map-line').length, 5); assert.equal(t.q('.map-line.inside').length, 1);
+  // Plots wear their own color and other types the color of the type; each one has its icon, and the key names them.
+  const color = id => t.q(`.map-node[data-id="${id}"]`)[0].style.getPropertyValue('--type');
+  assert.deepEqual([color(t.w.P), color(t.w.Q), color(t.w.N), color(t.w.E)], ['#3f6b70', '#9a4a3a', 'var(--type-char)', 'var(--type-event)']);
+  assert.ok(t.q('.map-node').every(n => n.querySelector('.map-dot svg').innerHTML.length > 20));
+  assert.deepEqual(t.q('.map-key > span').map(x => x.textContent), ['Character', 'Location', 'World Note', 'Event', 'Plots, each in its own color']);
+  // It opens with everything in the window.
+  assert.equal(t.ev('mapState().at'), null);
+  for (const n of t.q('.map-node')) { const [x, y] = n.style.transform.match(/-?[\d.]+/g).map(Number); assert.ok(x > 0 && x < 1000 && y > 0 && y < 700, n.textContent); }
+  // No two entries share a spot, and the same Codex gives the same map.
+  const spots = () => t.ev("JSON.stringify(Object.entries(mapState().pos).map(([id,p])=>[id,Math.round(p.x),Math.round(p.y)]))");
+  const first = spots(); assert.equal(new Set(JSON.parse(first).map(p => p.slice(1).join())).size, 8);
+  t.ev('uiState.mindMap=null; render()'); assert.equal(spots(), first);
+  await t.wait(1000);
+  assert.equal(t.ev('JSON.stringify(records)'), held); assert.equal(JSON.stringify(files), before);
+  // An entry that comes, goes or is renamed.
+  t.ev("setField(L,'text','Bought by Mrs. Abbot.'); trashRecord(E); rename(P,'The stolen logbook'); render()");
+  assert.deepEqual(lines(), ['inside | The stolen logbook | The torn pages', 'named | Gull Point | Tomas Reed', 'named | Lamp oil | Mrs. Abbot', 'named | Mrs. Abbot | Nora Bell', 'named | Nora Bell | Tomas Reed']);
+  assert.equal(shown().length, 7);
+  assert.deepEqual(t.errors, []);
+});
+test('The mind map: selecting, filters, zoom and keys (#38)', async () => {
+  const t = boot({ files: project(), project: '/home/u/Book' }); await t.ready();
+  t.ev(mapBook + "goView('Mind map')");
+  const node = id => t.q(`.map-node[data-id="${id}"]`)[0], names = s => t.q(s).map(x => x.textContent),
+    press = k => t.w.document.activeElement.dispatchEvent(new t.w.KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true })),
+    near = () => t.q('.map-node.near .map-name').map(x => x.textContent).sort(), picked = () => t.ev("uiState['Mind map']"),
+    menu = (id, label) => { t.ev(`uiState.openToolbarMenu='${id}'; render()`); return t.q('.toolbar-menu[open] .menu-choice, .toolbar-menu[open] .ck').find(x => x.textContent.replace('\u2713', '') === label); },
+    tick = label => { const b = menu('map-show', label).querySelector('input'); b.checked = !b.checked; b.dispatchEvent(new t.w.Event('change')); };
+  assert.ok(/Click an entry/.test(t.q('.map-panel')[0].textContent));
+  node(t.w.N).click();
+  assert.deepEqual(near(), ['Mrs. Abbot', 'Tomas Reed']); assert.equal(t.q('.map-line.on').length, 2); assert.equal(node(t.w.N).getAttribute('aria-pressed'), 'true');
+  assert.deepEqual(names('.map-panel h2, .map-panel h4, .map-panel .mention-name'), ['Nora Bell', 'Mentioned by', 'Tomas Reed', 'Mentions', 'Mrs. Abbot']);
+  assert.equal(names('.map-panel .mention-quote')[0], 'He taught Nora.');
+  // A name in the panel moves on to that entry; a plot shows what it is inside.
+  t.q('.map-panel .mention-name')[0].click(); assert.equal(picked(), t.w.T); assert.equal(t.w.document.activeElement, node(t.w.T));
+  node(t.w.Q).click(); assert.deepEqual(names('.map-panel h4, .map-panel .mention-name'), ['Inside', 'The logbook']);
+  node(t.w.P).click(); assert.deepEqual(names('.map-panel h4, .map-panel .mention-name'), ['Contains', 'The torn pages']);
+  node(t.w.L).click(); assert.ok(/No connections yet/.test(t.q('.map-panel')[0].textContent)); assert.equal(names('.map-actions button').join(), 'Open page');
+  // One entry with its connections, and back.
+  node(t.w.T).click(); t.q('.map-actions button')[1].click();
+  assert.deepEqual(names('.map-name').sort(), ['Gull Point', 'Nora Bell', 'Tomas Reed']); assert.equal(names('.map-actions button').join(), 'Open page');
+  node(t.w.N).click(); t.q('.map-panel .mention-name').find(x => x.textContent === 'Mrs. Abbot').click();
+  assert.deepEqual(names('.map-name').sort(), ['Mrs. Abbot', 'Nora Bell']); assert.equal(picked(), t.w.A);
+  t.q('.filter-chip button')[0].click(); assert.equal(t.q('.map-node').length, 8);
+  // Types, and entries without a line.
+  tick('Plots'); assert.equal(t.q('.map-node').length, 6); assert.ok(names('.toolbar-button').some(x => x.startsWith('Show: 4 types')));
+  tick('Entries with no connections'); assert.equal(t.q('.map-node').length, 5); tick('Entries with no connections');
+  menu('map-show', 'All types').click(); assert.equal(t.q('.map-node').length, 8);
+  ['Characters', 'Plots', 'Locations', 'World notes', 'Events'].forEach(tick); assert.ok(/Nothing to show/.test(t.q('.map-canvas')[0].textContent)); menu('map-show', 'All types').click();
+  menu('map-show', 'Deselect all').click(); assert.equal(t.q('.map-node').length, 0); assert.equal(t.q('.toolbar-menu[open] .filter-group')[0].querySelectorAll('input:checked').length, 0);
+  tick('Characters'); assert.deepEqual(names('.map-name').length, t.ev("Object.values(records).filter(x => x.type === 'char').length")); menu('map-show', 'All types').click(); assert.equal(t.q('.map-node').length, 8);
+  // Keys.
+  t.ev('uiState.openToolbarMenu=null; render()'); node(t.w.N).click(); press('+'); assert.ok(t.ev('mapState().at')); press('0'); assert.equal(t.ev('mapState().at'), null);
+  const seen = new Set(); for (const k of ['ArrowRight', 'ArrowDown', 'ArrowLeft', 'ArrowUp']) { press(k); seen.add(picked()); } assert.ok(seen.size > 1);
+  press('Escape'); assert.equal(picked(), null); assert.equal(t.q('.map-node.selected').length, 0);
+  node(t.w.G).click(); press('Enter'); assert.equal(t.ev('view'), 'Mind map'); assert.equal(t.q('.map-panel textarea.title')[0].value, 'Gull Point');
+  t.q('.map-actions button')[0].click(); assert.deepEqual([t.ev('view'), t.ev('uiState.Locations')], ['Locations', t.w.G]);
+  // Find looks at the names, and leaves the key and buttons out.
+  t.ev("goView('Mind map')"); assert.equal(t.ev("findMatches('abbot').length"), 1); assert.equal(t.ev("findMatches('character').length + findMatches('fit').length"), 0);
+  assert.equal(t.ev("currentRecord().id"), t.w.G);
+  assert.deepEqual(t.errors, []);
+});
+test('Every record opens on the mind map from its page and its right-click menu (#38)', async () => {
+  const t = boot({ files: project(), project: '/home/u/Book' }); await t.ready();
+  t.ev(mapBook);
+  // Entries of a type that was switched off, or left out as unconnected, show again.
+  t.ev("mapState().off = [...MENTION_KINDS]; mapState().lone = false; mapState().only = '" + t.w.Q + "'");
+  const ids = t.ev("mentionEntries().map(x => x.id)"); assert.ok(ids.length >= 8);
+  for (const id of ids) {
+    t.ev(`goToRecord(records['${id}'])`);
+    const b = t.q('.open-on-map'); assert.equal(b.length, 1); assert.equal(b[0].textContent, 'Open in Mind Map');
+    b[0].click(); assert.equal(t.ev('view'), 'Mind map'); assert.equal(t.ev("uiState['Mind map']"), id);
+    assert.equal(t.q('.map-node.selected')[0].dataset.id, id); assert.equal(t.w.document.activeElement.dataset.id, id);
+  }
+  t.ev("goView('Characters')");
+  const menu = sel => { t.q(sel)[0].dispatchEvent(new t.w.MouseEvent('contextmenu', { bubbles: true, cancelable: true })); return t.q('.ctx button, [role=menu] button').filter(b => /Open in Mind Map/.test(b.textContent)); };
+  const row = menu(`main > nav [data-id="${t.w.N}"]`); assert.equal(row.length, 1); row[0].click(); assert.equal(t.ev("view + uiState['Mind map']"), 'Mind map' + t.w.N);
+  assert.deepEqual(t.errors, []);
+});
+
+test('On the mind map two fingers or the wheel scroll, and a pinch or Ctrl and the wheel zoom (#38)', async () => {
+  const t = boot({ files: project(), project: '/home/u/Book' }); await t.ready();
+  t.ev(mapBook + "goView('Mind map')");
+  const canvas = t.q('.map-canvas')[0], at = () => t.ev('mapState().at && { ...mapState().at }'),
+    fire = (type, props, to = canvas) => { const e = Object.assign(new t.w.Event(type, { bubbles: true, cancelable: true }), { deltaX: 0, deltaY: 0, deltaMode: 0, ctrlKey: false, metaKey: false, shiftKey: false, clientX: 100, clientY: 100, ...props }); to.dispatchEvent(e); return e; };
+  // Everything is in view, so there is nowhere to scroll to.
+  fire('wheel', { deltaY: 80 }); assert.equal(at(), null);
+  for (let i = 0; i < 6; i++) assert.ok(fire('wheel', { deltaY: -100, ctrlKey: true, clientX: 500, clientY: 350 }).defaultPrevented);
+  const zoomed = at(); assert.ok(zoomed.s > 0);
+  const moves = props => { const from = at(); fire('wheel', props); const to = at(); assert.equal(to.s, from.s); return [Math.sign(to.x - from.x), Math.sign(to.y - from.y)]; };
+  assert.deepEqual([...moves({ deltaX: 10, deltaY: 10 })], [-1, -1]); assert.deepEqual([...moves({ deltaY: 5 })], [0, -1]); assert.deepEqual([...moves({ deltaY: -5 })], [0, 1]);
+  assert.deepEqual([...moves({ deltaX: 5 })], [-1, 0]); assert.deepEqual([...moves({ deltaY: -5, shiftKey: true })], [1, 0]);
+  // It stops at the edge.
+  for (let i = 0; i < 200; i++) fire('wheel', { deltaY: 500 });
+  const end = at(); fire('wheel', { deltaY: 500 }); assert.deepEqual({ ...at() }, { ...end });
+  // A pinch on the Mac, which reports the zoom since it began.
+  fire('gesturestart', { scale: 1 }); fire('gesturechange', { scale: 0.9 }); fire('gesturechange', { scale: 0.8 });
+  assert.ok(Math.abs(at().s / end.s - 0.8) < 0.01);
+  // Elsewhere a pinch does nothing to the window, and scrolling is left alone.
+  assert.ok(fire('wheel', { deltaY: -5, ctrlKey: true }, t.w.document.body).defaultPrevented); assert.ok(!fire('wheel', { deltaY: 5 }, t.w.document.body).defaultPrevented);
+  assert.deepEqual(t.errors, []);
+});
+
+test('The mind map can connect entries that share scenes (#38)', async () => {
+  const t = boot({ files: project(), project: '/home/u/Book' }); await t.ready();
+  t.ev(mapBook + `window.C=createRecord('chapter',{name:'One'});
+    createRecord('scene',{parent:C,name:'Pier',cast:[A],plots:[Q],loc:G,text:'**Lamp** oil burned.'}); createRecord('scene',{parent:C,name:'Tower',cast:[],pov:A,text:'The lamp oil ran out.'}); createRecord('scene',{parent:C,name:'Cliff',cast:[],text:'Nora was alone.'});
+    goView('Mind map')`);
+  const pairs = () => t.ev('mapLinks(mapState().lines)').filter(l => l.kind === 'scenes').map(l => [l.a, l.b].map(i => t.ev(`records['${i}'].name`)).sort().join(' + ')).sort(),
+    lines = k => { t.ev("uiState.openToolbarMenu='map-lines'; render()"); t.q('.toolbar-menu[open] .menu-choice').find(b => b.textContent.endsWith(k)).click(); };
+  assert.deepEqual(pairs(), []);
+  lines('Both');
+  // The plot inside The logbook is in the scene; The logbook itself is not.
+  assert.deepEqual(pairs(), ['Gull Point + Lamp oil', 'Gull Point + Mrs. Abbot', 'Gull Point + The torn pages', 'Lamp oil + Mrs. Abbot', 'Lamp oil + The torn pages', 'Mrs. Abbot + The torn pages']);
+  t.q(`.map-node[data-id="${t.w.A}"]`)[0].click();
+  const group = t.q('.mention-group').find(g => g.getAttribute('aria-label') === 'In the same scenes');
+  assert.deepEqual([...group.querySelectorAll('.mention-row')].map(r => r.textContent)[0], 'Lamp oilWorld Note \u00b7 2 scenesI.1 Pier, I.2 Tower');
+  lines('Shared scenes');
+  assert.equal(t.ev("mapLinks(mapState().lines).filter(l => l.kind === 'named').length"), 0); assert.equal(t.q('.map-line.inside').length, 1);
+  assert.ok(!t.q('.mention-group').some(g => /^Ment/.test(g.getAttribute('aria-label'))));
+  t.ev("setField(recordsOf('scene')[1].id,'text','Dark.'); render()"); assert.ok(pairs().includes('Lamp oil + Mrs. Abbot'));
+  t.ev("setField(recordsOf('scene')[0].id,'text','Dark.'); render()"); assert.ok(!pairs().some(p => /Lamp oil/.test(p)));
+  assert.deepEqual(t.errors, []);
+});
+test('The mind map keeps the layout made with Edit layout, and Reset goes back (#38)', async () => {
+  const files = project(), t = boot({ files, project: '/home/u/Book' }); await t.ready();
+  t.ev(mapBook + "goView('Mind map')"); await t.wait(1500);
+  const node = id => t.q(`.map-node[data-id="${id}"]`)[0], button = s => t.q('.view-toolbar button').find(b => b.textContent === s),
+    press = (k, more = {}) => t.w.document.activeElement.dispatchEvent(new t.w.KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true, ...more })),
+    spots = () => t.ev('JSON.stringify(Object.entries(mapState().pos).map(([id,p])=>[id,Math.round(p.x),Math.round(p.y)]).sort())'),
+    saved = () => t.ev('JSON.stringify(projectSettings().mapPlaces||null)'),
+    onDisk = () => JSON.parse(files['/home/u/Book/skaldry.json']).items.project;
+  const first = spots(), entries = t.ev("JSON.stringify(Object.values(records).filter(x=>x.id!=='project'))"), kept = JSON.stringify(onDisk());
+  // Looking changes nothing: there is no Reset, and Shift with an arrow moves nothing.
+  assert.ok(!button('Reset')); node(t.w.N).click(); press('ArrowUp', { shiftKey: true }); assert.equal(spots(), first); assert.equal(saved(), 'null');
+  button('Edit layout').click(); assert.ok(button('Reset').disabled);
+  node(t.w.N).click(); press('ArrowUp', { shiftKey: true }); press('ArrowUp', { shiftKey: true });
+  const mine = saved(), places = JSON.parse(mine); assert.equal(Object.keys(places).length, 8); assert.ok(!button('Reset').disabled);
+  const was = Object.fromEntries(JSON.parse(first).map(([id, x, y]) => [id, [x, y]]));
+  for (const id of Object.keys(was)) if (id !== t.w.N) assert.deepEqual([...places[id]], was[id]);
+  assert.ok(places[t.w.N][1] < was[t.w.N][1]);
+  // Undo takes back both nudges at once.
+  t.ev("undoRedo('undo')"); assert.equal(saved(), 'null'); assert.equal(spots(), first); t.ev("undoRedo('redo')"); assert.equal(saved(), mine);
+  // Going to another screen ends the editing. The layout is on disk, beside everything that was there, and no entry changed.
+  t.ev("goView('Board'); goView('Mind map')"); assert.ok(button('Edit layout')); await t.wait(1500);
+  const { mapPlaces, rev, edited, ...rest } = onDisk(), { rev: r0, edited: e0, ...before } = JSON.parse(kept); assert.equal(JSON.stringify(mapPlaces), mine); assert.deepEqual(rest, before);
+  assert.equal(t.ev("JSON.stringify(Object.values(records).filter(x=>x.id!=='project'))"), entries);
+  const again = boot({ files, project: '/home/u/Book' }); await again.ready(); again.ev("goView('Mind map')");
+  const held = w => w.ev('Object.entries(savedPlaces()).every(([id,[x,y]])=>!mapState().pos[id]||(mapState().pos[id].x===x&&mapState().pos[id].y===y))');
+  assert.ok(held(again)); assert.equal(again.ev('Object.keys(mapState().pos).length'), 8);
+  // A new entry and a new line move nothing else. An entry back from the Trash is where it was.
+  const extra = again.ev(`createRecord('char',{name:'Ida Marsh',text:'Works at Gull Point.'})`); again.ev(`createRecord('note',{name:'Tides'}); setField('${t.w.L}','text','Nora Bell'); trashRecord('${t.w.E}'); render()`);
+  assert.ok(held(again)); assert.equal(again.ev(`!!savedPlaces()['${extra}']`), false);
+  const xy = again.ev('Object.values(mapState().pos).map(p=>Math.round(p.x)+","+Math.round(p.y))'); assert.equal(new Set(xy).size, xy.length);
+  again.ev(`mapState().editing=true; render(); keepLayout(); records['${t.w.E}'].trashed=0; render()`); assert.deepEqual([...again.ev(`savedPlaces()['${t.w.E}']`)], [...places[t.w.E]]); assert.ok(held(again));
+  // Reset, and Undo on its message.
+  button('Edit layout').click(); button('Reset').click(); assert.equal(saved(), 'null'); assert.equal(spots(), first); t.q('.toast button')[0].click(); assert.equal(saved(), mine);
+  button('Reset').click(); await t.wait(1500); assert.ok(!('mapPlaces' in onDisk()));
+  // Damaged places are passed over.
+  t.ev("projectSettings().mapPlaces={[N]:['a',1],[T]:null,[A]:[5,6],gone:[1,2]}; render()"); assert.deepEqual(t.ev('[mapState().pos[A].x,mapState().pos[A].y]').join(), '5,6'); assert.equal(t.q('.map-node').length, 8);
+  t.ev("projectSettings().mapPlaces='x'; render()"); assert.equal(t.q('.map-node').length, 8);
+  assert.deepEqual([...t.errors, ...again.errors], []);
+});
+test('The mind map adds and edits entries in its panel (#38)', async () => {
+  const t = boot({ files: project(), project: '/home/u/Book' }); await t.ready();
+  t.ev(mapBook + "goView('Mind map')");
+  const node = id => t.q(`.map-node[data-id="${id}"]`)[0], title = () => t.q('.map-panel textarea.title')[0], picked = () => t.ev("records[uiState['Mind map']]"),
+    type = (el, text) => { el.focus(); if (el.value === undefined) el.innerHTML = '<p>' + text + '</p>'; else el.value = text; el.dispatchEvent(new t.w.Event('input', { bubbles: true })); },
+    add = label => { t.ev('newHere()[1]()'); t.q('.toolbar-new .menu-choice').find(b => b.textContent === label).click(); };
+  assert.deepEqual(t.ev('newHere()[0]'), 'New entry on the map\u2026');
+  // Double-click: the details, on the same screen.
+  node(t.w.A).dispatchEvent(new t.w.MouseEvent('dblclick', { bubbles: true })); assert.equal(t.ev('view'), 'Mind map'); assert.equal(title().value, 'Mrs. Abbot');
+  assert.equal(t.w.document.activeElement, title()); assert.ok(t.q('.map-panel .nfields').length && t.q('.map-panel .chip.add').length);
+  // The map catches up while the panel stays as it is.
+  const box = t.q('.map-panel .prose')[0], lines = t.q('.map-line').length; type(box, 'She fears the storm.'); await t.wait(700);
+  assert.equal(t.q('.map-line').length, lines + 1); assert.equal(t.q('.map-panel .prose')[0], box); assert.equal(t.ev('records[A].text'), 'She fears the storm.'); assert.equal(t.q('section.mind-map').length, 1); assert.equal(t.q('aside.map-panel').length, 1);
+  type(title(), 'Mrs. Abbott'); assert.equal(node(t.w.A).querySelector('.map-name').textContent, 'Mrs. Abbott');
+  title().dispatchEvent(new t.w.KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })); assert.ok(!title()); assert.equal(t.q('.map-panel h2')[0].textContent, 'Mrs. Abbott');
+  // One click on another entry goes back to connections.
+  t.q('.map-panel .seg button')[1].click(); assert.ok(title()); node(t.w.N).click(); assert.ok(!title());
+  // New entries, also of a type the map was leaving out.
+  t.ev("mapState().off=['place']; mapState().only=N; render()"); add('Location');
+  assert.equal(picked().type, 'place'); assert.equal(t.w.document.activeElement, title()); assert.ok(node(picked().id)); assert.equal(t.q('.map-node').length, 9);
+  add('Event'); assert.equal(picked().type, 'event'); assert.equal(picked().start, picked().end); assert.ok(t.q('.map-panel .event-when').length); assert.equal(t.ev('view'), 'Mind map');
+  // An event opens in the Timeline with the same fields.
+  t.q('.map-actions button')[0].click(); assert.equal(t.ev('view'), 'Timeline'); assert.equal(t.q('.timeline-event .event-when').length, 2);
+  // On an empty map too.
+  t.ev("Object.values(records).forEach(x => { x.trashed = 1; }); goView('Mind map')"); add('Character'); assert.equal(t.q('.map-node').length, 1); assert.ok(title());
+  assert.deepEqual(t.errors, []);
 });
 (async () => {
   let failed = 0;

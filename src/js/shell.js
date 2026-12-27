@@ -132,6 +132,8 @@ function render() {
   if (view !== lastView) {
     noteSheetHistory(lastView, view);
     if (MENU_SCREENS.has(view) && !MENU_SCREENS.has(lastView)) backTo = lastView;
+    // The mind map always opens for looking, with nothing to drag by accident.
+    if (lastView === MAP_VIEW) mapState().editing = false;
     // Revisit's Back button returns to the page it was opened from.
     if (view === 'Revisit' && lastView && !MENU_SCREENS.has(lastView)) uiState.revisitFrom = lastView;
     lastView = view;
@@ -166,6 +168,7 @@ function render() {
     Build: buildView,
     Search: searchView,
     Timeline: timelineView,
+    'Mind map': mindMapView,
     Trash: trashView,
     Pages: pageView,
     Templates: templatesView,
@@ -327,6 +330,11 @@ function showKeys() {
         ['Ctrl+\u2191 \u2193', 'Move a task up or down in its column'],
         ['Ctrl+\u2190 \u2192', 'Move a task to the next column'],
         ['\u2191 \u2193', 'Move between scenes at the edge of a scene on a chapter page'],
+        ['\u2190 \u2191 \u2192 \u2193', 'Go to the nearest entry on the mind map'],
+        ['Enter', 'Edit the selected entry on the mind map'],
+        ['Shift+\u2190 \u2191 \u2192 \u2193', 'Move the selected entry while editing the map\u2019s layout'],
+        ['+, - and 0', 'Zoom the mind map in or out, or fit it all in'],
+        ['Ctrl+mouse wheel', 'Zoom the mind map (or pinch on a trackpad)'],
         ['Ctrl+= and Ctrl+-', 'Zoom in or out'],
         ['Ctrl+0', 'Actual size']
       ]
@@ -334,7 +342,7 @@ function showKeys() {
     [
       'Writing',
       [
-        ['Ctrl+N', 'New scene, or a new entry, event or task on those screens'],
+        ['Ctrl+N', 'New scene, or a new entry, event or task on those screens (a menu on the mind map)'],
         ['Ctrl+Shift+N', 'New chapter'],
         ['Ctrl+Shift+U', 'Unassign the scene from its chapter'],
         ['@', 'Link to an entry, or fill in a name in a title'],
@@ -670,7 +678,7 @@ function currentRecord() {
   if (view === 'Write') return p(uiState.Write);
   if (view === 'Outline') return p(uiState.osel);
   if (view === 'Timeline') return p(uiState.ev);
-  if (['Characters', 'Plots', 'Locations', 'World Notes', 'Knowledge'].includes(view))
+  if (['Characters', 'Plots', 'Locations', 'World Notes', 'Knowledge', 'Mind map'].includes(view))
     return p(uiState[view]);
   return null;
 }

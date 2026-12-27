@@ -222,7 +222,7 @@ const eventMatchesFilter = (e, f) =>
   (!f.loc || [f.loc, ...childLocations(f.loc)].includes(e.loc));
 
 // A new event goes after the last one, on the timeline given (or the first one shown).
-function newEvent(line) {
+function createEvent(line) {
   const c = timelineConfig(),
     l = recordsOf('event'),
     t = l.length
@@ -232,7 +232,7 @@ function newEvent(line) {
         : c.mode === 'custom'
           ? 0
           : 1;
-  uiState.ev = createRecord('event', {
+  return createRecord('event', {
     start: t,
     end: t,
     cast: [],
@@ -241,6 +241,9 @@ function newEvent(line) {
     lines: [line || (visibleLines()[0] || timelineLines()[0]).id],
     rich: 1
   });
+}
+function newEvent(line) {
+  uiState.ev = createEvent(line);
   render();
 }
 // The chart and the event list show each event's name, so they catch up a moment after you
@@ -273,6 +276,48 @@ function eventNotes(ev) {
   d.classList.add('doc', 'event-notes');
   d.onkeydown = formatShortcuts;
   return h('div', { className: 'event-notes-field' }, h('small', {}, 'Notes'), writingSheet(formatToolbar(), d));
+}
+// Everything about an event but its name. The mind map's panel shows the same fields.
+function eventFields(ev) {
+  return [
+    h(
+      'p',
+      {
+        className: 'evsub'
+      },
+      formatEventSpan(ev)
+    ),
+    h('div', { className: 'event-when' }, timeField('Starts', ev, 'start'), timeOfDayField('Time', ev, 'startTime')),
+    h('div', { className: 'event-when' }, timeField('Ends', ev, 'end'), timeOfDayField('Time', ev, 'endTime')),
+    eventLinesField(ev),
+    selectField('Location', ev.loc, placeOpts(), v => setField(ev.id, 'loc', v)),
+    checklistItems('Characters', 'char', ev),
+    checklistItems('Plots', 'plot', ev),
+    h(
+      'div',
+      {},
+      h('small', {}, 'Scenes that show this event'),
+      scenes().map(s =>
+        h(
+          'label',
+          {
+            className: 'ck'
+          },
+          h('input', {
+            type: 'checkbox',
+            checked: (ev.scenes || []).includes(s.id),
+            onchange: e => {
+              const rest = (records[ev.id].scenes || []).filter(x => x !== s.id);
+              setField(ev.id, 'scenes', e.target.checked ? [...rest, s.id] : rest);
+            }
+          }),
+          records[s.parent].name + ': ' + s.name
+        )
+      )
+    ),
+    eventNotes(ev),
+    customFieldsSection(ev)
+  ];
 }
 function timelineView(main) {
   const c = timelineConfig(),
@@ -419,43 +464,8 @@ function timelineView(main) {
           if (!e.isComposing) redrawAfterNaming(ev.id);
         }
       }),
-      h(
-        'p',
-        {
-          className: 'evsub'
-        },
-        formatEventSpan(ev)
-      ),
-      h('div', { className: 'event-when' }, timeField('Starts', ev, 'start'), timeOfDayField('Time', ev, 'startTime')),
-      h('div', { className: 'event-when' }, timeField('Ends', ev, 'end'), timeOfDayField('Time', ev, 'endTime')),
-      eventLinesField(ev),
-      selectField('Location', ev.loc, placeOpts(), v => setField(ev.id, 'loc', v)),
-      checklistItems('Characters', 'char', ev),
-      checklistItems('Plots', 'plot', ev),
-      h(
-        'div',
-        {},
-        h('small', {}, 'Scenes that show this event'),
-        scenes().map(s =>
-          h(
-            'label',
-            {
-              className: 'ck'
-            },
-            h('input', {
-              type: 'checkbox',
-              checked: (ev.scenes || []).includes(s.id),
-              onchange: e => {
-                const rest = (records[ev.id].scenes || []).filter(x => x !== s.id);
-                setField(ev.id, 'scenes', e.target.checked ? [...rest, s.id] : rest);
-              }
-            }),
-            records[s.parent].name + ': ' + s.name
-          )
-        )
-      ),
-      eventNotes(ev),
-      customFieldsSection(ev),
+      mapButton(ev),
+      eventFields(ev),
       makeButton('Delete event\u2026', () => confirmDelete(ev))
     );
   if (ev) edit.lastChild.before(mentionsSection(ev, edit));

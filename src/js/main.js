@@ -447,6 +447,7 @@ document.addEventListener('contextmenu', e => {
       : [
           ['Open', () => goToRecord(x)],
           ['Open in new window', () => openInNewWindow(x)],
+          ...(MENTION_KINDS.includes(x.type) ? [['Open in Mind Map', () => openOnMap(x)]] : []),
           ['Version history\u2026', () => openHistoryFor(x)],
           ...(x.type === 'scene'
             ? [
@@ -797,6 +798,9 @@ document.addEventListener(
   true
 );
 applyUiZoom();
+// A pinch, or Ctrl with the wheel, belongs to the mind map. Anywhere else it would enlarge the whole window past its
+// edges, now that Windows passes it on (see lib.rs).
+addEventListener('wheel', e => e.ctrlKey && e.preventDefault(), { passive: false });
 
 // npm run dev serves the page from a local address, where F5 reloads it to show changes to the code.
 // An installed Skaldry always runs from tauri.localhost or tauri://localhost, and there F5 does nothing.

@@ -3,6 +3,14 @@ mod mac_menu;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+  #[allow(unused_mut)]
+  let mut context = tauri::generate_context!();
+  // On Windows a trackpad pinch only reaches the page with this on. main.js keeps it from zooming the whole window.
+  // On the Mac and Linux it would add zoom keys of its own, and the pinch arrives without it.
+  #[cfg(windows)]
+  for window in &mut context.config_mut().app.windows {
+    window.zoom_hotkeys_enabled = true;
+  }
   let app = tauri::Builder::default();
   #[cfg(target_os = "macos")]
   let app = app.menu(mac_menu::build).on_menu_event(mac_menu::chosen);
@@ -25,6 +33,6 @@ pub fn run() {
       }
       Ok(())
     })
-    .run(tauri::generate_context!())
+    .run(context)
     .expect("error while running Skaldry");
 }

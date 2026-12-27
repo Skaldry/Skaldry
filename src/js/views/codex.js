@@ -136,6 +136,21 @@ function recordHeader(record, name, o) {
     o.bars || null
   );
 }
+// An entry's name. Leaving it carries the new name into the links to it.
+const entryTitle = record =>
+  titleField({
+    className: 'title',
+    value: record.name,
+    rid: record.id,
+    ariaLabel: 'Name',
+    onfocus: () => (uiState.old = record.name),
+    oninput: e => rename(record.id, e.target.value),
+    onchange: e => {
+      relink(uiState.old, e.target.value);
+      uiState.old = e.target.value;
+      followName(record.id);
+    }
+  });
 function recordView(main) {
   // The record type this view shows, from the one list of Codex views in core.js.
   const type = Object.keys(VIEWS).find(t => VIEWS[t] === view),
@@ -175,19 +190,7 @@ function recordView(main) {
     );
     return;
   }
-  const name = titleField({
-    className: 'title',
-    value: record.name,
-    rid: record.id,
-    ariaLabel: 'Name',
-    onfocus: () => (uiState.old = record.name),
-    oninput: e => rename(record.id, e.target.value),
-    onchange: e => {
-      relink(uiState.old, e.target.value);
-      uiState.old = e.target.value;
-      followName(record.id);
-    }
-  });
+  const name = entryTitle(record);
   const del = () => {
     if (type === 'place') {
       recordsOf('place')
@@ -371,6 +374,10 @@ function recordView(main) {
   // Every entry shares the character page's layout: kind and name at the top, a Details column at the
   // right with its fields, color, keywords and custom fields, and the writing sheet below the name.
   page.classList.add('codex-page', 'entry-' + type);
+  // Under the counts, above the graph.
+  const counts = head.querySelector('.stats');
+  if (counts) counts.after(mapButton(record));
+  else head.append(mapButton(record));
   page.append(head);
   if (type === 'research') page.append(researchPreview(record));
   page.append(

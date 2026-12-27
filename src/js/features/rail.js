@@ -24,6 +24,8 @@ const RAIL_ICONS = {
     '<path d="M7.2 13.2c-1.6-1-2.7-2.8-2.7-4.8a5.5 5.5 0 0 1 11 0c0 2-1.1 3.8-2.7 4.8v1.6H7.2z"/><path d="M7.6 17.2h4.8"/>',
   Research:
     '<path d="M13.8 7.2l-5.9 5.9a1.6 1.6 0 0 0 2.3 2.3l6.4-6.4a3 3 0 0 0-4.3-4.3l-6.6 6.6a4.4 4.4 0 0 0 6.2 6.2l5.4-5.4"/>',
+  'Mind map':
+    '<circle cx="10" cy="10" r="2.4"/><circle cx="4" cy="4.6" r="1.5"/><circle cx="16" cy="5.4" r="1.5"/><circle cx="5" cy="16" r="1.5"/><circle cx="15.4" cy="15.4" r="1.5"/><path d="M8.2 8.4L5.1 5.6M11.9 8.6l2.8-2.3M8.4 11.8l-2.5 3M11.8 11.7l2.5 2.6"/>',
   Trash: '<path d="M4 6h12M8 6V4h4v2M5.5 6l.8 10.5h7.4L14.5 6"/>'
 };
 // Ctrl+1 to Ctrl+9 keep the views they always had: Write, then Board, Outline and Timeline, then the Codex.

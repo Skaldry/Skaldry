@@ -441,7 +441,9 @@ class FolderStore {
         width: 1100,
         height: 800,
         dragDropEnabled: false,
-        browserAcceleratorKeys: false
+        browserAcceleratorKeys: false,
+        // As for the main window, in lib.rs.
+        zoomHotkeysEnabled: /Windows/.test(navigator.userAgent)
       });
       return true;
     } catch (e) {

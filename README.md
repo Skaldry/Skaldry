@@ -65,6 +65,8 @@ The Codex holds what you know about your story world:
 
 Every entry lists its **mentions**: the entries that name it, the ones it names, and its scenes, each with the sentence that does. Plain names and aliases count, with no `@` needed (a new character gets its first name as an alias), and a line marks where an entry is absent for several scenes or chapters in a row.
 
+The **mind map** draws the whole Codex: entries as circles colored by type, with lines between the ones that name each other, sit inside one another or, if you like, share scenes. It opens with everything in view, and clicking an entry shows what it is connected to and the sentences behind it. Double-click one to edit it beside the map, or add a new one there. Every entry and event also has an Open in Mind Map button. The map arranges itself; Edit layout lets you move entries where you want them, and Reset goes back.
+
 **Research** keeps PDFs, images, audio, video and web links with your book, each with its own notes, and any of them can sit beside your writing in the reference panel.
 
 Type `@` while writing, or in a comment, task or event's notes, to link a name to its Codex entry. Typing `@` right in front of a name that is already there links it, and Ctrl+Z turns a link back into what you typed. In a title, `@` fills in a name as plain text. A name generator (Edit > Name generator) suggests character names by origin (English, Celtic, Germanic, Norse, Slavic, Mediterranean, East Asian or invented), or from one culture within an origin, such as Irish or Japanese. Organize entries into categories with the button at the top of each sidebar, and add folders inside a category; deleting either one asks whether to keep, move or trash its entries. Characters start with Main, Secondary and Supporting Characters categories. Give each category its own template, choose which templates new projects start with, and add custom fields (text, numbers, yes or no, or a choice from a list) to any kind of record.
@@ -166,6 +168,10 @@ On macOS, use Cmd in place of Ctrl.
 | Ctrl+, | Settings |
 | @ | Link to a Codex entry while writing; in a title, fill in a name |
 | ↑ ↓, Home, End | Move through sidebars and the Outline |
+| ← ↑ → ↓, Enter | On the mind map, go to the nearest entry, edit the selected one |
+| Shift+← ↑ → ↓ | Move the selected entry while editing the mind map's layout |
+| +, - and 0 | On the mind map, zoom in or out, or fit it all in |
+| Ctrl+mouse wheel | Zoom the mind map (or pinch on a trackpad; two fingers scroll it) |
 | F2 | Rename the selected item |
 | Tab | Next column or card title on the Board |
 | F10 | Open the File menu, then use the arrow keys |

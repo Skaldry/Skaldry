@@ -7,7 +7,7 @@
 'use strict';
 
 const PLANNING_VIEWS = ['Board', 'Outline', 'Timeline', 'Tasks'];
-const MEMORY_VIEWS = ['Characters', 'Plots', 'Locations', 'World Notes', 'Knowledge', 'Research'];
+const MEMORY_VIEWS = ['Characters', 'Plots', 'Locations', 'World Notes', 'Knowledge', 'Research', 'Mind map'];
 // Names as the rail shows them, in sentence case.
 const BINDER_NAMES = { 'World Notes': 'World notes' };
 const binderName = v => BINDER_NAMES[v] || v;
