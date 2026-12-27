@@ -4823,6 +4823,19 @@ test('A name too long for the list is cut with an ellipsis and shows whole on ho
   assert.ok(/\.nav-header \{\n  position: relative;\n  flex-wrap: wrap;/.test(css)); assert.ok(/\.sort-menu > div \{[^}]*max-width: calc\(100% - 4px\)/.test(css)); assert.ok(/\.chip,\nselect\.chip\.add \{\n  max-width: 100%;/.test(css));
   assert.deepEqual(t.errors, []);
 });
+test('Padding, margins and gaps use the spacing scale (#11)', () => {
+  const read = (...p) => require('fs').readFileSync(require('path').join(__dirname, '..', ...p), 'utf8').replace(/\r/g, '');
+  const css = read('src', 'app.css').replace(/\/\*[^]*?\*\//g, '');
+  const scale = [...css.matchAll(/--space-(\d+): (\d+)px;/g)].map(m => [+m[1], +m[2]]);
+  assert.deepEqual(scale.map(s => s[1]), [2, 4, 6, 8, 10, 12, 14, 16, 20, 24, 32, 40]);
+  // The guide lists the same steps.
+  assert.deepEqual([...read('docs', 'DESIGN-TOKENS.md').matchAll(/`--space-(\d+)` \| (\d+)px/g)].map(m => [+m[1], +m[2]]), scale);
+  const sizes = scale.map(s => s[1]), raw = [];
+  for (const [, prop, value] of css.matchAll(/[\s;{]((?:padding|margin)[a-z-]*|(?:row-|column-)?gap):\s*([^;}]+)/g))
+    if ([...value.matchAll(/(?<![\w.])(\d+)px/g)].some(m => sizes.includes(+m[1]))) raw.push(prop + ': ' + value.trim());
+  assert.deepEqual(raw, [], 'use --space-* for these');
+  for (const [, n] of css.matchAll(/var\(--space-(\d+)/g)) assert.ok(scale.some(s => s[0] === +n), '--space-' + n + ' is not a step');
+});
 (async () => {
   let failed = 0;
   for (const {

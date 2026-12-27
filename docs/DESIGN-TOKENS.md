@@ -9,7 +9,7 @@ Skaldry's look is set by a small set of CSS custom properties at the top of `src
 | Brand | `--font-ui`, `--font-display`, `--font-label`, `--font-mono`, `--brand-parchment`, `--brand-espresso`, `--brand-rust` | `app.css`. Replace these to rebrand. |
 | Fixed marks | `--status-draft`, `--status-revised`, `--status-final`, `--hl-find`, `--hl-find-current`, `--hl-select`, `--hl-moved`, `--hl-revisit` | `app.css`. The same in every theme, except that Nightwatch gets lighter versions of `--hl-select`, `--hl-moved` and `--hl-revisit`. `--hl-select` (selected text) is a neutral gray so it never looks like a comment, flag or moved text. |
 | Theme colors | `--pg`, `--bar`, `--side`, `--ctl`, `--ink`, `--mut`, `--ln`, `--hov`, `--sel`, `--acc`, `--accbg`, `--trk`, `--hl-comment` | Vellum and Nightwatch in `app.css`. A theme of your own sets the first twelve from a background and an accent (`features/custom-themes.js`). |
-| Scale | `--text-*`, `--radius-*`, `--shadow-dialog`, `--dur` | `app.css`. Shared by every theme. |
+| Scale | `--text-*`, `--space-*`, `--radius-*`, `--shadow-dialog`, `--dur` | `app.css`. Shared by every theme. |
 
 The theme color names are short because saved custom themes store them. Keep the names, and change only their values.
 
@@ -84,7 +84,26 @@ The manuscript's own font and size come from Settings > Writing (`--pf`, `--ps`)
 
 ## Spacing
 
-Padding, margins and gaps use this scale: 2, 4, 6, 8, 10, 12, 14, 16, 20, 24, 32, 40px. Values of 1 to 3px are allowed for hairline nudges. Spacing is not a variable yet, because it is not part of a brand.
+Padding, margins and gaps use one scale, numbered from the smallest step up.
+
+| Token | Size | Typical use |
+| --- | --- | --- |
+| `--space-1` | 2px | Gaps between icon buttons |
+| `--space-2` | 4px | Small gaps inside a control |
+| `--space-3` | 6px | Inside small buttons and rows |
+| `--space-4` | 8px | Between controls in a row |
+| `--space-5` | 10px | Side padding of fields and buttons |
+| `--space-6` | 12px | Inside cards and menus |
+| `--space-7` | 14px | Page strips and the status bar |
+| `--space-8` | 16px | Between groups of controls |
+| `--space-9` | 20px | Inside side panels |
+| `--space-10` | 24px | Sides of dialogs, above section headings |
+| `--space-11` | 32px | Page margins |
+| `--space-12` | 40px | Space at the foot of a page |
+
+Write a negative margin as `calc(-1 * var(--space-10))`. The scale is for padding, margins and gaps only: widths, heights, offsets and borders keep their own values.
+
+A test fails when padding, a margin or a gap is written in pixels at a size the scale has. Values of 1 and 3px are allowed for hairline nudges. Some rules still use a size between two steps, mostly 18, 22 and 28px. They stay as they are until that part of the screen is redesigned, and new rules pick a step.
 
 ## Corners
 

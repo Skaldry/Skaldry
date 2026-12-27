@@ -254,7 +254,6 @@ Next:
 Later:
 
 - Fading the interface while you type ([#10](https://github.com/skaldry/skaldry/issues/10))
-- Spacing tokens in the CSS ([#11](https://github.com/skaldry/skaldry/issues/11))
 - Scrivener import ([#4](https://github.com/skaldry/skaldry/issues/4))
 
 Parked for now:
