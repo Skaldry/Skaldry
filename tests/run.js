@@ -2911,6 +2911,16 @@ test('first line indent leaves openings and the drop cap line flush, and the tex
   assert.equal(flush('Rain.\n# Dawn\nWind.\n\\*\\*\\*\nSun.\n<p align="center">Later</p>\nMoon.'), '0001010');
   t.ev("setPref('indo',false)");
   assert.equal(flush(text), '1000');
+  // A second paragraph that starts beside a drop cap has the letter's room already. Below it, it is indented.
+  const page = show('Rain.\nWind.\nSun.'), marks = () => [...page.children].map(l => +l.hasAttribute('data-flush')).join('');
+  const letter = page.firstChild;
+  letter.dataset.cap = 'R';
+  letter.style.lineHeight = '20px';
+  for (const [height, want] of [[20, '110'], [40, '100']]) {
+    Object.defineProperty(letter, 'offsetHeight', { value: height, configurable: true });
+    t.ev("markFlushLines($('.prose'))");
+    assert.equal(marks(), want, height + 'px');
+  }
   // Splitting a paragraph copies its marks, so they are put right on each edit.
   const ed = show('Rain.\nWind.');
   const half = ed.firstChild.cloneNode(true);
