@@ -45,7 +45,7 @@ It runs on Windows, macOS and Linux, works entirely offline, and has no accounts
 - **Board:** scenes as cards in columns, grouped by chapter, plot, character or location. Drag cards to move them.
 - **Plot grid:** plots as rows and scenes as columns, in manuscript order or story order. Click a cell to add or remove a plot from a scene.
 - **Filters:** show only the scenes with certain characters, plots or locations.
-- **Outline:** a table of every scene, grouped by chapter, point of view, status, location or plot, and sortable by any column. A tree view is also available.
+- **Outline:** a table of every scene, grouped by chapter, point of view, status, location or plot, sortable by any column, with columns you can choose and drag to size. A tree view is also available.
 - **Timeline:** story events on a calendar of your own design, linked to the scenes they happen in, viewed in story time or manuscript order. Keep as many parallel timelines as the story needs, put one event on several of them, or lay the chart out by character.
 - **Idea board:** a blank page for loose ideas. Put notes anywhere, connect them with lines that snap on (solid, dashed or dotted, with arrows and labels), and color both if you like, with your own names for the colors. Any note can become a scene (in the chapter you pick), a chapter, Codex entry, event or task. Pictures, titled areas and cards for entries you already have fit on it too, and Ctrl+Shift+P sends selected text there from a scene. `@` links work in notes as they do in scenes.
 - **Plot colors:** each plot has a color that marks its scenes across the Board, Outline and grid.

@@ -649,7 +649,7 @@ document.addEventListener(
 })();
 
 document.addEventListener('mouseover', e => {
-  const name = e.target.closest && e.target.closest('main nav .item-name');
+  const name = e.target.closest && e.target.closest('main nav .item-name, .outline-row .outline-name, .outline-row .outline-summary, .outline-gist > div');
   if (name) fullNameTip(name);
 });
 // Double-click a name in a sidebar tree or the outline to rename it.

@@ -40,7 +40,9 @@ const HELP_FEATURES = [
   [
     'Outline and Timeline',
     [
-      'The Outline shows chapters and scenes as a tree, or as a table where Columns adds point of view, characters, plots, location, story time, word counts and your own fields. A panel beside it edits whatever you select.',
+      'The Outline shows chapters and scenes as a table or a tree. The table opens with each scene\u2019s status, summary, point of view, plots and location. Columns turns any of them off, and adds characters, story time and your own fields. A summary shows its first two lines; rest the pointer on it to read the rest. In the tree, a panel beside it edits whatever you select.',
+      'Group sorts the table under headings by chapter, point of view, status, location or plot. The rows leave out what their heading says. Grouped by plot, a scene sits under its first plot and Other plots lists the rest.',
+      'Drag the line at the right of a heading in the Outline table to make the column wider or narrower. Double-click the line to fit the column to its longest entry, or press Shift with the left or right arrow while the heading is selected. Skaldry remembers the widths on this computer. Columns > Reset column widths goes back to the original layout.',
       'Drag scenes and chapters in the Outline tree or the Write sidebar to reorder them. The Outline table allows the same while it is unsorted. Scenes are renumbered after every move.',
       'The Timeline places events on your story\u2019s own calendar and links them to scenes. Open Calendar on its toolbar to count days, use real dates or set up an invented calendar.',
       'Add more timelines from the Timelines menu for parallel or overlapping stories, and put an event on as many as you need. Manage timelines adds, renames, reorders and deletes them; deleting a timeline keeps its events.',
@@ -312,7 +314,7 @@ const HELP_WALKS = [
       'Open Settings > Organize, and under Custom fields choose a kind of entry, such as Scenes.',
       'Click Add a field, name it (for example Goal), and choose text, a number, yes or no, or a list of choices.',
       'The field appears in a Fields section on every entry of that kind, ready to fill in. For scenes and chapters, that section is in the side panel in Write.',
-      'To see scene or chapter fields side by side, open the Outline table and pick them under Columns.'
+      'To see scene or chapter fields side by side, open the Outline table and pick them under Columns. Drag the line at the right of a heading to size the column.'
     ]
   ],
   [

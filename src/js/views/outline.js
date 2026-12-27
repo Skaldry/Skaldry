@@ -1,55 +1,73 @@
 // The Outline view: tree and table.
 'use strict';
 
-function outlineTable(main) {
-  const cols = [
-    [
-      'Chapter',
-      s => (inChapter(s) ? records[s.parent].name : 'Unassigned'),
-      s => (inChapter(s) ? bookChapters().indexOf(records[s.parent]) : Infinity)
-    ],
-    ['Scene', s => s.name],
-    // Status by mark and word; sorts Draft, In revision, Final.
-    ['Status', s => statusName(s) || '', s => STATUS.findIndex(x => x[0] === (s.status || ''))],
-    ['Summary', s => s.synopsis || ''],
-    ['Point of view', s => names([s.pov])],
-    ['Characters', s => names(s.cast)],
-    ['Plots', s => names(s.plots)],
-    ['Location', s => names([s.loc])],
-    [
-      'Story time',
-      s => storyTime(s),
-      s => {
-        const e = recordsOf('event')
-          .filter(x => (x.scenes || []).includes(s.id))
-          .sort((a, b) => a.start - b.start)[0];
-        return e ? e.start : Infinity;
-      }
-    ],
-    countsOn() ? ['Words', s => formatNumber(words(s.text)), s => words(s.text)] : null,
-    ...outlineFieldColumns()
-  ].filter(Boolean);
-  const o = uiState.os || {
-      k: -1,
-      d: 1
+// The table's columns: a key (for sorting, widths and grouping), a heading, the text shown, and what to
+// sort by when that differs from the text.
+function outlineColumnList() {
+  const eventOf = s =>
+      recordsOf('event')
+        .filter(x => (x.scenes || []).includes(s.id))
+        .sort((a, b) => a.start - b.start)[0],
+    [group, , groupValue] = outlineGroup(),
+    // Grouped by plot, a scene sits under its first plot and this column lists the rest.
+    otherPlots = s => (s.plots || []).filter(id => id !== groupValue(s));
+  return [
+    {
+      key: 'chapter',
+      name: 'Chapter',
+      text: s => (inChapter(s) ? records[s.parent].name : 'Unassigned'),
+      sort: s => (inChapter(s) ? bookChapters().indexOf(records[s.parent]) : Infinity)
     },
+    { key: 'scene', name: 'Scene', text: s => s.name },
+    // Status by mark and word; sorts Draft, In revision, Final.
+    {
+      key: 'status',
+      name: 'Status',
+      text: s => statusName(s) || '',
+      sort: s => STATUS.findIndex(x => x[0] === (s.status || ''))
+    },
+    { key: 'summary', name: 'Summary', text: s => s.synopsis || '' },
+    { key: 'pov', name: 'Point of view', text: s => names([s.pov]) },
+    { key: 'characters', name: 'Characters', text: s => names(s.cast) },
+    group === 'plot'
+      ? { key: 'plot', name: 'Other plots', text: s => names(otherPlots(s)) }
+      : { key: 'plot', name: 'Plots', text: s => names(s.plots) },
+    { key: 'place', name: 'Location', text: s => names([s.loc]) },
+    {
+      key: 'time',
+      name: 'Story time',
+      text: s => storyTime(s),
+      sort: s => (eventOf(s) ? eventOf(s).start : Infinity)
+    },
+    ...outlineFieldColumns()
+  ];
+}
+// The columns on the table now. The group's heading already says what its rows share, so they don't repeat it.
+const outlineColumns = () => {
+  const [group] = outlineGroup();
+  return outlineColumnList().filter(c => !columnHidden(c.key) && (c.key !== group || group === 'plot'));
+};
+// Built-in columns turned off under Columns, kept on this computer. A new table starts without these two.
+const hiddenColumns = () => prefs.ohide || ['characters', 'time'];
+const columnHidden = key => hiddenColumns().includes(key);
+function outlineTable(main) {
+  const cols = outlineColumns(),
     rows = bookScenes()
       .concat(unassignedScenes())
-      .map((s, i) => ({
-        s,
-        i
-      }));
-  if (o.k >= 0) {
-    const c = cols[o.k],
-      key = c[2] || c[1];
+      .map((s, i) => ({ s, i })),
+    // The sort waits while its column is off the table.
+    by = uiState.os && cols.find(c => c.key === uiState.os.key),
+    down = by && uiState.os.down;
+  if (by) {
+    const key = by.sort || by.text;
     rows.sort((a, b) => {
       const x = key(a.s),
         y = key(b.s);
-      return (x < y ? -1 : x > y ? 1 : 0) * o.d || a.i - b.i;
+      return (x < y ? -1 : x > y ? 1 : 0) * (down ? -1 : 1) || a.i - b.i;
     });
   }
   // Rows can be dragged to reorder scenes only while the table shows book order.
-  const reorderable = o.k < 0 && /^(chapter|none)$/.test(outlineGroup()[0]);
+  const reorderable = !by && /^(chapter|none)$/.test(outlineGroup()[0]);
   if (!rows.length) {
     main.append(
       h(
@@ -60,106 +78,80 @@ function outlineTable(main) {
     );
     return;
   }
-  main.append(
+  const heading = c =>
     h(
-      'section',
-      {},
+      'th',
+      { 'data-column': c.key, scope: 'col' },
       h(
-        'div',
+        'button',
         {
-          className: 'wide'
-        },
-        h(
-          'table',
-          {
-            className: 'otab'
+          className: 'thb',
+          title: 'Sort by ' + c.name.toLowerCase(),
+          // Up, then down, then back to book order.
+          onclick: () => {
+            uiState.os = by !== c ? { key: c.key } : down ? null : { key: c.key, down: true };
+            render();
           },
+          onkeydown: columnKeys
+        },
+        c.name + (by === c ? (down ? ' \u2193' : ' \u2191') : '')
+      ),
+      columnHandle(c.key)
+    );
+  const cell = (c, s) =>
+    c.key === 'scene'
+      ? h(
+          'td',
+          {},
           h(
-            'thead',
-            {},
-            h(
-              'tr',
-              {},
-              cols.map((c, k) =>
-                h(
-                  'th',
-                  {},
-                  h(
-                    'button',
-                    {
-                      className: 'thb',
-                      title: 'Sort by ' + c[0].toLowerCase(),
-                      onclick: () => {
-                        uiState.os =
-                          o.k === k
-                            ? o.d === 1
-                              ? {
-                                  k,
-                                  d: -1
-                                }
-                              : {
-                                  k: -1,
-                                  d: 1
-                                }
-                            : {
-                                k,
-                                d: 1
-                              };
-                        render();
-                      }
-                    },
-                    c[0] + (o.k === k ? (o.d === 1 ? ' \u2191' : ' \u2193') : '')
-                  )
-                )
-              )
-            )
-          ),
-          h(
-            'tbody',
-            {},
-            groupRows(rows, cols.length).map(item =>
-              item.heading
-                ? h(
-                    'tr',
-                    { className: 'outline-group' },
-                    h('th', { colSpan: cols.length, scope: 'colgroup' }, item.heading)
-                  )
-                : h(
-                    'tr',
-                    {
-                      className: 'outline-table-row',
-                      'data-id': item.s.id,
-                      tabIndex: 0,
-                      onkeydown: e => {
-                        if (e.key === 'Enter') openRecord(item.s.id);
-                      }
-                    },
-                    cols.map(c =>
-                      c[0] === 'Scene'
-                        ? h(
-                            'td',
-                            {},
-                            h(
-                              'button',
-                              {
-                                className: 'outline-link',
-                                title: 'Open ' + item.s.name,
-                                onclick: () => openRecord(item.s.id)
-                              },
-                              item.s.name
-                            )
-                          )
-                        : c[0] === 'Status'
-                          ? h('td', { className: 'outline-status' }, statusMark(item.s))
-                          : h('td', {}, String(c[1](item.s) ?? ''))
-                    )
-                  )
-            )
+            'button',
+            { className: 'outline-link', title: 'Open ' + s.name, onclick: () => openRecord(s.id) },
+            s.name
           )
         )
+      : c.key === 'status'
+        ? h('td', { className: 'outline-status' }, statusMark(s))
+        : c.key === 'summary'
+          ? h('td', { className: 'outline-gist' }, h('div', {}, c.text(s)))
+          : h('td', {}, String(c.text(s) ?? ''));
+  const table = h(
+    'table',
+    { className: 'otab' },
+    h(
+      'colgroup',
+      {},
+      cols.map(c => h('col', { 'data-column': c.key }))
+    ),
+    h('thead', {}, h('tr', {}, cols.map(heading))),
+    h(
+      'tbody',
+      {},
+      groupRows(rows).map(item =>
+        item.heading
+          ? h(
+              'tr',
+              { className: 'outline-group' },
+              h('th', { colSpan: cols.length, scope: 'colgroup' }, item.heading)
+            )
+          : h(
+              'tr',
+              {
+                className: 'outline-table-row',
+                'data-id': item.s.id,
+                tabIndex: 0,
+                onkeydown: e => {
+                  if (e.key === 'Enter') openRecord(item.s.id);
+                }
+              },
+              cols.map(c => cell(c, item.s))
+            )
       )
     )
   );
+  setColumns(table, prefs.ocw);
+  const sheet = h('div', { className: 'wide outline-sheet' }, table);
+  sheet.addEventListener('scroll', () => (uiState.outlineAt = [sheet.scrollTop, sheet.scrollLeft]));
+  main.append(h('section', {}, sheet));
   if (reorderable) wireSceneRowDrag(main, '.outline-table-row');
 }
 // Custom fields you've added as Outline columns, stored with the project as 'scene:<id>' or
@@ -178,50 +170,59 @@ function outlineFieldColumns() {
     .map(([key, f, label]) => {
       const from = s => (key.startsWith('chapter:') ? records[s.parent] || {} : s),
         raw = s => (from(s).fields || {})[f.id];
-      return [
-        label,
-        s => {
+      return {
+        key,
+        name: label,
+        text: s => {
           const v = raw(s);
           if (f.kind === 'check') return v ? 'Yes' : '';
           return v == null ? '' : f.kind === 'number' && v !== '' ? formatNumber(v) : String(v);
         },
-        s => {
+        sort: s => {
           const v = raw(s);
           if (f.kind === 'check') return v ? 0 : 1;
           if (f.kind === 'number') return v === '' || v == null ? Infinity : +v;
           return v == null || v === '' ? '\uffff' : String(v).toLowerCase();
         }
-      ];
+      };
     });
 }
 function outlineColumnsMenu() {
   const choices = outlineFieldChoices(),
     chosen = outlineColumnKeys(),
-    shown = choices.filter(c => chosen.includes(c[0])).length;
-  return toolbarMenu('outline-columns', 'Columns' + (shown ? ' (' + shown + ')' : ''), [
-    choices.length
-      ? choices.map(([key, , label]) => {
-          const on = chosen.includes(key);
-          return h(
-            'button',
-            {
-              className: 'menu-choice' + (on ? ' chosen' : ''),
-              role: 'menuitemcheckbox',
-              'aria-checked': String(on),
-              onclick: () => {
-                projectSettings().outlineCols = on ? chosen.filter(k => k !== key) : [...chosen, key];
-                saveRecord('project');
-                // Columns moved, so a sort by position would point at the wrong one.
-                uiState.os = { k: -1, d: 1 };
-                uiState.openToolbarMenu = 'outline-columns';
-                render();
-              }
-            },
-            h('span', { className: 'check', 'aria-hidden': 'true' }, on ? '\u2713' : ''),
-            label
-          );
-        })
-      : h('small', { className: 'muted' }, 'No custom fields for scenes or chapters yet.'),
+    [group] = outlineGroup(),
+    // Every scene needs its name, and the grouped column is off the table whatever is picked here.
+    builtIn = outlineColumnList().filter(
+      c => !c.key.includes(':') && c.key !== 'scene' && (c.key !== group || group === 'plot')
+    ),
+    flip = (list, key) => (list.includes(key) ? list.filter(k => k !== key) : [...list, key]),
+    choice = (label, on, toggle) =>
+      h(
+        'button',
+        {
+          className: 'menu-choice' + (on ? ' chosen' : ''),
+          role: 'menuitemcheckbox',
+          'aria-checked': String(on),
+          onclick: () => {
+            toggle();
+            uiState.openToolbarMenu = 'outline-columns';
+            render();
+          }
+        },
+        h('span', { className: 'check', 'aria-hidden': 'true' }, on ? '\u2713' : ''),
+        label
+      );
+  return toolbarMenu('outline-columns', 'Columns', [
+    builtIn.map(c =>
+      choice(c.name, !columnHidden(c.key), () => setPref('ohide', flip(hiddenColumns(), c.key)))
+    ),
+    choices.length ? h('hr') : null,
+    choices.map(([key, , label]) =>
+      choice(label, chosen.includes(key), () => {
+        projectSettings().outlineCols = flip(chosen, key);
+        saveRecord('project');
+      })
+    ),
     h('hr'),
     makeButton(
       'Manage custom fields\u2026',
@@ -231,7 +232,17 @@ function outlineColumnsMenu() {
         openSettings('Organize');
       },
       'linkish'
-    )
+    ),
+    columnsResized()
+      ? makeButton(
+          'Reset column widths',
+          () => {
+            uiState.openToolbarMenu = null;
+            resetColumns();
+          },
+          'linkish'
+        )
+      : null
   ]);
 }
 
@@ -442,6 +453,9 @@ function outlineView(main) {
     if (sec) {
       bar.append(outlineGroupPicker(), outlineColumnsMenu());
       sec.prepend(bookPicker() || '', bar);
+      // The sheet comes back scrolled to where it was left.
+      const sheet = sec.querySelector('.outline-sheet');
+      if (sheet && uiState.outlineAt) [sheet.scrollTop, sheet.scrollLeft] = uiState.outlineAt;
     }
     return;
   }
@@ -508,11 +522,8 @@ function outlineView(main) {
           },
           recs.length
         ),
-        s.pov && records[s.pov]
-          ? miniAvatar(records[s.pov])
-          : h('span', {
-              className: 'mini blank'
-            }),
+        // The place for the mark is kept without a status too, so the names line up.
+        h('span', { className: 'outline-mark' }, statusDot(s)),
         h(
           'span',
           {
@@ -526,16 +537,7 @@ function outlineView(main) {
             className: 'outline-summary'
           },
           s.synopsis || ''
-        ),
-        countsOn()
-          ? h(
-              'span',
-              {
-                className: 'outline-meta'
-              },
-              formatNumber(words(s.text))
-            )
-          : null
+        )
       ]),
       ex
         ? h(
@@ -600,14 +602,7 @@ function outlineView(main) {
         ),
         h('span', { className: 'outline-number' }, ''),
         h('span', { className: 'outline-name' }, 'Unassigned'),
-        h('span', { className: 'outline-summary' }, 'Left out of export and the book\u2019s word count'),
-        h(
-          'span',
-          { className: 'outline-meta' },
-          loose.length +
-            (loose.length === 1 ? ' scene' : ' scenes') +
-            (countsOn() ? ', ' + formatNumber(loose.reduce((n, x) => n + words(x.text), 0)) + ' words' : '')
-        )
+        h('span', { className: 'outline-summary' }, 'Left out of export and the book\u2019s word count')
       ),
       open ? loose.map(sceneItem) : null
     ];
@@ -639,7 +634,6 @@ function outlineView(main) {
             },
             String(ci + 1)
           ),
-          c.pov && records[c.pov] ? miniAvatar(records[c.pov]) : null,
           h(
             'span',
             {
@@ -653,15 +647,6 @@ function outlineView(main) {
               className: 'outline-summary'
             },
             c.synopsis || ''
-          ),
-          h(
-            'span',
-            {
-              className: 'outline-meta'
-            },
-            ss.length +
-              (ss.length === 1 ? ' scene' : ' scenes') +
-              (countsOn() ? ', ' + formatNumber(chapterWords(c.id)) + ' words' : '')
           )
         ]),
         open ? ss.map(sceneItem) : null
@@ -750,13 +735,6 @@ function outlineView(main) {
       targetField(sel),
       h(
         'div',
-        {
-          className: 'stats'
-        },
-        countsOn() ? statItem(formatNumber(chapterWords(sel.id)), 'words') : null
-      ),
-      h(
-        'div',
         {},
         makeButton('Open chapter', () => openRecord(sel.id), 'on')
       )
@@ -775,13 +753,6 @@ function outlineView(main) {
       }),
       sceneChips(sel, 'char', 'Characters'),
       sceneChips(sel, 'plot', 'Plots'),
-      h(
-        'div',
-        {
-          className: 'stats'
-        },
-        countsOn() ? statItem(formatNumber(words(sel.text)), 'words') : null
-      ),
       h(
         'div',
         {},

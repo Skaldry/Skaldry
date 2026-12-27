@@ -172,9 +172,11 @@ function applyDrop(dragged, spot, group) {
   }
   render();
 }
-// A name too long for the list ends in an ellipsis, so resting the pointer on it shows the whole name.
+// A name too long for the list ends in an ellipsis, so resting the pointer on it shows the whole name. So does
+// a summary cut after two lines in the Outline table; the few pixels allow for letters that hang low.
 function fullNameTip(name) {
-  if (name.scrollWidth > name.clientWidth) name.title = name.textContent.trim();
+  if (name.scrollWidth > name.clientWidth || name.scrollHeight > name.clientHeight + 6)
+    name.title = name.textContent.trim();
   else name.removeAttribute('title');
 }
 function startRename(el) {

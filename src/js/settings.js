@@ -45,8 +45,6 @@ const countsOn = () => prefs.wc !== false;
 const goalOn = () => countsOn() && prefs.dg !== false;
 function showWordCounts(v) {
   setPref('wc', !!v);
-  // The Outline's Words column comes and goes, so a sort by column position would point at another.
-  uiState.os = { k: -1, d: 1 };
   render();
 }
 function showDailyGoal(v) {
@@ -316,7 +314,7 @@ function openSettings(tab) {
         'small',
         {},
         countsOn()
-          ? 'Counts in the sidebar, on chapter pages, the Board, the Outline and the status bar. The daily goal is the Today count in the status bar.'
+          ? 'Counts in the sidebar, on chapter pages, the Board and the status bar. The daily goal is the Today count in the status bar.'
           : 'With word counts hidden, the daily goal is hidden too. Writing statistics, word targets and Export still count.'
       ),
       h('small', {}, 'Preview'),

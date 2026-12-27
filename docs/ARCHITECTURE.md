@@ -33,7 +33,7 @@ A handful of globals hold everything; their meaning is written next to them in `
 
 - `records`: every record in the project, by id. A record is a plain object with at least `id`, `type`, `name`, `order` and usually `text`. Types are `chapter`, `scene`, `char`, `plot`, `place`, `note`, `fact` and `event`, plus single settings records such as `templates` and `build` (export options).
 - `uiState`: what the interface is showing, such as the open record in each view and which groups are collapsed. It is not saved.
-- `prefs`: preferences saved on this computer, such as the theme, sidebar widths and sort orders.
+- `prefs`: preferences saved on this computer, such as the theme, sidebar widths, Outline column widths and sort orders.
 - `view`: the screen on display, named as in the rail (`'Write'`, `'Characters'`, and so on).
 
 In a series, `scenes()` lists every scene across all books in reading order (used by knowledge and mention graphs), while `bookChapters()` and `bookScenes()` list only the book on screen (used by Write, the Board, the Outline, Page view and Export).

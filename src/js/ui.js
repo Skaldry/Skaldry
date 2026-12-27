@@ -317,21 +317,6 @@ function iconBtn(svg, label, fn, on) {
   b.innerHTML = svg;
   return b;
 }
-function miniAvatar(c) {
-  const s = h('span', {
-    className: 'mini',
-    title: 'Point of view: ' + c.name
-  });
-  if (c.photo)
-    s.append(
-      h('img', {
-        src: assetUrl(c.photo),
-        alt: ''
-      })
-    );
-  else s.textContent = c.name.charAt(0).toUpperCase();
-  return s;
-}
 const iconText = (t, label, fn) =>
   h(
     'button',

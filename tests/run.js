@@ -157,6 +157,137 @@ test('the outline tree and table both render', async () => {
   assert.equal(t.q('tbody tr.outline-table-row')[0].children.length, t.q('thead th').length);
   assert.equal(t.q('tbody tr.outline-group').length, 1, 'scenes are grouped under their chapter');
 });
+// Three scenes in two chapters, with a second plot on one of them.
+const OUTLINE_SAMPLE = `(() => {
+  const n=createRecord('char',{name:'Nora Bell'}),t=createRecord('char',{name:'Tomas Reed'}),
+    a=createRecord('plot',{name:'The light goes out'}),b=createRecord('plot',{name:'The missing keeper'}),
+    g=createRecord('place',{name:'Gull Point'}),
+    c=createRecord('chapter',{name:'Arrival'}),d=createRecord('chapter',{name:'Low Tide'});
+  createRecord('scene',{parent:c,name:'Harbor',pov:n,loc:g,plots:[a],status:'final',text:'one two three'});
+  createRecord('scene',{parent:c,name:'Stairs',pov:t,loc:g,plots:[a,b],status:'draft',text:'one two'});
+  createRecord('scene',{parent:d,name:'Boat',pov:n,plots:[b],text:'one'});
+  uiState.osel=c; prefs.ohide=[]; view='Outline'; uiState.om='table'; uiState.og='chapter'; render();
+})()`;
+test('the Outline shows no scene or word counts, in the table, the tree or its panel (#29)', async () => {
+  const t = boot({ files: project(), project: '/home/u/Book' }); await t.ready();
+  t.ev(OUTLINE_SAMPLE);
+  assert.ok(!t.q('.otab th').some(x => /words/i.test(x.textContent)), 'no Words column');
+  t.ev("uiState.om='tree';render()");
+  assert.ok(!t.q('.outline-meta').length);
+  assert.ok(!/\d\s*(scenes?|words?)\b/.test(t.q('.otree')[0].textContent), 'no counts for a chapter');
+  assert.ok(!/\d\s*words?\b/.test(t.q('.outline-panel')[0].textContent));
+  t.ev("uiState.osel=recordsOf('scene')[0].id;setField(uiState.osel,'target',10);render()");
+  assert.equal(t.q('.outline-panel .stats').length, 0);
+  assert.equal(t.q('.outline-row .progress').length, 1, 'a word target still shows its bar');
+});
+test('Outline table rows leave out what their group heading says (#29)', async () => {
+  const t = boot({ files: project(), project: '/home/u/Book' }); await t.ready();
+  t.ev(OUTLINE_SAMPLE);
+  const heads = () => t.q('.otab thead th').map(x => x.textContent),
+    row = name => t.q('.outline-table-row').find(r => r.querySelector('.outline-link').textContent === name),
+    all = ['Chapter', 'Scene', 'Status', 'Summary', 'Point of view', 'Characters', 'Plots', 'Location', 'Story time'],
+    group = g => t.ev(`uiState.og='${g}';render()`);
+  for (const [g, gone] of [['chapter', 'Chapter'], ['pov', 'Point of view'], ['status', 'Status'], ['place', 'Location']]) {
+    group(g);
+    assert.deepEqual(heads(), all.filter(x => x !== gone), 'grouped by ' + g);
+    assert.ok(t.q('.outline-table-row').every(r => r.children.length === all.length - 1));
+  }
+  group('none');
+  assert.deepEqual(heads(), all);
+  // A scene's other plots would be lost with the column, so it lists those alone.
+  group('plot');
+  assert.deepEqual(heads(), all.map(x => (x === 'Plots' ? 'Other plots' : x)));
+  assert.ok(!/The light goes out/.test(row('Stairs').textContent) && /The missing keeper/.test(row('Stairs').textContent));
+  assert.ok(!/The light goes out/.test(row('Harbor').textContent));
+});
+test('an Outline sort stays with its column when the grouping changes (#29)', async () => {
+  const t = boot({ files: project(), project: '/home/u/Book' }); await t.ready();
+  t.ev(OUTLINE_SAMPLE + ";uiState.og='none';render()");
+  const sort = name => t.q('.otab .thb').find(b => b.textContent.replace(/ [\u2191\u2193]$/, '') === name).click(),
+    order = () => t.q('.outline-link').map(b => b.textContent),
+    marked = () => t.q('.otab .thb').map(b => b.textContent).filter(x => /[\u2191\u2193]/.test(x));
+  sort('Scene');
+  assert.deepEqual(order(), ['Boat', 'Harbor', 'Stairs']);
+  assert.ok(!t.q('.outline-table-row').some(r => r.draggable), 'sorted rows do not drag');
+  t.ev("uiState.og='chapter';render()");
+  assert.deepEqual(marked(), ['Scene \u2191'], 'still sorted by Scene with the Chapter column gone');
+  sort('Scene');
+  assert.deepEqual(marked(), ['Scene \u2193']);
+  sort('Scene');
+  assert.deepEqual(marked(), []);
+  // A sort by the grouped column waits until that column is back.
+  t.ev("uiState.og='none';render()"); sort('Chapter'); sort('Chapter');
+  assert.deepEqual(order(), ['Boat', 'Harbor', 'Stairs']);
+  t.ev("uiState.og='chapter';render()");
+  assert.deepEqual(order(), ['Harbor', 'Stairs', 'Boat']);
+  assert.ok(t.q('.outline-table-row').every(r => r.draggable), 'book order, so rows drag');
+  t.ev("uiState.og='none';render()");
+  assert.deepEqual(marked(), ['Chapter \u2193']);
+});
+test('Outline columns can be sized, and keep their widths (#29)', async () => {
+  const t = boot({ files: project(), project: '/home/u/Book' }); await t.ready();
+  t.ev(OUTLINE_SAMPLE);
+  const before = JSON.stringify(t.ev("Object.values(records)"));
+  // jsdom has no layout: a heading is as wide as its column says, or 100.
+  t.w.HTMLTableCellElement.prototype.getBoundingClientRect = function () {
+    const col = [...this.closest('table').querySelectorAll('col')].find(c => c.dataset.column === this.dataset.column);
+    return { width: parseInt(col.style.width, 10) || 100 };
+  };
+  const grip = k => t.q(`th[data-column="${k}"] .column-handle`)[0],
+    width = k => t.q(`col[data-column="${k}"]`)[0].style.width,
+    fire = (el, type, x) => el.dispatchEvent(new t.w.MouseEvent(type, { bubbles: true, cancelable: true, clientX: x })),
+    drag = (k, dx) => { const g = grip(k); fire(g, 'pointerdown', 500); fire(g, 'pointermove', 500 + dx); fire(g, 'pointerup', 500 + dx); },
+    saved = () => JSON.parse(t.w.localStorage.getItem('skaldry-prefs') || '{}').ocw;
+  drag('scene', 0);
+  assert.equal(saved(), undefined, 'a click on the line changes nothing');
+  drag('summary', 150);
+  assert.equal(width('summary'), '250px');
+  assert.equal(width('scene'), '150px', 'the other columns stay as they were');
+  assert.equal(saved().summary, 250);
+  assert.ok(!t.ev('uiState.os'), 'dragging does not sort');
+  drag('status', -400);
+  assert.equal(width('status'), '60px', 'no narrower than 60');
+  const button = t.q('th[data-column="pov"] .thb')[0];
+  button.dispatchEvent(new t.w.KeyboardEvent('keydown', { key: 'ArrowRight', shiftKey: true, bubbles: true }));
+  assert.equal(width('pov'), '140px', 'Shift+Right widens');
+  // Regrouping and leaving the screen keep them, and a column that comes back gets its own width.
+  t.ev("uiState.og='pov';render();view='Board';render();view='Outline';render()");
+  assert.equal(width('summary'), '250px');
+  assert.equal(width('chapter'), '140px', 'a column not sized yet starts at 140');
+  t.ev("uiState.og='chapter';render()");
+  assert.equal(width('pov'), '140px');
+  assert.equal(JSON.stringify(t.ev("Object.values(records)")), before, 'no record changes');
+  t.q('.toolbar-menu button').find(b => b.textContent === 'Reset column widths').click();
+  assert.equal(width('summary'), '');
+  assert.ok(!t.q('.toolbar-menu button').some(b => b.textContent === 'Reset column widths'));
+});
+test('the Outline table opens with six columns, and Columns shows or hides the rest (#29)', async () => {
+  const t = boot({ files: project(), project: '/home/u/Book' }); await t.ready();
+  t.ev(OUTLINE_SAMPLE + ';delete prefs.ohide;render()');
+  const heads = () => t.q('.otab thead th').map(x => x.textContent),
+    choice = name => t.q('.toolbar-menu .menu-choice[role=menuitemcheckbox]').find(b => b.textContent.replace('\u2713', '') === name),
+    first = ['Scene', 'Status', 'Summary', 'Point of view', 'Plots', 'Location'];
+  assert.deepEqual(heads(), first);
+  assert.ok(!choice('Scene') && !choice('Chapter'), 'nothing to choose for the name or the grouped column');
+  const before = JSON.stringify(t.ev('Object.values(records)'));
+  choice('Characters').click();
+  assert.deepEqual(heads(), ['Scene', 'Status', 'Summary', 'Point of view', 'Characters', 'Plots', 'Location']);
+  assert.equal(choice('Characters').getAttribute('aria-checked'), 'true');
+  choice('Location').click(); choice('Characters').click();
+  assert.deepEqual(heads(), first.filter(x => x !== 'Location'));
+  assert.deepEqual(JSON.parse(t.w.localStorage.getItem('skaldry-prefs')).ohide, ['time', 'place', 'characters'], 'kept on this computer');
+  assert.equal(JSON.stringify(t.ev('Object.values(records)')), before, 'no record changes');
+});
+test('Outline tree scenes leave out initials and keep a place for the status mark (#29)', async () => {
+  const t = boot({ files: project(), project: '/home/u/Book' }); await t.ready();
+  t.ev(OUTLINE_SAMPLE + ";uiState.om='tree';render()");
+  const rows = t.q('.outline-row.sc');
+  assert.equal(rows.length, 3);
+  assert.ok(rows.every(r => r.querySelectorAll('.outline-mark').length === 1));
+  assert.deepEqual(rows.map(r => r.querySelectorAll('.status-dot').length), [1, 1, 0]);
+  assert.deepEqual(rows.map(r => r.textContent.replace(/^[\u25b8\u25be]/, '')), ['\u25cfHarbor', '\u25cbStairs', 'Boat'], 'no initials');
+  assert.ok(rows.every(r => r.querySelector('.plot-dots')), 'plot dots stay');
+});
 test('the type filter narrows search results', async () => {
   const t = boot({
     files: project(),
@@ -3240,8 +3371,6 @@ test('word counts and the daily goal can be hidden, and hiding counts hides the 
   assert.ok(!t.q('.chapter-words').length, 'no count on the chapter page');
   t.ev("view='Board';group='Chapters';render()");
   assert.ok(!t.q('.word-total').length, 'none on the Board');
-  t.ev("view='Outline';uiState.om='table';render()");
-  assert.ok(!t.q('th').some(x => /Words/.test(x.textContent)), 'no Words column in the Outline table');
   t.ev("view='Free write';render()");
   assert.ok(!/\d\s*words/.test(t.q('main .stats').map(x => x.textContent).join(' ')), 'none in Free write');
   // Settings offers the goal only while counts show; the View menu grays it out.
@@ -3253,8 +3382,6 @@ test('word counts and the daily goal can be hidden, and hiding counts hides the 
   sel.dispatchEvent(new t.w.Event('change', { bubbles: true }));
   assert.ok(labels().includes('Daily goal'), 'Daily goal returns with word counts');
   t.ev('closeDialog()');
-  t.ev("view='Outline';render()");
-  assert.ok(t.q('th').some(x => /Words/.test(x.textContent)), 'the Words column is back');
   // Stats still count with everything hidden.
   t.ev("showWordCounts(false);view='Stats';render()");
   assert.ok(/\d/.test(t.q('.sheet-scrim')[0].textContent), 'Writing statistics still show numbers');

@@ -327,6 +327,7 @@ function showKeys() {
         ['Ctrl+]', 'Hide or show the right panel'],
         ['Ctrl+Shift+O', 'Open in a new window'],
         ['\u2191 \u2193, Home, End', 'Move through sidebars and the Outline'],
+        ['Shift+\u2190 \u2192', 'Narrow or widen a column from its heading in the Outline table'],
         ['F2', 'Rename the selected item, category or folder'],
         ['Enter', 'Finish editing a title or name'],
         ['Tab', 'Next column or card title on the Board'],
@@ -868,10 +869,7 @@ function decorateView() {
   m.querySelectorAll('.outline-row[data-id]').forEach(r => {
     const x = records[r.dataset.id];
     if (!x) return;
-    const nm = r.querySelector('.outline-name');
-    if (x.type === 'scene' && x.status && nm && !r.querySelector('.status-dot')) nm.before(statusDot(x));
-    const mt = r.querySelector('.outline-meta');
-    if (x.target && mt && !r.querySelector('.progress')) mt.before(progress(x, true));
+    if (x.target && !r.querySelector('.progress')) r.append(progress(x, true));
   });
   drawTabStrip();
   titlePlanningPages();
