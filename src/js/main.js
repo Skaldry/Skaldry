@@ -14,12 +14,17 @@ try {
 } catch (e) {}
 // Where the cursor was before Ctrl+K.
 let searchCursor = null;
+// The Search screen has a box of its own, which stands in for the one in the header.
+function goToSearchBox() {
+  const box = (view === 'Search' && document.querySelector('.screen-search')) || searchInput;
+  if (box === searchInput && document.activeElement !== searchInput) searchCursor = cursorNow();
+  box.focus();
+  box.select();
+}
 document.addEventListener('keydown', e => {
   if (modKey(e) && e.key === 'k') {
     e.preventDefault();
-    if (document.activeElement !== searchInput) searchCursor = cursorNow();
-    searchInput.focus();
-    searchInput.select();
+    goToSearchBox();
   }
 });
 const DEVICE_ID = Math.random().toString(36).slice(2, 6),
@@ -182,24 +187,6 @@ document.addEventListener('keydown', e => {
     render();
   }
 });
-const MENU_SCREENS = new Set(['Templates', 'Build', 'Trash', 'Search', 'Pages', 'Help', 'Stats']);
-document.addEventListener(
-  'keydown',
-  e => {
-    if (
-      e.key !== 'Escape' ||
-      !MENU_SCREENS.has(view) ||
-      openMenu ||
-      document.querySelector('.scrim') ||
-      document.body.classList.contains('focus') ||
-      typing()
-    )
-      return;
-    e.preventDefault();
-    closeSheet();
-  },
-  true
-);
 document.addEventListener('click', e => {
   const c = e.target.closest && e.target.closest('.wl');
   // On the idea board a click also selects and moves notes, so it opens links itself (pressOnIdeas).
@@ -416,6 +403,8 @@ document.addEventListener(
   true
 );
 const store = SkaldryStore.create();
+store.onChange = takeChange;
+store.onOverwrite = keepOverwritten;
 addEventListener('focus', syncFromDisk);
 addEventListener('blur', () => writeAllRecords());
 if (tauri && tauri.window) tauri.window.getCurrentWindow().onCloseRequested(saveBeforeClosing);
@@ -437,12 +426,13 @@ document.addEventListener(
   true
 );
 document.addEventListener('contextmenu', e => {
-  const x = recordFrom(e.target),
+  const link = linkMenu(e.target),
+    x = recordFrom(e.target),
     c = categoryFrom(e.target),
     f = folderFrom(e.target);
-  if (!x && !c && !f) return;
+  if (e.defaultPrevented || (!link && !x && !c && !f)) return;
   e.preventDefault();
-  const items = c
+  const items = link || (c
     ? categoryMenu(c)
     : f
       ? folderMenu(f)
@@ -460,7 +450,7 @@ document.addEventListener('contextmenu', e => {
             : []),
           '-',
           ['Delete\u2026', () => confirmDelete(x), 'Del', true]
-        ];
+        ]);
   // The menu key on a keyboard may give no position, so the menu opens at the row instead.
   const at = e.target.getBoundingClientRect(),
     byKey = !e.clientX && !e.clientY;
@@ -636,7 +626,6 @@ document.addEventListener(
     ready = true;
     status = 'Saved';
     upgradeRecords();
-    document.title = store.title() + ' \u00b7 Skaldry';
     render();
   } catch (e) {
     console.error(e);
@@ -742,7 +731,8 @@ function selectAllIn(ed) {
   sl.addRange(r);
 }
 
-// Right-click selected text to make it a heading or body text. In a scene, also to comment on it or flag it.
+// Right-click selected text to make it a heading or body text. In a scene or a
+// research document, also to comment on it, and in a scene to flag it.
 document.addEventListener(
   'contextmenu',
   e => {
@@ -761,9 +751,12 @@ document.addEventListener(
             '-',
             ['Add comment', () => addComment(sid), 'Ctrl+Shift+M'],
             ['Flag for revisit', flagSelection, 'Ctrl+Shift+R'],
-            ['Send to idea board', sendToIdeas, 'Ctrl+Shift+P']
+            ['Send to idea board', sendToIdeas, 'Ctrl+Shift+P'],
+            ['Read aloud', readSelection, 'Ctrl+Shift+L']
           ]
-        : [])
+        : takesComments(commentPage()) && sid === commentPage().id
+          ? ['-', ['Add comment', () => addComment(sid), 'Ctrl+Shift+M']]
+          : [])
     ]);
   },
   true
@@ -815,6 +808,7 @@ const inDevelopment = () => /^https?:$/.test(location.protocol) && location.host
 async function reloadWindow() {
   if (ready && !(await finishSaving().catch(() => false)))
     return toast('Not reloaded: your latest changes are not saved yet.');
+  await leaveProject();
   location.reload();
 }
 
@@ -829,6 +823,8 @@ document.addEventListener(
       e.preventDefault();
     if (k === 'f5' && !e.repeat && !e.ctrlKey && !e.shiftKey && !e.altKey && !e.metaKey && inDevelopment())
       reloadWindow();
+    // Word checks a document with F7 too.
+    if (k === 'f7' && ready && !e.repeat && !e.ctrlKey && !e.shiftKey && !e.altKey && !e.metaKey) openPolish();
     if (k === 'f3' || (cmd && k === 'g')) {
       e.preventDefault();
       if (ready) findNext(e.shiftKey ? -1 : 1);

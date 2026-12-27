@@ -1,12 +1,17 @@
-// Research: PDFs, images, audio, video and web links kept with the project, each with its own notes.
-// Files are copied into the project's assets folder; links store their address. Any research item can
-// sit beside a scene in the reference panel.
+// Research: documents, PDFs, images, audio, video and web links kept with the project. A document is a
+// page to write on and nothing else. Files are copied into the project's assets folder, links store their
+// address, and both have a page for notes. Any research item can sit beside a scene in the reference panel.
 'use strict';
 
 const RESEARCH_FILE_TYPES = 'image/*,application/pdf,audio/*,video/*';
 
+// A research item with no file and no address. Items made with a category's + have always been saved this way.
+const isDocument = record =>
+  record.type === 'research' && record.kind !== 'link' && !record.asset && !record.mime && !record.fileName;
+
 function researchKind(record) {
   if (record.kind === 'link') return 'link';
+  if (isDocument(record)) return 'document';
   const mime = record.mime || '';
   if (mime.startsWith('image/')) return 'image';
   if (mime === 'application/pdf') return 'pdf';
@@ -27,6 +32,18 @@ function revealResearchFile(record) {
   if (path && tauri && tauri.opener && tauri.opener.revealItemInDir) tauri.opener.revealItemInDir(path);
   else toast('Showing files in their folder works in the desktop app');
 }
+
+// Opens a research item in the reference panel on Write.
+const besideButton = (record, className) =>
+  makeButton(
+    'Open beside a scene',
+    () => {
+      uiState.ref = record.id;
+      view = 'Write';
+      render();
+    },
+    className
+  );
 
 // The file or link at the top of a research item's page.
 function researchPreview(record) {
@@ -57,15 +74,7 @@ function researchPreview(record) {
       kind !== 'link' && record.asset ? h('small', { className: 'research-file-name' }, record.fileName || '') : null,
       h('span', { className: 'research-actions-gap' }),
       kind !== 'link' && record.asset ? makeButton('Show in folder', () => revealResearchFile(record), 'linkish') : null,
-      makeButton(
-        'Open beside a scene',
-        () => {
-          uiState.ref = record.id;
-          view = 'Write';
-          render();
-        },
-        'linkish'
-      )
+      besideButton(record, 'linkish')
     ),
     view
   );

@@ -99,6 +99,9 @@ async function finishSaving() {
   await store.finish();
   return !hasUnsaved();
 }
+// Hands the project over before this window closes or shows another one. Never holds the window up for long.
+const leaveProject = () =>
+  Promise.race([store.leave(), new Promise(done => setTimeout(done, CLOSE_WAIT))]).catch(() => {});
 // Runs when the window is asked to close. Tauri closes it afterwards unless preventDefault is called,
 // so every path out of here has to finish: a window that can't be closed is worse than a failed save.
 async function saveBeforeClosing(event) {
@@ -107,9 +110,9 @@ async function saveBeforeClosing(event) {
   closing = true;
   for (;;) {
     const tooLong = new Promise(done => setTimeout(() => done(false), CLOSE_WAIT));
-    if (await Promise.race([finishSaving(), tooLong]).catch(() => false)) return;
+    if (await Promise.race([finishSaving(), tooLong]).catch(() => false)) return leaveProject();
     const answer = await askUnsaved().catch(() => 'No');
-    if (answer === 'No') return;
+    if (answer === 'No') return leaveProject();
     if (answer === 'Yes') continue;
     closing = false;
     return event.preventDefault();
@@ -133,7 +136,7 @@ function createRecord(type, extra = {}) {
     id,
     type,
     created: Date.now(),
-    name: 'New ' + (type === 'char' ? 'character' : type === 'place' ? 'location' : type),
+    name: 'New ' + ({ char: 'character', place: 'location', research: 'document' }[type] || type),
     order: Date.now(),
     text: templateFor(type),
     fmt2: 1,
@@ -207,6 +210,7 @@ function move(record, dir) {
 }
 function rename(id, v) {
   setField(id, 'name', v);
+  nameWindow();
   const b = $('nav [data-id="' + id + '"]');
   if (b) {
     const s = b.querySelector('.item-name') || b;
@@ -386,7 +390,8 @@ async function loadVersions(id) {
 // details, fields and text can all come back. Scenes keep their text-only versions above.
 const VERSION_SKIP = new Set(['rev', 'edited', 'firstAlias']);
 // Restoring leaves where a record sits as it is now, so nothing moves or loses its place.
-const RESTORE_KEEP = new Set(['id', 'type', 'trashed', 'created', 'book', 'act', ...ORG_KEYS]);
+// Comments stay too, so going back to earlier text doesn't lose the ones written since.
+const RESTORE_KEEP = new Set(['id', 'type', 'trashed', 'created', 'book', 'act', 'comments', ...ORG_KEYS]);
 const savedState = {};
 const keepsRecordHistory = x => !!(x && x.id && LABEL[x.type] && x.type !== 'scene');
 function rememberSavedStates(ids) {
@@ -401,7 +406,7 @@ function rememberSavedStates(ids) {
 function recordContent(x) {
   const o = {};
   for (const k of Object.keys(x).sort())
-    if (!VERSION_SKIP.has(k) && !ORG_KEYS.has(k) && k !== 'trashed') o[k] = x[k];
+    if (!VERSION_SKIP.has(k) && !ORG_KEYS.has(k) && !['trashed', 'comments'].includes(k)) o[k] = x[k];
   return JSON.stringify(o);
 }
 function saveRecordVersion(id, x, label) {
@@ -499,14 +504,85 @@ async function syncFromDisk() {
     const fresh = [];
     for (const [id, x] of Object.entries(items))
       if (!newerHere(id)) {
-        records[id] = x;
+        if (!sameRecord(records[id], x)) changedElsewhere.add(id);
+        replaceRecord(id, x);
         fresh.push(id);
       }
     rememberSavedStates(fresh);
     for (const id of Object.keys(records))
-      if (!items[id] && !newerHere(id) && !['build', 'timeline', 'templates'].includes(id)) delete records[id];
+      if (!items[id] && !newerHere(id) && !['build', 'timeline', 'templates'].includes(id)) {
+        delete records[id];
+        changedElsewhere.add(id);
+      }
     if (!typing()) render();
+    else if (changedElsewhere.size) showChanges();
   } catch (e) {}
+}
+
+// --- changes from other windows and other programs ---
+// Fills in a record from a newer copy, keeping the same object, because the page on screen holds on to it.
+function replaceRecord(id, x) {
+  const here = records[id];
+  if (!here) return (records[id] = x);
+  for (const k of Object.keys(here)) if (!(k in x)) delete here[k];
+  return Object.assign(here, x);
+}
+// Whether two copies say the same. A file has no `rev`, and no text at all where there is none to write.
+function sameRecord(a, b) {
+  if (!a || !b) return a === b;
+  return [...new Set([...Object.keys(a), ...Object.keys(b)])].every(
+    k => k === 'rev' || a[k] === b[k] || JSON.stringify(a[k] || '') === JSON.stringify(b[k] || '')
+  );
+}
+// Another window saved a record, or deleted it (item is null). Answers whether it was taken over here: a
+// change of our own that is still on its way to the disk stands, and the store then keeps the other one as
+// a version (keepOverwritten).
+function takeChange(id, item) {
+  if (!ready || dirty[id] || writing[id]) return false;
+  if (item) replaceRecord(id, item);
+  else delete records[id];
+  rememberSavedStates([id]);
+  changedElsewhere.add(id);
+  showChangesSoon();
+  return true;
+}
+// Two windows changed the same record within a moment of each other. The later one stands, and what it
+// replaces goes into version history.
+function keepOverwritten(was, item) {
+  if (sameRecord(was, item)) return;
+  const label = 'Before a change in another window';
+  if (was.type === 'scene' || was.type === 'freewrite') return saveVersion(was.id, was.text, label);
+  if (keepsRecordHistory(was)) return saveRecordVersion(was.id, was, label);
+}
+const changedElsewhere = new Set();
+let changesTimer = null,
+  changesSince = 0,
+  showingChanges = false;
+// While someone types in another window, this one follows in short steps: after a pause, and at least every
+// two seconds. A window that was just switched to catches up at once.
+function showChangesSoon() {
+  const now = Date.now();
+  changesSince = changesSince || now;
+  clearTimeout(changesTimer);
+  changesTimer = setTimeout(showChanges, document.hasFocus() ? 0 : Math.max(0, Math.min(400, changesSince + 2000 - now)));
+}
+function showChanges() {
+  clearTimeout(changesTimer);
+  const box = document.activeElement || document.body,
+    inHand = [box.dataset.sid, box.dataset.rid, uiState[view], uiState.osel, uiState.ev, uiState.task];
+  // Someone typing in something else is left to finish first.
+  if (document.hasFocus() && typing() && !inHand.some(id => changedElsewhere.has(id)))
+    return (changesTimer = setTimeout(showChanges, 1000));
+  // A box that takes effect when you leave it, such as a word target, would lose what is in it.
+  if (box.matches('main :is(input, select), .sheet :is(input, select)')) box.blur();
+  changedElsewhere.clear();
+  changesSince = 0;
+  showingChanges = true;
+  try {
+    render();
+  } finally {
+    showingChanges = false;
+  }
 }
 const escape3 = t =>
   (t || '')

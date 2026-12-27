@@ -45,7 +45,7 @@ function showSelectionBar() {
       className: 'toolbar-separator'
     }),
     LINE_STYLES.map(([name, short, fn]) => tool(short, name, fn)),
-    sceneId && records[sceneId] && records[sceneId].type === 'scene'
+    takesComments(records[sceneId]) && commentPage()
       ? [
           h('span', {
             className: 'toolbar-separator'

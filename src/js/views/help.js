@@ -15,12 +15,13 @@ const HELP_FEATURES = [
       'Set a point of view on a chapter and every scene in it follows, unless you have picked a different point of view for that scene.',
       'A scene does not have to be in a chapter. Right-click it (or use the \u22ef menu on a Board card) and choose Unassign scene, press Ctrl+Shift+U (Edit > Unassign scene), pick Unassigned in its side panel, or drag it onto Unassigned at the foot of the Write list. It stays in your project under Unassigned in Write, the Board and the Outline, but export and the book\u2019s word count leave it out until it is back in a chapter.',
       'To put a scene in a chapter, right-click it and choose Add to chapter. Search for the chapter by name, or narrow the list by point of view or plot, then click it or press Enter. The scene goes to the end of that chapter.',
-      'Select text and right-click to add a comment, or press Ctrl+Shift+M. Type @ in a comment to link to an entry, and hover over a commented passage to read its comment. Comments are plain text, without bold or italic, and stay out of every export.',
+      'Select text in a scene or a research document and right-click to add a comment, or press Ctrl+Shift+M. Type @ in a comment to link to an entry, and hover over a commented passage to read its comment. Comments are plain text, without bold or italic, and stay out of every export.',
       'Flag anything you want to come back to. Select text and press Ctrl+Shift+R (or right-click and choose Flag for revisit), or flag a whole scene or chapter from its \u22ef menu. Flagged text is shaded blue; click it to add a note, then choose Done or press Ctrl+Enter (Cancel takes back a flag you just made). Right-click it to resolve it. Revisit, at the right of the tabs above the page, lists every flag in book order, folded under its scene (it can resolve a flag or make it a task), and a small flag marks flagged scenes and chapters in the Write sidebar. Flags never change your text and stay out of every export.',
       'Free write, under Manuscript in the rail and the tab beside Write above the page, is one long page for writing without a scene or chapter. To turn part of it into a scene, select the text and right-click (or press Ctrl+Shift+S), or mark where the scene starts and ends by right-clicking or with Ctrl+Shift+B and Ctrl+Shift+E. Pick a chapter (or make a new one) and where the scene goes. The text is copied, and stays on the page shaded red with a note saying where it went.',
       'Type @ while writing to link to a character, plot, location, note or fact. Move through the list with the arrow keys and press Enter or Tab to pick the shaded name, or click one. To link a name you have already written, type @ right in front of it. A full name links straight away, just as you wrote it; for a first name or an alias, the list offers the entry and puts its full name in place of those words. Ctrl+Z takes a link out again and leaves what you typed. Rename the entry later and every @ mention of it updates in your scenes, entries and comments. Skaldry saves a version of each scene before changing it. In a title or another one-line box, @ suggests names too and types the one you pick as plain text.',
       'Purpose, under Synopsis in a scene\u2019s side panel, is for what you want the scene to do. It also shows on the Board and in the Outline, and Search finds it. Exports leave it out unless you tick it.',
-      'Keep a record open beside the scene you are writing in the reference panel (View > Reference panel, or the book button above the page in Write and Free write), or open any scene or record in a window of its own with Ctrl+Shift+O.',
+      'Accomplishments, under Purpose in the same panel, is a checklist of what the scene does for the book: advances the plot, explores the world, develops relationships, builds the characters. Tick as many as fit. Edit list\u2026 under it adds, renames, reorders and removes items for every scene in the project. Exports leave the checklist out.',
+      'Keep a record open beside the scene you are writing in the reference panel (View > Reference panel, or the book button above the page in Write and Free write), or open it in a window of its own (see Look and layout).',
       'View > Focus mode hides everything except your writing. Press Esc to come back.',
       'Add pictures to character, plot, location, note and fact pages with Edit > Insert image. Scenes and chapters stay text only.'
     ]
@@ -42,7 +43,7 @@ const HELP_FEATURES = [
   [
     'Outline and Timeline',
     [
-      'The Outline shows chapters and scenes as a table or a tree. The table opens with each scene\u2019s status, summary, point of view, plots and location. Columns turns any of them off, and adds characters, story time and your own fields. A scene\u2019s purpose sits under its summary. Both show their first two lines; rest the pointer on one to read the rest. In the tree, a panel beside it edits whatever you select.',
+      'The Outline shows chapters and scenes as a table or a tree. The table opens with each scene\u2019s status, summary, point of view, plots and location. Columns turns any of them off, and adds characters, story time, accomplishments and your own fields. A scene\u2019s purpose sits under its summary. Both show their first two lines; rest the pointer on one to read the rest. In the tree, a panel beside it edits whatever you select.',
       'Group sorts the table under headings by chapter, point of view, status, location or plot. The rows leave out what their heading says. Grouped by plot, a scene sits under its first plot and Other plots lists the rest.',
       'Drag the line at the right of a heading in the Outline table to make the column wider or narrower. Double-click the line to fit the column to its longest entry, or press Shift with the left or right arrow while the heading is selected. Skaldry remembers the widths on this computer. Columns > Reset column widths goes back to the original layout.',
       'Drag scenes and chapters in the Outline tree or the Write sidebar to reorder them. The Outline table allows the same while it is unsorted. Scenes are renumbered after every move.',
@@ -83,7 +84,7 @@ const HELP_FEATURES = [
     'The Codex',
     [
       'The Codex holds your characters, plots, locations, World Notes, knowledge and research. Each entry has its own page and document, and the Memory views in the rail open them, with each type’s entries listed beside the rail.',
-      'Make a new entry with the + button at the top of each sidebar, or press Ctrl+N. A list with nothing in it has the button on the page instead. The same row has buttons for New category and for sorting. On Research, Ctrl+N opens Add files.',
+      'Make a new entry with the + button at the top of each sidebar, or press Ctrl+N. A list with nothing in it has the button on the page instead. The same row has buttons for New category and for sorting. Research has three buttons, always above the list: New document for a blank page, Add files and Add a web link. Ctrl+N there makes a document.',
       'File any entry into a category, add folders inside a category, and drag an entry onto a category or folder to move it there. Drag a category or folder heading to change its order. Folders stay inside their own category. To rename a category, click the \u22ef on its heading, right-click it, double-click it or press F2. Its entries, folders and template go with the new name. Folders rename the same way.',
       'To delete a category, choose Delete category from the same \u22ef or right-click menu. Settings > Organize can rename and delete categories too. If it has entries, choose what happens to them: keep them without a category, move them to another category or folder, or move them to the Trash. Entries nested inside them go along, and the category\u2019s own folders are deleted. Undo on the message puts everything back. If the category had its own template, a new category with the same name uses it again.',
       'To delete a folder, choose Delete folder from its \u22ef or right-click menu. It asks the same question, and you can also keep the entries in the category without a folder.',
@@ -102,17 +103,17 @@ const HELP_FEATURES = [
       'Knowledge tracks what each character knows as of any scene.',
       'Edit > Templates sets the headings each new character, location, plot, World Note, fact or research item starts with. World Note categories can have headings of their own.',
       'Each project has its own templates. To start future projects with one of yours, open it in Edit > Templates and click Use in new projects. Skaldry keeps a copy on this computer, so later edits stay in this project until you click the button again. A category\u2019s template brings its category along, and pictures are left out. Used in new projects, at the foot of the page, lists the ones you have chosen and can remove them. Projects you already have keep their own templates.',
-      'Research keeps PDFs, images, audio, video and web links with your book. Open beside a scene shows one in the reference panel while you write.',
+      'Research keeps your own documents, PDFs, images, audio, video and web links with your book. New document opens a blank page to name and write on, with nothing to upload first. Files and links have a page for notes too. A document also takes comments: they are listed under its details, which stay in view as you scroll. Open beside a scene shows any of them in the reference panel while you write.',
       'Tag scenes and entries with colored keywords, and save any search as a collection.'
     ]
   ],
   [
     'Search and tools',
     [
-      'Find text on the open page with Ctrl+F. On the Board, Outline, Timeline, Tasks, Revisit, the idea board and the mind map it looks through everything on the screen. F3 and Shift+F3 step through the matches. To search the whole project, press Ctrl+K, and press Tab there to change what kinds of entries you search.',
+      'Find text on the open page with Ctrl+F. On the Board, Outline, Timeline, Tasks, Revisit, the idea board and the mind map it looks through everything on the screen, and in Help it opens the walkthrough a match is in. F3 and Shift+F3 step through the matches. To search the whole project, press Ctrl+K, and press Tab there to change what kinds of entries you search.',
       'Ctrl+H opens find and replace across every scene. Skaldry saves a version of each scene before replacing anything in it.',
       'Press F10 to use the menus with the arrow keys. On Windows and Linux you can also tap Alt to go to the menu bar, then press an underlined letter or the down arrow, or hold Alt and press the letter to open that menu at once. Esc or a second tap of Alt leaves the menu and puts the cursor back where you were writing. Closing Find puts it right after the match.',
-      'While a window such as Settings, Help or a task is open, shortcuts that make something or go somewhere wait until you close it. Press Esc to close it.',
+      'While a window such as Settings or a task is open, shortcuts that make something or go somewhere wait until you close it. Press Esc or click its close button.',
       'Edit > Name generator suggests character names. Choose an origin, such as Celtic or Slavic, or one culture within it, such as Irish, Old Norse or Polish. A first name and surname always come from the same culture, and More names skips names you saw in the last few batches. Invented gives new names for fantasy and science fiction.',
       'View > Writing statistics shows how much you write each day and in this session, your history by day, week or month, and how close each scene and chapter is to its word target.',
       'Group chapters into acts, or make the project a series of books, in Settings > Story. You can turn either on at any time without losing work.',
@@ -120,9 +121,26 @@ const HELP_FEATURES = [
     ]
   ],
   [
+    'Polishing',
+    [
+      'Edit > Polish (F7) goes through your finished scenes before you send the book out. It has five tabs, and you can check the whole book or one chapter. It only reads: nothing changes until you change it. Polish, at the right of the tabs above the page in Write, opens it on the chapter you are in.',
+      'Repeated words lists words that come back soon after the last time, such as \u201cdoor\u201d twice in one paragraph. You choose how close together counts. Walk, walks and walking count as one word, and names and small words such as \u201cthe\u201d are left out.',
+      'Overused phrases lists what you use most across the book, such as \u201cfor a moment\u201d or \u201cshook his head\u201d, along with filler words such as \u201cjust\u201d and filter words such as \u201csaw\u201d, \u201cfelt\u201d and \u201cheard\u201d. Click one to see every place it is used.',
+      'Dialogue tags looks at the words around your dialogue: missing or wrong punctuation, actions used as tags (\u201cYes,\u201d he smiled), tags with an adverb, and verbs other than said and asked.',
+      'Consistency lists what the book spells two ways: names one letter apart, such as Tomas and Thomas (compared with your Codex and with each other), spellings such as \u201cgray\u201d and \u201cgrey\u201d, and one word or two, such as \u201clamplight\u201d and \u201clamp-light\u201d. It compares across the whole book, even when you look at one chapter. If both names are right, give the other its own entry or make it an alias, and it is left alone.',
+      'Loose ends is the last look before the book goes out: double quotation marks without a partner, straight and curly marks mixed together, extra spaces, notes to yourself (TK, TODO, XXX, ?? or anything in square brackets), empty scenes, and scenes and chapters with open comments or flags. A missing closing quote can slip by when the next paragraph also starts with one, since long speeches are written that way.',
+      'Click anything Polish finds to go to it in its scene. A bar above the page goes on to the next one, and so does F3. Places you have fixed since are passed over. \u2039 Polish in that bar returns to the list.',
+      'Ignore leaves out one place, and Ignore all leaves out that word everywhere. A phrase or a verb has its own Ignore beside its name. What you ignore is saved with the project and listed at the foot of each tab, where you can bring it back. If you rewrite an ignored sentence, it is checked again.',
+      'The checks know English, and they will flag things you meant. Treat them as places to look at, since only you can hear whether a repeat works.',
+      'Edit > Read aloud (Ctrl+Shift+L) reads the open scene to you and marks each sentence as it goes. It starts at the cursor and carries on into the next scene. With text selected, it reads only that. Hearing a sentence often shows up what the eye skips.',
+      'The bar above the page pauses, goes back or ahead a sentence, and sets the speed and the voice. Typing pauses the reading. Press Ctrl+Shift+L to go on, and Esc to stop.',
+      'The voices are the ones installed on your computer, and your text never leaves it. Voices that work over the internet are left out of the list for that reason. You can add voices in the settings of Windows or macOS. On Linux, reading aloud depends on your system and may not be available.'
+    ]
+  ],
+  [
     'Finishing',
     [
-      'Page view shows your book as 6 \u00d7 9 inch pages or as a standard manuscript, ready to print. Open it with Ctrl+P.',
+      'Page view shows your book as 6 \u00d7 9 inch pages or as a standard manuscript, ready to print. Open it with Ctrl+P, then click Print.',
       'Export a standard manuscript in Word for agents and publishers, or a print interior and an EPUB ebook for self-publishing. Markdown is there too.',
       'Export an outline: every chapter with its scenes and their summaries, in Word or Markdown. Tick Purpose to add each scene\u2019s purpose.',
       'Choose chapter heading styles and, for the book interior, a font, size, line spacing and page size. Save them as presets.',
@@ -138,6 +156,8 @@ const HELP_FEATURES = [
       'Everything you write sits on a writing sheet, a bordered page set apart from the title and fields around it. Scenes, Free write, events, Codex entries, tasks and the reference panel each have one, and a chapter is one sheet with its scene names dividing it. In Write and Free write the formatting toolbar stays pinned above the page; elsewhere it sits at the top of the sheet. Focus mode keeps the sheet.',
       'A scene opens with a large first letter, on its first ordinary paragraph. It shows as you type or paste and moves if that paragraph does. Blank lines, headings, lists, centered lines and lines such as *** above it are passed over, and a chapter page has one at the top of its first scene. View > Drop caps turns it off and on, as does Settings > Writing. It is only how the page looks: your text and exports stay the same.',
       'First line indent sets in the first line of each paragraph in scenes, chapters and Free write, and a new paragraph is indented as soon as you press Enter. Turn it on and off with Format > First line indent or in Settings > Writing. As in a printed book, the first paragraph of a scene stays flush left, and so does the one after a heading, a centered line or a break such as ***. To indent those too, set Opening paragraphs to Indented in Settings > Writing. The line with the large first letter is never indented, nor is a second paragraph that starts beside the letter. A paragraph that already starts with a tab or spaces keeps its own indent. It is only how the page looks: nothing is added to your text, and Page view and exports set their own indents.',
+      'Work in as many windows as you like, on one screen or several. File > New window (Ctrl+Shift+O) opens another one at the same place. To open something else in it, right-click a rail icon, a tab, a scene, a card, an @ link or any other name that takes you somewhere, and choose Open in new window. Every window has the whole project and can do everything. Each is named after what is open in it, and has its own zoom and sidebars.',
+      'Screens you open from the menus (Search, Polish, Templates, Page view, Export, Writing statistics, Trash and Help) fill the window like the ones in the rail, and so does Revisit. Each has its name and tools in a bar at the top. Click Back in the bar or press Esc to return to the same place in your work, with the cursor where you left it. If you went from one of these screens to another, each press goes back one. While you are typing in a field, the first Esc only leaves the field.',
       'Settings (Ctrl+,) has four tabs: Appearance, Writing, Story and Organize.',
       'Zoom the whole window with Ctrl+= and Ctrl+-, and reset it with Ctrl+0.',
       'Selected text shows in gray, so it never looks like a comment (tan), a revisit flag (blue) or text made into a scene (red).',
@@ -155,6 +175,7 @@ const HELP_FEATURES = [
       'Each project is a folder on your computer, with one Markdown file per scene, character and note, so your book stays readable without Skaldry. Help > Show project folder opens it.',
       'Skaldry saves on its own while you write. Each change reaches its Markdown file within about half a second, even if you never stop typing, and the foot of the window shows Saving, then Saved. There is nothing to press, though Ctrl+S still works if you like to use it.',
       'If a save fails, because the drive is full or unplugged for example, the foot of the window says so and Skaldry keeps trying until it works. Your writing stays in the open window in the meantime, so leave Skaldry open until it says Saved.',
+      'With several windows open on one project, a change in one shows in the others a moment later, and the same scene can be open in two. If two windows ever change the same thing at the same instant, the later change stands and the other is kept in version history. This covers windows of one Skaldry on one computer: it does not make it safe to edit a project on two computers at once.',
       'Closing the window saves your last changes first, so you can close it straight after the last word. On a Mac, so does quitting with \u2318Q. If they can\u2019t be saved, Skaldry asks whether to try again, keep the window open or close anyway.',
       'Start a new project with File > New project, and switch between projects with File > Switch project (Ctrl+O).',
       'File > Import draft brings in a Word, Markdown or text file. Heading 1 lines start chapters, Heading 2 lines start scenes, and a line of *** or --- starts a new scene.',
@@ -184,6 +205,16 @@ const HELP_WALKS = [
       'For a long passage, put the cursor where the scene starts and press Ctrl+Shift+B, then where it ends and press Ctrl+Shift+E.',
       'Pick a chapter, or make a new one, and choose where the scene goes in it.',
       'The text is copied into the new scene. On the Free write page it turns red with a note naming the scene, and the side panel lists everything you have moved.'
+    ]
+  ],
+  [
+    'Work in two windows',
+    [
+      'Open the scene you are writing, then right-click Outline, or any other icon in the rail, and choose Open in new window.',
+      'Put the windows side by side, or one on each screen. Hide what you don\u2019t need in each: Ctrl+[ shrinks the rail and Ctrl+] hides the right panel, in that window only.',
+      'Write in one. The other keeps up on its own, new and renamed scenes included.',
+      'To keep a character at hand as well, right-click the name in the list or an @ link in your text and choose Open in new window.',
+      'Close either window when you are done. Skaldry keeps running until you close the last one, and your work is saved each time.'
     ]
   ],
   [
@@ -312,6 +343,15 @@ const HELP_WALKS = [
     ]
   ],
   [
+    'Check that every scene earns its place',
+    [
+      'Open a scene in Write and find Accomplishments in the side panel. Tick everything the scene does.',
+      'To make the checklist your own, click Edit list\u2026 and rename, add, reorder or remove items. Every scene in the project shares the list.',
+      'Open the Outline table and tick Accomplishments under Columns.',
+      'Set Group to No grouping, then click the Accomplishments heading. Scenes with nothing ticked come first.'
+    ]
+  ],
+  [
     'Add your own fields',
     [
       'Open Settings > Organize, and under Custom fields choose a kind of entry, such as Scenes.',
@@ -331,9 +371,21 @@ const HELP_WALKS = [
   [
     'Use comments and the reference panel',
     [
-      'Select a passage in a scene, right-click it and choose Add comment, or press Ctrl+Shift+M.',
+      'Select a passage in a scene or a research document, right-click it and choose Add comment, or press Ctrl+Shift+M.',
       'Type your note in the side panel. Type @ to link to an entry. Click the quoted passage to jump back to it, and Resolve when it is done.',
       'Choose View > Reference panel, or click the book button at the top right of the page in Write or Free write, and pick any record to keep it open beside your writing. Click the button again to put it away.'
+    ]
+  ],
+  [
+    'Polish a finished draft',
+    [
+      'Open a scene in the chapter you want to start with and click Polish at the right of the tabs above the page. F7 and Edit > Polish open the same screen, and the list in the bar changes the chapter. A chapter at a time is easier going than the whole book.',
+      'On Repeated words, click the first one. The scene opens with the words marked and the cursor right after them. Fix it, or leave it, and press F3 for the next.',
+      'Click \u2039 Polish to go back to the list. Choose Ignore for a repeat you want to keep.',
+      'Switch to Overused phrases and choose Whole book. Click a phrase to see where it is used, and open the ones you want to change.',
+      'On Dialogue tags, start with Punctuation, which is usually a slip. The other groups are a matter of taste.',
+      'Go through Consistency for the whole book and pick one spelling for each word. When you think you are done, check Loose ends.',
+      'Open the scene again, click at its start and press Ctrl+Shift+L to hear it. When something sounds wrong, just type: the reading pauses until you press Ctrl+Shift+L again.'
     ]
   ],
   [
@@ -378,38 +430,16 @@ function helpView(main) {
     page = h('div', {
       className: 'page help'
     });
-  main.append(h('section', {}, page));
-  page.append(
-    h(
-      'div',
-      {
-        className: 'record-header compact'
-      },
-      h('h3', {}, 'Help')
-    ),
-    h(
-      'div',
-      {
-        className: 'view-toolbar'
-      },
-      h(
-        'div',
-        {
-          className: 'seg compact'
-        },
-        ['Features', 'Walkthroughs'].map(k =>
-          makeButton(
-            k,
-            () => {
-              uiState.helpTab = k;
-              render();
-            },
-            tab === k ? 'on' : ''
-          )
-        )
-      )
-    )
+  const tabs = barTabs(
+    ['Features', 'Walkthroughs'].map(k => [k, k]),
+    tab,
+    k => {
+      uiState.helpTab = k;
+      render();
+      $('main section').scrollTop = 0;
+    }
   );
+  drawScreen(main, screenBar(tabs), page);
   if (tab === 'Features')
     HELP_FEATURES.forEach(([hd, items]) =>
       page.append(

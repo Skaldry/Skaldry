@@ -29,9 +29,9 @@ function setHL(name, ranges) {
 }
 // A page with writing on it is searched for its text. The Board, Outline, Timeline and other lists are searched
 // as a whole: names and summaries, but not the toolbar, menus and buttons.
-const FIND_WHOLE = ['Board', 'Outline', 'Timeline', 'Tasks', 'Revisit', 'Mind map', 'Idea board'];
+const FIND_WHOLE = ['Board', 'Outline', 'Timeline', 'Tasks', 'Revisit', 'Mind map', 'Idea board', 'Polish'];
 const FIND_SKIP =
-  '.findbar,.view-toolbar,.record-header,details,select,.thb,.linkish,.col>button,.tl-lane-add,.timeline-hint,.task-new,.task-add-col,.map-key,.map-zoom,.map-only,.map-focus,.map-around,.idea-bar,.idea-key,.idea-kind,.idea-hint';
+  '.findbar,.view-toolbar,.record-header,details.pop,.repl,.panel-section,select,.thb,.linkish,.col>button,.tl-lane-add,.timeline-hint,.task-new,.task-add-col,.map-key,.map-zoom,.map-only,.map-focus,.map-around,.idea-bar,.idea-key,.idea-kind,.idea-hint,.write-bar';
 // Every match, in the order of the page: a range of text, or a box such as a card's title with the letters in it.
 function findMatches(q) {
   const texts = [...document.querySelectorAll('main .prose, main .refdoc')];
@@ -96,9 +96,10 @@ function openFind() {
     i.select();
   }
 }
-// F3 and Ctrl+G. With nothing to look for yet, they open the bar.
+// F3 and Ctrl+G. With nothing to look for yet, they go through what Polish found, or open the bar.
 function findNext(step) {
   if (uiState.find && uiState.find.q) runFind(step);
+  else if (view === 'Write' && uiState.polishStep) nextPolish(step);
   else openFind();
 }
 // The cursor goes right after the match on show, or without one, back to where it was. The match isn't left
@@ -121,13 +122,15 @@ function afterMatch() {
 }
 function closeFind() {
   const c = afterMatch();
-  findCursor = null;
+  findCursor = openedByFind = null;
   uiState.find = null;
   markMatches([]);
   const b = document.querySelector('.findbar');
   if (b) b.remove();
   putCursor(c);
 }
+// The folded part Find opened to show a match. It closes again when Find moves on.
+let openedByFind = null;
 function runFind(step) {
   const f = uiState.find;
   if (!f) return;
@@ -142,7 +145,11 @@ function runFind(step) {
   f.i = (((f.i + (step || 0)) % rs.length) + rs.length) % rs.length;
   markMatches(rs, rs[f.i]);
   if (cnt) cnt.textContent = f.i + 1 + ' of ' + rs.length;
-  const el = rs[f.i].box || rs[f.i].range.startContainer.parentElement;
+  const el = rs[f.i].box || rs[f.i].range.startContainer.parentElement,
+    // A walkthrough in Help, or a scene's flags on Revisit, may be folded away.
+    folded = step != null && el && el.closest('details:not([open])');
+  if (openedByFind && !(el && openedByFind.contains(el))) openedByFind = openedByFind.open = false;
+  if (folded) (openedByFind = folded).open = true;
   // The mind map and the idea board have nothing to scroll; they bring the entry or note into view themselves.
   if (el && el.closest('.map-node')) step != null && showOnMap(el.closest('.map-node').dataset.id);
   else if (el && el.closest('.idea-world')) {

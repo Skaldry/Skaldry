@@ -374,7 +374,7 @@ function revisitView(main) {
             : null,
           h(
             'button',
-            { className: 'linkish', onclick: e => (e.stopPropagation(), goTo(x, f)) },
+            { className: 'linkish', 'data-open': x.id, onclick: e => (e.stopPropagation(), goTo(x, f)) },
             x.type === 'chapter' ? 'Open the chapter' : 'Open in the scene'
           )
         )
@@ -486,42 +486,6 @@ function revisitView(main) {
   const page = h(
     'div',
     { className: 'page revisit-page' },
-    h(
-      'div',
-      { className: 'record-header compact page-strip' },
-      makeButton(
-        '\u2039 Back',
-        () => {
-          view = uiState.revisitFrom && uiState.revisitFrom !== 'Revisit' ? uiState.revisitFrom : 'Write';
-          render();
-        },
-        'linkish revisit-back'
-      ),
-      h('h1', { className: 'title view-title' }, 'Revisit'),
-      h(
-        'div',
-        { className: 'wtabs revisit-tabs', role: 'tablist', 'aria-label': 'Revisit' },
-        [
-          [false, 'Open'],
-          [true, 'Resolved']
-        ].map(([done, label]) =>
-          h(
-            'button',
-            {
-              className: 'wtab' + (showDone === done ? ' on' : ''),
-              role: 'tab',
-              'aria-selected': String(showDone === done),
-              onclick: () => {
-                uiState.revisitDone = done;
-                render();
-              }
-            },
-            label
-          )
-        )
-      ),
-      h('span', { className: 'revisit-counts num' }, all + ' open \u00b7 ' + resolved + ' resolved')
-    ),
     groups.length
       ? h(
           'div',
@@ -538,6 +502,18 @@ function revisitView(main) {
             'Nothing to revisit. Select text in a scene and press Ctrl+Shift+R, or right-click it, to flag it. A whole scene or chapter can be flagged from its \u22ef menu.'
           )
   );
-  main.append(h('section', {}, page));
+  const tabs = barTabs(
+      [
+        [false, 'Open'],
+        [true, 'Resolved']
+      ],
+      showDone,
+      done => {
+        uiState.revisitDone = done;
+        render();
+      }
+    ),
+    counts = h('small', { className: 'num strip-end' }, all + ' open \u00b7 ' + resolved + ' resolved');
+  drawScreen(main, screenBar(tabs, counts), page);
   requestAnimationFrame(() => page.querySelectorAll('textarea.revisit-note').forEach(autoGrow));
 }

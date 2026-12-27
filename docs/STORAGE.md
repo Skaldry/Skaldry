@@ -32,13 +32,14 @@ Each header line is `key: value`, where the value is written as JSON. JSON value
 | `parent` | For scenes, the chapter's `id`; for locations, the parent location's `id` |
 | `synopsis` | The summary shown on cards |
 | `purpose` | What a scene is there to do, in the author's words. The "Purpose:" in front of it on screen is not saved |
+| `accomplishes` | The items ticked on a scene's Accomplishments checklist, as ids from the project's list (see Books, acts and project settings) |
 | `cast`, `plots`, `pov`, `loc` | A scene's characters, plots, point-of-view character and location, as ids |
 | `aliases`, `photo` | A character's other names and the id of their photo in `assets/` |
 | `trashed` | Present when the item is in the Trash, holding the time it was deleted |
 | `fmt2`, `fmt3` | Mark text written in the current formatting style |
 | `status` | A scene's status: `draft`, `revised` (shown as In revision) or `final` |
 | `target` | A word target for a scene or chapter |
-| `comments` | A scene's comments: quote, text, date, and whether resolved. Never exported |
+| `comments` | Comments on a scene or a research document: quote, text, date, and whether resolved. Never exported |
 | `revisit` | Scenes and chapters: flags to come back to (see Revisit flags below). Never exported |
 | `povOwn` | `true` when a scene chose its own point of view instead of following its chapter |
 | `povCast` | The character in `cast` who was linked only by being the scene's point of view. The link goes when the point of view changes |
@@ -96,9 +97,13 @@ Edit files in another program only while Skaldry is closed, or Skaldry may overw
 
 Books and acts are records of their own, saved in `books/` and `acts/`. Project settings (whether acts and series are on, the book on screen, and custom field definitions) are saved in `skaldry.json`. Chapters record their book and act in their header, so switching acts or series off and on again never loses an assignment.
 
+The Accomplishments checklist is there too, as `accomplishments`: a list of `{id, name}` in the order shown. Without it, scenes show the four items Skaldry starts with, whose ids are `plot`, `world`, `relationships` and `characters`. Renaming an item changes only this list. Removing one leaves its id on the scenes that had it ticked, where it is ignored.
+
+What you choose to ignore in Polish is there as `polishIgnored`, a list that is absent until something is ignored. An item with `all` (a word, a phrase, or `verb` and a verb) is ignored everywhere, and one with `sid` and `key` is a single place in that scene. `kind` is the tab it belongs to and `name` is how the list shows it. The scenes themselves are never marked or changed. Speed and voice for Read aloud are settings of the computer, like the theme.
+
 ## Research, keywords, footnotes and statistics
 
-Research items are records in `research/`. A file you add is copied into `assets/` and the record keeps its `asset`, `mime` and `fileName`; a web link keeps its `url`. Any record may have `tags` (its keywords) and `footnotes` (each footnote's wording by id, matching `[^id]` markers in the text).
+Research items are records in `research/`. A document is one with no file and no address: only a name and its text. A file you add is copied into `assets/` and the record keeps its `asset`, `mime` and `fileName`; a web link keeps its `url`. Any record may have `tags` (its keywords) and `footnotes` (each footnote's wording by id, matching `[^id]` markers in the text).
 
 `skaldry.json` also keeps keyword colors (`keywords`), saved searches (`collections`), export presets (`exportPresets`) and daily word totals (`history`, by date), which writing statistics compares day to day. The first time a project is counted, the day before holds its total at that moment, so writing already in the book is not counted as written that day. Session figures are never saved.
 
@@ -136,4 +141,4 @@ Names for the colors are in `skaldry.json` as `ideaColors`, keyed by hex code. I
 
 ## Version history
 
-A scene's version holds its text. Every other record (chapters, characters, plots, locations, world notes, facts, events, books, acts and research) keeps the whole record: the header line `rec` holds all of its fields as JSON, `full: 1` marks it, and the body holds its text. Skaldry keeps the state from before you start editing a record, then one every five minutes while you edit, and always one before a large cut or a restore. Restoring brings back the name, details, fields and text, and leaves the record's place as it is now (its order, parent, book, act, category and folder, a chapter's point of view, an event's timelines, and a note's position and lines on the idea board). Links to records deleted for good are left out.
+A scene's version holds its text. Every other record (chapters, characters, plots, locations, world notes, facts, events, books, acts and research) keeps the whole record: the header line `rec` holds all of its fields as JSON, `full: 1` marks it, and the body holds its text. Skaldry keeps the state from before you start editing a record, then one every five minutes while you edit, and always one before a large cut or a restore. Restoring brings back the name, details, fields and text, and leaves the record's place as it is now (its order, parent, book, act, category and folder, a research document's comments, a chapter's point of view, an event's timelines, and a note's position and lines on the idea board). Links to records deleted for good are left out.

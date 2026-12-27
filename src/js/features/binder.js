@@ -2,7 +2,8 @@
 // with Trash at the bottom. Expanded, the open screen's own list sits beside it: the manuscript on Write,
 // a Codex type's entries, the Timeline's events. Screens without a list (Board, Outline, Tasks and the
 // rest) have the rail alone.
-// Write and Free write are tabs above the page, with Revisit and the panel buttons at the right of that strip.
+// Write and Free write are tabs above the page, with Polish (Write only), Revisit and the
+// panel buttons at the right of that strip.
 // Focus mode is in the View menu.
 'use strict';
 
@@ -47,6 +48,7 @@ function drawTabStrip() {
           className: 'wtab' + (view === v ? ' on' : ''),
           role: 'tab',
           'aria-selected': String(view === v),
+          'data-view': v,
           onclick: () => view !== v && goView(v)
         },
         label,
@@ -67,9 +69,26 @@ function drawTabStrip() {
       tab('Free write', 'Free write', countsOn() && fw ? words(fw.text) : 0)
     ),
     h('span', { className: 'tab-spacer' }),
+    view === 'Write'
+      ? h(
+          'button',
+          {
+            className: 'strip-button polish-button',
+            title: 'Repeated words, overused phrases and dialogue tags in ' + (chapterToPolish() ? 'this chapter' : 'the whole book'),
+            'data-view': 'Polish',
+            onclick: polishHere
+          },
+          'Polish'
+        )
+      : null,
     h(
       'button',
-      { className: 'strip-button', title: 'Everything flagged to revisit', onclick: () => goView('Revisit') },
+      {
+        className: 'strip-button',
+        title: 'Everything flagged to revisit',
+        'data-view': 'Revisit',
+        onclick: () => goView('Revisit')
+      },
       flags ? 'Revisit (' + formatNumber(flags) + ')' : 'Revisit'
     ),
     h('span', { className: 'strip-rule', 'aria-hidden': 'true' }),

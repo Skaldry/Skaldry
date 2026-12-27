@@ -4,7 +4,8 @@
 const assert = require('assert'),
   {
     boot,
-    project
+    project,
+    newApp
   } = require('./harness.js');
 const tests = [];
 const test = (name, fn) => tests.push({
@@ -851,21 +852,75 @@ test('outline export lists chapters and scenes with their details', async () => 
   assert.match(doc, /Low Tide/);
 });
 
-test('menu screens open in a modal with Back and Close', async () => {
+test('menu screens fill the window, and Back or Esc returns to where you were (#55)', async () => {
   const t = boot({ files: project(), project: '/home/u/Book' }); await t.ready();
-  t.ev("const c=createRecord('chapter',{name:'One'});openRecord(createRecord('scene',{parent:c,name:'A',cast:[]}))");
-  t.ev("view='Help';render()");
-  assert.ok(t.q('.sheet .sheet-title')[0].textContent === 'Help' && t.q('main .prose').length, 'Help opens over the work, which stays underneath');
-  assert.ok(!t.q('.sheet-back').length, 'no Back when there is nothing to go back to');
-  t.ev("view='Templates';render()");
-  assert.equal(t.q('.sheet-title')[0].textContent, 'Templates');
-  t.q('.sheet-back')[0].click(); assert.equal(t.ev('view'), 'Help', 'Back returns to the previous screen');
-  t.q('.sheet-close')[0].click(); assert.equal(t.ev('view'), 'Write', 'Close returns to the work');
-  assert.ok(!t.q('.sheet').length);
+  t.ev("window.C=createRecord('chapter',{name:'One'});window.S=createRecord('scene',{parent:C,name:'A',cast:[],text:'Rain.'});addRevisit(S,{a:'',z:'',q:''});records[createRecord('char',{name:'Old keeper'})].trashed=1;openRecord(S)");
+  const name = () => t.q('.view-title').map(x => x.textContent).join(), at = () => t.ev('view'), back = () => t.q('.strip-back')[0].click();
+  const screens = { Search: 'Search', Trash: 'Trash', Stats: 'Writing statistics', Build: 'Export', Pages: 'Page view', Help: 'Help', Templates: 'Templates', Revisit: 'Revisit', Polish: 'Polish' };
+  for (const [v, label] of Object.entries(screens)) {
+    t.ev(`view='${v}';render()`);
+    assert.equal(name(), label, 'one name, in the bar');
+    assert.equal(t.q('main > section.screen > .page-strip:first-child > .strip-back').length, 1, label);
+    assert.ok(!t.q('.sheet-scrim').length && !t.q('main .prose[data-sid]').length, label + ' is not laid over the scene');
+    assert.ok(t.w.document.title.startsWith(label + ' '), 'the window is named after it');
+    assert.ok(!t.ev('windowOpen()'));
+    if (v === 'Search') t.ev("document.querySelector('.screen-search').focus()");
+    t.key('Escape'); assert.equal(at(), 'Write', 'Esc leaves ' + label);
+    t.ev(`view='${v}';render()`); back(); assert.equal(at(), 'Write', 'so does Back'); assert.equal(t.ev('uiState.Write'), t.w.S);
+  }
+  // In a narrow window the whole page scrolls, and that comes back too.
+  t.ev("document.querySelector('main').scrollTop=300;view='Help';render();document.querySelector('main').scrollTop=0"); back(); assert.equal(t.ev("document.querySelector('main').scrollTop"), 300);
+  // One step at a time, and never round in a circle.
+  t.ev("goView('Board');view='Help';render();view='Templates';render()");
+  back(); assert.equal(at(), 'Help'); t.key('Escape'); assert.equal(at(), 'Board');
+  t.ev("openPageView();view='Build';render();openPageView()"); back(); assert.equal(at(), 'Board', 'Page view, Export and Page view again is one step back');
+  // The rail works from there, and has no view lit but Trash.
+  t.ev("view='Help';render()"); assert.equal(t.q('.rail-button.on').length, 0);
+  t.ev("goView('Trash')"); assert.equal(t.q('.rail-button.on')[0].dataset.view, 'Trash');
+  t.key('1', { ctrlKey: true }); assert.equal(at(), 'Write');
+  // In a field, the first Esc leaves the field.
+  t.ev("view='Build';render();document.querySelector('.screen .page input').focus()");
+  t.key('Escape'); assert.equal(at(), 'Build'); assert.equal(t.w.document.activeElement.tagName, 'BODY'); t.key('Escape'); assert.equal(at(), 'Write');
+  // A menu, Find or a window over the screen closes first.
+  t.ev("view='Templates';render()"); t.q('.page-strip details')[0].open = true; t.key('Escape'); assert.equal(at(), 'Templates'); assert.ok(!t.q('.page-strip details')[0].open);
+  t.ev('openFind()'); t.key('Escape'); assert.equal(t.q('.findbar').length, 0); assert.equal(at(), 'Templates');
+  t.ev('showAbout()'); t.key('Escape'); assert.equal(t.q('.dialog').length, 0); assert.equal(at(), 'Templates'); t.key('Escape'); assert.equal(at(), 'Write');
   t.ev("defineCategories('char',['Antagonists']);openSettings('Organize')");
   t.q('.category-line button').find(b => /Template/.test(b.textContent)).click();
-  assert.equal(t.q('.sheet-title')[0].textContent, 'Templates');
-  t.q('.sheet-back')[0].click(); assert.ok(t.q('.dialog .seg button.on')[0].textContent === 'Organize', 'Back from a category template reopens Settings on Organize');
+  assert.equal(name(), 'Templates');
+  back(); assert.ok(t.q('.dialog .seg button.on')[0].textContent === 'Organize', 'Back from a category template reopens Settings on Organize');
+  assert.equal(at(), 'Write');
+  assert.deepEqual(t.errors, []);
+});
+
+test('Tasks and Revisit have the same bar as the Board, and Search has one search box (#55)', async () => {
+  const t = boot({ files: project(), project: '/home/u/Book' }); await t.ready();
+  for (const v of ['Board', 'Outline', 'Timeline', 'Tasks', 'Idea board', 'Mind map', 'Revisit']) {
+    t.ev(`view='${v}';render()`);
+    assert.deepEqual(t.q('main section > .page-strip .view-title').map(x => x.textContent), [v], v);
+    assert.equal(t.q('main h1').length, 1, v);
+  }
+  t.ev("view='Search';render()");
+  assert.ok(t.q('header .end')[0].classList.contains('covered'), 'the one in the header steps aside');
+  t.w.document.activeElement.blur(); t.key('k', { ctrlKey: true });
+  assert.ok(t.w.document.activeElement.matches('.screen-search'), 'and Ctrl+K goes to the one on the page');
+  t.key('Escape'); assert.equal(t.ev('view'), 'Revisit'); assert.ok(!t.q('header .end')[0].classList.contains('covered'));
+});
+
+test('every window has a button that closes it (#55)', async () => {
+  const t = boot({ files: project(), project: '/home/u/Book' }); await t.ready();
+  t.ev("window.C=createRecord('chapter',{name:'One'});window.S=createRecord('scene',{parent:C,name:'A',cast:[],text:'Rain.[^a]',footnotes:{a:'Old.'}});openRecord(S)");
+  const windows = ['openSettings()', 'openGoal()', 'showKeys()', 'showAbout()', 'newProject()', 'switchProject()', "pickEntry('Link to an entry',()=>{})", "editFootnote(records[S],'a')",
+    'confirmDelete(records[S])', 'confirmDelete(records[C])', 'openNameGenerator()', 'openRecordHistory(S)', 'openAddToChapter(S)', 'openTimelinesDialog()', 'openAccomplishmentsDialog()'];
+  for (const open of windows) {
+    t.ev(open); await t.wait(5);
+    const close = t.q('.dialog .dact button').filter(b => /^(Done|Cancel|Close)$/.test(b.textContent));
+    assert.equal(close.length, 1, open);
+    close[0].click(); assert.equal(t.q('.dialog').length, 0, open);
+  }
+  assert.equal(t.ev('records[S].footnotes.a'), 'Old.');
+  t.ev("newTask()"); t.q('.sheet-close')[0].click(); assert.equal(t.q('.sheet').length, 0);
+  assert.deepEqual(t.errors, []);
 });
 
 test('keyboard: Tab between board titles, arrows and F2 in lists, Ctrl+N for a new scene', async () => {
@@ -907,7 +962,7 @@ test('a new record opens with its name selected (#16); Ctrl+N makes the kind on 
   t.ev("view='Tasks';render()"); t.key('n', { ctrlKey: true }); await t.wait(30);
   assert.equal(t.ev("recordsOf('task').length"), 1, 'a task on Tasks');
   t.ev("closeTask&&closeTask()");
-  t.ev("view='Help';render()"); assert.equal(t.ev("menus().File[0][0]"), 'New task', 'with Help open, the screen under it decides');
+  t.ev("view='Help';render()"); assert.equal(t.ev("menus().File[0][0]"), 'New task', 'on Help, the screen you came from decides');
   t.ev("view='Free write';render()"); assert.equal(t.ev("menus().File[0][0]"), 'New scene');
   t.ev("view='Characters';uiState.Characters=createRecord('char',{name:'Nora Bell'});render()");
   assert.ok(!active().matches('textarea.title'), 'a record made with a name does not take focus');
@@ -960,9 +1015,86 @@ test('research: links and files, previews, and the reference panel', async () =>
   assert.equal(t.ev('researchKind(records[L])'), 'link'); assert.equal(t.ev('researchKind(records[P])'), 'pdf');
   t.ev("view='Research';uiState.Research=L;render()");
   assert.ok(t.q('.research-link').length && /example\.com/.test(t.q('.research-url')[0].textContent), 'a link shows its address and an Open button');
-  assert.deepEqual(t.q('nav .nav-header .research-add').map(b => b.getAttribute('aria-label')), ['Add files', 'Add a web link'], 'the sidebar offers Add files and Add link');
+  assert.deepEqual(t.q('nav .nav-header .nav-icon-button').map(b => b.getAttribute('aria-label')).slice(0, 3), ['New document', 'Add files', 'Add a web link'], 'the sidebar offers a document, files and a link');
   t.ev("const c=createRecord('chapter',{name:'One'});const s=createRecord('scene',{parent:c,name:'A',cast:[]});openRecord(s);uiState.ref=L;render()");
   assert.ok(t.q('main .ref').length, 'research shows beside a scene in the reference panel');
+});
+
+test('research: a blank document needs no file (#42)', async () => {
+  const t = boot({ files: project(), project: '/home/u/Book' }); await t.ready();
+  t.ev("view='Research'; render()");
+  assert.deepEqual(t.q('.nav-header .nav-icon-button').map(b => b.title).slice(0, 3), ['New document', 'Add files', 'Add a web link'], 'all three are there before the first entry');
+  assert.equal(t.q('main .empty button').length, 0, 'and the empty page repeats none of them');
+  t.q('.new-entry-button')[0].click();
+  const D = t.ev('uiState.Research');
+  assert.equal(t.ev(`records['${D}'].name`), 'New document');
+  assert.equal(t.q('textarea.title')[0], t.w.document.activeElement, 'its name is ready to type over');
+  assert.equal(t.q('.research-preview').length, 0, 'no missing file is shown');
+  assert.equal(t.q('.entry-document .writing-sheet .prose').length, 1);
+  t.type(t.q('textarea.title')[0], 'Lamp routine');
+  const page = t.q('.writing-sheet .prose')[0];
+  page.innerHTML = '<div>Trimmed every four hours.</div>';
+  page.dispatchEvent(new t.w.Event('input', { bubbles: true }));
+  await t.ev('writeAllRecords()'); await t.wait(1000);
+  const file = Object.keys(t.files).find(f => /research\/Lamp routine\.md$/.test(f));
+  assert.ok(file && /Trimmed every four hours\./.test(t.files[file]), 'saved as a file of its own in research/');
+  // Beside a scene.
+  t.ev("const c=createRecord('chapter',{name:'Arrival'}); uiState.Write=createRecord('scene',{name:'Harbor',parent:c,cast:[]}); view='Research'; render()");
+  t.q('.entry-buttons button').find(b => b.textContent === 'Open beside a scene').click();
+  assert.ok(/Trimmed every four hours/.test(t.q('main .ref')[0].textContent));
+  // Ctrl+N, File > New and the + on a category make documents as well.
+  t.ev("view='Research'; render()");
+  assert.equal(t.ev('newHere()[0]'), 'New document');
+  t.ev("setField(uiState.Research,'cat','Trade'); render()");
+  const plus = t.q('nav .nav-group[data-cat="Trade"] .group-add').find(b => /^New document in Trade$/.test(b.title));
+  plus.click();
+  assert.equal(t.ev('researchKind(records[uiState.Research])'), 'document');
+  assert.equal(t.ev('records[uiState.Research].cat'), 'Trade');
+  // A file that went missing still says so.
+  t.ev("uiState.Research=createRecord('research',{name:'Chart',kind:'file',asset:'',mime:'image/png',fileName:'chart.png'}); render()");
+  assert.ok(/missing/.test(t.q('.research-preview')[0].textContent));
+  // The words are there when the project is opened again.
+  await t.ev('writeAllRecords()');
+  const t2 = boot({ files: t.files, project: '/home/u/Book' }); await t2.ready();
+  const r = t2.ev("JSON.stringify(recordsOf('research').filter(isDocument).map(x=>[x.name,x.text.trim()]))");
+  assert.ok(JSON.parse(r).some(([n, x]) => n === 'Lamp routine' && x === 'Trimmed every four hours.'), r);
+});
+
+test('research: comments on a document (#42)', async () => {
+  const t = boot({ files: project(), project: '/home/u/Book' }); await t.ready();
+  t.ev("window.D=createRecord('research',{name:'Lamp routine',text:'Trimmed every four hours.'}); window.L=createRecord('research',{name:'Tides',kind:'link',url:'https://example.com/tides',text:'High at noon.'}); view='Research'; uiState.Research=D; render()");
+  const pick = (from, to) => {
+      const n = t.q('.writing-sheet .prose')[0], line = t.w.document.createTreeWalker(n, 4).nextNode(), r = t.w.document.createRange();
+      r.setStart(line, from); r.setEnd(line, to);
+      const s = t.w.getSelection(); s.removeAllRanges(); s.addRange(r);
+    };
+  assert.equal(t.q('.entry-details .comments').length, 1);
+  pick(0, 7);
+  t.key('M', { ctrlKey: true, shiftKey: true });
+  assert.equal(t.ev('records[D].comments[0].q'), 'Trimmed');
+  await t.wait(50);
+  const box = t.q('.entry-details .comment-text')[0];
+  assert.equal(t.w.document.activeElement, box, 'the comment is ready to type');
+  box.innerHTML = 'Check the rota';
+  box.dispatchEvent(new t.w.Event('input', { bubbles: true }));
+  assert.equal(t.ev('records[D].comments[0].text'), 'Check the rota');
+  assert.ok(!/Check the rota/.test(t.ev('markdown()')), 'comments stay out of exports');
+  // Kept in the document's own file, and there again when the project is reopened.
+  await t.ev('writeAllRecords()');
+  const t2 = boot({ files: t.files, project: '/home/u/Book' }); await t2.ready();
+  assert.equal(t2.ev("recordsOf('research').find(isDocument).comments[0].text"), 'Check the rota');
+  // Going back to an earlier version changes the text and leaves the comments.
+  await t.ev("restoreRecordVersion(D,{rec:{name:'Lamp routine',comments:[]},text:'Older words.'})");
+  assert.equal(t.ev('records[D].text'), 'Older words.');
+  assert.equal(t.ev('records[D].comments.length'), 1, 'comments outlive a restore');
+  t.ev('render()');
+  t.q('.comment-actions button').find(b => b.textContent === 'Resolve').click();
+  assert.equal(t.ev('openComments(records[D]).length'), 0);
+  // A link or a file has notes, without comments.
+  t.ev('uiState.Research=L; render()');
+  assert.equal(t.q('.comments').length, 0);
+  t.ev('addComment()');
+  assert.equal(t.ev('records[L].comments'), undefined);
 });
 
 test('the reference panel opens beside Free write too', async () => {
@@ -1150,26 +1282,26 @@ test('every Codex sidebar has a New category button that adds an empty category'
 test('menus inside a menu screen open, and every template type can be picked and keeps its edits', async () => {
   const t = boot({ files: project(), project: '/home/u/Book' }); await t.ready();
   t.ev("view='Templates';render()");
-  const sum = t.q('.sheet-body .view-toolbar summary')[0];
+  const sum = t.q('.screen .view-toolbar summary')[0];
   const ev = new t.w.MouseEvent('click', { bubbles: true, cancelable: true });
   sum.dispatchEvent(ev);
-  assert.ok(!ev.defaultPrevented, 'a click inside the sheet is not cancelled, so the menu can open');
+  assert.ok(!ev.defaultPrevented, 'a click on the screen is not cancelled, so the menu can open');
   for (const [k, label] of [['place', 'Locations'], ['plot', 'Plots'], ['note', 'World Notes'], ['fact', 'Knowledge'], ['research', 'Research'], ['char', 'Characters']]) {
-    t.q('.sheet-body .view-toolbar .menu-choice').find(b => b.textContent.trim() === label).click();
-    assert.ok(t.q('.sheet-body .view-toolbar summary')[0].textContent.includes(label), label + ' can be picked');
+    t.q('.screen .view-toolbar .menu-choice').find(b => b.textContent.trim() === label).click();
+    assert.ok(t.q('.screen .view-toolbar summary')[0].textContent.includes(label), label + ' can be picked');
   }
   t.ev("uiState.tt='fact';render()");
-  const ed = t.q('.sheet-body .prose')[0]; ed.innerHTML = '<h2>Source</h2>'; ed.dispatchEvent(new t.w.Event('input'));
+  const ed = t.q('.screen .prose')[0]; ed.innerHTML = '<h2>Source</h2>'; ed.dispatchEvent(new t.w.Event('input'));
   t.ev('render()');
-  assert.ok(/Source/.test(t.q('.sheet-body .prose')[0].textContent), 'a Knowledge template edit is kept');
+  assert.ok(/Source/.test(t.q('.screen .prose')[0].textContent), 'a Knowledge template edit is kept');
 });
 
 test('a template used in new projects goes into the next one, and nowhere else (#91)', async () => {
   const files = { ...project(), '/home/u/Books': { dir: 1 } };
   const t = boot({ files, project: '/home/u/Book' }); await t.ready();
   const saved = () => JSON.parse(t.w.localStorage.getItem('skaldry-templates') || '{}');
-  const button = name => t.q('.sheet-body .view-toolbar button').find(b => b.textContent === name);
-  const write = html => { const ed = t.q('.sheet-body .prose')[0]; ed.innerHTML = html; ed.dispatchEvent(new t.w.Event('input')); };
+  const button = name => t.q('.screen .view-toolbar button').find(b => b.textContent === name);
+  const write = html => { const ed = t.q('.screen .prose')[0]; ed.innerHTML = html; ed.dispatchEvent(new t.w.Event('input')); };
   const made = async name => { await t.ev(`store.createProject('${name}', newProjectItems())`); return JSON.parse(files['/home/u/Books/' + name + '/skaldry.json']); };
 
   t.ev("view='Templates';render()");
@@ -1220,7 +1352,7 @@ test('unreadable templates for new projects never get in the way (#91)', async (
     files['/home/u/Book/skaldry.json'] = JSON.stringify({ format: 1, name: 'Book', items: { templates: { id: 'templates', type: 'templates', char: '## Mine', fmt2: 1, fmt3: 1 } } });
     const t = boot({ files, project: '/home/u/Book', storage: { 'skaldry-templates': bad } }); await t.ready();
     t.ev("view='Templates';render()");
-    assert.match(t.q('.sheet-body .prose')[0].textContent, /Mine/, 'the project keeps its own template');
+    assert.match(t.q('.screen .prose')[0].textContent, /Mine/, 'the project keeps its own template');
     await t.ev("store.createProject('Next', newProjectItems())");
     assert.deepEqual(JSON.parse(files['/home/u/Books/Next/skaldry.json']).items, {});
     assert.deepEqual(t.errors, []);
@@ -2100,7 +2232,7 @@ test('revisit: whole scene and chapter flags, and the Revisit view with Show res
   t.ev("view='Write';render()");
   t.q('.tabstrip .strip-button').find(b => /^Revisit/.test(b.textContent)).click();
   assert.equal(t.ev('view'), 'Revisit');
-  t.q('.revisit-back')[0].click();
+  t.q('.strip-back')[0].click();
   assert.equal(t.ev('view'), 'Write', 'Back returns to the page Revisit was opened from');
   t.q('.tabstrip .strip-button').find(b => /^Revisit/.test(b.textContent)).click();
   const groups = () => t.q('.revisit-group').map(x => t.ev(`records['${x.dataset.chapter}'].name`));
@@ -2115,11 +2247,11 @@ test('revisit: whole scene and chapter flags, and the Revisit view with Show res
   t.ev("view='Revisit';render()");
   t.q('.revisit-row')[1].querySelector('button[aria-label="Resolve"]').click();
   assert.deepEqual(groups(), ['Arrival'], 'resolved flags hide');
-  assert.match(t.q('.revisit-counts')[0].textContent, /1 open · 1 resolved/);
-  t.q('.revisit-tabs .wtab').find(b => b.textContent === 'Resolved').click();
+  assert.match(t.q('.page-strip .strip-end')[0].textContent, /1 open · 1 resolved/);
+  t.q('.page-strip .seg button').find(b => b.textContent === 'Resolved').click();
   assert.deepEqual(groups(), ['Storm'], 'the Resolved tab lists resolved flags');
   assert.ok(t.q('.revisit-row.done').length === 1);
-  t.q('.revisit-tabs .wtab').find(b => b.textContent === 'Open').click();
+  t.q('.page-strip .seg button').find(b => b.textContent === 'Open').click();
   // Clicking a flag opens it in full; Open goes to the scene.
   t.q('.revisit-line')[0].click();
   assert.equal(t.q('.revisit-row.open textarea')[0].value, 'Too slow', 'the open flag shows its note to edit');
@@ -2248,12 +2380,12 @@ test('tasks: drag anywhere in a column, drop line, right-click Move to, Ctrl+arr
   // Right-click offers Open, Move up/down and Move to each other column.
   card(t.w.D).dispatchEvent(new t.w.MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 5, clientY: 5 }));
   const items = () => t.q('.menu-list.ctx button').map(b => [b.querySelector('span').textContent, b.disabled]);
-  assert.deepEqual(items(), [['Open', false], ['Move up', false], ['Move down', false], ['Move to To do', false], ['Move to In progress', true], ['Move to Done', false]]);
+  assert.deepEqual(items(), [['Open', false], ['Open in new window', false], ['Move up', false], ['Move down', false], ['Move to To do', false], ['Move to In progress', true], ['Move to Done', false]]);
   t.q('.menu-list.ctx button').find(b => /Move to Done/.test(b.textContent)).click();
   assert.deepEqual(names('done'), ['Name the ferry'], 'Move to puts it in that column');
   assert.ok(!t.q('.menu-list.ctx').length, 'the menu closes');
   card(t.w.D).dispatchEvent(new t.w.MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 5, clientY: 5 }));
-  assert.deepEqual(items().slice(1, 3), [['Move up', true], ['Move down', true]], 'a lone card cannot move up or down');
+  assert.deepEqual(items().slice(2, 4), [['Move up', true], ['Move down', true]], 'a lone card cannot move up or down');
   t.ev('closeContextMenu()');
   // Order is saved: a reload shows the same columns.
   t.ev('writeAllRecords()'); await t.wait(900);
@@ -2289,7 +2421,7 @@ test('tasks: columns can be added, renamed, reordered, and deleted without losin
   t.ev("setField(A,'col','gone');render()");
   assert.ok(t.q('.task-col')[0].textContent.includes('Redraft scene 1'));
   // Table view lists every task, and its Status select moves it.
-  [...t.q('.tasks-page .seg button')].find(b => b.textContent === 'Table').click();
+  [...t.q('.page-strip .seg button')].find(b => b.textContent === 'Table').click();
   assert.deepEqual(t.q('.task-table tbody .task-title').map(x => x.textContent), ['Redraft scene 1', 'Map Gull Point']);
   t.choose(t.q('.task-table tbody tr')[0].querySelector('select'), 'done');
   assert.equal(t.ev("records[A].col"), 'done');
@@ -3070,7 +3202,7 @@ test('body text sits with the headings in the selection bar and the right-click 
   t.q('.selection-bar button')[6].click();
   assert.deepEqual([...t.ev('done')], ['formatBlock false div']);
   select(); rightClick();
-  assert.deepEqual(items().slice(4), ['Heading 1', 'Heading 2', 'Body text', 'Add comment', 'Flag for revisit', 'Send to idea board']);
+  assert.deepEqual(items().slice(4), ['Heading 1', 'Heading 2', 'Body text', 'Add comment', 'Flag for revisit', 'Send to idea board', 'Read aloud']);
   t.ev("closeContextMenu(); view='Characters'; uiState.Characters=N; render()"); select(); rightClick();
   assert.deepEqual(items().slice(4), ['Heading 1', 'Heading 2', 'Body text'], 'an entry has them too, without the scene tools');
   // A word the right-click itself selected is left to the system menu, with its spelling suggestions.
@@ -3163,14 +3295,14 @@ test('no screen offers the same action twice (#80)', async () => {
   for (const [v, type] of [['Characters', 'char'], ['Plots', 'plot'], ['Locations', 'place'], ['World Notes', 'note'], ['Knowledge', 'fact'], ['Research', 'research']]) {
     t.ev(`recordsOf('${type}').forEach(x => (x.trashed = 1)); view='${v}'; uiState[view]=null; render()`);
     assert.equal(t.q('main button').filter(b => /^New category/.test(b.getAttribute('aria-label') || b.textContent)).length, 1, v);
-    const add = () => t.q('main .empty button, main .new-entry-button, main .research-add').filter(b => !/link/.test(b.title)).length;
+    const add = () => t.q('main .empty button, main .new-entry-button').length;
     assert.equal(add(), 1, v + ' with no entries');
     t.ev(`createRecord('${type}',{name:'One'}); uiState[view]=null; render()`);
     assert.equal(add(), 1, v + ' with one to pick');
   }
   // Tasks: a New task under each column, or one above the table.
   t.ev("setPref('taskView','board'); view='Tasks'; render()");
-  assert.equal(count('.tasks-page .record-header button', 'New task'), 0);
+  assert.equal(count('.page-strip button', 'New task'), 0);
   t.ev("setPref('taskView','table'); render()");
   assert.equal(count('main button', 'New task'), 1);
   // Timeline: a + beside each timeline only when there is more than one.
@@ -3313,7 +3445,7 @@ test('right-click menus start with Cut, Copy, Paste and Select all, then Skaldry
     pick = (a, b) => t.ev(`(() => { const n = document.querySelector('.prose[data-sid]'), w = document.createTreeWalker(n, NodeFilter.SHOW_TEXT), x = w.nextNode(), r = document.createRange(); r.setStart(x, ${a}); r.setEnd(x, ${b}); const s = getSelection(); s.removeAllRanges(); s.addRange(r); })()`);
   pick(5, 9);
   open();
-  assert.deepEqual(items(), ['Cut', 'Copy', 'Paste', 'Select all', '-', 'Heading 1', 'Heading 2', 'Body text', '-', 'Add comment', 'Flag for revisit', 'Send to idea board']);
+  assert.deepEqual(items(), ['Cut', 'Copy', 'Paste', 'Select all', '-', 'Heading 1', 'Heading 2', 'Body text', '-', 'Add comment', 'Flag for revisit', 'Send to idea board', 'Read aloud']);
   assert.deepEqual(['Cut', 'Copy', 'Paste', 'Select all'].map(l => btn(l).querySelector('kbd').textContent), ['Ctrl+X', 'Ctrl+C', 'Ctrl+V', 'Ctrl+A']);
   assert.ok(!btn('Cut').disabled && !btn('Copy').disabled, 'Cut and Copy work on the selection');
   btn('Copy').click();
@@ -3462,7 +3594,7 @@ test('word counts and the daily goal can be hidden, and hiding counts hides the 
   t.ev('closeDialog()');
   // Stats still count with everything hidden.
   t.ev("showWordCounts(false);view='Stats';render()");
-  assert.ok(/\d/.test(t.q('.sheet-scrim')[0].textContent), 'Writing statistics still show numbers');
+  assert.ok(/\d/.test(t.q('.screen')[0].textContent), 'Writing statistics still show numbers');
 });
 const sceneFile = files => Object.keys(files).find(f => /manuscript\/.*\/01 Dawn\.md$/.test(f));
 const bookWithScene = async () => {
@@ -3669,9 +3801,11 @@ test('keys that belong to the web view never reach it (#86)', async () => {
     el.dispatchEvent(e);
     return e.defaultPrevented;
   };
+  // F7 is Skaldry's own.
+  assert.ok(press('F7') && press('F7', { ctrlKey: true })); assert.equal(t.ev('view'), 'Polish'); t.ev('goBack()');
   const title = t.q('textarea.title')[0], ctrl = { ctrlKey: true }, both = { ctrlKey: true, shiftKey: true };
   for (const el of [t.w.document.body, title]) {
-    for (const k of ['F5', 'F7', 'F3', 'BrowserRefresh']) assert.ok(press(k, {}, el), k);
+    for (const k of ['F5', 'F3', 'BrowserRefresh']) assert.ok(press(k, {}, el), k);
     assert.ok(press('F5', ctrl, el) && press('r', ctrl, el) && press('R', both, el) && press('j', ctrl, el));
   }
   assert.equal(press('r', {}, title), false, 'plain letters still type');
@@ -3735,7 +3869,6 @@ test('with a window open, shortcuts wait and typing stays out of the page behind
   const state = () => t.ev("JSON.stringify([view,Object.keys(records).length,openMenu,uiState.task,!!uiState.find,prefs.rcol,prefs.rhide,document.querySelectorAll('[role=dialog]').length,document.querySelectorAll('.toast').length])");
   const windows = {
     Settings: 'openSettings()',
-    Help: "backTo='Write';view='Help';render()",
     task: "view='Tasks';render();newTask()"
   };
   for (const [name, open] of Object.entries(windows)) {
@@ -3774,7 +3907,7 @@ test('with a window open, shortcuts wait and typing stays out of the page behind
   press('\u0192', { metaKey: true, altKey: true, code: 'KeyF' });
   assert.equal(state(), before);
 });
-test('windows, messages and the @ list show above a task or Export (#87)', () => {
+test('windows, messages and the @ list show above a task (#87)', () => {
   const css = require('fs').readFileSync(require('path').join(__dirname, '..', 'src', 'app.css'), 'utf8').replace(/\r/g, ''),
     layer = s => +css.match(new RegExp('\\n' + s.replace('.', '\\.') + ' \\{[^}]*z-index: (\\d+)'))[1];
   for (const s of ['.scrim', '.toast', '.mp', '.menu-list.ctx', '.selection-bar']) assert.ok(layer(s) > layer('.sheet-scrim'), s);
@@ -4102,8 +4235,8 @@ test('the web view\u2019s own right-click menu shows only where you type', async
   for (const s of ['header', 'main', '.rail', 'body']) assert.ok(blocked(t.q(s)[0]), s);
   assert.equal(t.q('.menu-list.ctx').length, 0);
   // Text selected outside an editor can still be copied.
-  t.ev("view='Help';render();getSelection().selectAllChildren(document.querySelector('.sheet-body li, .sheet-body p'))");
-  assert.ok(blocked(t.q('.sheet-body li, .sheet-body p')[0]));
+  t.ev("view='Help';render();getSelection().selectAllChildren(document.querySelector('.screen li, .screen p'))");
+  assert.ok(blocked(t.q('.screen li, .screen p')[0]));
   assert.deepEqual(t.q('.menu-list.ctx button span').map(x => x.textContent), ['Copy']);
 });
 test('F5 reloads the window in development only, once everything is saved', async () => {
@@ -4745,7 +4878,7 @@ test('The idea board: Search, Find, Trash, keys and Send to idea board (#74)', a
   const a = t.add(300, 200, 'Tobacco tin'), b = t.add(700, 200, 'The boat', 'Tobacco again');
   t.ev("ideas(); changeIdeas(()=>newIdea({name:'Nora Bell',ref:N,x:500,y:500})); changeIdeas(()=>newIdea({kind:'area',x:0,y:0,w:900,h:600})); paintIdeas()");
   assert.deepEqual([...t.ev("quickSearch('tobacco').map(r=>r.x.name)")].sort(), ['The boat', 'Tobacco tin']); assert.deepEqual([...t.ev("quickSearch('nora bell').map(r=>r.x.type)")], ['char'], 'a card is not a second result');
-  t.ev("uiState.q=''; view='Search'; render()"); assert.ok(t.q('.search-hit button').every(x => x.textContent)); t.ev("closeSheet(); goView('Board')");
+  t.ev("uiState.q=''; view='Search'; render()"); assert.ok(t.q('.search-hit button').every(x => x.textContent)); t.ev("goView('Board')");
   t.ev(`goToRecord(records['${b}'])`); assert.equal(t.ev('view'), 'Idea board'); assert.equal(t.ev('ideaState().sel[0]'), b); assert.equal(t.ev("findMatches('tobacco').length"), 2); assert.equal(t.ev("findMatches('zoom').length + findMatches('character').length"), 0);
   // Arrow keys go to the nearest note, Ctrl+A takes everything, Ctrl+N makes a note.
   t.ev(`selectIdeas(['${b}'],true)`); t.key('ArrowLeft'); assert.equal(t.ev('ideaState().sel[0]'), a); t.key('a', { ctrlKey: true }); assert.equal(t.ev('ideaState().sel.length'), 4);
@@ -4880,6 +5013,299 @@ test('A scene has a purpose under its summary, wherever the summary shows (#24)'
   // Emptied, it leaves no line behind.
   t.ev("setField(A,'purpose','');view='Outline';uiState.om='table';render()"); assert.equal(t.q('.outline-gist')[0].children.length, 1);
   assert.deepEqual(t.errors, []);
+});
+test('A scene has a checklist of what it accomplishes, and the list can be changed (#26)', async () => {
+  const files = project(), t = boot({ files, project: '/home/u/Book' }); await t.ready();
+  t.ev("window.C=createRecord('chapter',{name:'Arrival'});window.A=createRecord('scene',{parent:C,name:'Harbor',cast:[],text:'Fog.'});window.B=createRecord('scene',{parent:C,name:'The stairs',cast:[],text:'Steps.'});openRecord(A)");
+  const section = name => t.q('main aside .panel-section').find(s => s.querySelector('summary').textContent === name), names = () => t.q('.checklist label').map(l => l.textContent);
+  const tick = name => t.q('.checklist label').find(l => l.textContent === name).querySelector('input').click(), on = id => JSON.parse(t.ev('JSON.stringify(records[' + id + '].accomplishes||null)'));
+  const press = (label, where = '.dialog button') => t.q(where).find(b => b.textContent === label || b.getAttribute('aria-label') === label).click(), rows = () => t.q('.accomplishment-list input');
+  // The four to start with, none ticked, in a section after Purpose. Looking writes nothing.
+  assert.equal(section('Purpose').nextElementSibling, section('Accomplishments')); assert.deepEqual(names(), ['Advances the plot', 'Explores the world', 'Develops relationships', 'Builds the characters']);
+  assert.equal(t.q('.checklist input:checked').length, 0); assert.equal(on('A'), null); assert.equal(t.ev('projectSettings().accomplishments'), undefined);
+  // Several can be ticked, and they reach the scene's file.
+  tick('Builds the characters'); tick('Advances the plot'); tick('Explores the world'); tick('Explores the world'); assert.deepEqual(on('A'), ['characters', 'plot']); assert.equal(on('B'), null);
+  await t.wait(1500); assert.ok(Object.values(files).some(f => typeof f === 'string' && f.includes('\naccomplishes: ["characters","plot"]\n')), 'on disk');
+  t.ev('openRecord(C)'); assert.ok(!section('Accomplishments'), 'scenes only');
+  // Edit list: rename, refuse a blank or a name in use, add, reorder.
+  t.ev('openRecord(A)'); press('Edit list\u2026', '.accomplishments button'); assert.equal(rows().length, 4);
+  const settle = (i, v) => { t.type(rows()[i], v); rows()[i].dispatchEvent(new t.w.Event('change', { bubbles: true })); };
+  settle(0, 'Moves the plot'); settle(1, ' '); settle(2, 'moves the PLOT'); assert.deepEqual(rows().map(x => x.value).slice(0, 2), ['Moves the plot', 'Explores the world']); assert.ok(!/moves the PLOT/.test(t.ev('JSON.stringify(accomplishments())')));
+  press('Add item'); assert.equal(t.w.document.activeElement, rows()[4]); settle(4, 'Raises a question'); press('Move up: Raises a question');
+  press('Done'); assert.deepEqual(names(), ['Moves the plot', 'Explores the world', 'Develops relationships', 'Raises a question', 'Builds the characters']);
+  assert.deepEqual(t.q('.checklist input:checked').map(x => x.parentElement.textContent), ['Moves the plot', 'Builds the characters'], 'ticks follow a rename and a move');
+  // Removing one in use asks first, leaves scene files alone, and Undo brings back its place and ticks.
+  press('Edit list\u2026', '.accomplishments button'); press('Remove: Moves the plot'); assert.match(t.q('.dialog')[0].textContent, /Moves the plot.*1 scene has this ticked/); press('Cancel'); assert.equal(rows().length, 5);
+  press('Remove: Moves the plot'); press('Remove'); assert.equal(rows().length, 4); assert.deepEqual(on('A'), ['characters', 'plot']); assert.deepEqual(names()[0], 'Explores the world');
+  tick('Develops relationships'); assert.deepEqual(on('A'), ['characters', 'plot', 'relationships']);
+  press('Undo', '.toast button'); assert.equal(rows()[0].value, 'Moves the plot'); press('Done'); assert.equal(t.q('.checklist input:checked').length, 3);
+  // Outline: a column that starts off, even for someone who chose columns before it existed, and sorts empty scenes first.
+  t.ev("prefs.ohide=['time'];view='Outline';uiState.om='table';uiState.og='none';render()"); const heads = () => t.q('.otab thead th').map(x => x.dataset.column); assert.ok(!heads().includes('accomplishments'));
+  const column = () => t.q('.menu-choice').find(b => b.textContent.endsWith('Accomplishments')); column().click(); assert.ok(heads().includes('accomplishments')); assert.equal(t.ev('prefs.oacc'), true); assert.deepEqual(JSON.parse(t.ev('JSON.stringify(prefs.ohide)')), ['time']);
+  assert.ok(t.q('.outline-table-row')[0].textContent.includes('Moves the plot, Develops relationships, Builds the characters')); t.q('th[data-column=accomplishments] .thb')[0].click(); assert.deepEqual(t.q('.outline-table-row').map(r => r.dataset.id), [t.ev('B'), t.ev('A')]);
+  column().click(); assert.ok(!heads().includes('accomplishments'));
+  // The Outline's panel has the same checklist, and exports say nothing of it.
+  t.ev("uiState.om='tree';uiState.osel=B;render()"); assert.equal(t.q('.outline-panel .checklist').length, 1); tick('Raises a question'); assert.equal(on('B').length, 1);
+  assert.ok(!/Raises a question|Moves the plot/.test(t.ev('outlineMarkdown()') + t.ev('markdown()')));
+  // An emptied list stays empty and can be added to again.
+  t.ev("setAccomplishments([]);openRecord(A)"); assert.equal(names().length, 0); press('Edit list\u2026', '.accomplishments button'); press('Add item'); assert.equal(rows().length, 1);
+  // Reopened, the project keeps its list and its ticks.
+  t.ev("setAccomplishments([{id:'plot',name:'Moves the plot'}])"); await t.wait(1500); const again = boot({ files, project: '/home/u/Book' }); await again.ready();
+  assert.equal(again.ev("accomplished(recordsOf('scene').find(s=>s.name==='Harbor')).join()"), 'Moves the plot'); assert.deepEqual([...t.errors, ...again.errors], []);
+});
+// Two or more windows of one Skaldry on the same project.
+async function openWindows(count, files = project(), seed = '') {
+  const app = newApp(), all = [];
+  for (let i = 0; i < count; i++) {
+    const t = boot({ files, project: '/home/u/Book', app, label: 'w' + i }); await t.ready(); all.push(t);
+    if (!i && seed) { t.ev(seed); await t.ev('finishSaving()'); }
+  }
+  return { app, files, all };
+}
+const HARBOR = "window.CH=createRecord('chapter',{name:'Arrival',order:1});window.S=createRecord('scene',{name:'Harbor',parent:CH,order:1,text:'Nora walked to the pier.'});window.S2=createRecord('scene',{name:'Dawn',parent:CH,order:2,text:'Gulls.'});openRecord(S)";
+const fileOf = (files, name) => Object.keys(files).filter(f => f.endsWith(name + '.md') && !f.includes('/.skaldry/'));
+test('windows on one project show each other\'s changes, and one window does all the writing', async () => {
+  const { app, files, all: [a, b, c] } = await openWindows(3, project(), HARBOR), S = a.w.S;
+  for (const t of [b, c]) t.ev("window.wrote=0;for(const k of ['writeTextFile','rename','remove']){const f=__TAURI__.fs[k];__TAURI__.fs[k]=(...x)=>{wrote++;return f(...x)}}");
+  assert.equal(app.keepers['/home/u/Book'], 'w0');
+  b.ev(`openRecord('${S}')`); assert.match(b.q('.prose')[0].textContent, /pier/);
+  // A change in the window that does the writing, then one in each of the others.
+  a.ev("setField(S,'text','Nora ran to the pier.')"); await a.wait(1700);
+  assert.match(b.q('.prose')[0].textContent, /Nora ran/, 'the page on screen follows');
+  b.ev(`setField('${S}','text','Nora ran home.')`); await a.wait(1700);
+  assert.match(a.q('.prose')[0].textContent, /ran home/); assert.equal(c.ev(`records['${S}'].text`), 'Nora ran home.');
+  c.ev(`setField('${S}','status','done')`); await a.wait(1200);
+  assert.match(files[fileOf(files, 'Harbor')[0]], /status: "done"[\s\S]*Nora ran home\./, 'neither change undid the other');
+  // New, renamed, moved and deleted records.
+  const N = b.ev("createRecord('char',{name:'Nora Bell',text:''})"); b.ev(`setField('${a.w.CH}','name','The crossing')`); await a.wait(2000);
+  c.ev(`setField('${S}','text','After the rename.')`); await a.wait(2000);
+  assert.deepEqual(fileOf(files, 'Harbor'), ['/home/u/Book/manuscript/01 The crossing/01 Harbor.md'], 'one file, in the renamed folder');
+  assert.ok(a.ev(`!!records['${N}']`) && c.ev(`!!records['${N}']`)); c.ev(`deleteForever('${N}')`); await a.wait(1200);
+  assert.ok(!a.ev(`records['${N}']`) && !b.ev(`records['${N}']`)); assert.equal(fileOf(files, 'Nora Bell').length, 0);
+  assert.equal(b.w.wrote + c.w.wrote, 0, 'the other windows never touch the files');
+  // Words are counted once, and following along is not an edit.
+  assert.equal(a.ev('hasUnsaved()') || b.ev('hasUnsaved()') || c.ev('hasUnsaved()'), false); assert.deepEqual([...a.errors, ...b.errors, ...c.errors], []);
+});
+test('a window that takes over saving goes on where the last one stopped', async () => {
+  const { app, files, all: [a, b, c] } = await openWindows(3, project(), HARBOR), S = a.w.S;
+  a.ev("setField(S,'text','Last words here.')"); b.ev(`setField('${a.w.S2}','text','Typed as the other closed.')`);
+  assert.equal(await a.ev('__TAURI__.window.getCurrentWindow().close()'), true); await b.wait(1500);
+  assert.notEqual(app.keepers['/home/u/Book'], 'w0'); assert.match(files[fileOf(files, 'Harbor')[0]], /Last words here/); assert.match(files[fileOf(files, 'Dawn')[0]], /as the other closed/);
+  // One that vanishes without a word is replaced as well.
+  const gone = app.keepers['/home/u/Book'] === 'w1' ? b : c, left = gone === b ? c : b; delete app.windows[app.keepers['/home/u/Book']];
+  left.ev(`setField('${S}','text','Still saved.')`); await left.wait(2600);
+  assert.match(files[fileOf(files, 'Harbor')[0]], /Still saved/); assert.equal(left.ev('hasUnsaved()'), false);
+  // Closing them all at once, as Quit does on a Mac, loses nothing.
+  const all = await openWindows(3, project(), HARBOR), id = all.all[0].w.S;
+  all.all[1].ev(`setField('${id}','text','Second window.')`); all.all[2].ev(`setField('${all.all[0].w.S2}','text','Third window.')`); all.all[0].ev("setField(CH,'name','Landfall')");
+  assert.deepEqual(await Promise.all(all.all.map(t => t.ev('__TAURI__.window.getCurrentWindow().close()'))), [true, true, true]);
+  assert.match(all.files['/home/u/Book/manuscript/01 Landfall/01 Harbor.md'], /Second window/); assert.match(all.files['/home/u/Book/manuscript/01 Landfall/02 Dawn.md'], /Third window/);
+});
+test('a window that stops answering is replaced, and an unanswered save is tried again', async () => {
+  const { app, files, all: [a, b] } = await openWindows(2, project(), HARBOR), S = a.w.S;
+  b.ev('window.quick=setInterval;setInterval=(f,ms)=>quick(f,ms===1000?20:ms)'); const heard = app.windows.w0; app.windows.w0 = [];
+  b.ev(`setField('${S}','text','Nobody answers.')`); await b.wait(1800);
+  assert.equal(app.keepers['/home/u/Book'], 'w1'); assert.match(files[fileOf(files, 'Harbor')[0]], /Nobody answers/);
+  // It wakes up, hears the news and saves through its replacement.
+  app.windows.w0 = heard; a.ev('store.keeper=null'); a.ev("setField(S2,'text','Awake again.')"); await b.wait(1500);
+  assert.equal(app.keepers['/home/u/Book'], 'w1'); assert.equal(b.ev(`records['${a.w.S2}'].text`), 'Awake again.');
+});
+test('when two windows change one scene at the same moment, the replaced text is kept as a version', async () => {
+  const { files, all: [a, b] } = await openWindows(2, project(), HARBOR), S = a.w.S;
+  b.ev(`setField('${S}','text','Written in the second window.')`); a.ev("setField(S,'text','Written in the first window.')"); await a.wait(2500);
+  const text = files[fileOf(files, 'Harbor')[0]], kept = Object.keys(files).filter(f => f.includes('/versions/' + S + '/')).map(f => files[f]).filter(v => /another window/.test(v));
+  assert.equal(kept.length, 1); const [now, was] = /first window/.test(text) ? ['first', 'second'] : ['second', 'first'];
+  assert.match(text, new RegExp(now)); assert.match(kept[0], new RegExp(was)); assert.equal(a.ev('records[S].text'), b.ev(`records['${S}'].text`), 'both show the same afterwards');
+});
+test('New window and Open in new window', async () => {
+  const { app, all: [t] } = await openWindows(1, project(), HARBOR), S = t.w.S, at = '&project=%2Fhome%2Fu%2FBook', last = () => app.opened[app.opened.length - 1];
+  const menu = el => { el.dispatchEvent(new t.w.MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 5, clientY: 5 })); return t.q('.ctx button'); };
+  const apart = el => { const b = menu(el).find(x => x.textContent === 'Open in new window'); assert.ok(b, 'no menu on ' + el.outerHTML.slice(0, 80)); b.click(); return last(); };
+  // File > New window opens where you are: the scene on Write, the screen elsewhere.
+  t.key('o', { ctrlKey: true, shiftKey: true }); assert.equal(last(), 'index.html#' + S + at);
+  t.ev("goView('Board')"); t.ev("menus().File.find(x=>x[0]==='New window')[2]()"); assert.equal(last(), 'index.html#view=Board' + at);
+  t.ev("view='Help';render();newWindow()"); assert.equal(last(), 'index.html#view=Help' + at); t.ev("openRecord(S)");
+  assert.equal(t.ev("Object.values(menus()).flat().filter(x=>/new window/i.test(x[0])).length"), 1, 'the menu bar has it once');
+  // Every icon on the rail, the tabs, and the buttons that open a screen.
+  for (const b of t.q('.rail-button:not(.rail-toggle), .wtab, .strip-button, footer .fgoal[data-view]')) assert.equal(apart(b), 'index.html#view=' + encodeURIComponent(b.dataset.view) + at);
+  assert.equal(t.q('.rail-button:not(.rail-toggle)').length, t.ev('PLANNING_VIEWS.length + MEMORY_VIEWS.length + 3')); assert.equal(t.ev('view'), 'Write', 'nothing changed in this window');
+  menu(t.q('.rail-button[data-view=Outline]')[0])[0].click(); assert.equal(t.ev('view'), 'Outline');
+  // Records: rows, cards, and whatever else names one.
+  t.ev("window.N=createRecord('char',{name:'Nora Bell',text:''});setField(S,'cast',[N]);setField(S,'text','[[Nora Bell]] walked.');window.E=createRecord('event',{name:'Storm',start:1,end:1,scenes:[S]});window.T=createRecord('task',{name:'Check tides',col:'todo',text:'See [[Nora Bell]]'});openRecord(S)");
+  assert.equal(apart(t.q('nav [data-id="' + t.w.S2 + '"]')[0]), 'index.html#' + t.w.S2 + at); assert.equal(apart(t.q('.chip .cn')[0]), 'index.html#' + t.w.N + at);
+  assert.equal(apart(t.q('.prose .wl')[0]), 'index.html#' + t.w.N + at, 'a link in the text'); assert.equal(apart(t.q('.breadcrumb')[0]), 'index.html#' + t.w.CH + at);
+  t.ev("goToRecord(records[N])"); assert.equal(apart(t.q('.mention-name')[0]), 'index.html#' + S + at); t.ev("goView('Timeline')"); assert.equal(apart(t.q('.bar')[0]), 'index.html#' + t.w.E + at);
+  t.ev("goView('Tasks')"); assert.equal(apart(t.q('.task-card')[0]), 'index.html#' + t.w.T + at); t.ev("goView('Board')"); assert.equal(apart(t.q('.card')[0]), 'index.html#' + S + at);
+  // Boxes keep the system's own menu, and links lead to a window, not a tab.
+  t.ev('openRecord(S)'); assert.equal(menu(t.q('textarea.title')[0]).length, 0); assert.match(t.q('.prose .wl')[0].title, /in a new window$/); assert.deepEqual([...t.errors], []);
+});
+test('a new window opens the project and place in its address, and is named after it', async () => {
+  const files = { ...project(), ...project('Other') }, app = newApp(), first = boot({ files, project: '/home/u/Book', app, label: 'main' }); await first.ready(); first.ev(HARBOR); await first.ev('finishSaving()');
+  const open = async (hash, label) => { const t = boot({ files, project: '/home/u/Other', app, label, url: 'http://tauri.localhost/index.html#' + hash + '&project=%2Fhome%2Fu%2FBook' }); await t.ready(); return t; };
+  const a = await open(first.w.S, 'w1'), b = await open('view=Idea%20board', 'w2'), c = await open('view=Trash', 'w3'), title = t => t.ev('__TAURI__.window.getCurrentWindow().title');
+  assert.equal(a.ev('store.where()'), '/home/u/Book', 'not the project opened last'); assert.equal(a.ev('uiState.Write'), first.w.S); assert.equal(title(a), 'Harbor \u00b7 Book \u00b7 Skaldry');
+  assert.equal(b.ev('view'), 'Idea board'); assert.equal(title(b), 'Idea board \u00b7 Book \u00b7 Skaldry'); assert.equal(c.ev('view'), 'Trash');
+  a.ev(`rename('${first.w.S}','The harbor')`); assert.equal(title(a), 'The harbor \u00b7 Book \u00b7 Skaldry');
+  // Changing project in one window leaves the others on theirs, and a reload there keeps the new one.
+  a.w.console.error = () => {}; await a.ev("store.openPath('/home/u/Other').then(showProject)").catch(() => {}); assert.equal(a.w.location.hash, ''); assert.equal(a.w.localStorage.getItem('skaldry-project'), '/home/u/Other'); assert.equal(b.ev('store.where()'), '/home/u/Book');
+});
+test('a setting changed in one window keeps the ones changed in another', async () => {
+  const { all: [t] } = await openWindows(1);
+  t.ev("setPref('size',14);localStorage.setItem('skaldry-prefs',JSON.stringify({...prefs,font:'georgia',rcol:true}));setPref('width',72)");
+  assert.deepEqual(JSON.parse(t.ev("(p=>JSON.stringify([p.size,p.font,p.width]))(JSON.parse(localStorage.getItem('skaldry-prefs')))")), [14, 'georgia', 72]);
+  t.ev("setPref('rcol',false);localStorage.setItem('skaldry-prefs',JSON.stringify({...prefs,font:'garamond',rcol:true}));dispatchEvent(new StorageEvent('storage',{key:'skaldry-prefs',newValue:'x'}))");
+  assert.equal(t.ev('prefs.font'), 'garamond'); assert.equal(t.ev('prefs.rcol'), false, 'each window keeps its own layout');
+  t.ev("localStorage.setItem('skaldry-skin','dark');dispatchEvent(new StorageEvent('storage',{key:'skaldry-skin',newValue:'dark'}))"); assert.equal(t.w.document.documentElement.dataset.theme, 'dark');
+});
+// A scene per text, in one chapter.
+const scenesOf = (t, ...texts) => t.ev(`window.CH=createRecord('chapter',{name:'Arrival'});createRecord('char',{name:'Nora Bell',text:''});createRecord('char',{name:'Tomas Reed',text:''});window.SC=${JSON.stringify(texts)}.map((text,i)=>createRecord('scene',{parent:CH,name:'Scene '+(i+1),order:i+1,text,cast:[]}))`);
+test('Polish finds words repeated close together (#41)', async () => {
+  const t = boot({ files: project(), project: '/home/u/Book' }); await t.ready();
+  const found = (text, within = 20) => { scenesOf(t, text); return JSON.parse(t.ev(`JSON.stringify(repeatedWords([records[SC[0]]],${within}).map(p=>[p.word,p.times,p.marks.map(([a,n])=>p.passage.substr(a,n)).join('+')]))`)); };
+  assert.deepEqual(found('She closed the door. The door was cold.'), [['door', 2, 'door+door']]);
+  assert.deepEqual(found('He walks to the pier. Walking helped. The walk was long.'), [['walks', 3, 'walks+Walking+walk']], 'forms of one word');
+  assert.deepEqual(found('Nora ran. Then Nora\u2019s boat left without her, and Nora knew.'), [], 'names and small words are left out');
+  assert.deepEqual(found('He asked Marlow about it, and Marlow shrugged.'), [], 'so are names with no entry');
+  const far = 'The lantern hung there. ' + 'It was and it is so to the one of us. '.repeat(3) + 'A lantern.';
+  assert.deepEqual(found(far, 20), []); assert.equal(found(far, 50).length, 1);
+  assert.deepEqual(found('A door. A door. ' + 'It was and it is so to the one of us. '.repeat(3) + 'A door. A door.').map(x => x[1]), [2, 2], 'two runs apart are two finds');
+  assert.deepEqual(found('The *old* gate and the **old** wall.'), [['old', 2, 'old+old']], 'formatting is no part of the text');
+  assert.deepEqual(found('Cafe\u0301 lights. The caf\u00e9 closed.'), [['caf\u00e9', 2, 'Caf\u00e9+caf\u00e9']]);
+  assert.deepEqual(t.errors, []);
+});
+test('Polish finds phrases used across the book, and filler words (#41)', async () => {
+  const t = boot({ files: project(), project: '/home/u/Book' }); await t.ready();
+  const found = (least, ...texts) => { scenesOf(t, ...texts); return JSON.parse(t.ev(`JSON.stringify(repeatedPhrases(SC.map(id=>records[id]),${least}).map(p=>[p.phrase,p.places.length,new Set(p.places.map(x=>x.sid)).size]))`)); };
+  assert.deepEqual(found(3, 'He shook his head. For a moment, rain.', 'She waited for a moment. Tomas shook his head.', 'For a moment it held. Nora shook his head for him.'), [['shook his head', 3, 3], ['for a moment', 3, 3]]);
+  assert.deepEqual(found(3, 'In the room. In the room. In the room.'), [], 'plain directions are left out');
+  assert.deepEqual(found(3, 'Nora Bell ran. Nora Bell sat. Nora Bell slept.'), [], 'names too');
+  assert.deepEqual(found(3, 'It was just rain. He just left. Just go. She was sort of cold, sort of wet and sort of done.'), [['sort of', 3, 1], ['just', 3, 1]]);
+  assert.deepEqual(found(2, 'The grey light came in. The grey light went out.').length, 1, 'a phrase inside a longer one is told once');
+  assert.deepEqual(found(2, 'He looked at the. Old boat sank. He looked at the. Old boat sank.').some(x => /the old/.test(x[0])), false, 'nothing runs over the end of a sentence');
+  assert.deepEqual(t.errors, []);
+});
+test('Polish checks dialogue tags in curly, straight and single quotes (#41)', async () => {
+  const t = boot({ files: project(), project: '/home/u/Book' }); await t.ready();
+  const look = text => { scenesOf(t, text); return JSON.parse(t.ev("(d=>JSON.stringify({tags:d.tags,plain:d.plain,...Object.fromEntries(['join','action','adverb','verb'].map(k=>[k,d[k].map(p=>p.marks.map(([a,n])=>p.passage.substr(a,n)).join('+'))]))}))(dialogueTags([records[SC[0]]]))")); };
+  const kinds = text => { const d = look(text); return ['join', 'action', 'adverb', 'verb'].filter(k => d[k].length).join() + ' ' + d.tags + '/' + d.plain; };
+  for (const [open, close] of ['\u201c\u201d', '""', '\u2018\u2019', "''"]) {
+    const q = line => open + line + close;
+    assert.equal(kinds(q('I know,') + ' she said.'), ' 1/1', 'nothing wrong: ' + q('I know,'));
+    assert.equal(kinds(q('I know.') + ' she said.'), 'join 1/1'); assert.equal(kinds(q('I know,') + ' She said.'), 'join 1/1');
+    assert.equal(kinds(q('I know?') + ' he asked.'), ' 1/1'); assert.equal(kinds(q('I know,') + ' said Nora softly.'), 'adverb 1/1');
+    assert.equal(kinds(q('I know,') + ' Tomas smiled.'), 'action 0/0'); assert.equal(kinds(q('I know!') + ' Tomas shouted.'), 'verb 1/0');
+  }
+  assert.equal(kinds('\u201cI know\u201d she said.'), 'join 1/1', 'no comma at all');
+  // Sentences that only look like tags.
+  for (const line of ['\u201cI know.\u201d She said nothing.', '\u201cI know.\u201d Tomas smiled.', '\u201cI know.\u201d She called the harbor office.', 'The \u201cold keeper\u201d said it was late.', '\u201cI know!\u201d He looked away.', 'It was the Reeds\u2019 boat, he said.', '\u201cI know,\u201d'])
+    assert.equal(kinds(line), ' 0/0', line);
+  assert.equal(kinds('\u201cI know,\u201d Mr. Reed said.'), ' 1/1'); assert.equal(kinds('\u201cI know,\u201d the old man whispered.'), 'verb 1/0'); assert.equal(kinds('Nora said quietly, \u201cGo home.\u201d'), 'adverb 1/1');
+  assert.deepEqual(look('\u201cGo,\u201d he quickly said. \u201cNow.\u201d').adverb, ['quickly said']);
+  assert.deepEqual(t.errors, []);
+});
+test('the Polish screen opens finds in the scene, steps through them and remembers what is ignored (#41)', async () => {
+  const files = project(), t = boot({ files, project: '/home/u/Book' }); await t.ready();
+  scenesOf(t, 'She closed the door. The door was cold.\n\nA gull cried. Another gull answered.', 'The rope held. The rope creaked.\n\n\u201cPull,\u201d Tomas whispered.');
+  const before = t.ev("JSON.stringify(SC.map(id=>records[id].text))"), press = (label, sel = 'button') => t.q(sel).find(b => b.textContent === label || b.title === label).click();
+  const rows = () => t.q('.polish-place').map(b => [...b.querySelectorAll('strong')].map(x => x.textContent).join('+')), bar = () => t.q('.polish-bar').map(b => b.querySelector('.write-bar-text').textContent + ' ' + b.querySelector('small').textContent).join();
+  t.ev('openRecord(SC[1])'); t.key('F7'); assert.equal(t.ev('view'), 'Polish');
+  assert.deepEqual(rows(), ['door+door', 'gull+gull', 'rope+rope']); assert.equal(t.q('.strip-end')[0].textContent, '3 repeats'); assert.deepEqual(t.q('.polish-scene').map(x => x.firstChild.data), ['Scene 1', 'Scene 2']);
+  // Up and Down move through them. A click opens one, with the cursor after it and nothing selected.
+  t.key('ArrowDown'); t.key('ArrowDown'); assert.equal(t.w.document.activeElement, t.q('.polish-place')[1]);
+  t.q('.polish-place')[0].click(); assert.equal(t.ev('view+uiState.Write'), 'Write' + t.ev('SC[0]')); assert.equal(bar(), 'door, twice in 3 words 1 of 3'); assert.ok(t.ev('getSelection().rangeCount && isWriting(document.activeElement)'));
+  t.key('F3'); assert.equal(bar(), 'gull, twice in 4 words 2 of 3'); t.key('F3'); assert.equal(t.ev('uiState.Write'), t.ev('SC[1]')); t.key('F3', { shiftKey: true }); t.key('F3', { shiftKey: true }); assert.equal(bar(), 'door, twice in 3 words 1 of 3');
+  // One that has been fixed is passed over.
+  t.ev("setField(SC[0],'text',records[SC[0]].text.replace('Another gull','Another'));render()"); t.key('F3'); assert.equal(bar(), 'rope, twice in 4 words 3 of 3');
+  press('\u2039 Polish'); assert.deepEqual(rows(), ['door+door', 'rope+rope']);
+  // Ignored: here, everywhere, and back again.
+  press('Ignore', '.polish-actions button'); assert.deepEqual(rows(), ['rope+rope']); press('Undo', '.toast button'); assert.equal(rows().length, 2);
+  press('Ignore', '.polish-actions button'); press('Ignore all', '.polish-actions button'); assert.equal(rows().length, 0); assert.match(t.q('.polish-page')[0].textContent, /No word comes back within 20 words/);
+  await t.ev('finishSaving()'); assert.equal(JSON.parse(files['/home/u/Book/skaldry.json']).items.project.polishIgnored.length, 2);
+  const again = boot({ files, project: '/home/u/Book' }); await again.ready(); again.ev('openPolish()'); assert.equal(again.q('.polish-place').length, 0); assert.match(again.q('.polish-fold > summary')[0].textContent, /Ignored2/);
+  t.q('.polish-fold')[0].open = true; t.q('.polish-fold')[0].dispatchEvent(new t.w.Event('toggle')); t.q('.polish-fold .polish-row button')[1].click(); assert.deepEqual(rows(), ['rope+rope']);
+  // An ignored passage that is rewritten is checked again.
+  t.ev("setField(SC[0],'text',records[SC[0]].text.replace('was cold','was very cold'));render()"); assert.deepEqual(rows(), ['door+door', 'rope+rope']);
+  // The other tabs, and the bar's own Ignore.
+  press('Dialogue tags', '.seg button'); assert.equal(t.q('.strip-end')[0].textContent, '1 tag, 0 with said or asked'); t.q('.polish-fold')[0].open = true; t.q('.polish-fold')[0].dispatchEvent(new t.w.Event('toggle')); t.q('.polish-place')[0].click(); assert.equal(bar(), 'whispered 1 of 1');
+  press('Ignore', '.polish-bar button'); assert.equal(t.q('.polish-bar').length, 0); t.key('F7'); assert.match(t.q('.polish-page')[0].textContent, /Every tag is a plain/);
+  press('Overused phrases', '.seg button'); assert.match(t.q('.polish-page')[0].textContent, /No phrase is used 5 times/); t.key('Escape'); assert.equal(t.ev('view'), 'Write');
+  t.ev("setField(SC[0],'text','She closed the door. The door was cold.\\n\\nA gull cried. Another gull answered.')"); assert.equal(t.ev("JSON.stringify(SC.map(id=>records[id].text))"), before, 'the scenes are as they were written');
+  assert.deepEqual([...t.errors, ...again.errors], []);
+});
+test('the Polish button in Write opens the chapter you are in (#41)', async () => {
+  const t = boot({ files: project(), project: '/home/u/Book' }); await t.ready();
+  scenesOf(t, 'The bell rang.');
+  t.ev("window.C2=createRecord('chapter',{name:'Low tide',order:9});window.A=createRecord('scene',{name:'A',parent:C2,text:'The rope held. The rope creaked.'});window.L=createRecord('scene',{name:'Loose',text:'x'});openRecord(A)");
+  const button = () => t.q('.tabstrip .polish-button'); assert.equal(button().length, 1); button()[0].click();
+  assert.equal(t.ev("view+polishState().chapter"), 'Polish' + t.w.C2); assert.equal(t.q('.polish-place').length, 1);
+  // The chapter's own page counts too. A scene with no chapter gives the whole book, and F7 keeps what was chosen.
+  t.ev('openRecord(CH)'); button()[0].click(); assert.equal(t.ev('polishState().chapter'), t.w.CH); t.key('Escape'); t.key('F7'); assert.equal(t.ev('polishState().chapter'), t.w.CH);
+  t.ev('openRecord(L)'); assert.match(button()[0].title, /whole book/); button()[0].click(); assert.equal(t.ev('polishState().chapter'), '');
+  t.ev("goView('Free write')"); assert.equal(button().length, 0); assert.deepEqual([...t.errors], []);
+});
+test('Polish finds names and words spelled two ways (#41)', async () => {
+  const t = boot({ files: project(), project: '/home/u/Book' }); await t.ready();
+  t.ev("createRecord('char',{name:'Tomas Reed'});createRecord('char',{name:'Mara Venn'});createRecord('char',{name:'Mary Oake'})");
+  scenesOf(t, 'Then Thomas waved. Tomas saw Mara and Mary. The gray sea met the gray sky by lamplight. She travelled towards the harbour.\n\nHe asked Katrin, and Katrin asked Katrin.',
+    'Thomas\u2019s coat was grey. They read by lamp-light and lamp light. She traveled toward the harbour. He filed it and filled it. It may be, maybe. Any one of them, anyone. He met Katrina and the Reeds. Read this. He sat in a caf\u00e9, a cafe. We will re-sign or resign.');
+  const show = "JSON.stringify(Object.fromEntries(Object.entries(spelledTwoWays(SC.map(i=>records[i]))).map(([k,l])=>[k,l.map(x=>x.name.join('+')+' '+x.times+' > '+x.right+' '+x.rightTimes+(x.codex?' codex':''))])))";
+  assert.deepEqual(JSON.parse(t.ev(show)), {
+    names: ['Katrina 1 > Katrin 3', 'Thomas 2 > Tomas 1 codex'],
+    words: ['caf\u00e9+cafe 1,1 > null 1', 'grey 1 > gray 2', 'towards+toward 1,1 > null 1', 'travelled+traveled 1,1 > null 1'],
+    joined: ['lamplight+lamp-light+lamp light 1,1,1 > null 1']
+  });
+  // An alias says both are right. Ignore covers the pair, and a chapter lists its own while the book is compared.
+  t.ev("setField(recordsOf('char').find(x=>x.name==='Tomas Reed').id,'aliases',['Thomas']);polishState().tab='spelling';openPolish()"); assert.equal(t.q('.strip-end')[0].textContent, '6 words to check');
+  const names = () => t.q('.polish-fold > summary .polish-name').map(x => x.textContent); assert.ok(names().includes('\u201cgrey\u201d'));
+  const fold = t.q('.polish-fold').find(f => /grey/.test(f.textContent)); assert.match(fold.textContent, /once \u00b7 \u201cgray\u201d twice/); fold.open = true; fold.dispatchEvent(new t.w.Event('toggle')); fold.querySelector('.polish-place').click();
+  assert.equal(t.ev('uiState.Write'), t.ev('SC[1]')); assert.equal(t.q('.polish-bar .write-bar-text')[0].textContent, '\u201cgrey\u201d here, \u201cgray\u201d elsewhere'); t.key('F7');
+  t.q('.polish-fold').find(f => /grey/.test(f.textContent)).querySelector('summary button').click(); assert.ok(!names().includes('\u201cgrey\u201d')); assert.deepEqual([...t.errors], []);
+});
+test('Polish finds loose ends (#41)', async () => {
+  const t = boot({ files: project(), project: '/home/u/Book' }); await t.ready();
+  scenesOf(t, '\u201cI know, she said.\n\nHe left. \u201cThis goes on.\n\n\u201cAnd on,\u201d he said.\n\nIt was late,\u201d she said. He was 6\'2" tall. TK the  name.  Then [describe the pier] and ?? too. What?? She said [sic] once.',
+    '"Fine," he said. "Go. "Now," she said. \u201cIt\u2019s late.\u201d It\u2019s done. It\u2019s over.');
+  t.ev("window.E=createRecord('scene',{name:'Unwritten',parent:records[SC[0]].parent,text:''});setField(SC[1],'comments',[{id:'c1',text:'x'},{id:'c2',text:'y',done:true}]);setField(SC[1],'revisit',[{id:'v1',note:''}]);window.F=looseEnds(bookScenes().filter(s=>SC.includes(s.id)))");
+  const marked = k => JSON.parse(t.ev(`JSON.stringify(F.${k}.map(p=>p.marks.map(([a,l])=>p.passage.slice(a,a+l)).join('|')))`));
+  assert.deepEqual(marked('quotes'), ['\u201cI', 'late,\u201d', '"Go.']); assert.deepEqual(marked('notes'), ['TK', '[describe the pier]', '??']);
+  assert.equal(t.ev("F.spaces.map(g=>g.all+' '+g.places.length).join()"), 'spaces between 1,spaces after 1'); assert.equal(t.ev("F.mixed.map(g=>g.all).join()"), 'straightQuotes,straightApostrophes');
+  t.ev("polishState().tab='loose';openPolish()"); const page = t.q('.polish-page')[0].textContent; assert.match(page, /Empty scenes/); assert.match(page, /1 comment, 1 flag/);
+  t.q('.polish-place').find(b => b.dataset.open === t.w.E).click(); assert.equal(t.ev('view+uiState.Write'), 'Write' + t.w.E);
+  // Text with nothing left over says so.
+  t.ev("records[E].trashed=true;setField(SC[0],'text','\u201cYes,\u201d he said.');setField(SC[1],'text','The end.');setField(SC[1],'comments',[]);setField(SC[1],'revisit',[]);bookScenes().filter(s=>!SC.includes(s.id)).forEach(s=>setField(s.id,'text','Quiet.'));openPolish()");
+  assert.match(t.q('.polish-page')[0].textContent, /No loose ends/); assert.deepEqual([...t.errors], []);
+});
+// Stands in for the computer's voices. `finish` ends the sentence being read.
+const VOICE = `window.said=[];window.now=null;const V=(name,lang,localService,d)=>({name,lang,localService,default:!!d});
+  window.SpeechSynthesisUtterance=function(text){this.text=text};window.VOICES=[V('Jenny Online (Natural)','en-US',false,true),V('Hedda','de-DE',true),V('Microsoft David - English (United States)','en-US',true),V(undefined,'en-US',true)];
+  window.speechSynthesis={getVoices:()=>VOICES,addEventListener(n,f){setTimeout(f)},cancel(){const u=now;now=null;if(u&&u.onerror)u.onerror({error:'canceled'})},speak(u){now=u;said.push(u.text)}};window.finish=()=>{const u=now;now=null;u.onend({})}`;
+async function speaking(files = project()) {
+  const t = boot({ files, project: '/home/u/Book', before: w => w.eval(VOICE) }); await t.ready(); return t;
+}
+test('Read aloud reads from the cursor, sentence by sentence, on into the next scene (#41)', async () => {
+  const t = await speaking(), L = () => t.key('l', { ctrlKey: true, shiftKey: true }), said = () => JSON.parse(t.ev('JSON.stringify(said)')), at = (line, from, to = from) => t.ev(`(ed=>{ed.focus();selectRange(...pointAt(ed,{line:${line},at:${from}}),...pointAt(ed,{line:${line},at:${to}}))})(document.querySelector('.prose[data-sid]'))`);
+  scenesOf(t, 'One came in. Two sat down.\n\n\\* \\* \\*\n\nThree *left* early.', 'Four stayed.'); t.ev('openRecord(SC[0])'); at(0, 14);
+  L(); await t.wait(20); assert.deepEqual(said(), ['Two sat down.']); assert.equal(t.ev('now.voice.name'), 'Microsoft David - English (United States)', 'never a voice that works over the internet');
+  assert.deepEqual(t.q('.read-bar select')[1].textContent, 'David - English (United States)Hedda (de-DE)');
+  t.ev('finish()'); assert.deepEqual(said().slice(1), ['Three left early.'], 'a scene break has nothing to say');
+  t.ev('finish()'); assert.equal(t.ev('uiState.Write'), t.ev('SC[1]')); await t.wait(700); assert.equal(said().pop(), 'Four stayed.'); t.ev('finish()'); assert.equal(t.ev('reading.playing'), false); assert.match(t.q('.toast')[0].textContent, /last scene/);
+  t.key('Escape'); assert.equal(t.q('.read-bar').length, 0); assert.equal(t.ev('reading'), null);
+  // Only what is selected. The buttons, pausing, typing and going on from a new place.
+  t.ev('said.length=0;openRecord(SC[0])'); at(0, 4, 17); L(); await t.wait(20); assert.deepEqual(said(), ['came in.']); t.ev('finish()'); assert.equal(said()[1], 'Two '); t.ev('finish()'); assert.equal(t.ev('reading.playing'), false); t.key('Escape');
+  t.ev('said.length=0'); at(0, 0); L(); await t.wait(20); t.q('.read-bar [title="Next sentence"]')[0].click(); await t.wait(120); assert.equal(said().pop(), 'Two sat down.');
+  t.q('.read-bar [title=Pause]')[0].click(); assert.equal(t.ev('now'), null); const n = said().length; t.q('.read-bar [title=Play]')[0].click(); assert.deepEqual(said().slice(n), ['Two sat down.'], 'the sentence starts again');
+  t.ev("document.querySelector('.prose[data-sid]').dispatchEvent(new InputEvent('input',{bubbles:true,inputType:'insertText',data:'x'}))"); assert.equal(t.ev('reading.playing'), false, 'typing pauses it');
+  at(2, 3); L(); assert.equal(said().pop(), 'Three left early.', 'on from where the cursor went');
+  // A new speed starts the sentence again, and both choices are kept.
+  const [speed, voice] = t.q('.read-bar select'); speed.value = '1.5'; speed.onchange({ target: speed }); await t.wait(120); assert.equal(t.ev('now.rate'), 1.5); voice.value = 'Hedda|de-DE'; voice.onchange({ target: voice }); await t.wait(120); assert.equal(t.ev('now.voice.name'), 'Hedda'); assert.equal(t.ev("JSON.parse(localStorage.getItem('skaldry-prefs')).rav.name"), 'Hedda');
+  // Leaving the page stops it.
+  t.ev("goView('Board')"); assert.equal(t.ev('reading'), null); assert.equal(t.ev('now'), null);
+  assert.equal(t.ev("JSON.stringify(SC.map(id=>records[id].text))"), JSON.stringify(['One came in. Two sat down.\n\n\\* \\* \\*\n\nThree *left* early.', 'Four stayed.'])); assert.deepEqual(t.errors, []);
+});
+test('Read aloud says so when there is no voice, and with the cursor at the end reads the scene from the top (#41)', async () => {
+  const none = boot({ files: project(), project: '/home/u/Book' }); await none.ready(); scenesOf(none, 'One came in.'); none.ev('openRecord(SC[0]);readAloud()'); await none.wait(20); assert.match(none.q('.toast')[0].textContent, /available on this system/); assert.equal(none.q('.read-bar').length, 0);
+  const t = await speaking(); scenesOf(t, 'One came in. Two sat down.'); t.ev("openRecord(SC[0]);(ed=>{ed.focus();selectRange(...pointAt(ed,{line:0,at:99}))})(document.querySelector('.prose[data-sid]'));readAloud()"); await t.wait(20); assert.equal(t.ev('said[0]'), 'One came in.'); t.key('Escape');
+  t.ev("VOICES=[]"); t.ev('readAloud()'); await t.wait(20); assert.match(t.q('.toast')[0].textContent, /No voice found/); assert.deepEqual([...none.errors, ...t.errors], []);
 });
 (async () => {
   let failed = 0;

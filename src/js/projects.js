@@ -1,10 +1,16 @@
 // Opening, creating and switching projects.
 'use strict';
 
+// Shows the project just chosen, in this window. The address may still name the one before.
+async function showProject() {
+  if (ready && (await finishSaving().catch(() => false))) await leaveProject();
+  history.replaceState(null, '', location.pathname);
+  location.reload();
+}
 async function openProject() {
   closeDialog();
   try {
-    if (await store.pickProject(newProjectItems())) location.reload();
+    if (await store.pickProject(newProjectItems())) await showProject();
   } catch (e) {
     toast('Could not open that folder: ' + (e.message || e));
   }
@@ -39,7 +45,7 @@ function newProject() {
           if (!n) return inp.focus();
           closeDialog();
           try {
-            if (await store.createProject(n, newProjectItems())) location.reload();
+            if (await store.createProject(n, newProjectItems())) await showProject();
           } catch (e) {
             toast('Could not create the project: ' + (e.message || e));
           }
@@ -72,7 +78,7 @@ function switchProject() {
                     return;
                   }
                   closeDialog();
-                  if (await store.openPath(r.path)) location.reload();
+                  if (await store.openPath(r.path)) await showProject();
                   else toast('That folder is no longer a Skaldry project');
                 }
               },
@@ -93,6 +99,8 @@ function switchProject() {
       {
         className: 'dact'
       },
+      makeButton('Cancel', closeDialog),
+      ' ',
       makeButton('Open another folder\u2026', openProject),
       ' ',
       makeButton('New project\u2026', newProject, 'on')
@@ -117,7 +125,7 @@ function openedLabel(t) {
 function showStart(msg) {
   const rec = store.recent ? store.recent() : [],
     open = async r => {
-      if (await store.openPath(r.path)) location.reload();
+      if (await store.openPath(r.path)) await showProject();
       else toast('That folder is no longer a Skaldry project');
     },
     version = h('p', { className: 'start-version num' });

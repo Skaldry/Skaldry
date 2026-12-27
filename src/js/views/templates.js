@@ -156,7 +156,6 @@ function templatesView(main) {
     page = h('div', {
       className: 'page'
     });
-  main.append(h('section', {}, page));
   const ed = h('div', {
     className: 'prose doc',
     contentEditable: 'true',
@@ -184,16 +183,8 @@ function templatesView(main) {
     e.preventDefault();
     pasteInto(ed, '', passage);
   };
-  const typeName = LABEL;
-  page.append(
-    h(
-      'p',
-      {},
-      'Every new entry of this type starts as a copy of this document, and each category can have its own template. Edits apply to entries you create in this project from now on.'
-    ),
-    h(
-      'div',
-      { className: 'view-toolbar', role: 'toolbar', 'aria-label': 'Templates' },
+  const typeName = LABEL,
+    bar = screenBar(
       toolbarMenu(
         'template-type',
         'Template for: ' + TEMPLATE_TYPES.find(([k]) => k === t)[1],
@@ -206,6 +197,13 @@ function templatesView(main) {
           ])
         : null,
       forNew.keep
+    );
+  drawScreen(main, bar, page);
+  page.append(
+    h(
+      'p',
+      {},
+      'Every new entry of this type starts as a copy of this document, and each category can have its own template. Edits apply to entries you create in this project from now on.'
     ),
     forNew.note,
     h(

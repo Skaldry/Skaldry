@@ -31,12 +31,12 @@ It runs on Windows, macOS and Linux, works entirely offline, and has no accounts
 - Format with bold, italic, underline, strikethrough, headings, alignment and lists. Select text to get a small formatting toolbar, right-click it for headings and body text, or turn on the full toolbar from the View menu. Markdown such as `## ` and `**bold**` works as you type.
 - Turn on a first line indent (Format > First line indent) and each new paragraph is set in as you write. The opening of a scene stays flush left, as in a printed book, unless you choose to indent it too (Settings > Writing).
 - Give scenes a status (Draft, In revision or Final) and set word targets for scenes and chapters from their ⋯ menu.
-- Leave comments on passages. Hover a highlighted passage to read its comment. Comments never appear in exports.
+- Leave comments on passages in scenes and research documents. Hover a highlighted passage to read its comment. Comments never appear in exports.
 - **Revisit flags:** flag a passage (Ctrl+Shift+R, or Revisit on the selection toolbar), a scene or a chapter to come back to, with an optional note. Revisit, beside the Write and Free write tabs, lists every open flag in book order, with resolved ones under their own tab.
 - **Tasks:** a to-do list for everything around the writing, as a board or a table. Columns start as To do, In progress and Done and can be renamed, reordered, added or deleted. Each task has a title, priority, due date and notes with @ links, and entries list the tasks that link to them.
 - Ctrl+N (File > New) makes a new scene, or on a Codex screen, the Timeline, Tasks or the idea board, a new entry, event, task or note. Anything new opens with its name selected, ready to type.
 - Find and replace within a page, and search the whole project.
-- The reference panel (View > Reference panel) keeps a second record beside the one you are writing, and you can open any record in its own window for a second monitor.
+- The reference panel (View > Reference panel) keeps a second record beside the one you are writing, and any record or screen can have a window of its own, for a second monitor. Right-click it and choose Open in new window, or use File > New window. The windows stay in step as you write.
 - Add footnotes with Edit > Insert footnote (Ctrl+Shift+F). They export as real footnotes in Word.
 - Focus mode hides everything but the page.
 - Every scene keeps its last 30 versions, and deleted items wait in the Trash until you empty it.
@@ -45,6 +45,7 @@ It runs on Windows, macOS and Linux, works entirely offline, and has no accounts
 
 - **Board:** scenes as cards in columns, grouped by chapter, plot, character or location. Drag cards to move them.
 - **Purpose:** a note under each scene's summary for what the scene has to do. It shows on the Board, in the Outline and, if you tick it, in an exported outline.
+- **Accomplishments:** a checklist on each scene of what it does for the book, such as advancing the plot or building the characters. Change the list to suit your project, and show it as a column in the Outline to find scenes with nothing ticked.
 - **Plot grid:** plots as rows and scenes as columns, in manuscript order or story order. Click a cell to add or remove a plot from a scene.
 - **Filters:** show only the scenes with certain characters, plots or locations.
 - **Outline:** a table of every scene, grouped by chapter, point of view, status, location or plot, sortable by any column, with columns you can choose and drag to size. A tree view is also available.
@@ -70,7 +71,7 @@ Every entry lists its **mentions**: the entries that name it, the ones it names,
 
 The **mind map** draws the whole Codex: entries as circles colored by type, with lines between the ones that name each other, sit inside one another or, if you like, share scenes. It opens with everything in view, and clicking an entry shows what it is connected to and the sentences behind it. Double-click one to edit it beside the map, or add a new one there. Every entry and event also has an Open in Mind Map button. The map arranges itself; Edit layout lets you move entries where you want them, and Reset goes back.
 
-**Research** keeps PDFs, images, audio, video and web links with your book, each with its own notes, and any of them can sit beside your writing in the reference panel.
+**Research** keeps documents you write yourself, PDFs, images, audio, video and web links with your book. A document starts as a blank page; files and links each have a page for notes. Any of them can sit beside your writing in the reference panel.
 
 Type `@` while writing, or in a comment, task or event's notes, to link a name to its Codex entry. Typing `@` right in front of a name that is already there links it, and Ctrl+Z turns a link back into what you typed. In a title, `@` fills in a name as plain text. A name generator (Edit > Name generator) suggests character names by origin (English, Celtic, Germanic, Norse, Slavic, Mediterranean, East Asian or invented), or from one culture within an origin, such as Irish, Old Norse or Japanese. Organize entries into categories with the button at the top of each sidebar, and add folders inside a category; deleting either one asks whether to keep, move or trash its entries. Characters start with Main, Secondary and Supporting Characters categories. Give each category its own template, choose which templates new projects start with, and add custom fields (text, numbers, yes or no, or a choice from a list) to any kind of record.
 
@@ -80,6 +81,11 @@ Type `@` while writing, or in a comment, task or event's notes, to link a name t
 
 - **Acts:** group chapters into acts. Turn this on at any time; your chapters go into Act 1 and nothing moves.
 - **Series:** grow a standalone into a series without losing work. Everything written so far becomes Book 1, and the Codex and timeline are shared across every book.
+
+### Polishing
+
+- **Polish** (Edit > Polish, or F7) checks the whole book or one chapter for words repeated close together, phrases and filler words you lean on, filter words such as saw and felt, and dialogue tags that need a look: punctuation, actions used as tags, adverbs, and verbs other than said and asked. Consistency finds names and words spelled two ways, and Loose ends finds quotes that never close, mixed quotation marks, extra spaces, notes to yourself, empty scenes and open comments and flags. The Polish button above the page in Write opens it on the chapter you are in. Click a find to open its scene there and step on to the next. Ignore the ones you meant, and Skaldry remembers. The checks are for English.
+- **Read aloud** (Edit > Read aloud, or Ctrl+Shift+L) reads from the cursor and marks its place in the text, with a choice of speed and voice. It uses only the voices installed on your computer, so your text stays there. On Linux it depends on the system's web view and may not be available.
 
 ### Finishing
 
@@ -154,6 +160,8 @@ On macOS, use Cmd in place of Ctrl.
 | Ctrl+F | Find on this page |
 | F3 or Ctrl+G, Shift+F3 | Next match, previous match |
 | Ctrl+H | Find and replace (Option+Cmd+F on a Mac) |
+| F7 | Polish: repeated words, overused phrases, dialogue tags, consistency and loose ends; F3 and Shift+F3 step through what it found |
+| Ctrl+Shift+L | Read aloud from the cursor, or pause |
 | Ctrl+K | Search the whole project |
 | Ctrl+B, Ctrl+I, Ctrl+U | Bold, italic, underline |
 | Ctrl+Z, Ctrl+Y | Undo, redo |
@@ -163,7 +171,7 @@ On macOS, use Cmd in place of Ctrl.
 | Ctrl+P | Page view, for printing |
 | Ctrl+S | Save now |
 | Ctrl+[ and Ctrl+] | Hide or show the sidebars |
-| Ctrl+Shift+O | Open in a new window |
+| Ctrl+Shift+O | New window |
 | Ctrl+Shift+F | Insert a footnote |
 | Ctrl+Shift+M | Comment on the selected text |
 | Ctrl+Shift+R | Flag the selected text to revisit |
@@ -185,7 +193,7 @@ On macOS, use Cmd in place of Ctrl.
 | F10 | Open the File menu, then use the arrow keys |
 | Alt | Go to the menu bar, then use the arrow keys or an underlined letter (not on a Mac) |
 | Alt+F, Alt+E, Alt+V, Alt+O, Alt+H | Open the File, Edit, View, Format or Help menu (Windows and Linux) |
-| Esc | Close a menu or window, or leave focus mode |
+| Esc | Close a menu or window, leave focus mode, or go back from a screen such as Help |
 
 While a window such as Settings is open, shortcuts that make something or go somewhere wait until you close it. The full list is in **Help > Keyboard shortcuts**.
 

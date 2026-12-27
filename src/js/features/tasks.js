@@ -169,7 +169,7 @@ function taskMeta(t) {
     scene = taskScene(t);
   bits.push(
     scene
-      ? h('button', { className: 'linkish task-scene', onclick: () => openRecord(scene.id) }, scene.name)
+      ? h('button', { className: 'linkish task-scene', 'data-open': scene.id, onclick: () => openRecord(scene.id) }, scene.name)
       : h('span', { className: 'task-scene' }, 'Whole book')
   );
   if (t.pri === 'high') bits.push(h('span', { className: 'task-pri high' }, 'High'));
@@ -241,6 +241,7 @@ function taskCardMenu(t, e) {
     };
   textMenu(e, [
     ['Open', () => openTask(t.id)],
+    ['Open in new window', () => openInNewWindow(t)],
     '-',
     ['Move up', () => moveTaskBy(t.id, nudgeTask, -1), 'Ctrl+\u2191', i <= 0],
     ['Move down', () => moveTaskBy(t.id, nudgeTask, 1), 'Ctrl+\u2193', i >= list.length - 1],
@@ -431,7 +432,7 @@ function taskSheet(t) {
             h('small', { className: 'muted' }, 'Links to '),
             ...names.map(n => {
               const x = entries().find(e => e.name.toLowerCase() === n.toLowerCase());
-              return x ? makeButton(x.name, () => ((uiState.task = null), goToRecord(x))) : h('span', { className: 'muted' }, n);
+              return x ? opensRecord(x.id, makeButton(x.name, () => ((uiState.task = null), goToRecord(x)))) : h('span', { className: 'muted' }, n);
             })
           ]
         : [])
@@ -463,11 +464,11 @@ function taskSheet(t) {
             ? h(
                 'div',
                 { className: 'task-src' },
-                makeButton('Go to \u201c' + src.name + '\u201d', () => {
+                opensRecord(src.id, makeButton('Go to \u201c' + src.name + '\u201d', () => {
                   uiState.task = null;
                   if (t.flag) uiState.jumpFlag = t.flag;
                   openRecord(src.id);
-                }, 'linkish')
+                }, 'linkish'))
               )
             : null,
           writingSheet(formatToolbar(), notes),
@@ -515,39 +516,34 @@ function tasksView(main) {
     all = recordsOf('task'),
     last = taskCols()[taskCols().length - 1].id,
     open = all.filter(t => taskColOf(t) !== last).length;
-  main.append(
+  const tabs = barTabs(
+      [
+        ['board', 'Board'],
+        ['table', 'Table']
+      ],
+      mode,
+      k => (setPref('taskView', k), render())
+    ),
+    count =
+      all.length +
+      (all.length === 1 ? ' task' : ' tasks') +
+      (all.length ? ', ' + open + ' not in ' + taskCols()[taskCols().length - 1].name : '');
+  drawScreen(
+    main,
+    screenBar(
+      tabs,
+      h('small', { className: 'num strip-end' }, count),
+      // On the board each column has its own.
+      mode === 'table' ? makeButton('New task', () => newTask()) : null
+    ),
     h(
-      'section',
-      {},
-      h(
-        'div',
-        { className: 'page tasks-page' },
-        h(
-          'div',
-          { className: 'record-header compact page-strip' },
-          h('h1', { className: 'title view-title' }, 'Tasks'),
-          h(
-            'div',
-            { className: 'stats' },
-            h('span', {}, h('strong', {}, String(all.length)), all.length === 1 ? ' task' : ' tasks', all.length ? ', ' + open + ' not in ' + taskCols()[taskCols().length - 1].name : ''),
-            h(
-              'div',
-              { className: 'seg compact' },
-              [
-                ['board', 'Board'],
-                ['table', 'Table']
-              ].map(([k, n]) => makeButton(n, () => (setPref('taskView', k), render()), mode === k ? 'on' : ''))
-            ),
-            // On the board each column has its own.
-            mode === 'table' ? makeButton('New task', () => newTask(), 'on') : null
-          )
-        ),
-        mode === 'table'
-          ? all.length
-            ? taskTable()
-            : h('p', { className: 'muted task-empty' }, 'No tasks yet. Click New task to add one.')
-          : taskBoard()
-      )
+      'div',
+      { className: 'page tasks-page' },
+      mode === 'table'
+        ? all.length
+          ? taskTable()
+          : h('p', { className: 'muted task-empty' }, 'No tasks yet. Click New task to add one.')
+        : taskBoard()
     )
   );
   const t = records[uiState.task];

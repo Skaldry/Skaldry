@@ -1,3 +1,4 @@
+mod keepers;
 #[cfg(target_os = "macos")]
 mod mac_menu;
 
@@ -23,6 +24,8 @@ pub fn run() {
     .plugin(tauri_plugin_clipboard_manager::init())
     // Remembers folders you opened so Skaldry can reopen them next launch. Must follow the fs plugin.
     .plugin(tauri_plugin_persisted_scope::init())
+    .manage(keepers::Keepers::default())
+    .invoke_handler(tauri::generate_handler![keepers::keeper, keepers::step_down])
     .setup(|app| {
       if cfg!(debug_assertions) {
         app.handle().plugin(

@@ -137,6 +137,9 @@ const LABEL = {
   task: 'Task',
   idea: 'Idea note'
 };
+// What a New button for a type makes, in words. Research starts from a blank document; its files and links
+// have buttons of their own.
+const newLabel = type => (type === 'research' ? 'document' : LABEL[type].toLowerCase());
 const entries = () => Object.keys(VIEWS).flatMap(t => recordsOf(t));
 const total = () => scenes().reduce((n, s) => n + words(s.text), 0),
   today = () => new Date().toLocaleDateString('en-CA');

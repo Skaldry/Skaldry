@@ -24,6 +24,7 @@ function characterHeader(record, name) {
             ? ', ' + a.m + ' mention' + (a.m === 1 ? '' : 's') + (a.pov ? ', point of view' : '')
             : ', not present'),
         ariaLabel: 'Open ' + a.s.name,
+        'data-open': a.s.id,
         onclick: () => openRecord(a.s.id)
       });
       b.style.height = a.on ? Math.max(6, Math.round((a.m / mx) * 64)) + 'px' : '3px';
@@ -96,6 +97,7 @@ function sceneBars(on, val) {
               s.name +
               (o ? ', ' + formatNumber(val(s)) + ' words' : ', not included'),
             ariaLabel: 'Open ' + s.name,
+            'data-open': s.id,
             onclick: () => openRecord(s.id)
           });
         b.style.height = o ? Math.max(6, Math.round((val(s) / mx) * 64)) + 'px' : '3px';
@@ -180,9 +182,9 @@ function recordView(main) {
         : type === 'research'
           ? emptyState(
               'No research yet',
-              'Add files\u2026',
-              () => addResearchFiles(choose),
-              'Keep PDFs, images, audio, video and web links with your book, each with its own notes.'
+              '',
+              null,
+              'Use the buttons above the list to start a blank document, add files such as PDFs, images, audio and video, or save a web link.'
             )
           : emptyState('No ' + VIEWS[type].toLowerCase() + ' yet', 'New ' + lab.toLowerCase(), () =>
               choose(createRecord(type))
@@ -360,6 +362,7 @@ function recordView(main) {
                 'button',
                 {
                   className: 'chip link',
+                  'data-open': c.id,
                   onclick: () => goToRecord(c)
                 },
                 c.name
@@ -373,13 +376,17 @@ function recordView(main) {
   }
   // Every entry shares the character page's layout: kind and name at the top, a Details column at the
   // right with its fields, color, keywords and custom fields, and the writing sheet below the name.
-  page.classList.add('codex-page', 'entry-' + type);
+  // A research document has no file to show beside it, so it is laid out like any other entry.
+  const file = type === 'research' && !isDocument(record);
+  page.classList.add('codex-page', type === 'research' && !file ? 'entry-document' : 'entry-' + type);
   // Under the counts, above the graph.
   const counts = head.querySelector('.stats');
   if (counts) counts.after(mapButton(record));
+  else if (type === 'research' && !file)
+    head.append(h('div', { className: 'entry-buttons' }, mapButton(record), besideButton(record)));
   else head.append(mapButton(record));
   page.append(head);
-  if (type === 'research') page.append(researchPreview(record));
+  if (file) page.append(researchPreview(record));
   page.append(
     h(
       'div',
@@ -388,7 +395,8 @@ function recordView(main) {
       recordFields(record, choose),
       type === 'plot' ? plotColorPicker(record) : null,
       h('div', { className: 'record-keywords' }, h('h3', { className: 'sec' }, 'Keywords'), keywordField(record)),
-      customFieldsSection(record)
+      customFieldsSection(record),
+      type === 'research' && !file ? commentsPanel(record) : null
     )
   );
   {
@@ -526,7 +534,7 @@ function recordView(main) {
                 render();
               }
             }),
-            makeButton(s.name, () => openRecord(s.id)),
+            opensRecord(s.id, makeButton(s.name, () => openRecord(s.id))),
             h('small', {}, records[s.parent].name)
           )
         )
@@ -541,29 +549,16 @@ function trashView(main) {
     page = h('div', {
       className: 'page'
     });
-  main.append(h('section', {}, page));
-  page.append(
-    h(
-      'div',
-      {
-        className: 'record-header compact'
-      },
-      h(
-        'small',
-        {
-          className: 'kind'
-        },
-        'Trash'
-      ),
-      h('h3', {}, list.length ? list.length + (list.length === 1 ? ' item' : ' items') : 'Trash is empty'),
-      list.length
-        ? danger('Empty trash', () => {
-            list.forEach(x => deleteForever(x.id));
-            render();
-          })
-        : null
-    )
-  );
+  const bar = screenBar();
+  if (list.length) {
+    const empty = danger('Empty trash', () => {
+      list.forEach(x => deleteForever(x.id));
+      render();
+    });
+    empty.classList.add('toolbar-new');
+    bar.append(h('small', {}, list.length + (list.length === 1 ? ' item' : ' items')), empty);
+  }
+  drawScreen(main, bar, page);
   if (!list.length) {
     page.append(
       h(
@@ -571,7 +566,7 @@ function trashView(main) {
         {
           className: 'muted'
         },
-        'Deleted items wait here until you remove them for good.'
+        'The Trash is empty. Deleted items wait here until you remove them for good.'
       )
     );
     return;
@@ -626,6 +621,7 @@ function knowledge(c, sid) {
               {
                 className: 'chip link',
                 title: 'Open this fact',
+                'data-open': f.id,
                 onclick: () => goToRecord(f)
               },
               f.name,

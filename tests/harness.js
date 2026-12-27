@@ -6,13 +6,13 @@ function page() {
     .replace(/<link[^>]*>/g, '')
     .replace(/<script src="([^"]+)"><\/script>/g, (m, f) => '<script>' + fs.readFileSync(path.join(SRC, f), 'utf8').replace(/<\/script>/g, '<\\/script>') + '</script>');
 }
-// files: { '/path': {dir:1} | 'text' }. project: folder to open, or null for the welcome screen.
-function boot({ files = {}, project = null, dark = false, recent, storage = {}, url = 'http://tauri.localhost/' } = {}) {
+// app and label: windows given the same app (newApp) are windows of one running Skaldry. files: { '/path': {dir:1} | 'text' }. project: folder to open, or null for the welcome screen.
+function boot({ files = {}, project = null, dark = false, recent, storage = {}, url = 'http://tauri.localhost/', app, label, before } = {}) {
   const errors = [];
   const dom = new JSDOM(page(), {
     runScripts: 'dangerously', url,
     beforeParse(w) {
-      w.__TAURI__ = fake(files);
+      w.__TAURI__ = fake(files, app, label);
       if (project) w.localStorage.setItem('skaldry-project', project);
       for (const [k, v] of Object.entries(storage)) w.localStorage.setItem(k, v);
       if (recent) w.localStorage.setItem('skaldry-recent', JSON.stringify(recent));
@@ -21,6 +21,7 @@ function boot({ files = {}, project = null, dark = false, recent, storage = {}, 
       w.crypto.getRandomValues = a => require('crypto').randomFillSync(a);
       w.document.execCommand = () => true;
       w.addEventListener('error', e => errors.push(e.message));
+      if (before) before(w);
     }
   });
   const w = dom.window;
@@ -37,4 +38,4 @@ function boot({ files = {}, project = null, dark = false, recent, storage = {}, 
 }
 const project = (name = 'Book') => ({ '/home': { dir: 1 }, '/home/u': { dir: 1 }, ['/home/u/' + name]: { dir: 1 },
   ['/home/u/' + name + '/skaldry.json']: JSON.stringify({ format: 1, name, items: {} }) });
-module.exports = { boot, project };
+module.exports = { boot, project, newApp: fake.newApp };

@@ -1692,11 +1692,12 @@ function ideaNoteMenu(ids, mx, my) {
   if (kind === 'entry')
     return [
       ['Open', () => openIdeaEntry(x), 'Enter'],
+      ideaEntry(x) && !ideaEntry(x).trashed ? ['Open in new window', () => openInNewWindow(ideaEntry(x))] : null,
       connect,
       inArea,
       '-',
       ['Take off the board', () => removeIdeas(ids), 'Del', true]
-    ];
+    ].filter(Boolean);
   const source = kind === 'note' && x.src && records[x.src];
   return [
     [{ area: 'Rename', picture: 'Edit caption' }[kind] || 'Edit', () => editIdea(x.id), 'Enter'],

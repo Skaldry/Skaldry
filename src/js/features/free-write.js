@@ -576,7 +576,7 @@ function freeWriteView(main) {
                 { className: 'fw-moved-row' },
                 h('small', { className: 'muted' }, new Date(m.t).toLocaleDateString()),
                 s && !s.trashed
-                  ? h('button', { className: 'linkish', onclick: () => openRecord(s.id) }, s.name)
+                  ? h('button', { className: 'linkish', 'data-open': s.id, onclick: () => openRecord(s.id) }, s.name)
                   : h('span', { className: 'muted' }, movedNote(m)),
                 m.q ? h('small', { className: 'muted fw-moved-quote' }, '\u201c' + m.q + '\u201d') : null,
                 makeButton('Remove note', () => removeMoved(m.id))

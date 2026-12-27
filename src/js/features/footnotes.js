@@ -140,6 +140,7 @@ function editFootnote(record, id) {
         closeDialog();
         render();
       }),
+      makeButton('Cancel', closeDialog),
       makeButton('Save', save, 'on')
     )
   ]);

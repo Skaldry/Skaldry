@@ -13,7 +13,8 @@ const COLUMN_MIN = 60, // narrowest a column can go
     characters: 170,
     plot: 176,
     place: 124,
-    time: 130
+    time: 130,
+    accomplishments: 190
   },
   COLUMN_OTHER = 140, // the chapter and your own fields
   COLUMN_FIT = 480, // widest a double-click makes a column

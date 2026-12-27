@@ -25,9 +25,20 @@ function goToRecord(x) {
   uiState[view] = x.id;
   render();
 }
+// A new window's address says what it opens with: #<record> or #view=<screen>. See openInNewWindow.
 function route() {
-  const x = records[location.hash.slice(1)];
+  const [what] = location.hash.slice(1).split('&'),
+    screen = what.startsWith('view=') && decodeURIComponent(what.slice(5));
+  if (screen) {
+    if (RAIL_ICONS[screen] || MENU_SCREENS.has(screen)) goToScreen(screen);
+    return;
+  }
+  const x = records[decodeURIComponent(what)];
   if (x && !x.trashed && LABEL[x.type]) goToRecord(x);
+}
+function goToScreen(v) {
+  view = v;
+  render();
 }
 let openMenu = null;
 // Saving is automatic; this is for anyone who likes to press Ctrl+S. It says so only once it is true.
@@ -124,20 +135,18 @@ function setSide(v) {
 }
 let lastView = null,
   backTo = null;
-function goBack() {
-  view = backTo && !MENU_SCREENS.has(backTo) ? backTo : 'Write';
-  render();
-}
 let renderedKey = '';
+// The parts of a screen that scroll on their own. In a narrow window the page as a whole scrolls too.
+const SCROLLERS = 'nav,section,aside,.entry-details,.task-board,.wide';
+// How far screens were scrolled when a menu screen such as Help took their place, for the way back.
+let placesLeft = {};
 function render() {
   if (view !== lastView) {
-    noteSheetHistory(lastView, view);
+    noteScreens(lastView, view);
     if (MENU_SCREENS.has(view) && !MENU_SCREENS.has(lastView)) backTo = lastView;
     // The mind map always opens for looking, with nothing to drag by accident.
     if (lastView === MAP_VIEW) mapState().editing = false;
     if (lastView === IDEA_VIEW) finishIdea();
-    // Revisit's Back button returns to the page it was opened from.
-    if (view === 'Revisit' && lastView && !MENU_SCREENS.has(lastView)) uiState.revisitFrom = lastView;
     lastView = view;
   }
   searchInput.value = uiState.q || '';
@@ -151,17 +160,21 @@ function render() {
   const here = view + '|' + (view === 'Write' ? uiState.Write : uiState[view] || ''),
     sameView = view === renderedKey.split('|')[0],
     sameRecord = here === renderedKey,
-    scroll = [...main.querySelectorAll('nav,section,aside')].map(e =>
-      (e.tagName === 'NAV' ? sameView : sameRecord) ? [e.scrollTop, e.scrollLeft] : null
-    );
+    places = [main, ...main.querySelectorAll(SCROLLERS)].map(e => [e.scrollTop, e.scrollLeft, e.tagName]),
+    onWork = !MENU_SCREENS.has(view);
+  if (!sameRecord && !onWork) placesLeft[renderedKey] = places;
+  const back = !sameRecord && (onWork || uiState.goingBack) && placesLeft[here],
+    scroll = back || places.map(p => ((p[2] === 'NAV' ? sameView : sameRecord) ? p : null));
+  if (onWork) placesLeft = {};
   // A shortcut can leave the page while a name is being typed. This finishes the name, as a click elsewhere would.
   const naming = main.querySelector('textarea.title:focus');
-  if (naming && !sameRecord && !MENU_SCREENS.has(view)) naming.blur();
-  renderedKey = here;
   holdCursor();
+  if (naming && !sameRecord) naming.blur();
+  renderedKey = here;
   drawHeader();
   main.replaceChildren();
   main.className = '';
+  nameWindow();
   if (!ready) return;
   const SCREENS = {
     Write: writeView,
@@ -179,23 +192,15 @@ function render() {
     Stats: statsView,
     'Free write': freeWriteView,
     Tasks: tasksView,
-    Revisit: revisitView
+    Revisit: revisitView,
+    Polish: polishView
   };
-  const drawView = name => SCREENS[name] || recordView;
-  if (MENU_SCREENS.has(view)) {
-    // The work stays visible underneath; the menu screen opens in a modal over it.
-    const screen = view;
-    view = backTo && !MENU_SCREENS.has(backTo) ? backTo : 'Write';
-    drawView(view)(main);
-    view = screen;
-    drawSheet(body => drawView(screen)(body));
-  } else {
-    document.querySelectorAll('.sheet-scrim').forEach(el => el.remove());
-    drawView(view)(main);
-  }
+  // An open task is drawn over the page by tasksView.
+  document.querySelectorAll('.sheet-scrim').forEach(el => el.remove());
+  (SCREENS[view] || recordView)(main);
   animateView();
   decorateView();
-  main.querySelectorAll('nav,section,aside').forEach((e, i) => {
+  [main, ...main.querySelectorAll(SCROLLERS)].forEach((e, i) => {
     if (scroll[i]) [e.scrollTop, e.scrollLeft] = scroll[i];
   });
   focusNewName();
@@ -237,7 +242,12 @@ function drawFooter() {
       countsOn()
         ? h(
             'button',
-            { className: 'fgoal', title: 'Writing statistics', onclick: () => ((view = 'Stats'), render()) },
+            {
+              className: 'fgoal',
+              title: 'Writing statistics',
+              'data-view': 'Stats',
+              onclick: () => ((view = 'Stats'), render())
+            },
             'Novel ',
             h('strong', {}, formatNumber(t))
           )
@@ -315,7 +325,7 @@ function showKeys() {
               ['Alt', 'Go to the menu bar, then use the arrow keys or an underlined letter'],
               ['Alt+F, Alt+E, Alt+V, Alt+O, Alt+H', 'Open the File, Edit, View, Format or Help menu']
             ]),
-        ['Esc', 'Close a menu or window, leave focus mode, or go back'],
+        ['Esc', 'Close a menu or window, leave focus mode, or go back from a screen such as Help'],
         ['Delete', 'Move the selected item to the Trash, or delete the selected category or folder']
       ]
     ],
@@ -325,7 +335,7 @@ function showKeys() {
         ['Ctrl+1 to Ctrl+9', 'Go to a view, in rail order'],
         ['Ctrl+[', 'Collapse or expand the rail'],
         ['Ctrl+]', 'Hide or show the right panel'],
-        ['Ctrl+Shift+O', 'Open in a new window'],
+        ['Ctrl+Shift+O', 'New window'],
         ['\u2191 \u2193, Home, End', 'Move through sidebars and the Outline'],
         ['Shift+\u2190 \u2192', 'Narrow or widen a column from its heading in the Outline table'],
         ['F2', 'Rename the selected item, category or folder'],
@@ -404,6 +414,16 @@ function showKeys() {
         ['Tab', 'Change the filter while searching'],
         ['Ctrl+H', 'Find and replace']
       ]
+    ],
+    [
+      'Polishing',
+      [
+        ['F7', 'Polish: repeated words, overused phrases and dialogue tags'],
+        ['\u2191 \u2193, Enter', 'Move through what Polish found, and open one in its scene'],
+        ['F3, Shift+F3', 'Next or previous find while the Polish bar is open'],
+        ['Ctrl+Shift+L', 'Read aloud from the cursor, or pause'],
+        ['Esc', 'Stop reading, or close the Polish bar']
+      ]
     ]
   ];
   openDialog(
@@ -468,8 +488,31 @@ function focusItem(n) {
   if (its.length) its[((n % its.length) + its.length) % its.length].focus();
 }
 function openInNewWindow(x) {
-  if (store.openWindow('#' + x.id)) return;
+  if (store.openWindow('#' + encodeURIComponent(x.id))) return;
   goToRecord(x);
+}
+function openScreenInNewWindow(v) {
+  if (store.openWindow('#view=' + encodeURIComponent(v))) return;
+  goToScreen(v);
+}
+// The record a screen has open as its page. The Board, the Outline and the like show many and have none.
+const pageRecord = () => {
+  const x = (view === 'Write' || Object.values(VIEWS).includes(view)) && records[uiState[view]];
+  return x && !x.trashed ? x : null;
+};
+// File > New window: the same project, open at the same place.
+function newWindow() {
+  const x = pageRecord();
+  x ? openInNewWindow(x) : openScreenInNewWindow(view);
+}
+// Each window is named after what is open in it, to tell them apart in the taskbar and when switching.
+let windowName = '';
+function nameWindow() {
+  const x = pageRecord(),
+    name = !ready ? 'Skaldry' : [x ? x.name : screenName(view), store.title(), 'Skaldry'].join(' \u00b7 ');
+  if (name === windowName) return;
+  windowName = document.title = name;
+  if (tauri && tauri.window) tauri.window.getCurrentWindow().setTitle(name).catch(() => {});
 }
 function drawHeader() {
   $('header').replaceChildren(
@@ -496,7 +539,7 @@ function drawHeader() {
       h(
         'div',
         {
-          className: 'end'
+          className: 'end' + (view === 'Search' ? ' covered' : '')
         },
         searchBox
       )
@@ -511,6 +554,7 @@ function menus() {
     File: [
       [newHere()[0], 'Ctrl+N', newHere()[1]],
       ['New chapter', 'Ctrl+Shift+N', () => openRecord(createRecord('chapter'))],
+      ['New window', 'Ctrl+Shift+O', newWindow, !ready && 'Open a project first'],
       '-',
       ...(P2
         ? [['New project\u2026', '', newProject], ['Switch project\u2026', 'Ctrl+O', switchProject], '-']
@@ -545,14 +589,7 @@ function menus() {
       ...editCommands(),
       '-',
       ['Find in this page', 'Ctrl+F', openFind],
-      [
-        'Search project',
-        'Ctrl+K',
-        () => {
-          searchInput.focus();
-          searchInput.select();
-        }
-      ],
+      ['Search project', 'Ctrl+K', goToSearchBox],
       [
         'Find and replace',
         'Ctrl+H',
@@ -561,6 +598,14 @@ function menus() {
           render();
         }
       ],
+      ['Polish', 'F7', openPolish],
+      [
+        reading && reading.playing ? 'Pause reading' : 'Read aloud',
+        'Ctrl+Shift+L',
+        readAloud,
+        !(view === 'Write' && sceneEditors().length) && 'Open a scene first'
+      ],
+      '-',
       ['Name generator\u2026', '', openNameGenerator],
       ['Templates\u2026', '', () => ((view = 'Templates'), render())],
       ['Version history\u2026', '', () => openHistoryFor(historyTarget()), !historyTarget()],
@@ -573,7 +618,7 @@ function menus() {
         'Add comment',
         'Ctrl+Shift+M',
         () => addComment(),
-        !(view === 'Write' && records[uiState.Write] && records[uiState.Write].type === 'scene')
+        !takesComments(commentPage())
       ],
       [
         'Flag for revisit',
@@ -606,14 +651,6 @@ function menus() {
       ['Formatting toolbar', prefs.tb ? '\u2713' : '', () => (setPref('tb', !prefs.tb), render())],
       ['Word counts', countsOn() ? '\u2713' : '', () => showWordCounts(!countsOn())],
       ['Daily goal', goalOn() ? '\u2713' : '', () => showDailyGoal(!goalOn()), !countsOn()],
-      [
-        'Open in new window',
-        'Ctrl+Shift+O',
-        () => {
-          const r = currentRecord();
-          r ? openInNewWindow(r) : toast('Open a scene or record first');
-        }
-      ],
       '-',
       ['Page view', 'Ctrl+P', openPageView],
       ['Focus mode', 'Esc exits', enterFocus],
@@ -699,6 +736,20 @@ function recordFrom(el) {
   }
   const d = el.closest('[data-id]');
   return ok(d && records[d.dataset.id]);
+}
+// The right-click menu of a button, a link in the text or a rail icon, all of which lead somewhere. Anything that
+// names a record carries its id in data-open, and anything that opens a screen has the screen's name in data-view.
+function linkMenu(el) {
+  const at = el && el.closest && el.closest('[data-open],[data-view],.wl');
+  if (!at) return null;
+  const { view: screen, open, link } = at.dataset,
+    menu = (here, apart) => [
+      ['Open', here],
+      ['Open in new window', apart]
+    ];
+  if (screen) return menu(() => goToScreen(screen), () => openScreenInNewWindow(screen));
+  const x = open ? records[open] : entries().find(v => v.name.toLowerCase() === (link || '').toLowerCase());
+  return x && !x.trashed ? menu(() => goToRecord(x), () => openInNewWindow(x)) : null;
 }
 function currentRecord() {
   const p = id => (records[id] && !records[id].trashed && LABEL[records[id].type] ? records[id] : null);
@@ -880,5 +931,7 @@ function decorateView() {
   drawDropCap();
   drawIndents();
   decorateRevisit();
+  drawPolishBar();
+  drawReadBar();
   if (uiState.find) drawFind();
 }

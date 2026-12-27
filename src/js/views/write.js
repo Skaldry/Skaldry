@@ -122,7 +122,7 @@ function chapterFlow(c, page, top) {
         {
           className: 'sdiv'
         },
-        makeButton(s.name, () => openRecord(s.id))
+        opensRecord(s.id, makeButton(s.name, () => openRecord(s.id)))
       ),
       t
     );
@@ -369,7 +369,7 @@ function writeView(main) {
                     'li',
                     {},
                     statusDot(s) || h('span', { className: 'status-dot' }),
-                    h('button', { className: 'linkish', onclick: () => openRecord(s.id) }, s.name),
+                    h('button', { className: 'linkish', 'data-open': s.id, onclick: () => openRecord(s.id) }, s.name),
                     countsOn() ? h('span', { className: 'num' }, formatNumber(words(s.text))) : null
                   )
                 )
@@ -408,6 +408,7 @@ function writeView(main) {
               {
                 className: 'breadcrumb',
                 title: 'Open this chapter',
+                'data-open': ch.id,
                 onclick: () => openRecord(ch.id)
               },
               chapterTitleLine(ch)
@@ -452,6 +453,7 @@ function writeView(main) {
               'button',
               {
                 className: 'cn',
+                'data-open': id,
                 onclick: () => goToRecord(records[id])
               },
               records[id].name
@@ -515,6 +517,7 @@ function writeView(main) {
       ]),
       panelSection('synopsis', 'Synopsis', summaryField(scene)),
       panelSection('purpose', 'Purpose', purposeField(scene)),
+      panelSection('accomplishments', 'Accomplishments', accomplishmentsField(scene)),
       panelSection('cast', 'Characters and plots', [
         chipList('char', 'Characters'),
         chipList('plot', 'Plots')
@@ -707,7 +710,7 @@ function refPanel(sceneId) {
     h(
       'div',
       {},
-      makeButton('Open', () => goToRecord(r))
+      opensRecord(r.id, makeButton('Open', () => goToRecord(r)))
     )
   );
 }

@@ -5,7 +5,7 @@
 // a title by its record. Anything else is only good while it stays on the page.
 function cursorNow() {
   const el = document.activeElement;
-  if (!el || el === document.body || el === searchInput || el.closest('.menubar,.findbar')) return null;
+  if (!el || el === document.body || el === searchInput || el.closest('.menubar,.findbar,.write-bar')) return null;
   if (isWriting(el)) return { el, key: el.historyKey, spots: cursorIn(el) };
   if (/^(INPUT|TEXTAREA)$/.test(el.tagName))
     return { el, title: el.dataset.rid, from: el.selectionStart, to: el.selectionEnd };
@@ -32,22 +32,27 @@ function putCursor(c) {
 }
 
 // --- through a redraw ---
-// render() calls these before and after it draws. A menu screen such as Help keeps the place until it closes.
+// render() calls these before and after it draws. The cursor of the page you were working on waits in workCursor
+// while a menu screen such as Help is open.
 let pageDrawn = '',
-  heldCursor = null;
-const pageNow = () => {
-  const v = MENU_SCREENS.has(view) ? (backTo && !MENU_SCREENS.has(backTo) ? backTo : 'Write') : view;
-  return v + '|' + (uiState[v] || '');
-};
+  heldCursor = null,
+  workCursor = null;
+const onMenuScreen = page => MENU_SCREENS.has(page.split('|')[0]);
 function holdCursor() {
   const c = cursorNow();
   if (c && c.el.closest('main,.task-sheet')) heldCursor = { page: pageDrawn, c };
 }
 function returnCursor() {
-  pageDrawn = pageNow();
-  if (heldCursor && heldCursor.page === pageDrawn && MENU_SCREENS.has(view)) return;
-  if (heldCursor && heldCursor.page === pageDrawn) putCursor(heldCursor.c);
+  const before = pageDrawn,
+    held = heldCursor;
   heldCursor = null;
+  pageDrawn = view + '|' + (uiState[view] || '');
+  if (MENU_SCREENS.has(view)) {
+    if (!onMenuScreen(before)) workCursor = held;
+  }
+  const c = [held, workCursor].find(x => x && x.page === pageDrawn);
+  if (!MENU_SCREENS.has(view)) workCursor = null;
+  if (c) putCursor(c.c);
 }
 
 // --- menus ---

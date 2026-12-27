@@ -755,7 +755,6 @@ function buildView(main) {
     page = h('div', {
       className: 'page'
     });
-  main.append(h('section', {}, page));
   const text = (k, label, tag = 'input', ph) =>
     h(
       'label',
@@ -781,47 +780,20 @@ function buildView(main) {
       }),
       label
     );
+  const tabs = barTabs(
+    [
+      ['ms', 'Manuscript for agents and publishers'],
+      ['book', 'Book for self-publishing'],
+      ['outline', 'Outline']
+    ],
+    o.preset || 'ms',
+    k => {
+      setExportOption('preset', k);
+      render();
+    }
+  );
+  drawScreen(main, screenBar(bookPicker(), tabs), page);
   page.append(
-    h(
-      'div',
-      {
-        className: 'record-header compact'
-      },
-      h(
-        'small',
-        {
-          className: 'kind'
-        },
-        'Export'
-      ),
-      h('h3', {}, 'Prepare your manuscript')
-    ),
-    h(
-      'div',
-      {
-        className: 'view-toolbar'
-      },
-      h(
-        'div',
-        {
-          className: 'seg compact'
-        },
-        [
-          ['ms', 'Manuscript for agents and publishers'],
-          ['book', 'Book for self-publishing'],
-          ['outline', 'Outline']
-        ].map(([k, n]) =>
-          makeButton(
-            n,
-            () => {
-              setExportOption('preset', k);
-              render();
-            },
-            (o.preset || 'ms') === k ? 'on' : ''
-          )
-        )
-      )
-    ),
     h(
       'p',
       {
@@ -834,7 +806,6 @@ function buildView(main) {
           : 'A 6 \u00d7 9 in print interior in Word, plus an EPUB ebook: title page, copyright, dedication and epigraph up front, numbered pages from Chapter 1, and acknowledgments and author pages at the back.'
     )
   );
-  page.prepend(bookPicker());
   if (o.preset === 'outline') {
     page.append(...outlineExportControls());
     return;

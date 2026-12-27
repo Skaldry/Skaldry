@@ -49,6 +49,7 @@ function manuscriptOrderEvents(events) {
           'button',
           {
             className: 'outline-link',
+            'data-open': e.id,
             onclick: () => {
               uiState.ev = uiState.ev === e.id ? null : e.id;
               render();

@@ -52,7 +52,7 @@ async function paginate(box, ms, run, info) {
       h(
         'div',
         {
-          className: 'tp'
+          className: 'title-top'
         },
         h('div', {}, o.author || 'Author name'),
         h('div', {}, 'about ' + formatNumber(Math.max(r, Math.round(wc / r) * r)) + ' words')
@@ -190,37 +190,24 @@ function pageView(main) {
     box = h('div', {
       className: 'pv ' + (ms ? 'ms' : 'bk')
     });
-  const sw = h(
-    'div',
-    {
-      className: 'seg compact'
-    },
+  const tabs = barTabs(
     [
       ['book', 'Book, 6 \u00d7 9 in'],
       ['ms', 'Standard manuscript']
-    ].map(([k, n]) =>
-      makeButton(
-        n,
-        () => {
-          pvMode = k;
-          try {
-            localStorage.setItem('skaldry-pv', k);
-          } catch (e) {}
-          render();
-        },
-        pvMode === k ? 'on' : ''
-      )
-    )
+    ],
+    pvMode,
+    k => {
+      pvMode = k;
+      try {
+        localStorage.setItem('skaldry-pv', k);
+      } catch (e) {}
+      render();
+    }
   );
-  const sec = h(
-    'section',
-    {},
-    h(
-      'div',
-      {
-        className: 'view-toolbar'
-      },
-      sw,
+  drawScreen(
+    main,
+    screenBar(
+      tabs,
       info,
       makeButton(
         'Export settings\u2026',
@@ -251,18 +238,26 @@ function pageView(main) {
     ),
     box
   );
-  main.append(sec);
   if (!bookScenes().length) {
     info.textContent = 'Add a scene to see pages.';
     return;
   }
-  box.style.zoom = Math.min(1, (sec.clientWidth - 40) / (ms ? 816 : 576)) || 1;
+  // Pages wider than the window are drawn smaller. The room left for them is known once the rail is in place.
+  const fit = () => {
+      const room = box.parentElement && getComputedStyle(box.parentElement);
+      if (!room) return;
+      const width = box.parentElement.clientWidth - parseFloat(room.paddingLeft) - parseFloat(room.paddingRight);
+      box.style.zoom = Math.min(1, width / (ms ? 816 : 576)) || 1;
+    },
+    resized = typeof ResizeObserver === 'function' && new ResizeObserver(fit);
+  if (resized) resized.observe(box.parentElement);
   (async () => {
     const f = ms ? '12pt "Courier Prime"' : '11.5pt "EB Garamond"';
     try {
       await document.fonts.load(f);
       await document.fonts.load('italic ' + f);
     } catch (e) {}
+    fit();
     try {
       const pages = await paginate(box, ms, run, info),
         body = pages.filter(x => x.kind === '' || x.kind === 'open').length,

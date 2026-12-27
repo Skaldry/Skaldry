@@ -25,7 +25,8 @@ document.addEventListener(
 
 // Records today's total. Called whenever the footer counts update; saving is debounced by saveRecord.
 function recordWritingHistory() {
-  if (!ready) return;
+  // Words written in another window are counted there.
+  if (!ready || showingChanges) return;
   const p = projectSettings(),
     today = dayKey(new Date()),
     words = total();
@@ -232,96 +233,94 @@ function statsView(main) {
         (daysWritten === 1 ? ' day.' : ' days.')
     );
 
-  main.append(
+  drawScreen(
+    main,
+    screenBar(),
     h(
-      'section',
-      {},
+      'div',
+      { className: 'page stats-page' },
       h(
         'div',
-        { className: 'page stats-page' },
-        h(
-          'div',
-          { className: 'stat-tiles' },
-          tile('words in the book', formatNumber(total())),
-          tile('today', formatNumber(wordsToday()), goal ? 'of ' + formatNumber(goal) + ' goal' : null),
-          tile(
-            'this session',
-            formatNumber(sessionWords()),
-            writingSession && writingSession.active >= 60000
-              ? formatDuration(writingSession.active) + ' writing'
-              : null
-          ),
-          tile('the last 7 days', formatNumber(sum(week))),
-          tile('the last 30 days', formatNumber(sum(month))),
-          tile(
-            'a day on average (days you wrote)',
-            formatNumber(active.length ? Math.round(sum(active) / active.length) : 0)
-          ),
-          tile(streak === 1 ? 'day in a row' : 'days in a row', String(streak)),
-          tile(
-            'best day, the last 30 days',
-            formatNumber(best.words),
-            best.words ? statsDate(best.key, { month: 'long', day: 'numeric' }) : null
-          )
+        { className: 'stat-tiles' },
+        tile('words in the book', formatNumber(total())),
+        tile('today', formatNumber(wordsToday()), goal ? 'of ' + formatNumber(goal) + ' goal' : null),
+        tile(
+          'this session',
+          formatNumber(sessionWords()),
+          writingSession && writingSession.active >= 60000
+            ? formatDuration(writingSession.active) + ' writing'
+            : null
         ),
-        h('h3', { className: 'sec' }, 'History'),
-        h(
-          'div',
-          { className: 'stats-range' },
-          h(
-            'div',
-            { className: 'seg compact' },
-            [
-              ['day', 'Days'],
-              ['week', 'Weeks'],
-              ['month', 'Months']
-            ].map(([k, n]) =>
-              makeButton(
-                n,
-                () => {
-                  uiState.statsRange = k;
-                  render();
-                },
-                range === k ? 'on' : ''
-              )
-            )
-          )
+        tile('the last 7 days', formatNumber(sum(week))),
+        tile('the last 30 days', formatNumber(sum(month))),
+        tile(
+          'a day on average (days you wrote)',
+          formatNumber(active.length ? Math.round(sum(active) / active.length) : 0)
         ),
-        chart,
-        notes.length
-          ? h('div', { className: 'stats-notes' }, ...notes.map(t => h('p', { className: 'muted' }, t)))
-          : null,
-        h('h3', { className: 'sec' }, 'Targets'),
-        targets.length
-          ? h(
-              'div',
-              { className: 'stats-targets' },
-              h('p', { className: 'muted' }, reached + ' of ' + withTarget.length + ' targets reached.'),
-              ...targets.map(r =>
-                h(
-                  'div',
-                  { className: 'stats-target' + (r.chapter ? ' chapter' : '') },
-                  h(
-                    'button',
-                    { className: 'stats-target-name', title: 'Open', onclick: () => openRecord(r.x.id) },
-                    r.x.name || 'Untitled'
-                  ),
-                  +r.x.target > 0
-                    ? progress(r.x)
-                    : h('small', { className: 'muted' }, formatNumber(wordsOf(r.x)) + ' words')
-                )
-              )
-            )
-          : h(
-              'p',
-              { className: 'muted' },
-              'Set a word target on a scene or chapter from its \u22ef menu to follow it here.'
-            ),
-        h(
-          'p',
-          { className: 'muted stats-foot' },
-          'Each day counts how much the book\u2019s total grew, so a day spent cutting shows as zero, and imported text counts as written. Daily totals are kept in the project, so they travel with it. Session figures start again each time the project opens.'
+        tile(streak === 1 ? 'day in a row' : 'days in a row', String(streak)),
+        tile(
+          'best day, the last 30 days',
+          formatNumber(best.words),
+          best.words ? statsDate(best.key, { month: 'long', day: 'numeric' }) : null
         )
+      ),
+      h('h3', { className: 'sec' }, 'History'),
+      h(
+        'div',
+        { className: 'stats-range' },
+        h(
+          'div',
+          { className: 'seg compact' },
+          [
+            ['day', 'Days'],
+            ['week', 'Weeks'],
+            ['month', 'Months']
+          ].map(([k, n]) =>
+            makeButton(
+              n,
+              () => {
+                uiState.statsRange = k;
+                render();
+              },
+              range === k ? 'on' : ''
+            )
+          )
+        )
+      ),
+      chart,
+      notes.length
+        ? h('div', { className: 'stats-notes' }, ...notes.map(t => h('p', { className: 'muted' }, t)))
+        : null,
+      h('h3', { className: 'sec' }, 'Targets'),
+      targets.length
+        ? h(
+            'div',
+            { className: 'stats-targets' },
+            h('p', { className: 'muted' }, reached + ' of ' + withTarget.length + ' targets reached.'),
+            ...targets.map(r =>
+              h(
+                'div',
+                { className: 'stats-target' + (r.chapter ? ' chapter' : '') },
+                h(
+                  'button',
+                  { className: 'stats-target-name', title: 'Open', 'data-open': r.x.id, onclick: () => openRecord(r.x.id) },
+                  r.x.name || 'Untitled'
+                ),
+                +r.x.target > 0
+                  ? progress(r.x)
+                  : h('small', { className: 'muted' }, formatNumber(wordsOf(r.x)) + ' words')
+              )
+            )
+          )
+        : h(
+            'p',
+            { className: 'muted' },
+            'Set a word target on a scene or chapter from its \u22ef menu to follow it here.'
+          ),
+      h(
+        'p',
+        { className: 'muted stats-foot' },
+        'Each day counts how much the book\u2019s total grew, so a day spent cutting shows as zero, and imported text counts as written. Daily totals are kept in the project, so they travel with it. Session figures start again each time the project opens.'
       )
     )
   );

@@ -209,10 +209,13 @@ function paintSearchDropdown() {
       row,
       ...(hs.length
         ? hs.slice(0, 8).flatMap(({ x, s }) => [
-            makeButton(nameOf(x), () => {
-              searchInput.blur();
-              openInNewWindow(x);
-            }),
+            opensRecord(
+              x.id,
+              makeButton(nameOf(x), () => {
+                searchInput.blur();
+                openInNewWindow(x);
+              })
+            ),
             h('small', {}, s)
           ])
         : [h('small', {}, 'No matches')]),
@@ -246,7 +249,7 @@ function searchView(main) {
     const rank = x => (terms.some(t => nameOf(x).toLowerCase().includes(t)) ? 0 : 1);
     hits.sort((a, b) => rank(a) - rank(b) || nameOf(a).localeCompare(nameOf(b)));
     results.replaceChildren(
-      h('small', {}, hits.length + ' results'),
+      h('small', {}, hits.length + (hits.length === 1 ? ' result' : ' results')),
       ...hits.map(x => {
         // The excerpt leaves out headings, so an entry still holding its template's empty headings
         // doesn't show them run together as if they were text.
@@ -257,7 +260,7 @@ function searchView(main) {
           {
             className: 'row search-hit'
           },
-          makeButton(nameOf(x), () => openInNewWindow(x)),
+          opensRecord(x.id, makeButton(nameOf(x), () => openInNewWindow(x))),
           h('small', {}, b.slice(i, i + 110)),
           h('small', {}, LABEL[x.type])
         );
@@ -265,6 +268,7 @@ function searchView(main) {
     );
   };
   const input = h('input', {
+    className: 'screen-search',
     type: 'search',
     value: uiState.q || '',
     placeholder: 'Search your whole project',
@@ -302,24 +306,10 @@ function searchView(main) {
     h(
       'div',
       {
-        className: 'record-header compact'
-      },
-      h(
-        'small',
-        {
-          className: 'kind'
-        },
-        'Search'
-      )
-    ),
-    h(
-      'div',
-      {
         className: 'search-row'
       },
       input
     ),
-    searchToolbar(paint),
     h(
       'details',
       {
@@ -357,13 +347,13 @@ function searchView(main) {
     ),
     results
   );
-  main.append(h('section', {}, page));
+  drawScreen(main, screenBar(searchMenus(paint)), page);
   paint();
   requestAnimationFrame(() => input.focus());
 }
 
-// The Search screen's toolbar: a Type menu (checkboxes, results update as you tick) and Collections.
-function searchToolbar(paint) {
+// The menus in the Search screen's bar: Type (checkboxes, results update as you tick) and Collections.
+function searchMenus(paint) {
   const kinds = uiState.kinds || [],
     typeMenu = toolbarMenu('search-type', kinds.length ? 'Type (' + kinds.length + ')' : 'Type: All', [
       SEARCH_TYPES.filter(([k]) => k).map(([k, label]) =>
@@ -388,10 +378,5 @@ function searchToolbar(paint) {
         )
       )
     ]);
-  return h(
-    'div',
-    { className: 'view-toolbar', role: 'toolbar', 'aria-label': 'Search' },
-    typeMenu,
-    collectionsMenu()
-  );
+  return [typeMenu, collectionsMenu()];
 }

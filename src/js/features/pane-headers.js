@@ -1,10 +1,11 @@
 // Keeps toolbars out of the way of the text. The page tools (formatting toolbar and panel buttons)
-// and the Find bar are moved out of the scrolling area into a row above it, so
+// and the Find, Polish and Read aloud bars are moved out of the scrolling area into a row above it, so
 // text scrolls beneath them without ever passing under a bar. Runs after every redraw, and again when
-// the Find bar opens.
+// one of those bars opens.
 'use strict';
 
-const PANE_BARS = ':scope > .page > .page-tools, :scope > .page > .findbar, :scope > .findbar';
+const PANE_BARS =
+  ':scope > .page > .page-tools, :scope > .page > .findbar, :scope > .findbar, :scope > .write-bar';
 
 function liftPaneHeaders(main) {
   main.querySelectorAll('section').forEach(section => {

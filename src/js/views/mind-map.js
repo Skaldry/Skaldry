@@ -936,6 +936,7 @@ function newOnMap() {
       ['char', 'plot', 'place', 'note', 'fact'].map(t => choice(LABEL[t], () => show(createRecord(t)))),
       choice(LABEL.event, () => show(createEvent())),
       h('hr'),
+      choice('Research document', () => show(createRecord('research'))),
       choice('Research files\u2026', () => (render(), addResearchFiles(show))),
       choice('Web link\u2026', () => (render(), addResearchLink(show)))
     ]);
@@ -1117,7 +1118,7 @@ function mapPanel(x, pick, showTab, connected) {
         makeButton('Details', () => editing || showTab(x.id, true), editing ? 'on' : '')
       )
     ].filter(Boolean),
-    openPage = makeButton('Open page', () => goToRecord(x), 'linkish');
+    openPage = opensRecord(x.id, makeButton('Open page', () => goToRecord(x), 'linkish'));
   if (editing) return [...head, h('div', { className: 'map-actions' }, openPage), ...mapDetails(x)];
   const allowed = r => !state.off.includes(r.x.type),
     row = (r, notes, quote) =>

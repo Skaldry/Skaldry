@@ -57,7 +57,7 @@ function relink(from, to) {
       c.dataset.link = to;
       c.textContent = to;
       c.classList.remove('miss');
-      c.title = 'Open ' + to + ' in a new tab';
+      c.title = 'Open ' + to + ' in a new window';
     }
   return n;
 }
@@ -73,7 +73,7 @@ const chips = s =>
       '" title="' +
       (ok ? 'Open ' : 'Create ') +
       n.replace(/"/g, '&quot;') +
-      ' in a new tab">' +
+      ' in a new window">' +
       n +
       '</span>'
     );
@@ -408,7 +408,7 @@ function pickEntry(title, fn, list = entries()) {
         )
     );
   }
-  openDialog(title, [inp, res]);
+  openDialog(title, [inp, res, h('div', { className: 'dact' }, makeButton('Cancel', closeDialog))]);
   paint();
   inp.focus();
 }

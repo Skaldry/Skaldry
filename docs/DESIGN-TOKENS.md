@@ -128,7 +128,7 @@ Text fields and drop-down lists share one shape: `--field-h` (32px) tall, `--fie
 
 ## Dialogs
 
-Every dialog has one shape: the `--ctl` sheet color, a small-caps title (`--font-label`, 21px) set left, underlined tabs where it has them (Settings), `--radius-lg` corners and `--shadow-dialog`, the app's only large shadow. Buttons sit in a footer on `--side` with a hairline above. Full-size sheets (Statistics, Export, Help, Templates) add a close button and, when you came from another sheet, Back.
+Every dialog has one shape: the `--ctl` sheet color, a small-caps title (`--font-label`, 21px) set left, underlined tabs where it has them (Settings), `--radius-lg` corners and `--shadow-dialog`, the app's only large shadow. Buttons sit in a footer on `--side` with a hairline above. Dialogs are for short choices, plus Settings and a task. Each has a button that closes it, and Esc does too. Anything bigger is a screen with a page strip.
 
 ## Popovers
 
@@ -136,7 +136,7 @@ Menus, the right-click menu, the selection toolbar, comment and Revisit cards, t
 
 ## Page strips
 
-Planning pages (Board, Outline, Timeline, Tasks, Idea board) and Revisit open with a 38px strip on `--side`: the page's name in `--font-label` at 19px, then its tools. View switches in the strip (Columns / Plot grid, Table / Tree, Board / Table, Open / Resolved) read as tabs: plain words, the chosen one in semibold over a 2px `--acc` underline. The Write and Free write tabs above the page use the same underline, with Revisit and the panel buttons at the right. Focus mode is in the View menu.
+Every screen that is not a page you write on opens with a 38px strip on `--side`: the planning views, the mind map, Revisit, and the screens opened from the menus (Search, Templates, Page view, Export, Writing statistics, Trash, Help). The screen's name sits left in `--font-label` at 19px, then its tools, with any count at the far right. Screens opened from the menus, and Revisit, start the strip with Back. The name shows there and nowhere else on the page. A strip too long for a narrow window goes on in a second row. For a new screen, use `screenBar()` and `drawScreen()` (features/menu-sheet.js). View switches in the strip (Columns / Plot grid, Table / Tree, Board / Table, Open / Resolved) read as tabs: plain words, the chosen one in semibold over a 2px `--acc` underline. The Write and Free write tabs above the page use the same underline, with Revisit and the panel buttons at the right. Focus mode is in the View menu.
 
 ## Writing sheet
 

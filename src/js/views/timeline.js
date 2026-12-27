@@ -122,7 +122,7 @@ const sceneEvents = scene => {
         'div',
         {},
         h('small', {}, 'Story events'),
-        l.map(e => makeButton(e.name, () => goToRecord(e)))
+        l.map(e => opensRecord(e.id, makeButton(e.name, () => goToRecord(e))))
       )
     : null;
 };
@@ -353,6 +353,7 @@ function timelineView(main) {
       Object.assign(b.style, { left: left + 'px', width: w + 'px', top: 6 + row * BAR_ROW + 'px' });
       // A solid diamond marks an event that happens in a scene; a hollow one, an event not yet written.
       if ((e.scenes || []).some(id => records[id] && !records[id].trashed)) b.classList.add('in-scene');
+      opensRecord(e.id, b);
       if (!barTooShort(barLabel(e), w)) return b;
       // A marker keeps exactly the width it was given, so it never runs over its own name or the next event.
       b.classList.add('mark');
@@ -366,7 +367,7 @@ function timelineView(main) {
         paddingLeft: w + LABEL_GAP + 'px',
         top: 11 + row * BAR_ROW + 'px'
       });
-      return [l, b];
+      return [opensRecord(e.id, l), b];
     };
     const laneRow = lane => {
       const { placed, rows } = stackLane(lane.events, min, ppd);

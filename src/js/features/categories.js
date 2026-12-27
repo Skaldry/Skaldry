@@ -234,7 +234,7 @@ function categoriesTab(paint) {
                 'Template…',
                 () => {
                   closeDialog();
-                  Object.assign(uiState, { tt: type, tcat: cat, sheetFromSettings: 'Organize' });
+                  Object.assign(uiState, { tt: type, tcat: cat, templateFromSettings: true });
                   view = 'Templates';
                   render();
                 },
@@ -291,7 +291,7 @@ function newSectionDialog(type, record, choose) {
       {},
       record
         ? '\u201c' + record.name + '\u201d moves into the new category.'
-        : 'A new ' + LABEL[type].toLowerCase() + ' starts it off.'
+        : 'A new ' + newLabel(type) + ' starts it off.'
     ),
     name,
     h(
@@ -399,8 +399,8 @@ function sectionNav(type, record, choose) {
             'button',
             {
               className: 'group-add',
-              title: 'New ' + LABEL[type].toLowerCase() + ' in ' + nm,
-              'aria-label': 'New ' + LABEL[type].toLowerCase() + ' in ' + nm,
+              title: 'New ' + newLabel(type) + ' in ' + nm,
+              'aria-label': 'New ' + newLabel(type) + ' in ' + nm,
               onclick: () => choose(createRecord(type, newRecordIn(type, c)))
             },
             '+'

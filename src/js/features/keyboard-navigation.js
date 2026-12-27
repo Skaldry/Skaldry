@@ -74,7 +74,7 @@ addEventListener(
       // Ctrl+Alt is how many keyboards type @ and brackets on Windows.
       command = modKey(e) && k.length === 1 && (isMac() || !e.altKey),
       stays = !e.altKey && (e.shiftKey ? 'zv=+-_' : 'zyxcvasbiulerj=+-_0').includes(k);
-    if (!(command && !stays) && !['alt', 'f3', 'f10'].includes(k)) return;
+    if (!(command && !stays) && !['alt', 'f3', 'f7', 'f10'].includes(k)) return;
     e.stopImmediatePropagation();
     // Hide, minimize, quit and close belong to the Mac.
     if (k !== 'alt' && !(isMac() && (e.altKey || 'hmqw`'.includes(k)))) e.preventDefault();
@@ -84,17 +84,16 @@ addEventListener(
 
 // What Ctrl+N and File > New make on the screen in front, as [menu label, action]. A Codex screen
 // makes an entry of its type, Timeline an event, Tasks a task; every other screen a scene in the
-// current chapter. With a menu screen open (Help, Search...), the screen under it decides.
+// current chapter. On a menu screen (Help, Search...), the screen you came from decides.
 function newHere() {
-  const v = MENU_SCREENS.has(view) && backTo ? backTo : view,
+  const v = MENU_SCREENS.has(view) ? workScreen() : view,
     type = Object.keys(VIEWS).find(t => VIEWS[t] === v),
     show = id => {
       view = v;
       uiState[v] = id;
       render();
     };
-  if (type === 'research') return ['Add research files\u2026', () => addResearchFiles(show)];
-  if (type) return ['New ' + LABEL[type].toLowerCase(), () => show(createRecord(type))];
+  if (type) return ['New ' + newLabel(type), () => show(createRecord(type))];
   if (v === 'Timeline')
     return [
       'New event',
@@ -126,7 +125,7 @@ function newHere() {
   return ['New scene', newScene];
 }
 
-// Ctrl+N: new record of the kind on screen (newHere). Ctrl+Shift+N: new chapter. Ctrl+Shift+O: open in a new window.
+// Ctrl+N: new record of the kind on screen (newHere). Ctrl+Shift+N: new chapter. Ctrl+Shift+O: new window.
 document.addEventListener(
   'keydown',
   e => {
@@ -138,8 +137,7 @@ document.addEventListener(
       newHere()[1]();
     } else if (key === 'o' && e.shiftKey) {
       e.preventDefault();
-      const r = currentRecord();
-      r ? openInNewWindow(r) : toast('Open a scene or record first');
+      newWindow();
     }
   },
   true

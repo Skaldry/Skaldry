@@ -77,6 +77,7 @@ function drawRail() {
         title: tip,
         'aria-label': label,
         'aria-current': on ? 'page' : null,
+        'data-view': v,
         onclick: () => goView(v)
       },
       railIcon(RAIL_ICONS[v]),

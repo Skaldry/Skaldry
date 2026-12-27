@@ -35,13 +35,19 @@ function readableLines(text, entry) {
 }
 // A full stop after a title or an initial doesn't end a sentence.
 const NOT_AN_END = /(?:^|\s)(?:Mr|Mrs|Ms|Dr|St|Jr|Sr|Prof|Capt|Col|Gen|Lt|Sgt|\p{Lu})\.$/u;
-function sentencesOf(line) {
+const SENTENCE_GAP = /(?<=[.!?\u2026]["'\u201d\u2019)]*)\s+(?=["'\u201c\u2018(]?[\p{Lu}\p{N}])/gu;
+// Where each sentence of a line starts and ends.
+function sentenceSpots(line) {
   const out = [];
-  for (const part of line.split(/(?<=[.!?\u2026]["'\u201d\u2019)]*)\s+(?=["'\u201c\u2018(]?[\p{Lu}\p{N}])/u))
-    if (out.length && NOT_AN_END.test(out[out.length - 1])) out[out.length - 1] += ' ' + part;
-    else out.push(part);
-  return out;
+  let from = 0;
+  for (const gap of line.matchAll(SENTENCE_GAP)) {
+    if (NOT_AN_END.test(line.slice(from, gap.index))) continue;
+    out.push([from, gap.index]);
+    from = gap.index + gap[0].length;
+  }
+  return [...out, [from, line.length]];
 }
+const sentencesOf = line => sentenceSpots(line).map(([a, z]) => line.slice(a, z));
 
 // Where texts name an entry: how many times (m), and the first sentence that does with the name's place in it.
 function namedIn(texts, entry, find) {
@@ -168,7 +174,7 @@ const mentionRow = (x, notes, quote, title = 'Open ' + nameOf(x), open = () => g
     h(
       'div',
       {},
-      h('button', { className: 'mention-name', title, onclick: open }, nameOf(x)),
+      h('button', { className: 'mention-name', title, 'data-open': x.id, onclick: open }, nameOf(x)),
       h('small', {}, notes.filter(Boolean).join(' \u00b7 '))
     ),
     quote

@@ -6,7 +6,8 @@
 const PLUS_BADGE =
   '<circle class="badge-knockout" cx="15.5" cy="15.5" r="4.2"/><path d="M15.5 13.2v4.6M13.2 15.5h4.6"/>';
 const RESEARCH_ICONS = {
-  file: '<path d="M5 2.5h6.5l3.5 3.5v11.5H5z"/><path d="M11.5 2.5V6H15"/>',
+  document: '<path d="M5 2.5h6.5l3.5 3.5v11.5H5z"/><path d="M11.5 2.5V6H15M7.5 9h5M7.5 12h3.5"/>',
+  file: '<path d="M10 2.5v8.5M6.8 5.7L10 2.5l3.2 3.2"/><path d="M3.5 10.5v5.5h13v-5.5"/>',
   link: '<path d="M8.6 11.4a3 3 0 0 0 4.2 0l2.4-2.4a3 3 0 0 0-4.2-4.2l-1 1"/><path d="M11.4 8.6a3 3 0 0 0-4.2 0l-2.4 2.4a3 3 0 0 0 4.2 4.2l1-1"/>'
 };
 
@@ -21,24 +22,25 @@ function plusIconButton(label, iconPaths, onclick, extraClass) {
   return b;
 }
 
-// While a type has no entries the page offers the first one, so the button for it waits here (#80).
+// While a type has no entries the page offers the first one, so the button for it waits here (#80). Research has
+// three ways to start, so its buttons stay together here and its empty page points to them.
 function sidebarHeader(type, choose, empty) {
-  const buttons =
-    type === 'research'
+  const buttons = [
+    empty && type !== 'research'
+      ? null
+      : plusIconButton(
+          'New ' + newLabel(type),
+          type === 'research' ? RESEARCH_ICONS.document : RAIL_ICONS[VIEWS[type]],
+          () => choose(createRecord(type)),
+          'new-entry-button'
+        ),
+    ...(type === 'research'
       ? [
-          empty
-            ? null
-            : plusIconButton('Add files', RESEARCH_ICONS.file, () => addResearchFiles(choose), 'research-add'),
+          plusIconButton('Add files', RESEARCH_ICONS.file, () => addResearchFiles(choose), 'research-add'),
           plusIconButton('Add a web link', RESEARCH_ICONS.link, () => addResearchLink(choose), 'research-add')
         ]
-      : empty
-        ? null
-        : plusIconButton(
-            'New ' + LABEL[type].toLowerCase(),
-            RAIL_ICONS[VIEWS[type]],
-            () => choose(createRecord(type)),
-            'new-entry-button'
-          );
+      : [])
+  ];
   return h(
     'div',
     { className: 'nav-header' },

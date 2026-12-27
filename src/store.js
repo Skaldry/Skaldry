@@ -1,8 +1,9 @@
 // Skaldry storage. Two backends share one interface:
-//   FolderStore  - the desktop app (Tauri): a project is a folder of Markdown files.
+//   FolderStore  - the desktop app (Tauri): a project is a folder of Markdown files. SharedStore, in
+//                  shared-store.js, builds on it so that several windows can work on one project.
 //   BrowserStore - development in a plain browser: everything in localStorage.
 // Interface: init() load() put(item) del(id) addVersion(id,v) listVersions(id)
-//            putAsset(file) assetUrl(id) saveFile(name,data) openWindow(hash)
+//            putAsset(file) assetUrl(id) saveFile(name,data) openWindow(hash) leave()
 //            reveal() title() where() pickProject(items) createProject(name, items)
 //            items: settings records a new project starts with, such as templates
 'use strict';
@@ -49,6 +50,9 @@ async function adoptOldProject(dir) {
   if (await tauri.fs.exists(j('.quire')).catch(() => false)) await tauri.fs.rename(j('.quire'), j('.skaldry')).catch(() => {});
   return true;
 }
+// A window opened from another one is told in its address which project to show, since the project opened last
+// may be a different one by then: index.html#<what to open>&project=<folder>.
+const projectInAddress = () => new URLSearchParams(location.hash.slice(1)).get('project');
 const randomId = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, '0')).join('');
 const clean = s => String(s || '').replace(/[\\/:*?"<>|#\u0000-\u001f]/g, '').replace(/\s+/g, ' ').trim().slice(0, 60) || 'Untitled';
 const padNumber = n => String(n).padStart(2, '0');
@@ -101,7 +105,7 @@ class FolderStore {
     return [this.root, ...p].join(this.sep);
   }
   async init() {
-    this.root = localStorage.getItem('skaldry-project');
+    this.root = projectInAddress() || localStorage.getItem('skaldry-project');
     if (!this.root) return false;
     this.sep = this.root.includes('\\') ? '\\' : '/';
     return adoptOldProject(this.root).catch(() => false);
@@ -329,6 +333,10 @@ class FolderStore {
   finish() {
     return (this.timer ? (clearTimeout(this.timer), this.tidy()) : this.queue).catch(() => {});
   }
+  // Finishes with this project, before another is opened or the window closes.
+  leave() {
+    return this.finish();
+  }
   // Rename and move files so names, numbering and folders match the book. Runs after edits settle.
   // Everything that moves first steps aside to a temporary name, then lands, so swaps never collide.
   async reconcile() {
@@ -437,10 +445,12 @@ class FolderStore {
   openWindow(hash) {
     try {
       new tauri.webviewWindow.WebviewWindow('w' + Date.now(), {
-        url: 'index.html' + hash,
+        url: 'index.html' + hash + '&project=' + encodeURIComponent(this.root),
         title: 'Skaldry',
         width: 1100,
         height: 800,
+        minWidth: 720,
+        minHeight: 480,
         dragDropEnabled: false,
         browserAcceleratorKeys: false,
         // As for the main window, in lib.rs.
@@ -571,6 +581,7 @@ class BrowserStore {
   }
   reveal() {}
   async finish() {}
+  async leave() {}
   async pickProject() {
     return null;
   }
@@ -579,7 +590,7 @@ class BrowserStore {
   }
 }
 window.SkaldryStore = {
-  create: () => tauri && tauri.fs ? new FolderStore() : new BrowserStore(),
+  create: () => tauri && tauri.fs ? new SharedStore() : new BrowserStore(),
   toFile,
   fromFile
 };

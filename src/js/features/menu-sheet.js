@@ -1,110 +1,88 @@
-// Menu screens (Templates, Export, Trash, Search, Page view, Help) open in a large modal over the
-// work you were doing. Back returns to the previous screen, or to Settings if you came from there;
-// Close (or Esc) returns to your work.
+// Screens opened from the menus: Templates, Export, Trash, Search, Page view, Help, Writing statistics, Revisit
+// and Polish. Each fills the window as the views in the rail do. Back, or Esc, returns to the screen before it and
+// in the end to your work, with the page and the cursor where you left them.
 'use strict';
 
-const SHEET_TITLES = {
-  Templates: 'Templates',
-  Build: 'Export',
-  Trash: 'Trash',
-  Search: 'Search',
-  Pages: 'Page view',
-  Help: 'Help',
-  Stats: 'Writing statistics'
-};
+const MENU_SCREENS = new Set(['Templates', 'Build', 'Trash', 'Search', 'Pages', 'Help', 'Stats', 'Revisit', 'Polish']);
+const SCREEN_NAMES = { Build: 'Export', Pages: 'Page view', Stats: 'Writing statistics' };
+const screenName = v => SCREEN_NAMES[v] || binderName(v);
 
-// Remembers how you got to the current menu screen.
-function noteSheetHistory(from, to) {
+// The work you came from, for Back and for what Ctrl+N makes.
+const workScreen = () => (backTo && !MENU_SCREENS.has(backTo) ? backTo : 'Write');
+
+// Remembers the menu screens on the way to this one.
+function noteScreens(from, to) {
   if (!MENU_SCREENS.has(to)) {
-    uiState.sheetStack = [];
-    uiState.sheetFromSettings = null;
+    uiState.screensBefore = [];
+    uiState.templateFromSettings = false;
     return;
   }
-  if (uiState.sheetGoingBack) {
-    uiState.sheetGoingBack = false;
-    return;
+  if (uiState.goingBack) return;
+  if (!MENU_SCREENS.has(from)) uiState.screensBefore = [];
+  else {
+    // Going on to a screen you already passed through, as between Page view and Export, is not a longer way back.
+    const before = [...uiState.screensBefore, from],
+      seen = before.indexOf(to);
+    uiState.screensBefore = seen < 0 ? before : before.slice(0, seen);
   }
-  if (MENU_SCREENS.has(from) && from !== to) (uiState.sheetStack = uiState.sheetStack || []).push(from);
-  else if (!MENU_SCREENS.has(from)) uiState.sheetStack = [];
 }
-function closeSheet() {
-  uiState.sheetStack = [];
-  uiState.sheetFromSettings = null;
-  view = backTo && !MENU_SCREENS.has(backTo) ? backTo : 'Write';
-  render();
-}
-function sheetBack() {
-  const stack = uiState.sheetStack || [];
-  if (stack.length) {
-    uiState.sheetGoingBack = true;
-    view = stack.pop();
+function goBack() {
+  const before = uiState.screensBefore || [],
+    // A category's template opened from Settings goes back to Settings.
+    toSettings = view === 'Templates' && uiState.templateFromSettings;
+  uiState.templateFromSettings = false;
+  view = before.length ? before.pop() : workScreen();
+  uiState.goingBack = true;
+  try {
     render();
-  } else if (uiState.sheetFromSettings) {
-    const tab = uiState.sheetFromSettings;
-    closeSheet();
-    openSettings(tab);
-  } else closeSheet();
+  } finally {
+    uiState.goingBack = false;
+  }
+  if (toSettings) openSettings('Organize');
 }
 
-// Draws the menu screen into a modal. The work view underneath is drawn first by render().
-function drawSheet(drawScreen) {
-  const body = h('div', {
-      className: 'sheet-body'
-    }),
-    hasBack = (uiState.sheetStack || []).length || uiState.sheetFromSettings,
-    sheet = h(
-      'div',
-      {
-        className: 'sheet',
-        role: 'dialog',
-        'aria-modal': 'true',
-        'aria-label': SHEET_TITLES[view] || view
-      },
-      h(
-        'div',
-        {
-          className: 'sheet-head'
-        },
-        hasBack ? makeButton('\u2039 Back', sheetBack, 'linkish sheet-back') : h('span'),
-        h(
-          'h2',
-          {
-            className: 'sheet-title'
-          },
-          SHEET_TITLES[view] || view
-        ),
-        h(
-          'button',
-          {
-            className: 'sheet-close',
-            title: 'Close (Esc)',
-            'aria-label': 'Close',
-            onclick: closeSheet
-          },
-          '\u00d7'
-        )
-      ),
-      body
-    ),
-    scrim = h(
-      'div',
-      {
-        className: 'sheet-scrim',
-        // A handler that returns false cancels the click, which broke every menu, checkbox and link
-        // inside the sheet. Only close on a click on the scrim itself.
-        onclick: e => {
-          if (e.target === scrim) closeSheet();
-        }
-      },
-      sheet
-    );
-  document.querySelectorAll('.sheet-scrim').forEach(s => s.remove());
-  document.body.append(scrim);
-  drawScreen(body);
-  // The modal's header already names the screen; drop the screen's own copy of that name.
-  const title = SHEET_TITLES[view] || view;
-  body.querySelectorAll('.record-header h3, .record-header .kind').forEach(el => {
-    if (el.textContent.trim() === title) el.remove();
-  });
+// The bar at the top of a screen: Back where there is somewhere to go back to, the screen's name, then its tools.
+function screenBar(...tools) {
+  return h(
+    'div',
+    { className: 'view-toolbar page-strip' },
+    MENU_SCREENS.has(view) ? makeButton('\u2039 Back', goBack, 'linkish strip-back') : null,
+    h('h1', { className: 'view-title' }, screenName(view)),
+    tools
+  );
 }
-const sheetOpen = () => !!document.querySelector('.sheet-scrim');
+// A choice between two or three views of a screen, as tabs in its bar.
+const barTabs = (options, chosen, choose) =>
+  h(
+    'div',
+    { className: 'seg compact' },
+    options.map(([k, name]) => makeButton(name, () => choose(k), chosen === k ? 'on' : ''))
+  );
+const drawScreen = (main, bar, ...page) => main.append(h('section', { className: 'screen' }, bar, page));
+
+// Esc goes back. Whatever is open on the screen closes first, and in a field the first Esc leaves the field.
+document.addEventListener(
+  'keydown',
+  e => {
+    if (e.key !== 'Escape' || e.isComposing || !MENU_SCREENS.has(view)) return;
+    const at = document.activeElement;
+    if (
+      openMenu ||
+      contextMenu ||
+      mentionPicker ||
+      windowOpen() ||
+      onMenuBar() ||
+      at === searchInput ||
+      document.body.classList.contains('focus') ||
+      document.querySelector('details.pop[open]')
+    )
+      return;
+    e.preventDefault();
+    e.stopPropagation();
+    if (uiState.find) return closeFind();
+    const field = typing() && !at.matches('.screen-search, [type="checkbox"], [type="radio"]');
+    if (field) at.blur();
+    else goBack();
+  },
+  true
+);

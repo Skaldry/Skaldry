@@ -39,6 +39,13 @@ function outlineColumnList() {
       text: s => storyTime(s),
       sort: s => (eventOf(s) ? eventOf(s).start : Infinity)
     },
+    // Sorts by how many are ticked, so scenes with none come first.
+    {
+      key: 'accomplishments',
+      name: 'Accomplishments',
+      text: s => accomplished(s).join(', '),
+      sort: s => accomplished(s).length
+    },
     ...outlineFieldColumns()
   ];
 }
@@ -49,7 +56,16 @@ const outlineColumns = () => {
 };
 // Built-in columns turned off under Columns, kept on this computer. A new table starts without these two.
 const hiddenColumns = () => prefs.ohide || ['characters', 'time'];
-const columnHidden = key => hiddenColumns().includes(key);
+// Accomplishments came later and starts off for everyone, so it has a switch of its own: a list of hidden
+// columns saved before then doesn't name it.
+const columnHidden = key => (key === 'accomplishments' ? !prefs.oacc : hiddenColumns().includes(key));
+const toggleColumn = key =>
+  key === 'accomplishments'
+    ? setPref('oacc', !prefs.oacc)
+    : setPref(
+        'ohide',
+        columnHidden(key) ? hiddenColumns().filter(k => k !== key) : [...hiddenColumns(), key]
+      );
 function outlineTable(main) {
   const cols = outlineColumns(),
     rows = bookScenes()
@@ -214,7 +230,7 @@ function outlineColumnsMenu() {
       );
   return toolbarMenu('outline-columns', 'Columns', [
     builtIn.map(c =>
-      choice(c.name, !columnHidden(c.key), () => setPref('ohide', flip(hiddenColumns(), c.key)))
+      choice(c.name, !columnHidden(c.key), () => toggleColumn(c.key))
     ),
     choices.length ? h('hr') : null,
     choices.map(([key, , label]) =>
@@ -737,13 +753,14 @@ function outlineView(main) {
       h(
         'div',
         {},
-        makeButton('Open chapter', () => openRecord(sel.id), 'on')
+        opensRecord(sel.id, makeButton('Open chapter', () => openRecord(sel.id), 'on'))
       )
     );
   else if (sel.type === 'scene') {
     d.append(
       sum(sel),
       textBox('Purpose', sel, 'purpose', PURPOSE_HINT),
+      h('div', { className: 'field-group' }, 'Accomplishments', accomplishmentsField(sel)),
       chapterPick(sel),
       scenePovPick(sel),
       sceneStatusPick(sel),
@@ -758,7 +775,7 @@ function outlineView(main) {
       h(
         'div',
         {},
-        makeButton('Open scene', () => openRecord(sel.id), 'on')
+        opensRecord(sel.id, makeButton('Open scene', () => openRecord(sel.id), 'on'))
       )
     );
   } else {
@@ -782,7 +799,7 @@ function outlineView(main) {
       h(
         'div',
         {},
-        makeButton('Open full page', () => goToRecord(sel))
+        opensRecord(sel.id, makeButton('Open full page', () => goToRecord(sel)))
       )
     );
   }

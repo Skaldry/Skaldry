@@ -106,6 +106,7 @@ function noteHeader(record, choose) {
                   a.s.name +
                   (a.m ? ', ' + a.m + (a.m === 1 ? ' mention' : ' mentions') : ', not mentioned'),
                 ariaLabel: 'Open ' + a.s.name,
+                'data-open': a.s.id,
                 onclick: () => openRecord(a.s.id)
               });
               b.style.height = a.m ? Math.max(6, Math.round((a.m / mx) * 64)) + 'px' : '3px';

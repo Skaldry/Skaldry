@@ -11,6 +11,11 @@ function makeButton(label, fn, cls) {
     label
   );
 }
+// Marks a button as leading to a record, which gives it a right-click menu (linkMenu).
+function opensRecord(id, button) {
+  button.dataset.open = id;
+  return button;
+}
 function danger(label, fn) {
   return h(
     'button',

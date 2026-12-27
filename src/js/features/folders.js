@@ -323,8 +323,8 @@ function folderGroup(type, cat, folder, entries, rows, choose) {
       'button',
       {
         className: 'group-add',
-        title: 'New ' + LABEL[type].toLowerCase() + ' in ' + folder,
-        'aria-label': 'New ' + LABEL[type].toLowerCase() + ' in ' + folder,
+        title: 'New ' + newLabel(type) + ' in ' + folder,
+        'aria-label': 'New ' + newLabel(type) + ' in ' + folder,
         onclick: () => choose(createRecord(type, { ...newRecordIn(type, cat), folder }))
       },
       '+'

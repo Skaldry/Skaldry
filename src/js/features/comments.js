@@ -1,11 +1,15 @@
-// Comments on scenes, kept out of exports.
+// Comments on scenes and research documents, kept out of exports.
 'use strict';
 
 const openComments = s => (s.comments || []).filter(c => !c.done);
+const takesComments = x => !!x && !x.trashed && (x.type === 'scene' || isDocument(x));
+// The record on screen, on the two screens that have comments.
+const commentPage = () => (view === 'Write' || view === 'Research' ? records[uiState[view]] : null);
 function addComment(sid) {
-  const scene = records[sid || uiState.Write];
-  if (view !== 'Write' || !scene || scene.type !== 'scene') {
-    toast('Open a scene to add a comment');
+  const page = commentPage(),
+    scene = page && sid ? records[sid] : page;
+  if (!takesComments(scene)) {
+    toast('Open a scene or a research document to add a comment');
     return;
   }
   const sl = getSelection(),
@@ -21,13 +25,13 @@ function addComment(sid) {
     done: false
   };
   setField(scene.id, 'comments', [...(scene.comments || []), c]);
-  if (scene.id !== uiState.Write) {
+  if (scene !== page) {
     toast('Comment added to \u201c' + scene.name + '\u201d. Open the scene to read it.');
     return;
   }
   uiState.cfocus = c.id;
   // Drawing the page twice would lose the new comment's cursor.
-  sideOpen() ? render() : setSide(true);
+  view === 'Research' || sideOpen() ? render() : setSide(true);
 }
 function updComment(sid, cid, patch) {
   setField(
@@ -48,7 +52,7 @@ function jumpTo(sid, q) {
   if (!ed || !q) return;
   const r = findRanges([ed], q)[0];
   if (!r) {
-    toast('That passage is no longer in the scene');
+    toast('That passage is no longer in the text');
     return;
   }
   ed.focus();
@@ -149,7 +153,7 @@ function commentsPanel(scene) {
             {
               className: 'muted'
             },
-            'On the whole scene'
+            scene.type === 'scene' ? 'On the whole scene' : 'On the whole document'
           ),
       ta,
       h(
@@ -214,7 +218,7 @@ function commentsPanel(scene) {
         className: 'newb',
         onmousedown: e => e.preventDefault(),
         onclick: () => addComment(),
-        title: 'Select text in the scene first to comment on it (Ctrl+Shift+M)'
+        title: 'Select text first to comment on it (Ctrl+Shift+M)'
       },
       'Add comment'
     ),
@@ -238,9 +242,9 @@ function commentsPanel(scene) {
 // Highlights each open comment's passage, and remembers where they are for the hover card.
 let commentPassages = [];
 function paintCommentHL() {
-  const scene = records[uiState.Write];
+  const scene = commentPage();
   commentPassages = [];
-  if (view !== 'Write' || !scene || scene.type !== 'scene') {
+  if (!takesComments(scene)) {
     setHL('comment', null);
     return;
   }

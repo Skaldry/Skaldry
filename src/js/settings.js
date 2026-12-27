@@ -65,9 +65,32 @@ function setPref(k, v) {
   drawDropCap();
   drawIndents();
   try {
-    localStorage.setItem('skaldry-prefs', JSON.stringify(prefs));
+    // Another window may have changed a different setting since this one opened.
+    localStorage.setItem('skaldry-prefs', JSON.stringify({ ...prefs, ...savedPrefs(), [k]: v }));
   } catch (e) {}
 }
+function savedPrefs() {
+  const saved = JSON.parse(localStorage.getItem('skaldry-prefs'));
+  // Without v2 they are from before the current fonts, and main.js has already brought them up to date.
+  return saved && saved.v2 ? saved : {};
+}
+// Each window has its own size and layout: what is open at the sides, how wide it is, and the zoom.
+const WINDOW_PREFS = new Set(['rcol', 'lhide', 'rhide', 'rnarrow', 'lw', 'rw', 'ui', 'panelOpen']);
+// A setting or theme changed in one window changes in all of them.
+addEventListener('storage', e => {
+  if (e.key === 'skaldry-prefs' && e.newValue) {
+    for (const [k, v] of Object.entries(savedPrefs())) if (!WINDOW_PREFS.has(k)) prefs[k] = v;
+    applyPrefs();
+    showChangesSoon();
+  }
+  if (e.key === 'skaldry-themes' || e.key === 'skaldry-skin') {
+    loadCustomThemes();
+    themeId = localStorage.getItem('skaldry-skin') || 'auto';
+    settleThemeId();
+    applyTheme();
+    showChangesSoon();
+  }
+});
 const THEME_KEYS = ['bar', 'side', 'pg', 'ctl', 'ink', 'mut', 'ln', 'hov', 'sel', 'acc', 'accbg', 'trk'];
 // The two built-in themes, Vellum (Light) and Nightwatch (Dark). Their colors live in app.css, set by
 // data-theme; the values here (in THEME_KEYS order) let Settings draw previews and let a copy start from them.
