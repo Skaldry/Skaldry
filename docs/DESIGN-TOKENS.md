@@ -126,6 +126,7 @@ Every place you write puts its text on a sheet, made with `writingSheet()` (ui.j
 - Codex entries (character, plot, location, note, fact, research), tasks, event notes and entries in the reference panel: the formatting toolbar sits at the top of the sheet.
 - Scenes and Free write: the toolbar stays pinned in the bar above the page, and only the text is on the sheet. Word counts sit below it.
 - Chapters: one sheet holds every scene, with a divider line and the scene's name between them. Settings > Writing > Scenes on chapter pages (`prefs.sb`, set as `data-scene-breaks` on the root) can show the divider only, the name only, or neither.
+- First line indent (`prefs.ind`, off by default, set as `data-indent` on the root) sets in paragraphs by 1.5em in scenes, chapters and Free write. Openings stay flush unless `prefs.indo` is on. Lines that stay flush carry `data-flush`, and the drop cap's line keeps its own indent.
 - Events: the notes sit on a sheet under their Notes label, below the event's fields.
 - Focus mode shows only the sheet, with the count and "Esc leaves focus" in small muted type below it.
 

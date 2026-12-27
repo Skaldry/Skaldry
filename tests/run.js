@@ -2883,6 +2883,74 @@ test('drop caps can be turned off in the View menu and Settings, and stay off (#
   await later.ready();
   assert.equal(later.ev('dropCapsOn()'), false);
 });
+test('first line indent leaves openings and the drop cap line flush, and the text alone (#27)', async () => {
+  const { t } = await twoScenes('');
+  const show = text => {
+    t.ev('setField(S,"text",' + JSON.stringify(text) + ');render()');
+    return t.q('.prose')[0];
+  };
+  const flush = text => [...show(text).children].map(l => (l.hasAttribute('data-flush') ? 1 : 0)).join('');
+  const text = 'Rain.\nWind.\n\nSun.';
+  assert.equal(t.ev('indentOn()'), false, 'off until it is turned on');
+  assert.equal(flush(text), '0000');
+  const plain = t.q('.prose')[0].innerHTML;
+  t.ev("setPref('ind',true)");
+  assert.ok(t.w.document.documentElement.hasAttribute('data-indent'));
+  assert.equal(JSON.parse(t.w.localStorage.getItem('skaldry-prefs')).ind, true);
+  assert.equal(flush(text), '1000', 'only the opening stays flush, with drop caps on');
+  t.ev("setPref('cap',false)");
+  assert.equal(flush(text), '1000', 'and with them off');
+  assert.equal(flush('\nRain.\nWind.'), '110');
+  assert.equal(flush('Rain.\n# Dawn\n\nWind.\nSun.'), '10110');
+  assert.equal(flush('Rain.\n\\*\\*\\*\nWind.\nSun.'), '1110');
+  assert.equal(flush('Rain.\n<p align="center">Later</p>\nWind.\n<p align="justify">Sun.</p>\n<p align="right">N.</p>'), '11101');
+  assert.equal(flush('Rain.\n\tWind.\n Sun.'), '110', 'a pasted indent is not doubled');
+  assert.equal(flush('Rain.\n\u201c\u2026\u201d\nWind.'), '100', 'dialogue without letters is still a paragraph');
+  // Openings can be indented too. Breaks and centered lines never are.
+  t.ev("setPref('indo',true)");
+  assert.equal(flush('Rain.\n# Dawn\nWind.\n\\*\\*\\*\nSun.\n<p align="center">Later</p>\nMoon.'), '0001010');
+  t.ev("setPref('indo',false)");
+  assert.equal(flush(text), '1000');
+  // Splitting a paragraph copies its marks, so they are put right on each edit.
+  const ed = show('Rain.\nWind.');
+  const half = ed.firstChild.cloneNode(true);
+  ed.firstChild.after(half);
+  ed.dispatchEvent(new t.w.Event('input', { bubbles: true }));
+  assert.equal(half.hasAttribute('data-flush'), false);
+  assert.equal(t.ev('records[S].text'), 'Rain.\nRain.\nWind.');
+  // Each scene on a chapter page has an opening of its own.
+  t.ev("setField(B,'text','One.\\nTwo.');openRecord(C)");
+  assert.deepEqual(t.q('.prose.flow').map(e => [...e.children].map(l => +l.hasAttribute('data-flush')).join('')), ['10', '100']);
+  // A codex entry is left as it is.
+  t.ev("const n=recordsOf('char')[0];setField(n.id,'text','One.\\nTwo.');goToRecord(n)");
+  assert.equal(t.q('[data-flush]').length, 0);
+  // The style sheet leaves out the line with the drop cap, and turning the setting off leaves nothing behind.
+  const css = require('fs').readFileSync(require('path').join(__dirname, '../src/app.css'), 'utf8');
+  assert.match(css, /:root\[data-indent\][^{]*:not\(\[data-flush\], \[data-cap\], \.img\)/);
+  t.ev("openRecord(S);setPref('ind',false);setPref('cap',true)");
+  assert.equal(t.w.document.documentElement.hasAttribute('data-indent'), false);
+  assert.equal(show(text).innerHTML, plain);
+});
+test('first line indent is in the Format menu and Settings (#27)', async () => {
+  const { t } = await twoScenes('Rain.');
+  const item = () => t.ev("menus().Format.find(x=>x[0]==='First line indent')");
+  assert.equal(item()[1], '');
+  item()[2]();
+  assert.equal(t.ev('indentOn()'), true);
+  assert.equal(item()[1], '\u2713');
+  t.ev("openSettings('Writing')");
+  const pick = name => {
+    const label = [...t.q('.dialog label')].find(l => l.textContent.startsWith(name));
+    return label && label.querySelector('select');
+  };
+  assert.equal(pick('Opening paragraphs').value, 'flush', 'openings start flush left');
+  t.choose(pick('Opening paragraphs'), 'indent');
+  assert.equal(t.ev('openingsIndented()'), true);
+  assert.equal(pick('First line indent').value, 'on');
+  t.choose(pick('First line indent'), 'off');
+  assert.equal(t.ev('indentOn()'), false);
+  assert.equal(pick('Opening paragraphs'), undefined, 'and have no setting while the indent is off');
+});
 test('the first line typed into an empty scene gets its own paragraph, and the cursor stays put (#76)', async () => {
   const { t, board } = await twoScenes('');
   const ed = t.q('.prose')[0], sel = t.w.getSelection();

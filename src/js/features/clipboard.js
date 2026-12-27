@@ -169,7 +169,8 @@ const repaintHighlights = () =>
 function replaceLines(ed, html) {
   const box = document.createElement('div');
   box.innerHTML = html;
-  ed.querySelectorAll('[data-cap]').forEach(x => x.removeAttribute('data-cap'));
+  for (const mark of ['data-cap', 'data-flush'])
+    ed.querySelectorAll('[' + mark + ']').forEach(x => x.removeAttribute(mark));
   const old = [...ed.childNodes],
     fresh = [...box.childNodes];
   let a = 0,

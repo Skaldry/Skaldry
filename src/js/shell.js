@@ -646,6 +646,8 @@ function menus() {
       ['Bulleted list', '', () => applyFormat('insertUnorderedList'), off],
       ['Numbered list', '', () => applyFormat('insertOrderedList'), off],
       '-',
+      ['First line indent', indentOn() ? '\u2713' : '', () => setPref('ind', !indentOn())],
+      '-',
       ['Clear formatting', '', clearFormatting, off]
     ],
     Help: [
@@ -876,6 +878,7 @@ function decorateView() {
   paintCommentHL();
   paintMovedHL();
   drawDropCap();
+  drawIndents();
   decorateRevisit();
   if (uiState.find) drawFind();
 }

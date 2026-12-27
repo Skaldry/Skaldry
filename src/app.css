@@ -6195,6 +6195,13 @@ aside .panel-body textarea.sum {
   line-height: 0.8;
   color: var(--acc);
 }
+/* First line indent (features/first-line-indent.js). The line with the drop cap keeps its own. */
+:root[data-indent]
+  :is(.scene-sheet .prose, .chapter-sheet .prose, .prose.free-write)
+  > :is(div, p):not([data-flush], [data-cap], .img),
+:root[data-indent] .dprev {
+  text-indent: 1.5em;
+}
 /* A chapter page: each scene's name in small caps between hairlines. */
 .chapter-sheet > .sdiv {
   gap: 14px;

@@ -13,6 +13,14 @@ const SHOW_HIDE = [
   ['show', 'Show'],
   ['hide', 'Hide']
 ];
+const ON_OFF = [
+  ['on', 'On'],
+  ['off', 'Off']
+];
+const OPENINGS = [
+  ['flush', 'Flush left'],
+  ['indent', 'Indented']
+];
 const SCENE_BREAKS = [
   ['both', 'Dividers and scene names'],
   ['lines', 'Dividers only'],
@@ -55,6 +63,7 @@ function setPref(k, v) {
   prefs[k] = v;
   applyPrefs();
   drawDropCap();
+  drawIndents();
   try {
     localStorage.setItem('skaldry-prefs', JSON.stringify(prefs));
   } catch (e) {}
@@ -292,6 +301,25 @@ function openSettings(tab) {
         ],
         v => setPref('lh', +v)
       ),
+      selectField(
+        'First line indent',
+        indentOn() ? 'on' : 'off',
+        ON_OFF,
+        v => (setPref('ind', v === 'on'), paint())
+      ),
+      h('small', {}, 'Sets in the first line of each paragraph in scenes, chapters and Free write.'),
+      indentOn()
+        ? [
+            selectField('Opening paragraphs', openingsIndented() ? 'indent' : 'flush', OPENINGS, v =>
+              setPref('indo', v === 'indent')
+            ),
+            h(
+              'small',
+              {},
+              'The first paragraph of a scene, and the one after a heading or a break. Printed books set these flush left; manuscripts for agents often indent them. A line with a drop cap is never indented.'
+            )
+          ]
+        : null,
       selectField('Drop caps', dropCapsOn() ? 'show' : 'hide', SHOW_HIDE, v => setPref('cap', v === 'show')),
       h('small', {}, 'The large first letter at the top of a scene.'),
       selectField('Scenes on chapter pages', prefs.sb || 'both', SCENE_BREAKS, v => setPref('sb', v)),
