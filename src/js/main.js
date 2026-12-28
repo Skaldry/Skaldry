@@ -778,9 +778,20 @@ document.addEventListener(
 );
 // A right-click on a Mac selects the word under it. That word gets the system menu, with its spelling
 // suggestions, and only text selected beforehand gets ours.
-let nothingSelected = false;
-document.addEventListener('pointerdown', () => (nothingSelected = getSelection().isCollapsed), true);
-document.addEventListener('keydown', () => (nothingSelected = false), true);
+// The system menu can also leave the misspelled word selected when it closes, so the next right-click on that
+// word gets it again.
+let nothingSelected = false,
+  wordFromMenu = false;
+document.addEventListener(
+  'pointerdown',
+  e => {
+    const sl = getSelection();
+    if (e.button !== 2) wordFromMenu = false;
+    nothingSelected = sl.isCollapsed || (wordFromMenu && !/\s/.test(sl.toString().trim()));
+  },
+  true
+);
+document.addEventListener('keydown', () => (nothingSelected = wordFromMenu = false), true);
 
 // Titles, names and other short boxes. Many of them save and close once the cursor leaves, so it stays in
 // the box for as long as the menu is up.
@@ -814,12 +825,13 @@ function boxMenuKey(e) {
 }
 
 // Whatever nothing above has answered would get the web view's own menu, with Refresh, Print and Save as.
-// Only the places for longer writing keep it, for its spelling suggestions. Selected text elsewhere can be copied.
+// Only the places for longer writing keep it, for its spelling suggestions. Leave that menu whole: on Windows,
+// trimming it can cost the suggestions (WebView2Feedback #3142). Selected text elsewhere can be copied.
 addEventListener('contextmenu', e => {
   if (e.defaultPrevented) return;
   const el = e.target.closest ? e.target : document.body;
   const box = el.closest(SHORT_BOXES);
-  if (!box && el.closest(TEXT_BOXES)) return;
+  if (!box && el.closest(TEXT_BOXES)) return void (wordFromMenu = true);
   e.preventDefault();
   if (box) return openBoxMenu(e, box);
   const sl = getSelection();

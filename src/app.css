@@ -9218,6 +9218,13 @@ aside :is(.comment-text, .odoc):empty::before {
   grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
   gap: var(--space-4);
 }
+.ornament-versions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3) var(--space-6);
+}
 .ornament-tile {
   display: flex;
   flex-direction: column;

@@ -1621,7 +1621,7 @@ test('the look of the finished book: headers, chapter titles, scene breaks and o
   const same = await files('ms'); assert.equal(same['word/document.xml'], agents['word/document.xml']); assert.equal(same['word/styles.xml'], agents['word/styles.xml']); assert.match(texts(same['word/document.xml']).join('|'), /fell\.\|#\|It/);
   // Page view shows the same.
   t.ev("pvMode='book';uiState.pageLook=true;view='Pages';render()"); await t.wait(300); assert.equal(t.q('.pg .sep.art svg').length, 1); assert.equal(t.q('.pg .h1 .under svg').length, 2); assert.equal(t.q('.pg .opens.caps').length, 2); assert.equal(t.q('.pv')[0].style.getPropertyValue('--title-drop'), '1.5in');
-  t.q('.pv-look [data-look=sceneBreak] button')[0].click(); t.q('.dialog .ornament-tile').find(b => b.textContent.includes('Diamond')).click(); await t.wait(400); assert.equal(t.ev('records.build.sceneBreak'), 'diamond'); assert.equal(t.q('.pg .sep svg')[0].getAttribute('viewBox'), '0 0 40 40');
+  t.q('.pv-look [data-look=sceneBreak] button')[0].click(); t.q('.ornament-versions button')[0].click(); t.q('.dialog .ornament-tile').find(b => b.textContent.includes('Diamond')).click(); await t.wait(400); assert.equal(t.ev('records.build.sceneBreak'), 'diamond'); assert.equal(t.q('.pg .sep svg')[0].getAttribute('viewBox'), '0 0 40 40');
   assert.deepEqual(t.errors, []);
 });
 
@@ -1636,7 +1636,12 @@ test('ornaments of your own: made black, trimmed, kept in the project, and remov
   // Chosen, shown, warned about when it is too small to print well, and removed.
   await t.ev("(async()=>{const {id}=await store.putAsset(new File(['x'],'a.png',{type:'image/png'}));window.A=id;setExportOption('ornaments',[{asset:id,name:'Gull',w:120,h:40}]);setExportOption('sceneBreak','own:'+id)})()".replace("new File(['x'],'a.png',{type:'image/png'})", "{type:'image/png',arrayBuffer:async()=>new ArrayBuffer(4)}")); assert.ok(t.files['/home/u/Book/assets/' + t.ev('A') + '.png']);
   assert.equal(t.ev("ornamentFor('scene').name"), 'Gull'); assert.match(t.ev("ornamentWarning('scene')"), /^This picture prints at 1\d\d dots per inch/); t.ev("setExportOption('sceneBreakSize','larger')"); assert.ok(t.ev("ornamentFor('scene').wide*11.5<=bookTextSize().w/20+1e-6"), 'never wider than the text');
-  t.ev("setExportOption('preset','book');view='Build';render()"); t.q('[data-look=sceneBreak] button')[0].click(); t.q('.ornament-own .small-button')[0].click(); assert.equal(t.ev('records.build.ornaments.length+records.build.sceneBreak'), '0'); assert.ok(t.files['/home/u/Book/assets/' + t.ev('A') + '.png'], 'the file stays'); t.q('.toast button')[0].click(); assert.equal(t.ev("ornamentFor('scene').name"), 'Gull');
+  // It has a tile of its own, which stays when another ornament is chosen.
+  t.ev("setExportOption('ornaments',[{...ownOrnaments()[0],name:'sea-gull_2'}]);setExportOption('preset','book');view='Build';render()");
+  const choose = name => { t.q('[data-look=sceneBreak] button')[0].click(); t.q('.dialog .ornament-tile').find(b => b.textContent.includes(name)).click(); };
+  choose('Key'); assert.equal(t.ev('records.build.sceneBreak'), 'key'); t.q('[data-look=sceneBreak] button')[0].click(); assert.deepEqual(t.q('.dialog h4').map(x => x.textContent), ['Your own', 'Built in']); assert.equal(t.q('.ornament-own .ornament-tile img.ornament').length, 1, 'with its picture'); t.ev('closeDialog()');
+  choose('Sea gull 2'); assert.equal(t.ev('records.build.sceneBreak'), 'own:' + t.ev('A')); t.ev("setExportOption('ornaments',[{...ownOrnaments()[0],name:'Gull'}]);render()");
+  t.q('[data-look=sceneBreak] button')[0].click(); t.q('.ornament-own .small-button')[0].click(); assert.equal(t.ev('records.build.ornaments.length+records.build.sceneBreak'), '0'); assert.ok(t.files['/home/u/Book/assets/' + t.ev('A') + '.png'], 'the file stays'); t.q('.toast button')[0].click(); assert.equal(t.ev("ornamentFor('scene').name"), 'Gull');
   // A picture whose file is gone gives way to text.
   t.ev("setExportOption('ornaments',[{asset:'0'.repeat(32),name:'Lost',w:9,h:9}]);setExportOption('sceneBreak','own:'+'0'.repeat(32))"); assert.equal(t.ev("ornamentFor('scene')"), null); assert.equal(t.ev('breakText()'), '* * *');
   assert.deepEqual(t.errors, []);
@@ -2650,6 +2655,33 @@ test('the ornaments chosen for the book show on a chapter page in Write, and onl
   t.ev("setExportOption('sceneBreak','leaves');setExportOption('titleOrnament','diamond');openRecord(S1);render()");
   assert.equal(t.q('main .ornament').length, 0, 'a scene on its own page has none');
 });
+test('every built-in ornament has a narrow and a wide version, and the picker switches between them', async () => {
+  const t = boot({ files: project(), project: '/home/u/Book' });
+  await t.ready();
+  const all = JSON.parse(t.ev('JSON.stringify(ORNAMENTS)')),
+    names = v => Object.values(all).filter(x => x.version === v).map(x => x.name);
+  assert.equal(names('narrow').length, 21);
+  assert.deepEqual(names('narrow'), names('wide'), 'in the same order');
+  // The keys that projects saved before there were two versions.
+  for (const k of 'stars asterism diamond diamonds dots line line-diamond wave leaves scroll flourish lily rose braid compass quill key swords circuit signal slant hexagons'.split(' ')) assert.ok(all[k], k);
+  for (const x of Object.values(all)) assert.ok(x.version === 'narrow' ? x.w <= 260 : x.w >= 320, x.name + ', ' + x.version);
+  t.ev("setExportOption('preset','book');setExportOption('sceneBreak','line-diamond');view='Build';render()");
+  const open = () => t.q('[data-look=sceneBreak] button')[0].click(),
+    press = name => t.q('.ornament-versions button').find(b => b.textContent === name).click(),
+    on = () => t.q('.ornament-versions .on').map(b => b.textContent).join();
+  open();
+  assert.equal(on(), 'Wide', 'opens on the version in use');
+  assert.equal(t.q('.ornament-tile.on small')[0].textContent, 'Diamond');
+  press('Narrow');
+  assert.equal(on(), 'Narrow');
+  assert.equal(t.q('.ornament-tile.on').length, 0);
+  assert.equal(t.ev('records.build.sceneBreak'), 'line-diamond', 'looking changes nothing');
+  press('Wide');
+  t.q('.dialog .ornament-tile').find(b => b.textContent === 'Signal').click();
+  assert.equal(t.ev('records.build.sceneBreak'), 'signal-wide');
+  assert.match(t.q('[data-look=sceneBreak] button')[0].getAttribute('aria-label'), /Signal, wide/);
+  assert.deepEqual(t.errors, []);
+});
 test('ornaments can be chosen in Settings, and the formatting reset to default with Undo', async () => {
   const t = boot({ files: project(), project: '/home/u/Book' });
   await t.ready();
@@ -2660,7 +2692,7 @@ test('ornaments can be chosen in Settings, and the formatting reset to default w
   };
   assert.equal(t.q('.setb [data-look]').length, 2);
   pick('sceneBreak', 'Circuit');
-  assert.equal(t.ev('records.build.sceneBreak'), 'circuit');
+  assert.equal(t.ev('records.build.sceneBreak'), 'circuit-narrow');
   assert.equal(t.q('main .sdiv .ornament').length, 1, 'Write shows it at once');
   assert.equal(t.q('.dialog .setb').length, 1, 'Settings is open again');
   t.q('.setb [data-look=titleOrnament] button')[0].click();
@@ -5106,6 +5138,11 @@ test('the web view\u2019s own right-click menu shows only where you type', async
   t.ev("window.S=createRecord('scene',{parent:createRecord('chapter',{name:'One'}),name:'A',text:'Rain.'});openRecord(S)");
   const blocked = el => { t.ev('closeContextMenu()'); const e = new t.w.MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 5, clientY: 5 }); el.dispatchEvent(e); return e.defaultPrevented; };
   assert.ok(!blocked(t.q('.prose[data-sid]')[0]), 'a scene keeps it, for spelling suggestions');
+  // It leaves a misspelled word selected when it closes, and the next right-click there gets it again. Words
+  // selected by hand get Skaldry's.
+  const prose = t.q('.prose[data-sid]')[0], down = button => prose.dispatchEvent(new t.w.MouseEvent('pointerdown', { bubbles: true, button })), pick = () => t.ev("getSelection().selectAllChildren(document.querySelector('.prose[data-sid]'))");
+  t.ev('getSelection().removeAllRanges()'); down(2); assert.ok(!blocked(prose)); pick(); down(2); assert.ok(!blocked(prose), 'the same word again');
+  down(0); pick(); down(2); assert.ok(blocked(prose)); assert.ok(t.q('.menu-list.ctx button').length > 4); t.ev('closeContextMenu();getSelection().removeAllRanges()');
   // Titles and other short boxes get Skaldry's own, and the cursor stays in them.
   const buttons = () => t.q('.menu-list.ctx button'), names = () => buttons().map(b => b.firstChild.textContent), off = () => buttons().filter(b => b.disabled).map(b => b.firstChild.textContent),
     press = key => { const e = new t.w.KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }); t.w.document.activeElement.dispatchEvent(e); return e.defaultPrevented; };
