@@ -247,7 +247,17 @@ function pageView(main) {
       if (!look) return;
       screen.classList.toggle('with-look', open);
       look.replaceChildren(
-        ...(open ? [bookLookControls(() => (clearTimeout(later), (later = setTimeout(layOut, 150))))] : [])
+        ...(open
+          ? [
+              bookLookControls(() => (clearTimeout(later), (later = setTimeout(layOut, 150)))),
+              makeButton('Reset to default', () =>
+                resetBookLook(() => {
+                  showLook(true);
+                  layOut();
+                })
+              )
+            ]
+          : [])
       );
     };
   let later = 0;

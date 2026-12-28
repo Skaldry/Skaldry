@@ -22,12 +22,198 @@ const greekFeminine = s =>
 // Old Norse and Icelandic: Haraldsson, Haraldsdottir.
 const patronymicFeminine = s => s.replace(/son$/, 'dottir');
 
+// Biblical and Anglo-Saxon surnames name the father, so they come from the men's list:
+// Boaz ben Yishai and Ruth bat Yishai, Edwin Godwinson and Hilda Godwinsdohtor.
+const biblicalMen = nameList(`
+  Achav Achaz Achazya Achiezer Achikam Achimelech Achiya Adaya Adoniram Adoniya Adriel Aharon Amasa Amatzya
+  Aminadav Amittai Ammiel Amnon Amos Amotz Amram Anan Anani Aran Asa Asael Asaf Asher Avda Avdiel Avdon Avidan
+  Aviel Avihu Avimelech Avinadav Avinoam Aviram Avishai Aviya Avner Avraham Avshalom Azarel Azarya Aziel
+  Azriel Barachel Barak Baruch Barzilai Beeri Bela Benaya Betuel Betzalel Binyamin Boaz Buki Buzi Chagai
+  Chanan Chanani Chananya Chanoch Chavakuk Chever Chilkiya Chiram Chizkiya Chovav Chur Dan Daniel Datan David
+  Doeg Efer Efraim Efron Ehud Eitan Ela Elazar Elchanan Eldad Eli Eliam Eliav Eliezer Elifaz Elihu Elimelech
+  Elisha Eliyahu Elkana Elnatan Elon Elyakim Enosh Eran Esav Ever Evyatar Ezer Ezra Gad Gamliel Gavriel
+  Gechazi Gedalya Gemarya Gera Gershom Gershon Gideon Gilad Hadar Heman Hevel Hoshea Ido Ikesh Imanuel Imri
+  Itamar Ittai Iyov Kalev Kehat Kenan Kenaz Kish Korach Lael Lapidot Lavan Lemech Lemuel Levi Lot Maaseya
+  Machir Machlon Malachi Malkiya Manoach Matan Matanya Matityahu Medad Menachem Menashe Merari Mered Meshulam
+  Metushelach Micha Michaya Mishael Mordechai Moshe Mushi Naaman Nachbi Nachor Nachshon Nachum Nadav Naftali
+  Natan Navot Nechemya Ner Neriya Netanel Netanya Noach Nun Ofir Omri Onan Otniel Ovadya Oved Padiel Paltiel
+  Pedatzur Pekach Pelet Peretz Pinchas Rafael Rechavam Rechavya Reuel Reuven Salma Salmon Seraya Shafan Shafat
+  Shalum Shamgar Shamua Shaul Shealtiel Shecharya Shefatya Shela Shelemya Shelomo Shem Shemaya Shemuel Shet
+  Shimi Shimon Shimshon Shmarya Shoval Tola Tuviya Tzadok Tzefanya Tzidkiya Tziva Uri Uriel Uriya Utz Uza
+  Uziel Uziya Yaakov Yachin Yair Yarovam Yechezkel Yechiel Yechonya Yedaya Yefet Yehonatan Yehoram Yehoshafat
+  Yehoshua Yehoyada Yehoyakim Yehu Yehuda Yekutiel Yerachmiel Yerucham Yeshayahu Yeshua Yiftach Yirmiyahu
+  Yishai Yishmael Yisrael Yissachar Yitro Yitzhak Yoach Yoash Yoav Yochanan Yoel Yona Yonadav Yonatan Yoram
+  Yosef Yoshiyahu Yotam Yovav Yuval Zakai Zavdi Zavdiel Zecharya Zerach Zerubavel Zevadya Zevulun Zichri Zimri
+`);
+const biblicalFeminine = s => s.replace(/^ben /, 'bat ');
+const saxonMen = nameList(`
+  Aelfgar Aelfheah Aelfhelm Aelfhere Aelfmaer Aelfnoth Aelfred Aelfric Aelfsige Aelfstan Aelfweard Aelfwig
+  Aelfwin Aelfwold Aethelbald Aethelberht Aethelfrith Aethelhelm Aethelhere Aethelmaer Aethelnoth Aethelred
+  Aethelric Aethelstan Aethelweard Aethelwig Aethelwin Aethelwold Aethelwulf Aldhelm Aldred Aldwin Baldred
+  Beorhtmaer Beorhtnoth Beorhtred Beorhtric Beorhtsige Beorhtwulf Beornred Beornwulf Botwulf Burgheard Burgred
+  Byrhtnoth Byrnstan Ceadda Cenhelm Cenred Cenric Cenwulf Ceolfrith Ceolmund Ceolnoth Ceolred Ceolric Ceolwulf
+  Cerdic Creoda Cuthbert Cuthred Cuthwin Cuthwulf Cynebald Cyneberht Cynefrith Cyneheard Cynemaer Cyneric
+  Cynesige Cyneweard Cynewulf Cynric Deorwin Dudda Dunstan Eadbald Eadberht Eadgar Eadmund Eadnoth Eadred
+  Eadric Eadsige Eadstan Eadwald Eadweard Eadwig Eadwin Eadwulf Ealdberht Ealdred Ealhhelm Ealhhere Ealhmund
+  Ealhstan Eardwulf Ecgberht Ecgfrith Ecgric Edwin Eoforwin Eorpwald Esmund Frithestan Garmund Godric Godwig
+  Godwin Grimbald Guthlac Guthred Harold Heahstan Heardred Hereward Herewulf Hildred Hrothgar Hrothulf
+  Hunberht Hunfrith Leofgar Leofnoth Leofric Leofsige Leofstan Leofweard Leofwin Maerwin Merewald Offa Ordgar
+  Ordric Osberht Osfrith Osgar Oslac Osmund Osred Osric Oswald Osweard Oswig Oswin Oswulf Penda Plegmund
+  Raedwald Raedwulf Ricberht Saebald Saeberht Saewin Sigeberht Sigeferth Sigeheard Sigeric Sigeweard Stigand
+  Swithhelm Swithred Swithun Swithwulf Thurstan Tidwulf Tilbert Tostig Uhtred Uhtric Waerferth Waermund
+  Waltheof Wealdhere Wiglaf Wigmund Wigstan Wihtred Wilfrith Winfrith Wulfgar Wulfhere Wulfnoth Wulfred
+  Wulfric Wulfsige Wulfstan Wulfwig Wynnstan Wynsige
+`);
+const saxonFeminine = s => s.replace(/son$/, 'sdohtor');
+
 const NAME_STYLES = {
   anglo: {
     label: 'English',
     groups: {
-      english: {
-        label: 'English',
+      angloSaxon: {
+        label: 'Anglo-Saxon',
+        feminine: nameList(`
+          Aebbe Aelfflaed Aelfgifu Aelfgyth Aelfhild Aelfrun Aelfswith Aelfthryth Aelfwaru Aelfwynn Aethelburh
+          Aethelflaed Aethelgifu Aethelgyth Aethelhild Aethelswith Aethelthryth Aethelwynn Bealdgyth Bealdhild
+          Beorhtflaed Beorhtgifu Beorhtwaru Beorhtwynn Beorngyth Beornwynn Bertana Bugge Burghild Burgwynn
+          Ceolwynn Cuthburh Cuthflaed Cuthswith Cwenburh Cwengyth Cwenhild Cwenthryth Cyneburh Cynegifu
+          Cynegyth Cynehild Cyneswith Cynethryth Cynewise Cynewynn Deorswith Deorwynn Eadburh Eadflaed Eadgifu
+          Eadgyth Eadhild Eadswith Eadwynn Ealdgifu Ealdgyth Ealdhild Ealdswith Ealhflaed Ealhswith Ealhwynn
+          Eanflaed Eangyth Eanswith Eastorhild Eawynn Ecgburh Ecgwynn Edlufu Eorcengota Eormengyth Eormenhild
+          Eormenthryth Frithugyth Frithuhild Frithuswith Godgifu Godgyth Godhild Godrun Godwynn Goldburh Golde
+          Goldgifu Heahhild Heregyth Hereswith Hild Hilda Hildegyth Hildelith Hildethryth Hygeburh Leofcwen
+          Leofflaed Leofgifu Leofgyth Leofhild Leofrun Leofwaru Leofwynn Lufu Maerwynn Merewenna Mildburh
+          Mildgyth Mildthryth Mildwynn Modgifu Modthryth Osburh Osgifu Osgyth Osthryth Oswynn Pega Raedburh
+          Ricule Saegifu Saethryth Seaxburh Sigeburh Sigeflaed Sunngifu Tate Tetta Wihtburh Wilburh Wulfflaed
+          Wulfgifu Wulfgyth Wulfhild Wulfrun Wulfswith Wulfthryth Wulfwynn Wynnflaed
+        `),
+        masculine: saxonMen,
+        surnames: saxonMen.filter(name => !/a$/.test(name)).map(name => name + 'son'),
+        womanSurname: saxonFeminine
+      },
+      medieval: {
+        label: 'Medieval',
+        feminine: nameList(`
+          Agace Agatha Agnes Albreda Aldith Alianor Alice Alina Aline Alison Alveva Amabel Amelina Amelot
+          Amflis Amice Amicia Anabel Anabilla Ankaret Annora Annot Annys Ascelina Aubrey Audrey Avelina Avice
+          Avis Basilia Beatrice Beatrix Bele Belisencia Belle Beton Blanche Brangwayn Cassandra Catelin Cecily
+          Christian Christina Clarice Claricia Clemency Constance Cristiana Custance Damisona Denise
+          Desiderata Diamanda Dionisia Diot Douce Dulcia Ebbot Edelina Edith Eleanor Elena Elewys Elianora
+          Elicia Elisota Elizabeth Ellen Ellot Elyn Emelina Emeline Emelot Emma Emmot Estrild Etheldreda
+          Eufemia Eva Evelot Evette Evota Felice Felicia Florence Galiena Geva Gillian Gillot Goda Godeleva
+          Goditha Golda Goldiva Grece Gunnilda Gunnora Gwenhevare Hawise Helewisa Helewys Hereburg Hilaria
+          Hodierna Hugolina Ibbot Ida Idonea Idony Imayne Isabel Isabella Isemay Isolda Isota Ivette Jacquette
+          Janet Jennet Joan Joanna Jocosa Johanna Joyce Juliana Katerina Katherine Kinna Langliva Laurencia
+          Lavina Lecia Leticia Lettice Linota Linyeve Loreta Lota Loveday Loverun Lucia Lucy Mabel Mabilia
+          Mabota Maggot Magota Malina Malkin Margaret Margery Marion Mariota Marjory Mary Matilda Maud
+          Maudelyn Mazota Megge Melodie Merewen Mildred Milisant Millicent Mirabel Molle Muriel Nesta Nichola
+          Odierne Olive Orabilla Oriel Osanna Parnell Pavia Pernel Petronilla Philippa Philota Plesance
+          Preciosa Quenilda Ravenild Reyna Richenda Rikild Roesia Rohese Rosamund Rose Roysia Sabina Sanchia
+          Sarah Scholastica Sely Sibley Sibota Sibyl Sidony Sifled Sissot Susanna Sweetlove Swetyne Theophania
+          Thomasina Tibota Tiffany Tillot Ursula Wenthlian Wilmot Winifred Wymarc Ysolde
+        `),
+        masculine: nameList(`
+          Adam Aimery Alan Alard Alexander Aleyn Ambrose Amis Andrew Anselm Anthony Archibald Arnold Arthur
+          Ascelin Aubrey Augustine Aylmer Aylwin Baldwin Barnaby Bartholomew Benedict Benet Berenger Bernard
+          Bertram Bevis Botolph Brice Bryan Charles Christopher Clement Colin Conan Crispin Cuthbert Daniel
+          Davy Denis Drew Durand Edmund Edward Elias Ellis Eudo Eustace Everard Folke Francis Fulk Gabriel
+          Gamel Gawain Geoffrey George Gerard Gervase Gilbert Giles Godfrey Godwin Gregory Griffin Guy Gybon
+          Hamlin Hamo Hamond Harry Harvey Henry Herbert Herman Hob Hodge Hubert Hugh Humphrey Ingram Isembard
+          Ivo Jack James Jankin Jeffrey Jocelyn John Jordan Lambert Lancelot Lawrence Leofric Leonard Lewis
+          Lucas Luke Lyell Mark Martin Matthew Mauger Maurice Mayhew Michael Miles Morys Nichol Nicholas Nigel
+          Odo Oliver Osbert Osmund Oswald Owen Pain Pascoe Pate Perkin Peter Philip Piers Ralph Randal
+          Randolph Ranulf Raulin Raymond Reginald Reyner Reynold Richard Robert Robin Roger Roland Rowland
+          Saer Sampson Savary Serlo Silvester Simon Stace Stephen Symond Theobald Thomas Thurstan Tristram
+          Turstin Valentine Vincent Vivian Walter Warin Wat Wilkin William Wymond Wystan
+        `),
+        surnames: nameList(`
+          Acland Archer Arkwright Ashdown Atbrook Atford Atgate Athill Atmill Atwater Atwell Atwill Atwood
+          Auger Bacheler Bagshot Bailiff Bakere Bampfeld Barbour Barker Baron Baxter Beauchamp Bellfounder
+          Bereman Bigod Blackbeard Blewett Blount Bohun Bolt Bonefaunt Bowman Bowyer Brabazon Brazier Brewer
+          Brewster Brodhead Brounscombe Browne Burgess Butcher Butler Bythesea Bytheway Bythewood Cantelow
+          Cardmaker Carter Carver Chamberlain Champion Chandler Chapman Chaucer Chubb Clerke Coggeshall
+          Collier Constable Cooke Cooper Cordner Cordwainer Coryer Coterell Courtenay Crocker Crookshank
+          Cruikshank Curteis Cutler Dauber Dauncer Delamere Devereux Drinkwater Duke Dyer Eastgate Falconer
+          Farrier Fayreman Fayrfax Ferrers Ferrour Fishmonger Fitzalan Fitzgilbert Fitzherbert Fitzhugh
+          Fitzjohn Fitzosbern Fitzpain Fitzralph Fitzwalter Fitzwarin Fitzwilliam Fletcher Forester Foxe
+          Franklin Freeman Freemantle Frobisher Fuller Gardiner Gaunt Gerveys Giffard Girdler Glover Godbehere
+          Godeman Goldsmith Goodfellow Granger Grene Greyve Grosvenor Harewood Harper Hattemaker Haukyn
+          Hayward Helyer Herdman Hogge Hooker Hooper Horner Horsley Huntere Hyde Inkpen Jester Joyner Kerver
+          Kitchener Knyght Lacy Langworthy Lardener Latimer Lavender Leche Lightfoot Litster Lockyer Lorimer
+          Lovel Lyttleton Makepeace Malerbe Malet Maltravers Mandeville Mareschal Marshall Mauleverer Mercer
+          Miller Milner Monk Montagu Mortimer Mowbray Muleward Mundy Napier Neville Newcomb Northern Overbeck
+          Overton Page Palmer Pardoner Parker Paston Paynter Peverel Pilgrim Pinchbeck Piper Plowman Plumer
+          Pollard Poyntz Prentice Prest Proudfoot Provest Pyke Quarrier Redhead Redman Reeve Rideout Ropere
+          Russell Ryder Sadler Saltmarsh Sawyer Scarlet Scrivener Scrope Sergeant Sexton Shakelance Shearman
+          Shepherd Sherman Shipman Skinner Slater Smythe Spicer Spinner Stapeldon Stringer Sumner Swetebody
+          Swift Talbot Tanner Tapster Taverner Taylour Thatcher Threlkeld Tiler Tinker Toller Treasure Tucker
+          Turnbull Turner Tyler Underhill Underwood Vavasour Verdun Vicary Wainwright Walker Waller Walssh
+          Warenne Warner Waryn Weaver Webbe Webster Wheeler Wheelwright Whitbread Whitehead Whitelock
+          Whittington Wildgoose Woodcock Woodward Woolmonger Wright Wykeham Wymer Yeoman Yonge
+        `)
+      },
+      american: {
+        label: 'American',
+        feminine: nameList(`
+          Abigail Addison Allison Alyssa Amanda Amber Amy Andrea Angela Annette April Ashley Audrey Autumn
+          Avery Bailey Barbara Becky Beth Betty Beverly Bonnie Brandi Brandy Brenda Brianna Brittany Brooke
+          Caitlin Candace Carla Carly Carol Carolyn Carrie Casey Cassandra Charlene Charlotte Chelsea Cheryl
+          Christina Christine Cindy Connie Courtney Crystal Cynthia Dana Danielle Darlene Dawn Deanna Debbie
+          Deborah Debra Delores Denise Diane Donna Doris Dorothy Elaine Emily Erica Erin Faith Faye Gail
+          Geraldine Glenda Gloria Grace Hailey Haley Hannah Harper Heather Heidi Holly Jackie Jacqueline Jamie
+          Jan Janet Janice Jasmine Jean Jeanette Jenna Jennifer Jenny Jessica Jill Jo Joan Joanne Jodi Jordan
+          Joy Joyce Juanita Judy Julie Kaitlyn Kara Karen Kathleen Kathryn Kathy Katie Kayla Kelly Kelsey
+          Kendra Kerry Kim Kimberly Krista Kristen Kristin Kristy Lauren Laurie Leah Leslie Linda Lindsay
+          Lindsey Lisa Loretta Lori Lynn Mackenzie Madison Marilyn Marissa Mary Megan Melanie Melinda Melissa
+          Michelle Mindy Misty Molly Monica Morgan Nancy Natalie Nicole Norma Paige Pamela Patricia Patty
+          Paula Peggy Peyton Phyllis Rachel Rebecca Rhonda Rita Roberta Robin Roxanne Ruby Samantha Sandra
+          Sandy Savannah Shannon Sharon Sheila Shelby Shelly Sherri Sherry Shirley Sierra Skylar Stacey Stacy
+          Stephanie Sue Summer Susan Suzanne Sydney Tabitha Tammy Tara Taylor Teresa Terri Tiffany Tina Toni
+          Tonya Tracy Tricia Vanessa Veronica Vicki Wanda Wendy Whitney Yvonne
+        `),
+        masculine: nameList(`
+          Aaron Adam Aiden Alan Allen Alvin Andrew Anthony Austin Barry Benjamin Bill Billy Blake Bob Bobby
+          Brad Bradley Brandon Brayden Brent Brett Brian Bruce Bryan Bryce Caleb Calvin Cameron Carl Carter
+          Chad Charles Chase Chester Christopher Clark Clayton Clint Clinton Clyde Cody Cole Colton Connor
+          Corey Craig Curtis Dale Dallas Dalton Danny Darrell Darren Daryl David Dean Dennis Derrick Devin
+          Dillon Donald Doug Douglas Duane Dustin Dwayne Dwight Dylan Earl Eddie Edward Elmer Eric Ethan
+          Eugene Evan Floyd Frank Franklin Fred Gary Gavin Gene Gerald Glen Glenn Grant Greg Gregory Harold
+          Harvey Homer Howard Hunter Jack Jackson Jacob Jake James Jared Jason Jay Jeff Jeffrey Jeremy Jerome
+          Jerry Jesse Jim Jimmy Joel John Johnny Jon Jonathan Jordan Joseph Joshua Justin Keith Kelly Ken
+          Kenneth Kent Kevin Kirk Kurt Kyle Lance Landon Larry Lee Leon Leroy Lester Levi Lloyd Logan Lonnie
+          Louis Luther Marcus Mark Marshall Martin Marvin Mason Matt Matthew Melvin Micah Michael Mike Milton
+          Mitchell Nathan Nathaniel Nicholas Noah Norman Patrick Paul Perry Peter Phillip Preston Ralph
+          Randall Randy Ray Raymond Richard Rick Ricky Robert Rodney Roger Ronald Ronnie Ross Roy Russell Ryan
+          Samuel Scott Sean Seth Shane Shawn Spencer Stanley Steve Steven Tanner Taylor Terry Theodore Thomas
+          Tim Timothy Todd Tom Tommy Tony Travis Trent Trevor Troy Tucker Tyler Vernon Virgil Wade Walter
+          Warren Wayne Wendell Wesley William Willie Woodrow Wyatt Zachary
+        `),
+        surnames: nameList(`
+          Adams Alexander Allen Anderson Andrews Armstrong Arnold Austin Bailey Baker Baldwin Barnes Barnett
+          Bates Beck Bell Bennett Berry Bishop Black Blair Bowman Boyd Bradley Brady Brooks Brown Bryant Burke
+          Burnett Burns Burton Bush Butler Byrd Caldwell Campbell Carlson Carpenter Carr Carroll Carter
+          Chandler Chapman Clark Cole Coleman Collins Cook Cooper Cox Craig Crawford Cummings Cunningham
+          Curtis Daniels Davidson Davis Dawson Day Dean Dixon Douglas Doyle Duncan Dunn Edwards Elliott Ellis
+          Evans Ferguson Fields Fisher Fleming Fletcher Ford Foster Fowler Fox Francis Franklin Frazier
+          Freeman Fuller Gardner Garner Garrett George Gibson Gilbert Glenn Goodman Gordon Graham Grant Graves
+          Gray Green Greene Gregory Griffin Griffith Hall Hamilton Hansen Hanson Harper Harris Harrison Hart
+          Harvey Hawkins Hayes Haynes Henderson Henry Hicks Higgins Hill Hodges Holland Holmes Holt Hopkins
+          Horton Houston Howard Howell Hudson Hughes Hunt Hunter Jackson Jacobs James Jenkins Jennings Jensen
+          Johnson Johnston Jones Jordan Joseph Kelley Kelly Kennedy King Knight Lambert Lane Larson Lawrence
+          Lawson Lee Leonard Lewis Little Long Lowe Lucas Lynch Lyons Marshall Martin Mason Matthews May
+          McCarthy McCoy McDaniel McDonald McKinney Miles Miller Mills Mitchell Montgomery Moore Morgan Morris
+          Morrison Murphy Murray Myers Neal Nelson Newman Newton Nichols Norris Oliver Olson Owens Palmer
+          Parker Parks Patterson Payne Pearson Perkins Perry Peters Peterson Phillips Pierce Porter Potter
+          Powell Powers Price Quinn Ray Reed Reese Reeves Reid Reynolds Rhodes Rice Richards Richardson Riley
+          Robbins Roberts Robertson Robinson Rogers Rose Ross Russell Ryan Sanders Scott Shaw Shelton Sherman
+          Simmons Simpson Sims Smith Spencer Stephens Stevens Stewart Stone Sullivan Sutton Taylor Terry
+          Thomas Thompson Tucker Turner Wade Walker Wallace Walters Ward Warren Washington Watkins Watson
+          Watts Weaver Webb Welch Wells West Wheeler White Williams Williamson Willis Wilson Wood Woods Wright
+          Young
+        `)
+      },
+      british: {
+        label: 'British',
         feminine: nameList(`
           Alice Beatrice Clara Edith Eleanor Florence Grace Harriet Ivy Josephine Margaret Matilda Rose Ruth
           Violet Winifred Ada Adelaide Agatha Agnes Amelia Anne Annabel Arabella Audrey Augusta Barbara
@@ -835,8 +1021,128 @@ const NAME_STYLES = {
   hebrew: {
     label: 'Hebrew',
     groups: {
-      hebrew: {
-        label: 'Hebrew',
+      biblical: {
+        label: 'Biblical',
+        feminine: nameList(`
+          Achinoam Achsa Ada Adina Aholivama Asnat Atalya Atara Avichayil Avigail Avishag Avital Aviya Azuva
+          Baara Basmat Batsheva Bilha Bitya Chagit Chamutal Chana Chava Cheftziva Chela Chodesh Chogla Chulda
+          Chushim Delila Devora Dina Edna Efa Efrat Egla Elisheva Ester Gomer Hadassa Hagar Hamolechet Hodiya
+          Kazbi Keren-Hapuch Ketura Ketzia Leah Maacha Machalat Machla Mehetavel Merav Meshulemet Michal Milka
+          Miriam Naama Naara Naomi Nechushta Noa Noadya Orpa Penina Pua Rachav Rachel Reuma Ritzpa Rivka Ruth
+          Sarah Sarai Serach Sheera Shelomit Shifra Shimat Shua Tachpenes Tafat Tamar Timna Tirtza Tzeruya
+          Tzila Tzipora Tzivya Yael Yechidya Yecholya Yedida Yehoshava Yehudit Yemima Yeriot Yerusha Yiska
+          Yocheved Zevuda Zilpa
+        `),
+        masculine: biblicalMen,
+        surnames: biblicalMen.map(name => 'ben ' + name),
+        womanSurname: biblicalFeminine
+      },
+      ashkenazi: {
+        label: 'Ashkenazi',
+        feminine: nameList(`
+          Aidel Alta Alte Baila Bashe Basya Bayla Beila Beyle Beylke Bina Blima Bluma Brayna Breindel Breine
+          Brocha Bruche Bryna Chaika Chana Charna Chasha Chashke Chasya Chava Chavele Chaya Chinke Devoire
+          Dina Dobe Dobrish Dreizel Dvora Dvosha Eidel Elke Ester Etel Etta Faiga Faigel Feige Feigele Fradel
+          Fraida Freida Freyde Fruma Frume Frumet Gele Genendel Gisha Gite Gitel Gitta Gittel Glika Glukel
+          Golda Golde Goldie Gruna Hadassah Henda Hendel Hene Hentshe Henya Hinda Hinde Hode Hodel Itta Kayla
+          Keila Kreindel Kreine Kroina Leah Leeba Leike Liba Libe Machle Malka Malke Mariasha Masha Matle
+          Mindel Minna Mirel Mirele Miriam Mushka Necha Nechama Perel Perele Perl Perle Pesel Pesha Pessel
+          Pessia Raiza Raizel Rasha Rashe Rayna Reina Reitze Reizel Rifka Rikel Risha Rivke Rivkele Rochel
+          Roiza Roza Ruchel Shaina Shaindel Shayna Sheindel Sheine Shifra Shprintza Shprintze Sima Sisel Slava
+          Sora Sorele Soshe Suri Taube Teme Tila Toiba Toibe Tsirel Tsirl Tsirla Tzeitel Tzipora Tzirel Tzivia
+          Vichna Yachna Yenta Yente Yentl Yetta Yitta Yocheved Yudes Yutke Zelda Zisel Zissel Zlata Zlate Zusa
+        `),
+        masculine: nameList(`
+          Abba Alter Anshel Aron Aryeh Asher Avrohom Avrom Avrum Beinish Bendit Benesh Bentzion Benzion Ber
+          Berel Berish Berke Berush Binyomin Boruch Bunim Chaim Chaskel Chatzkel Chuna Dov Dovid Dudel Efroim
+          Eizik Elchonon Elimelech Elye Faivish Falk Fayvel Feivel Feivush Fishel Fishke Froim Gavrel Gedalye
+          Gershon Getzel Gimpel Haskel Henoch Herschel Hersh Hershel Hertz Hertzel Heshel Hillel Hirsch Hirsh
+          Hirshel Iser Issur Itche Itzik Kalman Kapel Kasriel Kiva Koppel Laib Lazer Leib Leibel Leibish
+          Leibush Leizer Lemel Lieber Lipa Lipman Mechel Meilech Meir Menachem Mendel Meshulem Michel Moishe
+          Mordche Mordko Moshe Motel Motke Mottel Nachman Nachum Naftoli Nechemia Noson Nosson Notte Nussen
+          Paltiel Peretz Pesach Pinchas Pinchos Pinya Rafoel Refoel Reuven Selig Sender Shabsai Shaya Shimmel
+          Shimon Shimshon Shloime Shlomo Shmelke Shmerel Shmiel Shmuel Shmulik Shneur Sholem Sholom Shraga
+          Simcha Sroel Srul Sruli Tevel Tevye Todros Tzemach Tzvi Velvel Volf Wolf Yaakov Yakov Yankel Yankev
+          Yechiel Yehoshua Yekusiel Yerachmiel Yidel Yisroel Yitzchok Yochanan Yosef Yosel Yossel Yudel Yudke
+          Zalman Zanvil Zeev Zelig Zev Zishe Zundel Zusha Zusman Zyskind
+        `),
+        surnames: nameList(`
+          Aaronson Abelman Abramovich Abrams Abramson Adelman Adler Altman Altshuler Appelbaum Auerbach Becker
+          Beider Belkin Berenson Berg Berger Berkowitz Berman Bernstein Bialik Birnbaum Blau Blaustein Bloch
+          Bloom Blum Blumenfeld Blumenthal Braun Braverman Breslauer Brodsky Bronstein Cantor Chaikin Chazan
+          Cohen Cooperman Danziger Deutsch Diamant Diamond Dreyfus Drucker Dubinsky Dubnow Edelman Edelstein
+          Efron Ehrlich Eisen Eisenberg Eisenstein Elkin Engel Epstein Falk Feigenbaum Fein Feinberg Feinstein
+          Feldman Fingerhut Finkel Finkelstein Fischler Fishbein Fishman Fleischer Fogel Frankel Friedlander
+          Friedman Fuchs Garfinkel Gelb Gelber Gelfand Geller Gershenzon Gerstein Ginsberg Ginzburg Gittelman
+          Glaser Glassman Glick Glickman Gold Goldbaum Goldberg Goldblatt Goldblum Goldfarb Goldin Goldman
+          Goldschmidt Goldstein Goldwasser Goodman Gordon Gottlieb Greenbaum Greenberg Greenspan Greenstein
+          Gross Grossman Gruber Gurewitz Gutman Halperin Heller Hershkowitz Herzog Hirsch Hoffman Horowitz
+          Huberman Hurwitz Isaacson Itzkowitz Jacobson Jaffe Kagan Kahn Kantor Kantrowitz Kaplan Karp Katz
+          Katzenelson Kaufman Kessler Kirschenbaum Kirshner Klausner Klein Kogan Kohn Koppel Korn Koval
+          Krakauer Kramer Kravitz Kugel Landau Landman Lapidus Lehrer Leibowitz Lerner Levin Levine Levinsky
+          Levinson Levit Levitan Lewin Liberman Lichtenstein Lieberman Lipman Lipschitz Litvak Loewenstein
+          Lurie Malkin Mandel Mandelbaum Margolis Margulies Markovich Meisel Mendelovich Mendelson Metzger
+          Milgram Miller Minsky Mintz Mordkovich Moskowitz Nachmanson Nadel Neiman Neumann Novak Nudel
+          Nussbaum Oppenheim Oppenheimer Orlov Ostrovsky Perelman Perlman Perlmutter Pinsky Pollack Portnoy
+          Posner Rabin Rabinovitch Rabinowitz Rapaport Raskin Reich Reichman Reiter Resnick Rivkin Rivlin
+          Rosen Rosenbaum Rosenberg Rosenblatt Rosenblum Rosenfeld Rosenstein Rosenthal Rosenzweig Roth
+          Rothenberg Rothman Rothschild Rubin Rubinstein Ruderman Sachs Salzman Sandler Saperstein Schechter
+          Scheinberg Schiff Schiffman Schlesinger Schneerson Schneider Schreiber Schulman Schwartz Schwartzman
+          Segal Shapira Shapiro Sherman Shulman Silber Silberman Silberstein Silver Silverman Singer Slutsky
+          Sofer Sokolov Solomon Soloveitchik Sorkin Spector Spiegel Spielman Spivak Stein Steinberg Stern
+          Strauss Sussman Tannenbaum Teitelbaum Tenenbaum Trachtenberg Turetsky Twerski Ullman Unger Vilensky
+          Vogel Volkov Wasserman Weil Weinberg Weinberger Weiner Weinreich Weinstein Weinstock Weintraub Weiss
+          Weissman Wexler Wiener Wolfson Yampolsky Yankelovich Zilber Zilberman Zimmerman Zuckerberg Zuckerman
+          Zweig
+        `)
+      },
+      sephardi: {
+        label: 'Sephardi',
+        feminine: nameList(`
+          Abigail Allegra Almonda Aluna Amada Angela Astruga Bechora Bella Bellida Benuta Benvenida Blanca
+          Bona Bonadona Bonafilia Bonastruga Brianda Bruna Buena Clara Colomba Contessa Debora Diamante Dina
+          Djamila Djoya Dolce Dona Donna Dora Duena Dulcia Ermoza Esperansa Estella Ester Esther Estimada
+          Estrea Estrella Estreya Falcona Fermosa Fermoza Flor Flori Fortuna Gentil Gentila Gioia Gracia
+          Graciosa Hana Jamila Joya Judith Klara Lea Levana Linda Luna Lunika Luzinda Malka Marietta Marquesa
+          Matika Mazal Mazaltov Merkada Metuka Mira Miriam Naomi Oro Orosol Orovida Palomba Perla Preciosa
+          Rachel Rahel Rebeca Regina Reina Rena Reyna Rica Rika Rivka Rosa Rosina Roza Sara Sarah Sarina Simha
+          Sol Sultana Tamar Ventura Vida Violeta Virginia Zafira Zimbul
+        `),
+        masculine: nameList(`
+          Aaron Abraham Aharon Alazar Albert Amado Angel Angelo Asher Astruc Avraham Baruch Bechor Benjamin
+          Benvenist Benvenuto Bohor Bonafos Bonastruc Bondavid Bonet Bonsenor Buendia Bueno Daniel David
+          Daviko Eliahu Elias Eliezer Emanuel Ezra Gabriel Gedalia Gershon Haim Hananel Hasdai Hezkia Isaac
+          Israel Itzhak Izak Jaco Jacob Jacques Josef Joseph Joshua Juda Judah Kalo Leon Levi Mair Marco
+          Matitia Meir Menahem Merkado Mevorah Mois Moise Mordehai Moreno Moshe Moshiko Moshon Natan Nathan
+          Nehemia Nissim Ovadia Pepo Perahia Perfeto Pinhas Rafael Rahamim Reuben Reuven Sabetay Sadi Salamon
+          Salomon Salvator Samuel Sasson Semah Shabetai Shalom Shelomo Shemaya Shemtov Shemuel Shimon Simantov
+          Simon Solomon Uziel Vidal Vitali Vivas Yaakov Yako Yakov Yehezkel Yehoshua Yehuda Yeshua Yitzhak
+          Yomtov Yosef Yuda Zacharia Zadik Zafiro
+        `),
+        surnames: nameList(`
+          Abecassis Abenatar Abendana Abensour Abergel Abitbol Aboab Abravanel Abudarham Abulafia Adatto Adret
+          Aguilar Aknin Alalouf Albahari Albelda Albo Alcalay Alfandari Algazi Algranati Alhadeff Alkalai
+          Almosnino Almozlino Altaras Alvares Amar Amarillo Amigo Amsalem Arditi Aroeste Arouh Ashkenazi Asseo
+          Assouline Atias Attar Avila Azevedo Azoulay Azulay Bardugo Barokas Barrocas Baruh Behar Bejerano
+          Belifante Belilios Belisha Belmonte Benadava Benaroya Benattar Benchimol Benezra Bensimon Bensussan
+          Benveniste Benyakar Bibago Bitran Bitton Bohbot Bonomo Boton Bravo Bueno Burla Cabessa Calahora
+          Calderon Camhi Camondo Canetti Cansino Capuya Cardozo Carmona Caro Carvalho Cassuto Castro Cattan
+          Chelouche Chiprut Conforte Corcos Cordova Cordovero Coronel Correa Cortissos Costa Covo Crescas
+          Crespin Curiel Dadon Dahan Danon Dato Dayan Delgado Delmedigo Delvalle Edri Elbaz Elmaleh Elnecave
+          Errera Eskenazi Espinosa Falcon Faraggi Farhi Fernandes Ferro Finzi Florentin Fonseca Franco Fresko
+          Gabay Gabbai Galante Galimidi Gaon Gategno Gatigno Gavison Gomes Habib Hadida Halfon Hassan Hasson
+          Hatchwell Hazan Henriques Israel Kamhi Karo Kimhi Kordova Kovo Laniado Laredo Leon Lerma Levi Levy
+          Lopes Luria Maduro Maimon Maman Marciano Mashiah Matalon Medina Menda Mendes Mesquita Mizrahi
+          Modiano Molho Montefiore Moreno Morteira Nabon Nadjari Nahmias Nahon Nahoum Nahum Najara Nassi
+          Navarro Navon Negrin Nissim Nunes Obadia Ohana Ohayon Oliveira Ovadia Palache Papo Pardo Perahia
+          Pereira Peres Pesso Pimentel Pinhas Pinto Pizanti Recanati Rodrigues Roffe Romano Rousso Russo Sabag
+          Saban Saporta Sardas Sarfati Sasportas Sasson Sebag Sedaka Senior Serero Serfaty Sevilla Siboni
+          Sides Sidi Solis Soriano Sornaga Soustiel Suares Suissa Taboh Taranto Teixeira Toledano Toledo
+          Torres Touro Uziel Vaknin Valencia Varon Varsano Vaz Veissid Ventura Vidal Yahya Yohai Zacuto Zagury
+        `)
+      },
+      israeli: {
+        label: 'Modern Israeli',
         feminine: nameList(`
           Adi Adina Adva Agam Ahava Ahuva Aliza Alona Amiela Anat Arella Ariela Atara Avia Avigail Avishag
           Avital Aviva Ayala Ayelet Batsheva Batya Bilha Bina Bosmat Bracha Carmela Carmit Chana Chava Chaya

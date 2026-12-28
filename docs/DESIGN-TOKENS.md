@@ -155,6 +155,7 @@ Every place you write puts its text on a sheet, made with `writingSheet()` (ui.j
 
 - Codex entries (character, plot, location, note, fact, research), tasks, event notes and entries in the reference panel: the formatting toolbar sits at the top of the sheet.
 - Scenes and Free write: the toolbar stays pinned in the bar above the page, and only the text is on the sheet. Word counts sit below it.
+- The Free write sheet is never shorter than a letter page (8.5 to 11) at the current Writing width, and reaches the foot of the window when that is further.
 - Chapters: one sheet holds every scene, with a divider line and the scene's name between them. Settings > Writing > Scenes on chapter pages (`prefs.sb`, set as `data-scene-breaks` on the root) can show the divider only, the name only, or neither.
 - First line indent (`prefs.ind`, off by default, set as `data-indent` on the root) sets in paragraphs by 1.5em in scenes, chapters and Free write. Openings stay flush unless `prefs.indo` is on. Lines that stay flush carry `data-flush`, and the drop cap's line keeps its own indent.
 - Tab puts a tab character in the text (`tab-indent.js`), 2.5em wide in every editor. In front of a drop cap it takes no room (`--cap-tab`).

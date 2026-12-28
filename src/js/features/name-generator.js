@@ -114,8 +114,8 @@ function realName(groups, gender) {
   const group = pickOne(groups),
     sex = gender === 'feminine' || gender === 'masculine' ? gender : pickOne(['feminine', 'masculine']),
     first = pickOne(group[sex]),
-    // Many Arabic and Hebrew names serve as both, and nobody wants Khalil Khalil.
-    surname = pickOne(group.surnames.filter(s => s !== first));
+    // Many Arabic and Hebrew names serve as both, and nobody wants Khalil Khalil or David ben David.
+    surname = pickOne(group.surnames.filter(s => s.split(' ').pop() !== first));
   return first + ' ' + (sex === 'feminine' && group.womanSurname ? group.womanSurname(surname) : surname);
 }
 
@@ -153,7 +153,7 @@ function originField(value, onPick) {
 }
 
 function openNameGenerator() {
-  uiState.nameStyle = uiState.nameStyle || 'anglo';
+  uiState.nameStyle = uiState.nameStyle || 'anglo.british';
   uiState.nameGender = uiState.nameGender || 'any';
   uiState.nameRecent = uiState.nameRecent || [];
   const list = h('div', { className: 'name-list' });

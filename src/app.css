@@ -1301,8 +1301,10 @@ div.prose:empty:before {
   margin: var(--title-drop) 0 30pt;
 }
 /* Ornaments sit on the line as a letter does, so the space under them matches Word's. */
+/* A small one can lose a hair at its edge to rounding, so nothing is cut off there. */
 .ornament {
   max-width: 100%;
+  overflow: visible;
   fill: currentColor;
 }
 .bk .sep.art,
@@ -5075,6 +5077,15 @@ div.row.search-hit {
 .settings-group > label:not(.ck) select {
   width: 100%;
 }
+.settings-group > .ornament-field {
+  display: grid;
+  grid-template-columns: 1fr minmax(180px, 240px);
+  align-items: center;
+  gap: var(--space-6);
+  margin: var(--space-4) 0 0;
+  font-size: var(--text-sm);
+  font-weight: 500;
+}
 /* Lists of fields, categories and keywords: aligned columns, quiet row actions. */
 .settings-group .field-defs,
 .settings-group .category-list {
@@ -6437,6 +6448,40 @@ aside .panel-body textarea.sum {
   background: none;
   color: var(--ink);
 }
+/* The book's ornaments, at the size they have beside its text. The space around them is the divider's own. */
+.title-ornament,
+.sdiv-ornament {
+  font-size: var(--ps, 18px);
+  line-height: 1;
+  text-align: center;
+  color: var(--ink);
+}
+.title-ornament {
+  margin: 0 0 34px;
+}
+.title-ornament .ornament,
+.sdiv-ornament .ornament {
+  display: block;
+  /* On a narrow page it gets lower along with the width. */
+  height: auto !important;
+  margin: 0 auto;
+}
+.chapter-sheet.ornate > .sdiv {
+  flex-direction: column;
+  gap: var(--space-5);
+}
+.chapter-sheet.ornate > .sdiv:before,
+.chapter-sheet.ornate > .sdiv:after,
+:root:is([data-scene-breaks='names'], [data-scene-breaks='none']) .sdiv-ornament {
+  display: none;
+}
+.sdiv-ornament {
+  max-width: 100%;
+}
+/* Added pictures are black, so they are turned light on a dark page. */
+:root[data-theme='dark'] :is(.title-ornament, .sdiv-ornament, .ornament-face) img.ornament {
+  filter: invert(0.88);
+}
 p.chapter-number {
   margin: 0 auto;
   text-align: center;
@@ -6474,6 +6519,14 @@ p.chapter-number {
 .fw-keys dd {
   margin: 0;
   color: var(--mut);
+}
+/* An empty page is still a whole page: letter proportions at any Writing width, and down to the foot
+   of the window when that is further. It grows with the text. */
+.writing-sheet:has(> .prose.free-write) {
+  display: flex;
+  flex-direction: column;
+  flex: 1 0 auto;
+  aspect-ratio: 8.5 / 11;
 }
 .writing-sheet:has(> .prose.free-write) .page-head {
   height: 0;
@@ -9132,6 +9185,9 @@ aside :is(.comment-text, .odoc):empty::before {
 }
 .pv-look label {
   margin: 0;
+}
+.pv-look > button {
+  margin-top: var(--space-7);
 }
 .book-look h4 {
   margin: var(--space-7) 0 var(--space-4);

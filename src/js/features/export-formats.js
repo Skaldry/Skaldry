@@ -315,6 +315,25 @@ function applyExportPreset(name) {
   for (const [k, v] of Object.entries(exportPresets()[name] || {})) setExportOption(k, v);
   render();
 }
+// Puts the book's look back to how a new project has it. What goes in the book, the presets and the author's own
+// ornaments stay as they are. `done` draws the screen again.
+const LOOK_KEYS = PRESET_KEYS.filter(k => !['chapters', 'scenes', 'synopsis', 'purpose'].includes(k));
+function resetBookLook(done) {
+  const was = exportOptions(),
+    put = look => {
+      const o = { ...exportOptions() };
+      for (const k of LOOK_KEYS) delete o[k];
+      records.build = { ...o, ...look };
+      saveRecord('build');
+    };
+  // Without a choice of its own, the page that chapters start on follows an older setting.
+  put({ sep: '* * *', recto: false });
+  done();
+  toast('Formatting reset to default', 'Undo', () => {
+    put(Object.fromEntries(LOOK_KEYS.filter(k => k in was).map(k => [k, was[k]])));
+    render();
+  });
+}
 
 // How the book looks, on the Export screen and beside the pages in Page view. `changed` is called after each choice.
 function bookLookControls(changed) {
@@ -478,7 +497,8 @@ function exportFormatControls(isManuscript) {
           )
         ]);
         requestAnimationFrame(() => name.focus());
-      })
+      }),
+      isManuscript ? null : makeButton('Reset to default', () => resetBookLook(render))
     )
   ];
 }

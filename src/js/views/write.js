@@ -122,12 +122,14 @@ function chapterFlow(c, page, top) {
         {
           className: 'sdiv'
         },
+        i ? writtenOrnament('scene', 'sdiv-ornament') : null,
         opensRecord(s.id, makeButton(s.name, () => openRecord(s.id)))
       ),
       t
     );
   });
   sheet.classList.add('chapter-sheet');
+  sheet.classList.toggle('ornate', !!ornamentFor('scene'));
   if (list.length || top) page.append(sheet);
   page.append(
     h(
@@ -336,7 +338,7 @@ function writeView(main) {
       ]),
       h('p', { className: 'breadcrumb chapter-number' }, chapterTitleLine(scene)),
       name,
-      sheetOrnament()
+      writtenOrnament('title', 'title-ornament') || sheetOrnament()
     );
     chapterFlow(scene, page, [
       head

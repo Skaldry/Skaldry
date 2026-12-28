@@ -1736,7 +1736,7 @@ test('name generator and writing statistics', async () => {
   const files = project(), t = boot({ files, project: '/home/u/Book' }); await t.ready();
   for (const style of ['anglo', 'celtic', 'germanic', 'norse', 'slavic', 'mediterranean', 'middleEastern', 'hebrew', 'eastAsian', 'invented']) {
     const names = t.ev("generateNames('" + style + "','any',8)");
-    assert.equal(names.length, 8, style + ' gives 8 names'); assert.ok(names.every(n => /^\S+ \S+$/.test(n)));
+    assert.equal(names.length, 8, style + ' gives 8 names'); assert.ok(names.every(n => /^\S+ ((ben|bat) )?\S+$/.test(n)));
   }
   const sizes = t.ev("Object.values(NAME_STYLES).filter(s=>s.groups).map(s=>['feminine','masculine','surnames'].map(k=>new Set(Object.values(s.groups).flatMap(g=>g[k])).size))");
   assert.ok(sizes.every(([f, m, s]) => f >= 200 && m >= 200 && s >= 300), 'each origin has 200 first names of each kind and 300 surnames');
@@ -1760,14 +1760,28 @@ test('name generator and writing statistics', async () => {
   assert.deepEqual(strays, [], 'Any Norse takes both names from one culture');
   const middleEastern = t.q('.dialog optgroup').find(g => g.label === 'Middle Eastern');
   assert.deepEqual([...middleEastern.children].map(o => o.textContent), ['Any Middle Eastern', 'Arabic', 'Persian', 'Turkish'], 'Middle Eastern is a heading with its cultures (#82)');
-  assert.ok(t.q('.dialog select > option').some(o => o.value === 'hebrew' && o.textContent === 'Hebrew'), 'Hebrew is an origin of its own (#82)');
+  const cultures = label => [...t.q('.dialog optgroup').find(g => g.label === label).children].map(o => o.textContent);
+  assert.deepEqual(cultures('English'), ['Any English', 'Anglo-Saxon', 'Medieval', 'American', 'British'], 'English is a heading with its cultures');
+  assert.deepEqual(cultures('Hebrew'), ['Any Hebrew', 'Biblical', 'Ashkenazi', 'Sephardi', 'Modern Israeli'], 'Hebrew is a heading with its cultures');
+  assert.deepEqual([...t.q('.dialog select')[0].children].filter(o => o.tagName === 'OPTION').map(o => o.value), ['invented'], 'only Invented has no cultures to choose from');
+  assert.equal(t.q('.dialog select')[0].value, 'anglo.british', 'the generator opens on the names it always has');
+  for (const [origin, woman, man] of [['anglo.angloSaxon', /^\S+ \S+sdohtor$/, /^\S+ \S+son$/], ['hebrew.biblical', /^\S+ bat \S+$/, /^\S+ ben \S+$/]]) {
+    assert.ok(t.ev("generateNames('" + origin + "','feminine',40)").every(n => woman.test(n)), origin + ' women are named as daughters');
+    assert.ok(t.ev("generateNames('" + origin + "','masculine',40)").every(n => man.test(n)), origin + ' men are named as sons');
+  }
+  for (const style of ['anglo', 'hebrew']) for (const gender of ['feminine', 'masculine']) {
+    const crossed = t.ev("generateNames('" + style + "','" + gender + "',150).filter(n=>!Object.values(NAME_STYLES." + style + ".groups).some(g=>g." + gender + ".some(a=>n.startsWith(a+' ')&&g.surnames.some(b=>n===a+' '+('" + gender + "'==='feminine'&&g.womanSurname?g.womanSurname(b):b)))))");
+    assert.deepEqual(crossed, [], 'Any ' + style + ' takes both names from one culture');
+  }
+  const ownFather = t.ev("(()=>{const list=NAME_STYLES.hebrew.groups.biblical,kept=list.masculine;list.masculine=['David'];const names=generateNames('hebrew.biblical','masculine',list.surnames.length);list.masculine=kept;return [names.length>100,names.includes('David ben David')]})()");
+  assert.deepEqual([...ownFather], [true, false], 'nobody is named as their own father');
   for (const gender of ['feminine', 'masculine']) {
     const crossed = t.ev("generateNames('middleEastern','" + gender + "',150).filter(n=>{const [a,b]=n.split(' ');return !Object.values(NAME_STYLES.middleEastern.groups).some(g=>g." + gender + ".includes(a)&&g.surnames.includes(b))})");
     assert.deepEqual(crossed, [], 'Any Middle Eastern takes both names from one culture');
   }
-  const repeats = t.ev("(()=>{const list=NAME_STYLES.hebrew.groups.hebrew,kept=list.masculine;list.masculine=['Zohar'];const names=generateNames('hebrew','masculine',list.surnames.length);list.masculine=kept;return [names.length>100,names.includes('Zohar Zohar')]})()");
+  const repeats = t.ev("(()=>{const list=NAME_STYLES.hebrew.groups.israeli,kept=list.masculine;list.masculine=['Zohar'];const names=generateNames('hebrew.israeli','masculine',list.surnames.length);list.masculine=kept;return [names.length>100,names.includes('Zohar Zohar')]})()");
   assert.deepEqual([...repeats], [true, false], 'a first name is never repeated as the surname');
-  const twice = t.ev("Object.values(NAME_STYLES).flatMap(s=>Object.values(s.groups||{})).filter(g=>['arabic','persian','turkish','hebrew'].some(k=>g===(NAME_STYLES.middleEastern.groups[k]||NAME_STYLES.hebrew.groups[k]))).flatMap(g=>['feminine','masculine','surnames'].filter(k=>new Set(g[k]).size!==g[k].length))");
+  const twice = t.ev("Object.values(NAME_STYLES).flatMap(s=>Object.values(s.groups||{})).filter(g=>['middleEastern','hebrew','anglo'].some(k=>Object.values(NAME_STYLES[k].groups).includes(g))).flatMap(g=>['feminine','masculine','surnames'].filter(k=>new Set(g[k]).size!==g[k].length))");
   assert.deepEqual([...twice], [], 'no name is listed twice');
   t.ev('closeDialog()');
   t.ev("const d=new Date();d.setDate(d.getDate()-1);projectSettings().history={[d.toLocaleDateString('en-CA')]:100};const c=createRecord('chapter',{name:'One'});const s=createRecord('scene',{parent:c,name:'A',cast:[]});records[s].text='one two three four five';recordWritingHistory()");
@@ -2580,6 +2594,10 @@ test('the writing sheet is everywhere you write: scenes, chapters, events, Free 
   assert.equal(inSheet('.event-notes-field .fmtbar').length, 1, 'with the formatting toolbar on it, as on Codex pages');
   t.ev("view='Free write';render()");
   assert.equal(inSheet('.prose.free-write').length, 1, 'Free write is on a sheet');
+  const css = require('fs').readFileSync(require('path').join(__dirname, '../src/app.css'), 'utf8');
+  const sheet = css.match(/\.writing-sheet:has\(> \.prose\.free-write\) \{([^}]*)\}/)[1];
+  assert.match(sheet, /aspect-ratio: 8\.5 \/ 11;/, 'an empty Free write page is as tall as a page');
+  assert.match(sheet, /flex: 1 0 auto;/, 'and fills a taller window');
 });
 test('Settings chooses how scenes are marked on a chapter page: dividers, names, both or neither (#52)', async () => {
   const t = boot({ files: project(), project: '/home/u/Book' });
@@ -2599,6 +2617,61 @@ test('Settings chooses how scenes are marked on a chapter page: dividers, names,
   }
   t.ev("prefs.sb='nonsense';applyPrefs()");
   assert.equal(t.w.document.documentElement.dataset.sceneBreaks, 'both', 'an unknown value falls back to the default');
+});
+test('the ornaments chosen for the book show on a chapter page in Write, and only there', async () => {
+  const t = boot({ files: project(), project: '/home/u/Book' });
+  await t.ready();
+  t.ev(`window.CH=createRecord('chapter',{name:'Low Tide'});window.S1=createRecord('scene',{parent:CH,name:'Boat',cast:[]});createRecord('scene',{parent:CH,name:'Market',cast:[]});createRecord('scene',{parent:CH,name:'Quay',cast:[]});openRecord(CH);render()`);
+  assert.equal(t.q('main .ornament').length, 0, 'none until one is chosen');
+  assert.equal(t.q('main .page-head .sheet-ornament').length, 1);
+  t.ev("setExportOption('sceneBreak','leaves');setExportOption('titleOrnament','diamond');render()");
+  assert.equal(t.q('main .page-head .title-ornament .ornament').length, 1, 'under the title');
+  assert.equal(t.q('main .page-head .sheet-ornament').length, 0, 'in place of the small diamond');
+  assert.deepEqual(t.q('main .sdiv').map(x => x.querySelectorAll('.ornament').length), [0, 1, 1], 'between scenes, not above the first');
+  assert.equal(t.q('main .sdiv button').length, 3, 'the names are still there to click');
+  assert.equal(t.q('main .chapter-sheet > .page-head + .sdiv + .prose[contenteditable]').length, 1, 'the drop cap still finds the first scene');
+  assert.ok(!/leaves|svg|ornament/i.test(t.ev('records[S1].text')), 'the text is not touched');
+  t.ev("setExportOption('sceneBreak','blank');setExportOption('titleOrnament','');render()");
+  assert.equal(t.q('main .ornament').length, 0);
+  t.ev("setExportOption('sceneBreak','leaves');setExportOption('titleOrnament','diamond');openRecord(S1);render()");
+  assert.equal(t.q('main .ornament').length, 0, 'a scene on its own page has none');
+});
+test('ornaments can be chosen in Settings, and the formatting reset to default with Undo', async () => {
+  const t = boot({ files: project(), project: '/home/u/Book' });
+  await t.ready();
+  t.ev(`window.CH=createRecord('chapter',{name:'Low Tide'});createRecord('scene',{parent:CH,name:'Boat',cast:[]});createRecord('scene',{parent:CH,name:'Market',cast:[]});openRecord(CH);render();openSettings('Writing')`);
+  const pick = (key, name) => {
+    t.q('.setb [data-look=' + key + '] button')[0].click();
+    t.q('.dialog .ornament-tile').find(b => b.textContent.includes(name)).click();
+  };
+  assert.equal(t.q('.setb [data-look]').length, 2);
+  pick('sceneBreak', 'Circuit');
+  assert.equal(t.ev('records.build.sceneBreak'), 'circuit');
+  assert.equal(t.q('main .sdiv .ornament').length, 1, 'Write shows it at once');
+  assert.equal(t.q('.dialog .setb').length, 1, 'Settings is open again');
+  t.q('.setb [data-look=titleOrnament] button')[0].click();
+  t.q('.dialog .dact button').find(b => b.textContent === 'Cancel').click();
+  assert.equal(t.q('.dialog .setb').length, 1, 'and after Cancel');
+  pick('titleOrnament', 'Key');
+  assert.equal(t.q('main .title-ornament .ornament').length, 1);
+  t.ev(`closeDialog();prefs.recto=true;for(const [k,v] of Object.entries({title:'The Lamp',author:'Penny Name',bookSize:13,headers:'none',titleStyle:'caps',openingLine:'bold',sep:'~',synopsis:true,skip:['x'],preset:'book',ornaments:[{asset:'a'.repeat(32),name:'Gull',w:120,h:40}]}))setExportOption(k,v);saveExportPreset('Mine');window.WAS=JSON.stringify(records.build);view='Build';render()`);
+  const before = JSON.parse(t.ev('WAS')),
+    reset = () => t.q('main button').filter(b => b.textContent === 'Reset to default');
+  assert.equal(reset().length, 1);
+  reset()[0].click();
+  const after = JSON.parse(t.ev('JSON.stringify(records.build)'));
+  for (const k of ['bookSize', 'headers', 'titleStyle', 'openingLine', 'sceneBreak', 'titleOrnament']) assert.ok(!(k in after), k + ' is back to default');
+  assert.equal(after.sep, '* * *');
+  assert.equal(t.ev('chaptersStartRight()'), false);
+  for (const k of ['title', 'author', 'synopsis', 'skip', 'ornaments', 'preset']) assert.deepEqual(after[k], before[k], k + ' stays');
+  assert.ok(t.ev('exportPresets().Mine'), 'presets stay');
+  t.q('.toast button')[0].click();
+  // Each save has a stamp and a time of its own.
+  const same = ({ rev, edited, ...rest }) => rest;
+  assert.deepEqual(same(JSON.parse(t.ev('JSON.stringify(records.build)'))), same(before), 'Undo puts everything back');
+  t.ev("setExportOption('preset','ms');render()");
+  assert.equal(reset().length, 0, 'the manuscript for agents has no look to reset');
+  assert.deepEqual(t.errors, []);
 });
 test('timeline time of day: optional, sorts same-day events, saved as HH:MM, older events unchanged', async () => {
   const files = project();

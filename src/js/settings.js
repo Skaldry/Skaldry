@@ -348,7 +348,7 @@ function openSettings(tab) {
       selectField('Drop caps', dropCapsOn() ? 'show' : 'hide', SHOW_HIDE, v => setPref('cap', v === 'show')),
       h('small', {}, 'The large first letter at the top of a scene.'),
       selectField('Scenes on chapter pages', prefs.sb || 'both', SCENE_BREAKS, v => setPref('sb', v)),
-      h('small', {}, 'What sits between scenes when you open a chapter as one page.'),
+      h('small', {}, 'What sits between scenes when you open a chapter as one page. If you chose an ornament for the book, it is the divider.'),
       selectField(
         'Word counts',
         countsOn() ? 'show' : 'hide',
@@ -378,7 +378,8 @@ function openSettings(tab) {
         },
         'She paused at the threshold and listened for the house to settle.'
       ),
-      h('small', {}, 'These change how writing looks on this device. Export and Page view are not affected.')
+      h('small', {}, 'These change how writing looks on this device. Export and Page view are not affected.'),
+      ...ornamentSettings(paint)
     ],
     // Story structure (acts, series) and how knowledge and mentions are worked out.
     Story: () => [
