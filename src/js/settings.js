@@ -63,6 +63,7 @@ function setPref(k, v) {
   prefs[k] = v;
   applyPrefs();
   drawDropCap();
+  drawOpeningLine();
   drawIndents();
   try {
     // Another window may have changed a different setting since this one opened.

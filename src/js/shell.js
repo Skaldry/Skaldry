@@ -16,6 +16,7 @@ function goToRecord(x) {
   }
   if (x.type === 'task') return openTask(x.id);
   if (x.type === 'concept') return goToScreen(CONCEPT_VIEW);
+  if (x.type === 'bookpage') return openBookPages(x.id);
   if (x.type === 'idea') return openIdea(x.id);
   if (x.type === 'ideaboard') {
     view = IDEA_VIEW;
@@ -203,6 +204,7 @@ function render() {
     Stats: statsView,
     'Free write': freeWriteView,
     [CONCEPT_VIEW]: storyConceptView,
+    [BOOK_PAGES_VIEW]: bookPagesView,
     Tasks: tasksView,
     Revisit: revisitView,
     Polish: polishView
@@ -358,7 +360,7 @@ function showKeys() {
         ['Ctrl+Shift+K', 'Command palette: go to any page or run any command by name'],
         ['Alt+\u2190', 'Back to the page or screen you were on before'],
         ['Ctrl+1 to Ctrl+9', 'Go to Write, Board, Outline, Timeline, then Characters to Knowledge'],
-        ['Alt+1 to Alt+7', 'Go to Free write, Tasks, Idea boards, Story concept, Research, Mind map, Revisit'],
+        ['Alt+1 to Alt+8', 'Go to Free write, Tasks, Idea boards, Story concept, Research, Mind map, Revisit, Front and back matter'],
         ['Ctrl+[', 'Collapse or expand the rail'],
         ['Ctrl+]', 'Hide or show the right panel'],
         ['Ctrl+Shift+D', 'Open or close the reference panel'],
@@ -370,6 +372,7 @@ function showKeys() {
         ['Tab', 'Next column or card title on the Board'],
         ['Ctrl+\u2191 \u2193', 'Move a task up or down in its column'],
         ['Ctrl+\u2190 \u2192', 'Move a task to the next column'],
+        ['Ctrl+\u2191 \u2193', 'Move a page of the front or back matter up or down in its list'],
         ['\u2191 \u2193', 'Move between scenes at the edge of a scene on a chapter page'],
         ['\u2190 \u2191 \u2192 \u2193', 'Go to the nearest entry on the mind map'],
         ['Enter', 'Edit the selected entry on the mind map'],
@@ -393,6 +396,8 @@ function showKeys() {
         ['@', 'Link to an entry, or fill in a name in a title'],
         ['Ctrl+Shift+M', 'Add a comment, or open the one at the cursor'],
         ['Ctrl+Shift+R', 'Flag the selected text to revisit'],
+        ['Tab, Shift+Tab', 'Indent the paragraph or the selected ones, or take the indent off'],
+        ['F6, Shift+F6', 'Leave the text for the next or previous button or box'],
         ['Ctrl+Enter', 'Save and close a comment or a revisit note'],
         ['Ctrl+Shift+F', 'Insert a footnote'],
         ['Ctrl+Shift+Y', 'Version history of the open page'],
@@ -597,6 +602,7 @@ function menus() {
       '-',
       ['Manuscript version and status\u2026', '', openManuscriptDetails, !ready],
       ['Import draft\u2026', '', () => $('#imp').click()],
+      ['Front and back matter', screenKeys(BOOK_PAGES_VIEW), () => openBookPages()],
       [
         'Export manuscript\u2026',
         '',
@@ -699,6 +705,7 @@ function menus() {
       ['Right panel', 'Ctrl+]', () => togglePane('r')],
       ['Reference panel', (records[uiState.ref] ? '\u2713 ' : '') + 'Ctrl+Shift+D', refToggle],
       ['Drop caps', dropCapsOn() ? '\u2713' : '', () => setPref('cap', !dropCapsOn()), !HIGHLIGHTS_SUPPORTED],
+      ['Bold opening lines', ready && boldOpenings() ? '\u2713' : '', () => setOpeningLine(boldOpenings() ? '' : 'bold'), !ready && 'Open a project first'],
       '-',
       ['Zoom in', 'Ctrl+=', () => uiZoom(1)],
       ['Zoom out', 'Ctrl+-', () => uiZoom(-1)],
@@ -897,6 +904,8 @@ function confirmChapterDelete(x) {
 function confirmDelete(x) {
   if (!x) return;
   if (x.type === 'chapter' && recordsOf('scene').some(s => s.parent === x.id)) return confirmChapterDelete(x);
+  if (x.type === 'bookpage' && startingPage(x.id))
+    return toast('Every book has this page. To leave it out, untick Print and Ebook in Front and back matter.');
   if (x.type === 'book' && recordsOf('chapter').some(c => c.book === x.id))
     return toast('Move or delete the chapters in \u201c' + x.name + '\u201d first');
   openDialog('Delete \u201c' + x.name + '\u201d?', [
@@ -970,6 +979,7 @@ function decorateView() {
   keepCommentCard();
   paintMovedHL();
   drawDropCap();
+  drawOpeningLine();
   drawIndents();
   decorateRevisit();
   drawPolishBar();

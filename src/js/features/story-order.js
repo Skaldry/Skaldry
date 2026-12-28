@@ -127,15 +127,22 @@ function timelineViewMenu() {
     )
   ]);
 }
+// What the Zoom menu shows, to tell when it is out of date.
+const zoomLook = () => Math.round(timelineZoom() * 10) / 10 + ' of ' + Math.round(maxZoom() * 10) / 10;
 function zoomMenu() {
-  const now = Math.round(timelineZoom() * 10) / 10,
-    label = z => (z === 1 ? 'Fit' : z + '\u00d7'),
+  const round = z => Math.round(z * 10) / 10,
+    now = round(timelineZoom()),
+    hours = maxZoom() > 8 ? maxZoom() : 0,
+    label = z => (z === 1 ? 'Fit' : hours && z === round(hours) ? 'Hours' : z + '\u00d7'),
     menu = toolbarMenu(
       'timeline-zoom',
       'Zoom: ' + label(now),
-      [1, 2, 4, 8].map(z => menuChoice(label(z), now === z, () => timelineChart && zoomTimeline(z)))
+      [1, 2, 4, 8, ...(hours ? [hours] : [])].map(z =>
+        menuChoice(label(round(z)), now === round(z), () => timelineChart && (z > 8 ? zoomToHours() : zoomTimeline(z)))
+      )
     );
   menu.classList.add('tl-zoom');
+  menu.dataset.zoom = zoomLook();
   return menu;
 }
 

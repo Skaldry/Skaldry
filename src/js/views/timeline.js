@@ -87,27 +87,47 @@ function formatEventSpan(e) {
 }
 // A bar's text: the name, then the start time when one is set.
 const barLabel = e => e.name + (minutesOf(e.startTime) != null ? ' \u00b7 ' + formatTimeOfDay(e.startTime) : '');
+// Days and times count as they are typed, so the Timeline follows along. Elsewhere, such as the mind map's side
+// panel, the page is drawn again once the box is left.
+const asTyped = put => ({
+  oninput: put,
+  onchange: e => {
+    put(e);
+    if (view !== 'Timeline') render();
+  }
+});
+// One end of an event can push the other along. While its box is in use, the field remembers where the other end
+// was (`was`), so the 9 typed on the way to 12 doesn't leave a mark. `show` fills the field in from the event again.
+function eventField(field, ev, other, show) {
+  field.addEventListener('focusin', e => {
+    if (!field.contains(e.relatedTarget)) field.was = records[ev.id][other];
+  });
+  field.show = () => {
+    if (records[ev.id] && !field.contains(document.activeElement)) show(records[ev.id]);
+  };
+  return field;
+}
 function timeOfDayField(label, ev, key) {
-  return h(
-    'label',
-    { className: 'time-of-day' },
-    label,
-    h('input', {
+  const other = key === 'startTime' ? 'endTime' : 'startTime',
+    box = h('input', {
       type: 'time',
       value: minutesOf(ev[key]) != null ? ev[key] : '',
-      onchange: e => {
-        const v = e.target.value;
+      ...asTyped(() => {
+        const v = box.value;
         if (v && minutesOf(v) == null) return;
         setField(ev.id, key, v);
+        if (field.was !== undefined) setField(ev.id, other, field.was);
         const x = records[ev.id];
         // On a one-day event, an end time before the start time moves up to meet it.
         if (x.end === x.start && minutesOf(x.startTime) != null && minutesOf(x.endTime) != null &&
             minutesOf(x.endTime) < minutesOf(x.startTime))
-          setField(ev.id, key === 'startTime' ? 'endTime' : 'startTime', v);
-        render();
-      }
-    })
-  );
+          setField(ev.id, other, v);
+      })
+    }),
+    field = eventField(h('label', { className: 'time-of-day' }, label, box), ev, other, x => {
+      box.value = minutesOf(x[key]) != null ? x[key] : '';
+    });
+  return field;
 }
 const storyTime = s => {
   const e = recordsOf('event')
@@ -128,90 +148,46 @@ const sceneEvents = scene => {
 };
 function timeField(label, ev, key) {
   const c = timelineConfig(),
-    t = ev[key],
     put = v => {
       if (!isFinite(v)) return;
-      setField(ev.id, key, v);
-      const e = records[ev.id];
-      if (e.end < e.start) setField(ev.id, 'end', e.start);
-      render();
-    };
-  if (c.mode === 'real')
-    return h(
-      'label',
-      {},
-      label,
-      h('input', {
-        type: 'date',
-        value: formatStoryDate(t),
-        onchange: e => put(Math.round(Date.parse(e.target.value + 'T00:00:00Z') / 864e5))
-      })
-    );
-  if (c.mode === 'custom' && monthsOf().length) {
-    const p = parts(t),
-      off = p.ms.map((main, i) => p.ms.slice(0, i).reduce((a, x) => a + x.d, 0));
-    let y = p.y,
-      i = p.i,
-      d = p.d;
-    const go = () => put(y * p.yl + off[i] + Math.min(Math.max(1, d), p.ms[i].d) - 1);
-    return h(
-      'label',
-      {},
-      label,
-      h(
-        'div',
-        {
-          className: 'row'
-        },
-        h('input', {
-          type: 'number',
-          value: d,
-          min: 1,
-          onchange: e => {
-            d = +e.target.value;
-            go();
-          }
-        }),
-        h(
-          'select',
-          {
-            onchange: e => {
-              i = +e.target.value;
-              go();
-            }
-          },
-          p.ms.map((main, k) =>
-            h(
-              'option',
-              {
-                value: k,
-                selected: k === i
-              },
-              main.n
-            )
-          )
-        ),
-        h('input', {
-          type: 'number',
-          value: y,
-          onchange: e => {
-            y = +e.target.value;
-            go();
-          }
-        })
-      )
-    );
+      const { start, end } = records[ev.id];
+      if (key === 'end') return setField(ev.id, 'end', Math.max(v, start));
+      setField(ev.id, 'start', v);
+      setField(ev.id, 'end', Math.max(v, field.was ?? end));
+    },
+    // A box that is empty for a moment, while a number is typed over, changes nothing.
+    numberBox = (value, set, props) =>
+      h('input', { type: 'number', value, ...props, ...asTyped(e => e.target.value !== '' && set(+e.target.value)) });
+  let field;
+  if (c.mode === 'real') {
+    const box = h('input', {
+      type: 'date',
+      value: formatStoryDate(ev[key]),
+      ...asTyped(() => put(Math.round(Date.parse(box.value + 'T00:00:00Z') / 864e5)))
+    });
+    field = eventField(h('label', {}, label, box), ev, 'end', e => (box.value = formatStoryDate(e[key])));
+  } else if (c.mode === 'custom' && monthsOf().length) {
+    let { y, i, d, ms, yl } = parts(ev[key]);
+    const off = ms.map((_, k) => ms.slice(0, k).reduce((sum, m) => sum + m.d, 0)),
+      go = () => put(y * yl + off[i] + Math.min(Math.max(1, d), ms[i].d) - 1),
+      day = numberBox(d, v => ((d = v), go()), { min: 1 }),
+      month = h(
+        'select',
+        asTyped(() => ((i = +month.value), go())),
+        ms.map((m, k) => h('option', { value: k, selected: k === i }, m.n))
+      ),
+      year = numberBox(y, v => ((y = v), go()));
+    field = eventField(h('label', {}, label, h('div', { className: 'row' }, day, month, year)), ev, 'end', e => {
+      ({ y, i, d } = parts(e[key]));
+      Object.assign(day, { value: d });
+      Object.assign(month, { value: i });
+      Object.assign(year, { value: y });
+    });
+  } else {
+    const box = numberBox(ev[key], put);
+    field = eventField(h('label', {}, label + ' (' + (c.unit || 'Day') + ')', box), ev, 'end', e => (box.value = e[key]));
   }
-  return h(
-    'label',
-    {},
-    label + ' (' + (c.unit || 'Day') + ')',
-    h('input', {
-      type: 'number',
-      value: t,
-      onchange: e => put(+e.target.value)
-    })
-  );
+  return field;
 }
 // Whether an event passes the Timeline's Filter menu (one character, plot and location at a time).
 // Events on hidden timelines are left out too.
@@ -245,26 +221,6 @@ function createEvent(line) {
 function newEvent(line) {
   uiState.ev = createEvent(line);
   render();
-}
-// The chart and the event list show each event's name, so they catch up a moment after you
-// stop typing a title (#47). The title keeps focus and the caret stays where it was.
-let eventNameTimer = 0;
-function redrawAfterNaming(id) {
-  clearTimeout(eventNameTimer);
-  eventNameTimer = setTimeout(() => {
-    if (view !== 'Timeline' || uiState.ev !== id || mentionPicker) return;
-    const sel = 'textarea.title[data-rid="' + id + '"]',
-      el = document.activeElement,
-      mine = !!(el && el.matches && el.matches(sel)),
-      a = mine ? el.selectionStart : 0,
-      z = mine ? el.selectionEnd : 0;
-    render();
-    const t = mine && document.querySelector(sel);
-    if (t) {
-      t.focus();
-      t.setSelectionRange(a, z);
-    }
-  }, 400);
 }
 // Event notes use the same editor as Codex pages, so @ links work in them (#45). Notes from
 // before then were plain text: they are shown escaped and only saved in the new form once
@@ -321,8 +277,11 @@ function eventFields(ev) {
   ];
 }
 // The zoom, in multiples of Fit, which shows the whole story across the window. It is kept for next time.
-const MAX_ZOOM = 8;
-const timelineZoom = () => Math.min(MAX_ZOOM, Math.max(1, +prefs.tlz || 1));
+// It goes up to 8 times that, or as far as it takes for a day to be DAY_WIDE, where hours can be told apart.
+const DAY_WIDE = 600,
+  LONGEST_TRACK = 1e7; // well within the widest page a browser can lay out
+const maxZoom = () => (timelineChart && timelineChart.max) || 8;
+const timelineZoom = () => Math.min((timelineChart && timelineChart.max) || Infinity, Math.max(1, +prefs.tlz || 1));
 let timelineChart = null,
   zoomTimer = 0;
 
@@ -335,6 +294,7 @@ function timelineSheet(events) {
     chart = { sheet, scroller, strip, events, widths: new Map() };
   scrollTogether(scroller, strip);
   scrollTogether(strip, scroller);
+  scroller.addEventListener('scroll', () => drawTicks(chart));
   // The wheel and two fingers scroll as they do anywhere else. Ctrl and the wheel zoom, which is also how Windows
   // and Linux report a pinch, and Shift turns the wheel sideways where the system hasn't already.
   sheet.addEventListener(
@@ -389,15 +349,18 @@ function drawChart(chart) {
     min = Math.min(...events.map(e => e.start)),
     max = Math.max(Math.max(...events.map(e => e.end)) + 1, min + 10),
     span = max - min,
-    room = Math.max(240, (scroller.clientWidth || 900) - LANE_LABEL),
-    zoom = timelineZoom();
+    room = Math.max(240, (scroller.clientWidth || 900) - LANE_LABEL);
   chart.width = scroller.clientWidth;
   measureLabels(chart, events.map(barLabel));
   const widthOf = e => chart.widths.get(barLabel(e)) + (morePlots(e) ? MORE_PLOTS : 0),
-    ppd = fitTimeline(events, min, span, room, widthOf) * zoom,
+    fit = fitTimeline(events, min, span, room, widthOf);
+  chart.max = Math.max(8, Math.min(DAY_WIDE, LONGEST_TRACK / span) / fit);
+  const zoom = timelineZoom(),
+    ppd = fit * zoom,
     placed = lanes.map(lane => stackLane(lane.events, min, ppd, widthOf)),
     trackW = Math.max(room, Math.floor(Math.max(span * ppd, ...placed.flatMap(l => l.placed.map(p => p.reach + LABEL_GAP)))));
-  Object.assign(chart, { min, ppd });
+  const axis = h('div', { className: 'tl-track', style: 'width:' + trackW + 'px;height:22px' });
+  Object.assign(chart, { min, ppd, room, trackW, axis, drawn: null, step: tickStep(chart, min, ppd, span, zoom, trackW) });
   const bar = ({ e, row, left, w, short }) => {
     const b = makeButton(
       '',
@@ -427,16 +390,21 @@ function drawChart(chart) {
     // Pointing at the number names the plots the diamond has no room for.
     const rest = plots.slice(MAX_PIECES).map(p => p.name),
       more = rest.length ? h('small', { className: 'more-plots', title: 'Also: ' + rest.join(', ') }, '+' + rest.length) : null;
+    // A line under the event runs from its start to its end, whether or not the name is longer.
+    // It is never narrower than the diamond, so a short event still shows when zoomed out.
+    const days = h('i', { className: 'bar-days' + (b.classList.contains('on') ? ' on' : ''), 'aria-hidden': 'true' });
+    Object.assign(days.style, { left: left + 'px', width: w + 'px', top: 30 + row * BAR_ROW + 'px' });
     // The name keeps to the left edge of the window while its bar runs past it.
     if (!short) {
       b.append(h('span', { className: 'bar-name' }, barLabel(e), more));
-      return b;
+      return [b, days];
     }
-    // A marker keeps exactly the width it was given, so it never runs over the next event.
+    // A marker is only as wide as its diamond, however many days the event takes, so it never covers the name.
     b.classList.add('mark');
+    b.style.width = MIN_BAR + 'px';
     b.setAttribute('aria-label', barLabel(e));
     // The name beside the diamond opens the event too: its box reaches back under the marker, so the whole
-    // stretch from the marker to the end of the name is one target.
+    // stretch from the marker to the end of the name is one target, and lights up as one.
     const l = h(
       'span',
       { className: 'blab', 'aria-hidden': 'true', title: b.title, onclick: () => b.click() },
@@ -444,12 +412,13 @@ function drawChart(chart) {
       more
     );
     Object.assign(l.style, {
-      left: left + 'px',
-      minWidth: w + 'px',
-      paddingLeft: MIN_BAR + LABEL_GAP + 'px',
-      top: 11 + row * BAR_ROW + 'px'
+      left: left - LABEL_EDGE + 'px',
+      minWidth: w + LABEL_EDGE + 'px',
+      paddingLeft: LABEL_EDGE + MIN_BAR + LABEL_GAP + 'px',
+      top: 6 + row * BAR_ROW + 'px'
     });
-    return [opensRecord(e.id, l), b];
+    if (b.classList.contains('on')) l.classList.add('on');
+    return [b, opensRecord(e.id, l), days];
   };
   const laneRow = (lane, i) =>
     h(
@@ -458,6 +427,7 @@ function drawChart(chart) {
       h(
         'div',
         { className: 'tl-lane-label', title: lane.name },
+        lane.color ? h('span', { className: 'plot-dot', style: 'background:' + lane.color, 'aria-hidden': 'true' }) : null,
         h('span', { className: 'tl-lane-name' }, lane.name),
         // With one timeline, New event in the toolbar already adds to it.
         lane.line && timelineLines().length > 1
@@ -487,13 +457,16 @@ function drawChart(chart) {
         'div',
         { className: 'tl-lane tl-axis' },
         h('div', { className: 'tl-lane-label' }),
-        h('div', { className: 'tl-track', style: 'width:' + trackW + 'px;height:22px' }, timelineTicks(chart, span, zoom, trackW))
+        axis
       ),
       lanes.length
         ? lanes.map(laneRow)
         : h('p', { className: 'muted tl-empty' }, 'No events on the timelines shown.')
     )
   );
+  drawTicks(chart);
+  const menu = document.querySelector('.tl-zoom');
+  if (menu && menu.dataset.zoom !== zoomLook()) menu.replaceWith(zoomMenu());
   strip.firstChild.style.width = scroller.scrollWidth + 'px';
   // Widths are whole pixels here and fractions on screen, so a pixel over is nothing to scroll to.
   sheet.classList.toggle('scrolls', scroller.scrollWidth > scroller.clientWidth + 1);
@@ -527,20 +500,48 @@ function diamondMeaning(inScene, plots) {
   if (inScene) return plots.length ? names : 'In a scene with no plot';
   return 'Not in a scene yet' + (plots.length ? '\n' + names : '');
 }
-// Dates along the top, about eight to a window, further apart when they are long ones.
-function timelineTicks(chart, span, zoom, trackW) {
-  const { min, ppd } = chart,
-    GAP = 16,
-    date = t => formatStoryDate(t),
-    days = step => Array.from({ length: Math.ceil(trackW / ppd / step) }, (_, i) => min + i * step),
-    first = Math.max(1, Math.ceil(span / (8 * zoom)));
-  measureLabels(chart, days(first).map(date));
-  const widest = Math.max(...days(first).map(t => chart.widths.get(date(t)))) + GAP,
-    step = Math.max(first, Math.ceil(widest / ppd));
-  measureLabels(chart, days(step).map(date));
-  return days(step)
-    .filter(t => t === min || (t - min) * ppd + chart.widths.get(date(t)) + GAP <= trackW)
-    .map(t => h('small', { className: 'tick', style: 'left:' + (t - min) * ppd + 'px' }, date(t)));
+// Dates along the top, about eight to a window, further apart when they are long ones. Once a day is wide enough,
+// hours stand between them. The answer is in days, so three hours is an eighth.
+const TICK_GAP = 16;
+const HOUR_STEPS = [1, 2, 3, 6, 12];
+function tickStep(chart, min, ppd, span, zoom, trackW) {
+  const widest = labels => {
+      measureLabels(chart, labels);
+      return Math.max(...labels.map(l => chart.widths.get(l))) + TICK_GAP;
+    },
+    first = Math.max(1, Math.ceil(span / (8 * zoom))),
+    count = Math.ceil(trackW / ppd / first),
+    // Enough dates from all along the story to know how wide they get.
+    some = Math.ceil(count / 80),
+    date = widest(Array.from({ length: Math.ceil(count / some) }, (_, i) => formatStoryDate(min + i * some * first))),
+    step = Math.max(first, Math.ceil(date / ppd));
+  if (step > 1) return step;
+  const hour = Math.max(date, widest(['12:00', '22:00'].map(formatTimeOfDay)));
+  return (HOUR_STEPS.find(n => (n / 24) * ppd >= hour) || 24) / 24;
+}
+const tickLabel = t => {
+  const day = Math.floor(t + 1e-6),
+    hour = Math.round((t - day) * 24);
+  return hour ? formatTimeOfDay(hour + ':00') : formatStoryDate(day);
+};
+// Only the dates in the window and a window's width to each side are drawn, and more as it is scrolled. Zoomed in
+// on the hours of a long story there would be tens of thousands.
+function drawTicks(chart) {
+  const { scroller, axis, min, ppd, room, trackW, step, drawn } = chart,
+    at = scroller.scrollLeft;
+  if (!axis || (drawn && at >= drawn.from && at + room <= drawn.to)) return;
+  chart.drawn = { from: Math.max(0, at - room), to: Math.min(trackW, at + 2 * room) };
+  // The window can be a pixel or so past the last of the track.
+  if (at + room >= trackW) chart.drawn.to = Infinity;
+  const first = Math.max(0, Math.floor(chart.drawn.from / ppd / step)),
+    last = Math.min(Math.ceil(trackW / ppd / step), Math.ceil(chart.drawn.to / ppd / step)),
+    ticks = Array.from({ length: Math.max(0, last - first) }, (_, i) => min + (first + i) * step);
+  measureLabels(chart, ticks.map(tickLabel));
+  axis.replaceChildren(
+    ...ticks
+      .filter(t => t === min || (t - min) * ppd + chart.widths.get(tickLabel(t)) + TICK_GAP <= trackW)
+      .map(t => h('small', { className: 'tick', style: 'left:' + (t - min) * ppd + 'px' }, tickLabel(t)))
+  );
 }
 // How wide each label is drawn, measured together so the page is laid out once.
 function measureLabels(chart, labels) {
@@ -556,7 +557,7 @@ function measureLabels(chart, labels) {
 // Zooms around a place in the window, which stays where it is: the pointer, or else the middle of the chart.
 function zoomTimeline(to, clientX) {
   const chart = timelineChart,
-    z = Math.min(MAX_ZOOM, Math.max(1, to)),
+    z = Math.min(maxZoom(), Math.max(1, to)),
     { scroller } = chart,
     room = scroller.clientWidth - LANE_LABEL,
     x = clientX == null ? room / 2 : Math.max(0, Math.min(room, clientX - scroller.getBoundingClientRect().left - LANE_LABEL)),
@@ -565,11 +566,22 @@ function zoomTimeline(to, clientX) {
   prefs.tlz = z;
   drawChart(chart);
   scroller.scrollLeft = at * chart.ppd - x;
-  const menu = document.querySelector('.tl-zoom');
-  if (menu) menu.replaceWith(zoomMenu());
+  drawTicks(chart);
   if (uiState.find) drawFind();
   clearTimeout(zoomTimer);
   zoomTimer = setTimeout(() => setPref('tlz', prefs.tlz), 300);
+}
+// Zooms in on the hours of the open event, or else of the one nearest the middle of the window. An hour is a sliver
+// of most stories, so staying at the middle would mostly land where nothing happens.
+function zoomToHours() {
+  const chart = timelineChart,
+    { scroller, min } = chart,
+    middle = min + (scroller.scrollLeft + chart.room / 2) / chart.ppd,
+    off = e => Math.abs(eventTimes(e).from - middle),
+    e = chart.events.find(x => x.id === uiState.ev) || [...chart.events].sort((a, b) => off(a) - off(b))[0];
+  zoomTimeline(maxZoom());
+  scroller.scrollLeft = (eventTimes(e).from - min) * chart.ppd - chart.room / 4;
+  drawTicks(chart);
 }
 // The sheet follows the window: the same days stay at its left edge while it is resized.
 function followWidth(chart) {
@@ -587,19 +599,59 @@ function followWidth(chart) {
     const at = scroller.scrollLeft / chart.ppd;
     drawChart(chart);
     scroller.scrollLeft = at * chart.ppd;
+    drawTicks(chart);
   }).observe(chart.scroller);
 }
-function timelineView(main) {
-  const ev = records[uiState.ev],
-    f = uiState.tf || (uiState.tf = {}),
-    manuscript = uiState.timelineOrder === 'manuscript',
-    all_ = recordsOf('event').sort((a, b) => eventMoment(a) - eventMoment(b) || a.order - b.order),
-    vis = all_.filter(e => eventMatchesFilter(e, f)),
-    chart = vis.length && !manuscript ? timelineSheet(vis) : null;
-  let events = h('p', {}, all_.length ? 'No events match these filters.' : 'No events yet. Add one to begin.');
+// The events the Timeline shows, in order, and the part of the page they are on.
+let timelineArea = null;
+const shownEvents = () =>
+  recordsOf('event')
+    .filter(e => eventMatchesFilter(e, uiState.tf || {}))
+    .sort((a, b) => eventMoment(a) - eventMoment(b) || a.order - b.order);
+function drawTimelineArea(events) {
+  timelineChart = null;
   // The Timeline is chronological by default; manuscript order lists events as the book reaches them.
-  if (chart) events = chart.sheet;
-  else if (vis.length) events = h('div', { className: 'wide' }, manuscriptOrderEvents(vis));
+  if (!events.length)
+    return (timelineArea = h(
+      'p',
+      {},
+      recordsOf('event').length ? 'No events match these filters.' : 'No events yet. Add one to begin.'
+    ));
+  if (uiState.timelineOrder === 'manuscript')
+    return (timelineArea = h('div', { className: 'wide' }, manuscriptOrderEvents(events)));
+  timelineChart = timelineSheet(events);
+  return (timelineArea = timelineChart.sheet);
+}
+// What the Timeline shows of an event, or goes by to place it.
+const eventLook = e =>
+  JSON.stringify([e.name, e.start, e.end, e.startTime, e.endTime, e.lines, e.cast, e.plots, e.scenes, e.loc]);
+// Shows the open event as it now is, with every change made to it. Only the events are drawn again, so the box
+// being typed in keeps the cursor. With nothing new they stay as they are: leaving a box by clicking another event
+// comes through here in the middle of that click, which would be lost if the event were replaced.
+function followEvent(edit, id) {
+  const e = records[id],
+    old = timelineArea;
+  if (!e || !edit.isConnected || !old) return;
+  edit.querySelectorAll('.event-when > label').forEach(field => field.show());
+  if (edit.look === eventLook(e)) return;
+  edit.look = eventLook(e);
+  const events = shownEvents();
+  edit.querySelector('.evsub').textContent = formatEventSpan(e);
+  edit.querySelector('.scene-plots').textContent = scenePlotsNote(e);
+  if (timelineChart && events.length) {
+    timelineChart.events = events;
+    return drawTimeline();
+  }
+  old.replaceWith(drawTimelineArea(events));
+  drawTimeline();
+  if (timelineChart) followWidth(timelineChart);
+}
+function timelineView(main) {
+  if (!uiState.tf) uiState.tf = {};
+  const ev = records[uiState.ev],
+    events = drawTimelineArea(shownEvents()),
+    chart = timelineChart,
+    all_ = recordsOf('event');
   // With no event open, the Timeline has the whole view; a quiet hint says how to open one.
   let edit = all_.length
     ? h(
@@ -607,7 +659,7 @@ function timelineView(main) {
         { className: 'muted timeline-hint' },
         'Click an event to edit it.' +
           (chart
-            ? ' A filled diamond is in a scene and takes the colors of its plots, or stays plain if it has none. A hollow one isn\u2019t in a scene yet.'
+            ? ' A filled diamond is in a scene and takes the colors of its plots, or stays plain if it has none. A hollow one isn\u2019t in a scene yet. The line under an event shows how long it lasts.'
             : '')
       )
     : null;
@@ -643,10 +695,7 @@ function timelineView(main) {
         value: ev.name,
         rid: ev.id,
         ariaLabel: 'Event name',
-        oninput: e => {
-          rename(ev.id, e.target.value);
-          if (!e.isComposing) redrawAfterNaming(ev.id);
-        }
+        oninput: e => rename(ev.id, e.target.value)
       }),
       mapButton(ev),
       eventFields(ev),
@@ -654,16 +703,15 @@ function timelineView(main) {
     );
   if (ev) {
     edit.lastChild.before(mentionsSection(ev, edit));
-    // Ticking a scene or a plot shows in the event's diamond at once.
-    edit.addEventListener('change', () => {
-      const note = edit.querySelector('.scene-plots');
-      if (note) note.textContent = scenePlotsNote(records[ev.id]);
-      drawTimeline();
-    });
+    edit.look = eventLook(ev);
+    // Every change shows on the Timeline as it is made. The notes aren't on it, so typing them draws nothing.
+    for (const type of ['input', 'change', 'focusout'])
+      edit.addEventListener(type, e => {
+        if (e.target.matches('input, select, textarea')) followEvent(edit, ev.id);
+      });
   }
   // No list beside the rail here: events open from the chart, and New event is in the toolbar.
   main.append(h('section', {}, events, edit));
   timelineToolbar(main);
-  timelineChart = chart;
   if (chart) followWidth(chart);
 }

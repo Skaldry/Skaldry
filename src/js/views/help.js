@@ -11,6 +11,7 @@ const HELP_FEATURES = [
       'Format with bold, italic, underline, strikethrough, headings, alignment and lists from the Format menu, or from the small toolbar that appears when you select text. View > Formatting toolbar keeps a full toolbar above the page.',
       'Heading 1 is the large heading and Heading 2 a smaller one for subtitles. Select text and choose H1, H2 or Body from the small toolbar, or right-click it for Heading 1, Heading 2 and Body text. Enter in a heading goes on in body text.',
       'Markdown works as you type. At the start of a line, # and a space makes Heading 1, ## Heading 2, - a bulleted list and 1. a numbered list. Around words, *asterisks* give italic, **two** give bold and ~~tildes~~ strike them out. Ctrl+Z straight after gives you back the characters you typed. Text you paste in stays as it is.',
+      'Tab indents the paragraph you are in, wherever you write longer text: scenes, chapters, Free write, entries, research, notes, and front and back matter. With the cursor further along a line, it moves the words after it along instead. Select text first and every paragraph in the selection is indented; Tab never replaces the words. Shift+Tab takes the indent off again. The paragraph with the large first letter stays at the margin unless you turn off View > Drop caps. Page view and exports leave these indents out and set their own. In titles, fields and comments, Tab still goes to the next box. To leave the text without the mouse, press F6 for the next button or box, or Shift+F6 for the one before.',
       'Give each scene a status in the side panel. The list starts as Not started, In draft, Draft completed, In revision and Final, and new scenes begin with the first one. Edit statuses\u2026 under it adds, renames, reorders and removes them for the whole project. If scenes use a status you remove, you can give them another at the same time. The circle beside a scene\u2019s name fills as the scene moves down your list.',
       'Status in a chapter\u2019s side panel sets every scene in the chapter at once. To set the whole manuscript, click the button under Manuscript at the top of the Write list, or choose File > Manuscript version and status. Unassigned scenes are left out, and Undo in the message that follows puts every scene back as it was. A chapter or manuscript whose scenes differ shows Mixed.',
       'The same window holds the manuscript\u2019s version number. Type whatever you use, such as 2 or 2.1, and it shows under Manuscript in the Write list. In a series, each book has its own. Exports leave it out.',
@@ -62,13 +63,14 @@ const HELP_FEATURES = [
       'Group sorts the table under headings by chapter, point of view, status, location or plot. The rows leave out what their heading says. Grouped by plot, a scene sits under its first plot and Other plots lists the rest. Grouped by status, the headings follow the order of your list.',
       'Drag the line at the right of a heading in the Outline table to make the column wider or narrower. Double-click the line to fit the column to its longest entry, or press Shift with the left or right arrow while the heading is selected. Skaldry remembers the widths on this computer. Columns > Reset column widths goes back to the original layout.',
       'Drag scenes and chapters in the Outline tree or the Write sidebar to reorder them. The Outline table allows the same while it is unsorted. Scenes are renumbered after every move.',
-      'The Timeline places events on your story\u2019s own calendar and links them to scenes. Under Calendar in its View menu, choose Change calendar to count days, use real dates or set up an invented calendar.',
+      'The Timeline places events on your story\u2019s own calendar and links them to scenes. Under Calendar in its View menu, choose Change calendar to count days, use real dates or set up an invented calendar. Changes to an open event show on the Timeline as you make them.',
       'Add more timelines from the View menu for parallel or overlapping stories, and put an event on as many as you need. Manage timelines adds, renames, reorders and deletes them; deleting a timeline keeps its events.',
       'The diamond beside an event is filled once the event is in a scene, and takes the colors of that scene\u2019s plots, along with any plot ticked on the event itself: one color, or up to four pieces, with a number after the name if there are more. It stays plain if the scene has no plot. A hollow diamond isn\u2019t in a scene yet; its outline takes the color of any plot ticked on the event. Point at an event to see its plots by name, or at the number to see just the ones the diamond leaves out.',
+      'The line under an event runs from its start to its end, so you can compare how long events are and see which ones overlap. It goes by the times of day when they are set. Without them it covers whole days, and an event of a single day with only a start time gets the shortest line. When you are zoomed out, very short events all have that shortest line; zoom in to tell them apart.',
       'Give an event a time of day to put several events on one day in order. Events without a time come first, like all-day entries.',
       'Event notes take bold, italics and @ links, the same as a Codex page.',
-      'The View menu also sets the order and the lanes. Choose Characters under Lanes to see each character\u2019s own line, or Manuscript order to list events by where the book reaches them. Filter shows one character, plot or location at a time.',
-      'Zoom opens at Fit, which shows the whole story across the window. To zoom in where you are pointing, hold Ctrl and turn the mouse wheel, or pinch on a trackpad; the Zoom menu has set sizes. Skaldry keeps the zoom you leave it at.',
+      'The Timeline opens with a lane for each character, once an event has one. Under Lanes in the View menu, choose Plots for a lane for each plot, or Timelines for a lane for each of your timelines. Manuscript order, in the same menu, lists events by where the book reaches them. Filter shows one character, plot or location at a time.',
+      'Zoom opens at Fit, which shows the whole story across the window. To zoom in where you are pointing, hold Ctrl and turn the mouse wheel, or pinch on a trackpad; the Zoom menu has set sizes. In a longer story it also has Hours, which goes to the open event, or the nearest one, and shows the hours of the day along the top. Skaldry keeps the zoom you leave it at.',
       'Zoomed in, move along the Timeline with the scrollbar under it, Shift and the mouse wheel, or two fingers on a trackpad. The name of a long event stays in view while the event runs past the left edge.'
     ]
   ],
@@ -167,12 +169,20 @@ const HELP_FEATURES = [
   [
     'Finishing',
     [
-      'Page view shows your book as 6 \u00d7 9 inch pages or as a standard manuscript, ready to print. Open it with Ctrl+P, then click Print.',
+      'Page view shows your book as 6 \u00d7 9 inch pages or as a standard manuscript, ready to print. Open it with Ctrl+P, then click Print. For a book, the Formatting menu above the pages has drop caps, bold opening lines and whether chapters start on a right-hand page.',
       'Export a standard manuscript in Word for agents and publishers, or a print interior and an EPUB ebook for self-publishing. Markdown is there too.',
+      'File > Front and back matter (Alt+8) holds the pages before and after the story. They are listed in order, with a tick for the print book and another for the ebook. Click one to see it as it prints. Dedications, acknowledgments and other pages of yours are written right on the page. A page marked Empty is left out until you write on it.',
+      'Book details, at the top of that list, is where the title, author, publisher and ISBNs are typed once. Skaldry fills in the half title, title and copyright pages from them. The copyright page starts with common wording for fiction. To change the words, set Wording to My own; the standard page is still there if you switch back.',
+      'Beside each page you can choose its position, alignment and text style, and whether it starts on a right-hand page in print. Drag a page to move it, use Move up and Move down, or press Ctrl+\u2191 and Ctrl+\u2193 with it selected in the list. Add a page has more kinds, such as a foreword, an author\u2019s note or a glossary, and a blank one you name yourself. Pages you add can be deleted, and wait in the Trash like anything else.',
+      'Tick Table of contents to put one in the print book, the ebook or both. It lists your chapters and the other pages with headings. In the ebook every line is a link. In the print book, Word fills in the page numbers when you open the file and may ask first: choose Yes. If they are missing, right-click the list in Word and choose Update Field.',
+      'In print, the story starts at page 1 on a right-hand page. Pages before it have no number, except that a foreword, preface or introduction gets small roman numerals. The manuscript for agents leaves all of these pages out and keeps its own title page.',
       'To send part of the book, untick the chapters to leave out under Chapters to include. The title page still gives the word count of the whole book, which is what agents ask for. Tick Count only the chapters included if you want the smaller number. THE END is left off unless the last chapter is in.',
       'The header on each manuscript page uses the surname from your byline, so a pen name shows there. Your legal name stays with your contact details on the title page.',
       'Export an outline: every chapter with its scenes and their summaries, in Word or Markdown. Tick Purpose to add each scene\u2019s purpose.',
       'Choose chapter heading styles and, for the book interior, a font, size, line spacing and page size. Save them as presets.',
+      'To open chapters or scenes with a large first letter in the book, choose Start of each chapter or Start of each scene under Drop caps, in Page view\u2019s Formatting menu or the Formatting part of Export. It applies to the print interior, the EPUB and Page view, and to the same paragraph that gets one while you write. The letter is two lines tall. Manuscripts for agents never have drop caps. View > Drop caps is separate, and only changes the page you write on.',
+      'To set the opening line of each chapter in bold, use View > Bold opening lines, Page view\u2019s Formatting menu or the Formatting part of Export. It is one choice for the project: turn it on in any of them and it shows on the page you write on, in Page view, in the print interior and in the EPUB. It covers the first line of the chapter\u2019s first ordinary paragraph, or the first sentence if that is shorter, and follows along as you edit. Your text isn\u2019t changed, and manuscripts for agents and Markdown never have it.',
+      'In an EPUB the bold line fits the reader\u2019s screen, in reading apps that can do that. In Word it is worked out from the font when you export and doesn\u2019t move if you change the text there. The Opening Line style changes the look of them all at once.',
       'Add footnotes with Edit > Insert footnote (Ctrl+Shift+F). The number goes in at the cursor, or right after the words you have selected. Click a footnote number to edit it. In Word they export as footnotes. In an EPUB they go on a Notes page at the end, and each number links to its note and back.'
     ]
   ],
@@ -185,10 +195,10 @@ const HELP_FEATURES = [
       'Choose Match system, Light or Dark in Settings > Appearance. Match system switches between Light and Dark with your computer. For another look, use your own colors: pick a background and an accent, and Skaldry chooses readable text and the remaining colors.',
       'Everything you write sits on a writing sheet, a bordered page set apart from the title and fields around it. Scenes, Free write, events, Codex entries, tasks and the reference panel each have one, and a chapter is one sheet with its scene names dividing it. In Write and Free write the formatting toolbar stays pinned above the page; elsewhere it sits at the top of the sheet. Focus mode keeps the sheet.',
       'A scene opens with a large first letter, on its first ordinary paragraph. It shows as you type or paste and moves if that paragraph does. Blank lines, headings, lists, centered lines and lines such as *** above it are passed over, and a chapter page has one at the top of its first scene. View > Drop caps turns it off and on, as does Settings > Writing. It is only how the page looks: your text and exports stay the same.',
-      'First line indent sets in the first line of each paragraph in scenes, chapters and Free write, and a new paragraph is indented as soon as you press Enter. Turn it on and off with Format > First line indent or in Settings > Writing. As in a printed book, the first paragraph of a scene stays flush left, and so does the one after a heading, a centered line or a break such as ***. To indent those too, set Opening paragraphs to Indented in Settings > Writing. The line with the large first letter is never indented, nor is a second paragraph that starts beside the letter. A paragraph that already starts with a tab or spaces keeps its own indent. It is only how the page looks: nothing is added to your text, and Page view and exports set their own indents.',
+      'First line indent sets in the first line of each paragraph in scenes, chapters and Free write, and a new paragraph is indented as soon as you press Enter. Turn it on and off with Format > First line indent or in Settings > Writing. As in a printed book, the first paragraph of a scene stays flush left, and so does the one after a heading, a centered line or a break such as ***. To indent those too, set Opening paragraphs to Indented in Settings > Writing. The line with the large first letter is never indented, nor is a second paragraph that starts beside the letter. A paragraph that starts with a tab or spaces keeps that indent in place of this one. It is only how the page looks: nothing is added to your text, and Page view and exports set their own indents.',
       'Work in as many windows as you like, on one screen or several. File > New window (Ctrl+Shift+O) opens another one at the same place. To open something else in it, right-click a rail icon, a tab, a scene, a card, an @ link or any other name that takes you somewhere, and choose Open in new window. Every window has the whole project and can do everything. Each is named after what is open in it, and has its own zoom and sidebars.',
       'Back, at the left of the header on every screen, returns to the page or screen you were on before, scrolled to the same place and with the cursor where you left it. Alt+\u2190 and View > Back do the same. Each press goes back one more, and pages you have since moved to the Trash are passed over. Rest the pointer on the button to see where it leads. Every window keeps its own way back until you close the project. With a window such as Settings open, close that first.',
-      'Screens you open from the menus (Search, Polish, Templates, Page view, Export, Writing statistics, Trash and Help) fill the window like the ones in the rail, and so does Revisit. Each has its name and tools in a bar at the top. Press Esc, or click Back in the header, to return to the same place in your work. While you are typing in a field, the first Esc only leaves the field.',
+      'Screens you open from the menus (Search, Polish, Templates, Front and back matter, Page view, Export, Writing statistics, Trash and Help) fill the window like the ones in the rail, and so does Revisit. Each has its name and tools in a bar at the top. Press Esc, or click Back in the header, to return to the same place in your work. While you are typing in a field, the first Esc only leaves the field.',
       'Settings (Ctrl+,) has four tabs: Appearance, Writing, Story and Organize.',
       'Zoom the whole window with Ctrl+= and Ctrl+-, and reset it with Ctrl+0.',
       'Selected text shows in gray, so it never looks like a comment (tan), a revisit flag (blue) or text made into a scene (red).',
@@ -365,7 +375,7 @@ const HELP_WALKS = [
       'Open the Timeline, choose Change calendar from the View menu on its toolbar, and pick plain counting, real dates or an invented calendar.',
       'Open the View menu again and choose Manage timelines. Add one for each thread of the story, and rename or reorder them.',
       'Open an event and tick the timelines it belongs to in its Timelines checklist. Add a time if several things happen on one day.',
-      'In the View menu, click a timeline to show or hide it, or choose Characters under Lanes to see the same events laid out by cast.'
+      'In the View menu, choose Timelines under Lanes to see each one in a lane of its own, and click a timeline to show or hide it. Characters and Plots lay the same events out by cast or by plot.'
     ]
   ],
   [
@@ -492,12 +502,23 @@ const HELP_WALKS = [
     ]
   ],
   [
+    'Set up the front and back matter',
+    [
+      'Choose File > Front and back matter, or press Alt+8.',
+      'Fill in Book details: at least the title and the author. Your copyright page and title page are made from them.',
+      'Click Dedication in the list and type on the page. Do the same with Acknowledgments and About the author, or leave them empty to keep them out.',
+      'Untick Print or Ebook beside any page you don\u2019t want there. Tick Table of contents if you want one.',
+      'To add a foreword, a glossary or a page of your own, click Add a page at the foot of the list. Drag it to where it belongs.',
+      'Click Page view to see the pages around your story, then Export to download the book.'
+    ]
+  ],
+  [
     'Export your manuscript',
     [
       'Choose File > Export manuscript.',
       'For agents and publishers, pick Manuscript, fill in your contact details, and download the Word file.',
       'To send only the opening chapters, untick the rest under Chapters to include.',
-      'For self-publishing, pick Book, fill in the front and back matter, and download the print interior or the EPUB.',
+      'For self-publishing, pick Book, click Set up the pages to fill in the front and back matter, and download the print interior or the EPUB. Under Formatting, set the font and page size, and add drop caps or bold opening lines if you like them.',
       'Preview in Page view first to check how chapters break across pages.'
     ]
   ]

@@ -69,6 +69,7 @@ Each header line is `key: value`, where the value is written as JSON. JSON value
 | Bulleted or numbered list | `- item` or `1. item` lines |
 | A literal `*`, `++`, `~~`, or a line that starts like a heading, list or alignment | Escaped with a backslash, such as `\*` or `\- not a list` |
 | A heading | `## Heading` on its own line |
+| An indent made with Tab | A tab character, usually at the start of the line. Some other Markdown apps show such a line as code |
 | A link to an entry | `[[Name]]` |
 | An image | `![](asset:<id>)` on its own line |
 
@@ -81,6 +82,7 @@ Each header line is `key: value`, where the value is written as JSON. JSON value
 | Character, plot, location, note, fact, event | `characters/`, `plots/`, `locations/`, `notes/`, `facts/`, `timeline/` |
 | Free write page | `freewrite/Free write.md` |
 | Story concept | `concept/Story concept.md` |
+| Pages before and after the story | `book-pages/<name>.md`, once a page has been changed |
 | Tasks | `tasks/<title>.md` |
 | Idea boards | `idea-boards/<name>.md` |
 | Notes on idea boards | `ideas/<title>.md` |
@@ -126,6 +128,14 @@ A project's own templates are in its `skaldry.json` (`templates`), keyed by type
 ## Story concept
 
 The story concept page is one record of type `concept` with the id `concept`, saved as `concept/Story concept.md` the first time it changes. Its headings (Premise, Themes, The pitch) are part of the text, so a project whose page was never touched has no file. It keeps versions like an entry does. Versions of Skaldry before this page was added ignore the folder and leave it as it is.
+
+## Front and back matter
+
+A page such as the dedication is a record of type `bookpage` in `book-pages/`, and `kind` says which page it is. The nine every book starts with have fixed ids: `page-half`, `page-title`, `page-copyright`, `page-dedication`, `page-epigraph`, `page-contents`, `page-ack`, `page-about` and `page-alsoby`. A page has no file until it is changed. Its words are the text body, and `source` is the line under an epigraph. These fields are there only when they differ from the usual ones for that kind of page: `heading` (empty for none), `at` (`top`, `third`, `middle` or `foot`), `align` (`justify`, `left`, `center` or `right`), `look` (`regular`, `italic` or `small`) and `recto` (true to start on a right-hand page). `own` on the copyright page means the author's wording is used in place of the standard one.
+
+Which pages are exported is in `skaldry.json`, in the export options (`build`), as `pages`: the lists `front` and `back`, in order, each page as `{id, print, ebook}`. The book details are there too: `title`, `subtitle`, `author`, `series`, `seriesNumber`, `publisher`, `holder`, `year`, `edition`, `isbnPrint`, `isbnEbook` and `credits`. Half title, title and contents pages are made from these and from the chapters at export, and are never saved as text.
+
+Before this screen was added, the text of these pages was kept in the export options as `rights`, `dedication`, `epigraph`, `epiAttr`, `ack`, `about` and `alsoBy`. Skaldry still reads a page from there until it is first changed, and never removes the old fields. After that the page's own file is the one that counts, so an older version of Skaldry keeps showing the earlier text.
 
 ## Free write
 

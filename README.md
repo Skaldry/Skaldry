@@ -30,6 +30,7 @@ It runs on Windows, macOS and Linux, works entirely offline, and has no accounts
 - **Free write:** one long page for writing with no scene or chapter. Select a passage (Ctrl+Shift+S), or mark where a scene starts and ends (Ctrl+Shift+B and Ctrl+Shift+E, or right-click), then choose its chapter and place. The text is copied into the new scene and stays on the page, shaded, with a note.
 - Format with bold, italic, underline, strikethrough, headings, alignment and lists. Select text to get a small formatting toolbar, right-click it for headings and body text, or turn on the full toolbar from the View menu. Markdown such as `## ` and `**bold**` works as you type.
 - Turn on a first line indent (Format > First line indent) and each new paragraph is set in as you write. The opening of a scene stays flush left, as in a printed book, unless you choose to indent it too (Settings > Writing).
+- Press Tab to indent the paragraph you are in, or every paragraph you have selected, and Shift+Tab to take the indent off.
 - **Scene statuses:** follow each scene from Not started to Final, or set a whole chapter or the whole manuscript at once. Rename and reorder the statuses to suit you, and group the Outline by them.
 - **Manuscript version:** give the draft you are working on a version number, shown at the top of the Write list.
 - Set word targets for scenes and chapters from their ⋯ menu.
@@ -52,7 +53,7 @@ It runs on Windows, macOS and Linux, works entirely offline, and has no accounts
 - **Plot grid:** plots as rows and scenes as columns, in manuscript order or story order. Click a cell to add or remove a plot from a scene.
 - **Filters:** show only the scenes with certain characters, plots or locations.
 - **Outline:** a table of every scene, grouped by chapter, point of view, status, location or plot, sortable by any column, with columns you can choose and drag to size. A tree view is also available.
-- **Timeline:** story events on a calendar of your own design, linked to the scenes they happen in, viewed in story time or manuscript order. Keep as many parallel timelines as the story needs, put one event on several of them, or lay the chart out by character. Fit shows the whole story across the window; zoom in with Ctrl and the mouse wheel or a pinch, and Skaldry remembers the zoom.
+- **Timeline:** story events on a calendar of your own design, linked to the scenes they happen in, viewed in story time or manuscript order. Keep as many parallel timelines as the story needs, put one event on several of them, or lay the chart out by character or plot. Fit shows the whole story across the window; zoom in with Ctrl and the mouse wheel or a pinch, and Skaldry remembers the zoom.
 - **Idea boards:** blank pages for loose ideas, as many as you like, each with its own name. Put notes anywhere, connect them with lines that snap on (solid, dashed or dotted, with arrows and labels), and color both if you like, with your own names for the colors. Any note can become a scene (in the chapter you pick), a chapter, Codex entry, event or task. Pictures and titled areas fit on a board too. To add scenes and entries you already have, drag them from the panel beside the board, tick several and add them together, or right-click one on any screen. Ctrl+Shift+P sends selected text there from a scene. `@` links work in notes as they do in scenes.
 - **Plot colors:** each plot has a color that marks its scenes across the Board, Outline, Timeline and grid. A legend on the Board counts the scenes in each plot, so you can see how evenly they are spread. Click a color to open its plot, and pick any color you like on the plot's page.
 - **Keywords:** colored tags on scenes and records, shown as dots, usable as Board filters, and found by search. Save any search as a collection to run it again.
@@ -95,7 +96,8 @@ Type `@` while writing, or in a comment, task or event's notes, to link a name t
 ### Finishing
 
 - **Manuscript:** a Word file in standard manuscript format for agents and publishers. Export the whole book or only some chapters; the title page still gives the full word count.
-- **Book:** a 6 × 9 inch print interior in Word and an EPUB ebook for self-publishing.
+- **Book:** a print interior in Word, 6 × 9 inches or another common size, and an EPUB ebook for self-publishing, with drop caps and bold opening lines if you want them.
+- **Front and back matter:** type your title, author, publisher and ISBNs once, and Skaldry makes the half title, title and copyright pages. Write the dedication, acknowledgments and other pages where you can see how they print. Each page can go in the print book, the ebook or both, in the order you like, and there is an optional table of contents.
 - **Outline:** a chapter-by-chapter synopsis in Word or Markdown, useful for planning or a query package.
 - **Page view:** preview the book as printed pages.
 - **Formatting:** choose a chapter heading style, and for the book interior a font, size, line spacing and page size. Save your choices as presets.
@@ -163,7 +165,7 @@ On macOS, use Cmd in place of Ctrl.
 | Ctrl+N | New scene in the current chapter; on a Codex screen, the Timeline, Tasks or an idea board, a new entry, event, task or note |
 | Ctrl+Shift+N | New chapter |
 | Ctrl+1 to Ctrl+9 | Go to Write, Board, Outline, Timeline, then Characters to Knowledge |
-| Alt+1 to Alt+7 (Option+Cmd on a Mac) | Go to Free write, Tasks, Idea boards, Story concept, Research, Mind map or Revisit |
+| Alt+1 to Alt+8 (Option+Cmd on a Mac) | Go to Free write, Tasks, Idea boards, Story concept, Research, Mind map, Revisit or Front and back matter |
 | Ctrl+F | Find on this page |
 | F3 or Ctrl+G, Shift+F3 | Next match, previous match |
 | Ctrl+H | Find and replace (Option+Cmd+F on a Mac) |
@@ -207,6 +209,8 @@ On macOS, use Cmd in place of Ctrl.
 | Ctrl+mouse wheel | Zoom the mind map, an idea board or the Timeline (or pinch on a trackpad; two fingers scroll it) |
 | Shift+mouse wheel | Scroll the mind map, an idea board or the Timeline sideways |
 | F2 | Rename the selected item |
+| Tab, Shift+Tab | While writing, indent the paragraph or the selected ones, or take the indent off |
+| F6, Shift+F6 | Leave the text for the next or previous button or box |
 | Tab | Next column or card title on the Board |
 | F10 | Open the File menu, then use the arrow keys |
 | Alt | Go to the menu bar, then use the arrow keys or an underlined letter (not on a Mac) |
@@ -273,7 +277,6 @@ Planned work is tracked in [Issues](https://github.com/skaldry/skaldry/issues) a
 
 Next:
 
-- Better front and back matter: title page, dedication, acknowledgments and author bio ([#1](https://github.com/skaldry/skaldry/issues/1))
 - PDF export ([#6](https://github.com/skaldry/skaldry/issues/6))
 - A warning when the same project is edited on two computers ([#8](https://github.com/skaldry/skaldry/issues/8))
 - Automatic backups to a folder you choose ([#2](https://github.com/skaldry/skaldry/issues/2))

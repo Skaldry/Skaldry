@@ -99,7 +99,7 @@ function eventLinesField(ev) {
           checked: eventLines(ev).includes(l.id),
           onchange: e => {
             if (!setEventOnLine(ev, l.id, e.target.checked)) e.target.checked = true;
-            render();
+            if (view !== 'Timeline') render();
           }
         }),
         l.name
@@ -108,14 +108,27 @@ function eventLinesField(ev) {
   );
 }
 
-// The lanes the chart draws: one per visible timeline, or one per character.
+// What a lane is. The Timeline opens with one per character, or per timeline while no event has a character.
+const laneKind = () =>
+  uiState.tlLanes || (recordsOf('event').some(e => eventCast(e).length) ? 'char' : 'lines');
+const eventCast = e => (e.cast || []).map(id => records[id]).filter(c => c && !c.trashed);
+// The lanes the chart draws: one per character, plot or visible timeline. An event with two characters or plots is
+// in both lanes, and those with none share a last one. Plot lanes go by the same plots as the colors.
 function timelineLanes(events) {
-  if (uiState.tlLanes === 'char') {
-    const lanes = recordsOf('char')
-      .map(c => ({ id: c.id, name: c.name, events: events.filter(e => (e.cast || []).includes(c.id)) }))
-      .filter(l => l.events.length);
-    const none = events.filter(e => !(e.cast || []).some(id => records[id] && !records[id].trashed));
-    if (none.length) lanes.push({ id: '', name: 'No characters', events: none, quiet: true });
+  const kind = laneKind();
+  if (kind !== 'lines') {
+    const plots = kind === 'plot',
+      having = plots ? e => eventPlots(e).plots : eventCast,
+      lanes = (plots ? treeOf('plot').map(([p]) => p) : recordsOf('char'))
+        .map(x => ({
+          id: x.id,
+          name: x.name,
+          color: plots ? plotColor(x) : '',
+          events: events.filter(e => having(e).includes(x))
+        }))
+        .filter(l => l.events.length),
+      none = events.filter(e => !having(e).length);
+    if (none.length) lanes.push({ id: '', name: plots ? 'No plot' : 'No characters', events: none, quiet: true });
     return lanes;
   }
   return visibleLines().map(l => ({
@@ -130,18 +143,28 @@ function timelineLanes(events) {
 const BAR_ROW = 30,
   MIN_BAR = 14, // the shortest marker, as wide as its diamond, with the name beside it (#46)
   LABEL_GAP = 8,
+  LABEL_EDGE = 6, // how far the highlight reaches past the diamond
   MORE_PLOTS = 26, // room for "+2" after the name of an event with many plots
   LANE_LABEL = 144; // the pinned lane name column, as wide as in app.css
 // A guess at a name's width, for when it can't be measured (measureLabels in views/timeline.js).
 const labelWidth = name => Math.min(260, String(name || '').length * 7.5 + 8);
 // A bar too short to show its diamond and whole name gets the name beside it instead of cut off.
 const barTooShort = (label, w) => w < label + 40;
+// When an event starts and ends, in days, with the time of day as a part of one. With no times it takes its days
+// whole. A start time alone on a single day is a moment, since there is no telling how long it lasts.
+function eventTimes(e) {
+  const from = e.start + (minutesOf(e.startTime) || 0) / 1440,
+    until = minutesOf(e.endTime),
+    to = until != null ? e.end + until / 1440 : e.end === e.start && minutesOf(e.startTime) != null ? from : e.end + 1;
+  return { from, to: Math.max(from, to) };
+}
 function stackLane(events, x0, ppd, widthOf = e => labelWidth(barLabel(e))) {
   const ends = [],
     placed = [];
   for (const e of events) {
-    const left = (e.start - x0) * ppd,
-      w = Math.max(MIN_BAR, (e.end + 1 - e.start) * ppd),
+    const { from, to } = eventTimes(e),
+      left = (from - x0) * ppd,
+      w = Math.max(MIN_BAR, (to - from) * ppd),
       short = barTooShort(widthOf(e), w),
       reach = left + (short ? Math.max(w, MIN_BAR + LABEL_GAP + widthOf(e)) : w);
     let row = ends.findIndex(end => end + 4 <= left);
@@ -159,9 +182,11 @@ function fitTimeline(events, x0, span, room, widthOf) {
   // Giving one name its place can make another bar too short for its own, so this goes round until none is.
   do {
     before = fit;
-    for (const e of events)
-      if (e.start > x0 && barTooShort(widthOf(e), Math.max(MIN_BAR, (e.end + 1 - e.start) * fit)))
-        fit = Math.min(fit, (room - MIN_BAR - 2 * LABEL_GAP - widthOf(e)) / (e.start - x0));
+    for (const e of events) {
+      const { from, to } = eventTimes(e);
+      if (from > x0 && barTooShort(widthOf(e), Math.max(MIN_BAR, (to - from) * fit)))
+        fit = Math.min(fit, (room - MIN_BAR - 2 * LABEL_GAP - widthOf(e)) / (from - x0));
+    }
   } while (fit < before);
   // In a very narrow window the names may run past the edge rather than squeeze the story into nothing.
   return Math.max(fit, room / span / 2);
@@ -198,11 +223,12 @@ function timelineChoices() {
   ];
 }
 function laneChoices() {
-  const chars = uiState.tlLanes === 'char';
+  const now = laneKind();
   return [
-    menuChoice('Timelines', !chars, () => (uiState.tlLanes = 'lines')),
-    menuChoice('Characters', chars, () => (uiState.tlLanes = 'char'))
-  ];
+    ['char', 'Characters'],
+    ['plot', 'Plots'],
+    ['lines', 'Timelines']
+  ].map(([kind, name]) => menuChoice(name, now === kind, () => (uiState.tlLanes = kind)));
 }
 
 // Add, rename, reorder and delete timelines.

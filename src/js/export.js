@@ -8,14 +8,19 @@ async function readDocx(file) {
   const z = await JSZip.loadAsync(await file.arrayBuffer()),
     x = await z.file('word/document.xml').async('string'),
     out = [];
+  // Word keeps a drop cap in a paragraph of its own, ahead of the rest of its word.
+  let cap = [];
   for (const p of x.match(/<w:p[ >][\s\S]*?<\/w:p>/g) || []) {
     const st = ((p.match(/<w:pStyle w:val="([^"]+)"/) || [])[1] || '')
         .toLowerCase()
         .replace(/[^a-z0-9]/g, ''),
-      parts = [];
+      parts = cap;
+    cap = [];
     for (const r of p.match(/<w:r[ >][\s\S]*?<\/w:r>/g) || []) {
       const txt = unesc(
-        (r.match(/<w:t[^>]*>[\s\S]*?<\/w:t>/g) || []).map(s => s.replace(/<[^>]+>/g, '')).join('')
+        (r.match(/<w:tab ?\/>|<w:t(?: [^>]*)?>[\s\S]*?<\/w:t>/g) || [])
+          .map(s => (/^<w:tab/.test(s) ? '\t' : s.replace(/<[^>]+>/g, '')))
+          .join('')
       );
       if (!txt) continue;
       const b = /<w:b\/>|<w:b w:val="(1|true)"\/>/.test(r),
@@ -28,6 +33,10 @@ async function readDocx(file) {
           b,
           i
         });
+    }
+    if (/<w:framePr [^>]*w:dropCap="(drop|margin)"/.test(p)) {
+      cap = parts;
+      continue;
     }
     const t = formatLine(parts).trim();
     if (!t || st === 'title') continue;
@@ -79,30 +88,30 @@ function importLines(lines) {
   }
   return [nc, ns];
 }
-const docxRuns = (t, st) =>
-  (/^(Body|List|Sub)$/.test(st)
-    ? parseInline(t)
-    : [
-        {
-          t
-        }
-      ]
-  )
-    .map(
-      r =>
-        '<w:r>' +
-        (r.b || r.i || r.u || r.s
+// inItalics is for text whose style is italic already, where words the author set in italic turn upright.
+// The opening line of a chapter has a Word style of its own, so it can be changed in one place there, and importing
+// the file again brings back plain text.
+const docxRuns = (t, st, inItalics) => wordRuns(/^(Body|List|Sub)$/.test(st) ? parseInline(t) : [{ t }], inItalics);
+// A tab gets a run to itself, since footnotes are looked for in runs that hold nothing but text.
+const wordRuns = (runs, inItalics) =>
+  runs
+    .map(r => {
+      const look =
+        r.b || r.i || r.u || r.s || r.opening
           ? '<w:rPr>' +
+            (r.opening ? '<w:rStyle w:val="OpeningLine"/>' : '') +
             (r.b ? '<w:b/>' : '') +
-            (r.i ? '<w:i/>' : '') +
+            (r.i ? (inItalics ? '<w:i w:val="0"/>' : '<w:i/>') : '') +
             (r.u ? '<w:u w:val="single"/>' : '') +
             (r.s ? '<w:strike/>' : '') +
             '</w:rPr>'
-          : '') +
-        '<w:t xml:space="preserve">' +
-        escapeXml(r.t) +
-        '</w:t></w:r>'
-    )
+          : '';
+      return r.t
+        .split(/(\t)/)
+        .filter(Boolean)
+        .map(t => '<w:r>' + look + (t === '\t' ? '<w:tab/>' : '<w:t xml:space="preserve">' + escapeXml(t) + '</w:t>') + '</w:r>')
+        .join('');
+    })
     .join('');
 const exportOptions = () =>
   records.build || {
@@ -121,17 +130,43 @@ function setExportOption(k, v) {
   };
   saveRecord('build');
 }
-function blocks(wholeBook) {
+// A line of stored text as [style, text, alignment]. Styles are Body, List and Sub, a heading inside the text.
+function lineParts(x) {
+  let al = '',
+    st = 'Body';
+  const main = x.match(ALIGNED_LINE);
+  if (main) {
+    al = main[1];
+    x = main[2];
+  }
+  if (x[0] === '\\' && ESCAPED_LINE_START.test(x.slice(1))) x = x.slice(1);
+  else if (/^#{1,2} /.test(x)) {
+    st = 'Sub';
+    x = x.replace(/^#{1,2} /, '');
+  } else if (/^- /.test(x)) {
+    st = 'List';
+    x = '\u2022 ' + x.slice(2);
+  } else if (/^\d+\. /.test(x)) st = 'List';
+  return [st, x.trim(), al];
+}
+// The first ordinary paragraph of a chapter or scene, which can have a drop cap and a bold opening line.
+const opensText = (style, words, al) => style === 'Body' && !/center|right/.test(al) && !!splitDropCap(words);
+// The story as a list of [style, text, starts a page, alignment, opening]. The opening of a chapter or scene says what it
+// is set with: { cap } for a drop cap, { line } for a bold opening line. The pages before and after the story are in
+// features/book-pages.js. Footnotes are numbered on from the ones collected so far.
+function blocks(wholeBook, notesSoFar = []) {
   const o = exportOptions(),
     out = [];
-  exportNotes = [];
-  let brk = false;
+  exportNotes = notesSoFar;
+  let brk = false,
+    capDue = false,
+    lineDue = false;
   const put = (style, t) =>
     String(t || '')
       .split('\n')
       .filter(x => x.trim())
       .forEach(x => {
-        out.push([style, x.trim(), brk && out.length > 0]);
+        out.push([style, x.trim(), brk]);
         brk = false;
       });
   const putBody = t =>
@@ -139,39 +174,24 @@ function blocks(wholeBook) {
       .split('\n')
       .filter(x => x.trim())
       .forEach(x => {
-        let al = '',
-          st = 'Body';
-        const main = x.match(ALIGNED_LINE);
-        if (main) {
-          al = main[1];
-          x = main[2];
-        }
-        if (x[0] === '\\' && ESCAPED_LINE_START.test(x.slice(1))) x = x.slice(1);
-        else if (/^#{1,2} /.test(x)) {
-          st = 'Sub';
-          x = x.replace(/^#{1,2} /, '');
-        } else if (/^- /.test(x)) {
-          st = 'List';
-          x = '\u2022 ' + x.slice(2);
-        } else if (/^\d+\. /.test(x)) st = 'List';
-        out.push([st, x.trim(), brk && out.length > 0, al]);
+        const [st, words, al] = lineParts(x),
+          opens = (capDue || lineDue) && opensText(st, words, al) && { cap: capDue, line: lineDue };
+        out.push([st, words, brk, al, opens]);
         brk = false;
+        if (opens) capDue = lineDue = false;
       });
-  put('Title', o.title);
-  put('Center', o.author);
-  brk = true;
-  put('Center', o.rights);
-  brk = true;
-  put('Center', o.dedication);
   bookChapters()
     .filter(c => wholeBook || !(o.skip || []).includes(c.id))
     .forEach(c => {
       brk = true;
+      capDue = !!o.dropCaps;
+      lineDue = !!o.openingLine;
       if (o.chapters) put('Heading1', chapterHeading(c, chapterNumber(c)));
       recordsOf('scene')
         .filter(s => s.parent === c.id)
         .forEach((s, i) => {
           if (i) put('Center', o.sep);
+          if (o.dropCaps === 'scenes') capDue = true;
           if (o.scenes) put('Heading2', s.name);
           if (o.synopsis) put('Synopsis', s.synopsis);
           if (o.purpose && s.purpose) put('Synopsis', PURPOSE_PREFIX + ' ' + s.purpose);
@@ -182,35 +202,36 @@ function blocks(wholeBook) {
 }
 const fileName = ext =>
   ((exportOptions().title || 'manuscript').replace(/[^\w -]/g, '').trim() || 'manuscript') + ext;
-const markdown = () =>
-  markdownFootnotes(
-    blocks()
-      .map(([s, t, pb, al]) => {
-        const x =
-          (s === 'Title' || s === 'Heading1' ? '# ' : s === 'Heading2' ? '## ' : s === 'Sub' ? '### ' : '') +
-          t;
-        return al ? '<p align="' + al + '">' + x + '</p>' : x;
-      })
-      .join('\n\n')
+function markdown() {
+  exportNotes = [];
+  const line = (t, al) => (al ? '<p align="' + al + '">' + t + '</p>' : t),
+    pages = side =>
+      pagesIn('text', side).flatMap(p => [
+        ...(p.heading ? ['# ' + p.heading] : []),
+        ...p.lines.map(l => line((l.role === 'title' ? '# ' : l.st === 'Sub' ? '### ' : '') + l.t, l.al))
+      ]);
+  return markdownFootnotes(
+    [
+      ...pages('front'),
+      ...blocks(false, exportNotes).map(([s, t, pb, al]) =>
+        line((s === 'Heading1' ? '# ' : s === 'Heading2' ? '## ' : s === 'Sub' ? '### ' : '') + t, al)
+      ),
+      ...pages('back')
+    ].join('\n\n')
   );
+}
 const escapeXml = t =>
   t
     .replace(/[\x00-\x08\x0B-\x1F]/g, '')
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;');
-function bodyBlocks(wholeBook) {
-  const bl = blocks(wholeBook);
-  let i = 0;
-  while (i < bl.length && (bl[i][0] === 'Title' || bl[i][0] === 'Center')) i++;
-  return bl.slice(i);
-}
 // Some of the book's chapters are left out of the export.
 const partOfBook = () => bookChapters().some(c => (exportOptions().skip || []).includes(c.id));
 // Words for the manuscript's title page: the whole book, unless the author asked to count only what is included.
 // This builds the blocks again, which resets exportNotes, so call it before the blocks being exported.
 const titlePageWords = () => {
-  const n = bodyBlocks(exportOptions().countIncluded !== true)
+  const n = blocks(exportOptions().countIncluded !== true)
       .filter(b => /^(Body|List|Sub)$/.test(b[0]))
       .reduce((sum, b) => sum + words(plainText(b[1])), 0),
     nearest = n >= 1e4 ? 1000 : 100;
@@ -221,12 +242,154 @@ const endsTheBook = () => {
   const last = bookChapters().pop();
   return !last || !(exportOptions().skip || []).includes(last.id);
 };
-const COPYRIGHT_TEMPLATE = o =>
-  'Copyright \u00a9 ' +
-  new Date().getFullYear() +
-  ' ' +
-  (o.author || 'Author Name') +
-  '\nAll rights reserved.\n\nThis is a work of fiction. Names, characters, places and incidents are products of the author\u2019s imagination or are used fictitiously. Any resemblance to actual persons, living or dead, or to events or locales is coincidental.\n\nNo part of this book may be reproduced in any form without written permission from the author, except for brief quotations in a review.\n\nISBN \n\nFirst edition';
+// --- the pages before and after the story, in Word ---
+// Points of a line, in Word's twentieths, for the type a paragraph is set in.
+const lineHeight = (points, spacing) => Math.round(points * 1.25 * spacing * 20);
+// Word has no simple way to put text at the middle or foot of a page, so the space above it is worked out. The
+// text is taken to be a little longer than it is, since too much space would push its end onto the next page.
+function textHeight(text, points, spacing) {
+  const across = Math.max(1, Math.floor(bookTextSize().w / (points * 20 * 0.5)));
+  return Math.max(1, Math.ceil(plainText(text).length / across)) * lineHeight(points, spacing);
+}
+function wordPage(page, P, heading, pb) {
+  const o = exportOptions(),
+    out = [],
+    deep = bookTextSize().h,
+    spacing = o.bookSpacing || 1.35,
+    small = page.look === 'small',
+    type = small ? 9 : o.bookSize || 11.5,
+    leading = small ? 1.1 : spacing,
+    gapped = page.align !== 'justify',
+    lineSpace = lineHeight(type, leading),
+    // [style, points, space above] of the parts a title page is made of.
+    parts = {
+      half: ['HalfTitle', 16, 0],
+      title: ['Title', 24, 0],
+      subtitle: ['Subtitle', 15, 0],
+      author: ['PageText', type, 720],
+      series: ['PageText', type, 240],
+      publisher: ['PageText', type, 720],
+      source: ['PageText', type, 240]
+    },
+    high = l => {
+      const [, points, above] = parts[l.role] || ['', type, l.gap && gapped ? lineSpace : 0];
+      return textHeight(l.t, points, l.role ? spacing : leading) + above + (l.role === 'title' ? 240 : 0);
+    },
+    tall = page.lines.reduce((n, l) => n + high(l), page.heading ? textHeight(page.heading, 16, spacing) + 600 : 0),
+    // A heading a third of the way down matches the chapters, which start 2880 below the margin.
+    sink = {
+      top: 0,
+      third: 2880,
+      middle: Math.max(0, Math.round((deep - tall) / 2)),
+      foot: Math.max(0, deep - tall - lineSpace)
+    }[page.at];
+  if (page.kind === 'contents') {
+    if (page.heading) out.push(P('ContentsHeading', page.heading, { plain: 1, pb, before: sink }));
+    return [...out, ...wordContents(page.lines, out.length ? {} : { pb, before: sink })];
+  }
+  if (page.heading) out.push(heading(page.heading, { nopb: !pb, before: sink }));
+  let prose = false,
+    used = sink;
+  for (const l of page.lines) {
+    const role = parts[l.role],
+      flows = !gapped && !role && l.st === 'Body',
+      al = l.al || (page.align === 'left' ? '' : page.align),
+      start = out.length ? {} : { pb };
+    let above = role ? role[2] : l.gap && gapped ? lineSpace : 0;
+    used += high(l);
+    // The publisher's name goes at the foot of the title page.
+    if (l.role === 'publisher' && page.at !== 'foot') above = Math.max(720, 720 + deep - used - lineSpace);
+    if (!out.length) above += sink;
+    out.push(
+      P(
+        role
+          ? role[0]
+          : l.st === 'Sub'
+            ? 'Heading2'
+            : small
+              ? 'Small'
+              : page.look === 'italic'
+                ? 'PageItalic'
+                : !flows
+                  ? 'PageText'
+                  : prose
+                    ? 'Body'
+                    : 'First',
+        l.t,
+        {
+          ...start,
+          ...(above || !out.length ? { before: above } : {}),
+          al: role || l.st !== 'Sub' || l.al ? al || (role ? 'left' : '') : '',
+          italic: page.look === 'italic' && !role && l.st !== 'Sub',
+          indent: flows && prose && page.look !== 'regular'
+        }
+      )
+    );
+    prose = flows;
+  }
+  return out;
+}
+// Word's own table of contents, already filled in with the headings. Word looks up the page numbers when it opens
+// the file, or with Update Field on the right-click menu.
+function wordContents(entries, start) {
+  const field = (code, inside) =>
+    '<w:r><w:fldChar w:fldCharType="begin"/></w:r><w:r><w:instrText xml:space="preserve"> ' +
+    code +
+    ' </w:instrText></w:r><w:r><w:fldChar w:fldCharType="separate"/></w:r>' +
+    inside +
+    '<w:r><w:fldChar w:fldCharType="end"/></w:r>';
+  const [before, after] = field('TOC \\o "1-1" \\h \\z', '|').split('|');
+  return entries.map(
+    (l, i) =>
+      '<w:p><w:pPr><w:pStyle w:val="TOC1"/>' +
+      (i || !start.pb ? '' : '<w:pageBreakBefore/>') +
+      (i || start.before == null ? '' : '<w:spacing w:before="' + start.before + '"/>') +
+      '</w:pPr>' +
+      (i ? '' : before) +
+      '<w:hyperlink w:anchor="_Toc' +
+      (i + 1) +
+      '" w:history="1"><w:r><w:t xml:space="preserve">' +
+      escapeXml(plainText(l.t)) +
+      '</w:t></w:r><w:r><w:tab/></w:r>' +
+      field('PAGEREF _Toc' + (i + 1) + ' \\h', '') +
+      '</w:hyperlink>' +
+      (i < entries.length - 1 ? '' : after) +
+      '</w:p>'
+  );
+}
+// Groups pages into Word sections. A section is what can start on a right-hand page, leaving the page before it
+// blank, and what can have page numbers of its own. The other pages follow with a page break.
+function wordSections(pages, P, heading, afterStory) {
+  const out = [];
+  for (const page of pages) {
+    const last = out[out.length - 1],
+      number = afterStory ? 'page' : page.roman ? 'roman' : '',
+      fresh = !last || page.recto || last.number !== number,
+      into = fresh ? { recto: page.recto, number, front: !afterStory, paras: [] } : last;
+    if (fresh) out.push(into);
+    into.paras.push(...wordPage(page, P, heading, !fresh));
+    into.contents = into.contents || page.kind === 'contents';
+  }
+  return out;
+}
+// A section's settings go in its last paragraph, and the last section's at the end of the document.
+function joinSections(sections, pageSetup) {
+  return sections
+    .map((x, i) => {
+      const settings =
+        '<w:sectPr><w:footerReference w:type="default" r:id="' +
+        (x.number ? 'rId3' : 'rId5') +
+        '"/>' +
+        (i ? '<w:type w:val="' + (x.recto ? 'oddPage' : 'nextPage') + '"/>' : '') +
+        pageSetup +
+        (x.start ? '<w:pgNumType w:start="1"/>' : x.front ? '<w:pgNumType w:fmt="lowerRoman"/>' : '') +
+        '</w:sectPr>';
+      if (i === sections.length - 1) return x.paras.join('') + settings;
+      const last = x.paras[x.paras.length - 1];
+      return x.paras.slice(0, -1).join('') + last.replace('</w:pPr>', () => settings + '</w:pPr>');
+    })
+    .join('');
+}
 function docxPackage(preset) {
   const o = exportOptions(),
     ms = preset === 'ms',
@@ -249,8 +412,10 @@ function docxPackage(preset) {
     '</w:pPr><w:rPr>' +
     r +
     '</w:rPr></w:style>';
-  // Word's file format fixes the order of paragraph settings: keepNext, pageBreakBefore, tabs, spacing, ind, jc,
-  // outlineLvl. Strict readers reject any other order.
+  // Word's file format fixes the order of paragraph settings: keepNext, pageBreakBefore, framePr, tabs, spacing, ind,
+  // jc, textAlignment, outlineLvl. Strict readers reject any other order.
+  const leading =
+    !ms && o.dropCaps ? '<w:spacing w:line="' + exactLeading() + '" w:lineRule="exact"/>' : '';
   const styles =
     '<w:styles ' +
     W +
@@ -274,10 +439,10 @@ function docxPackage(preset) {
     st(
       'Body',
       'Body Text',
-      '<w:ind w:firstLine="' + (ms ? 720 : 432) + '"/>' + (ms ? '' : '<w:jc w:val="both"/>'),
+      leading + '<w:ind w:firstLine="' + (ms ? 720 : 432) + '"/>' + (ms ? '' : '<w:jc w:val="both"/>'),
       ''
     ) +
-    st('First', 'First Paragraph', ms ? '<w:ind w:firstLine="720"/>' : '<w:jc w:val="both"/>', '') +
+    st('First', 'First Paragraph', ms ? '<w:ind w:firstLine="720"/>' : leading + '<w:jc w:val="both"/>', '') +
     st('Center', 'Centered', C, '') +
     st(
       'Contact',
@@ -308,7 +473,18 @@ function docxPackage(preset) {
       '<w:keepNext/><w:spacing w:before="240" w:after="240"/>' + C + '<w:outlineLvl w:val="1"/>',
       ms ? '' : '<w:smallCaps/>'
     ) +
-    st('Front', 'Front Matter', '<w:pageBreakBefore/><w:spacing w:before="2880"/>' + C, '') +
+    (ms
+      ? ''
+      : st('HalfTitle', 'Half Title', '<w:spacing w:before="2880"/>' + C, '<w:sz w:val="32"/>') +
+        st('PageText', 'Page Text', '', '') +
+        st('PageItalic', 'Page Text Italic', '', '<w:i/>') +
+        st('ContentsHeading', 'Contents Heading', '<w:spacing w:before="2880" w:after="600"/>' + C, '<w:sz w:val="32"/>') +
+        st(
+          'TOC1',
+          'toc 1',
+          '<w:tabs><w:tab w:val="right" w:leader="dot" w:pos="' + bookTextSize().w + '"/></w:tabs><w:spacing w:after="60"/>',
+          ''
+        )) +
     st(
       'Small',
       'Small Print',
@@ -316,6 +492,9 @@ function docxPackage(preset) {
       ms ? '' : '<w:sz w:val="18"/>'
     ) +
     st('Synopsis', 'Synopsis', '', '<w:i/>') +
+    (!ms && o.openingLine
+      ? '<w:style w:type="character" w:customStyle="1" w:styleId="OpeningLine"><w:name w:val="Opening Line"/><w:rPr><w:b/></w:rPr></w:style>'
+      : '') +
     '</w:styles>';
   const run = t => '<w:r><w:t xml:space="preserve">' + escapeXml(t) + '</w:t></w:r>';
   const P = (style, t, x = {}) =>
@@ -323,17 +502,30 @@ function docxPackage(preset) {
     style +
     '"/>' +
     (x.pb ? '<w:pageBreakBefore/>' : x.nopb ? '<w:pageBreakBefore w:val="0"/>' : '') +
-    (x.before ? '<w:spacing w:before="' + x.before + '"/>' : '') +
+    (x.frame ? '<w:framePr w:dropCap="drop" w:lines="2" w:wrap="around" w:vAnchor="text" w:hAnchor="text"/>' : '') +
+    (x.before != null || x.after || x.line
+      ? '<w:spacing' +
+        (x.before != null ? ' w:before="' + x.before + '"' : '') +
+        (x.after ? ' w:after="' + x.after + '"' : '') +
+        (x.line ? ' w:line="' + x.line + '" w:lineRule="exact"' : '') +
+        '/>'
+      : '') +
+    (x.indent ? '<w:ind w:firstLine="432"/>' : '') +
     (x.al ? '<w:jc w:val="' + (x.al === 'justify' ? 'both' : x.al) + '"/>' : '') +
+    (x.frame ? '<w:textAlignment w:val="baseline"/>' : '') +
     '</w:pPr>' +
-    (x.raw || (x.plain ? run(t) : docxRuns(t, 'Body'))) +
+    (x.mark ? '<w:bookmarkStart w:id="' + x.mark + '" w:name="_Toc' + x.mark + '"/>' : '') +
+    (x.raw || (x.plain ? run(t) : docxRuns(t, 'Body', x.italic))) +
+    (x.mark ? '<w:bookmarkEnd w:id="' + x.mark + '"/>' : '') +
     '</w:p>';
   const pg = ms
     ? '<w:pgSz w:w="12240" w:h="15840"/><w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440" w:header="720" w:footer="720" w:gutter="0"/>'
     : bookPageSetup();
-  const brk = '<w:p><w:pPr><w:sectPr>' + pg + '</w:sectPr></w:pPr></w:p>',
-    front = [],
+  const front = [],
     body = [];
+  // Headings are bookmarked in the order they come, which is how the contents page points to them.
+  let marks = 0;
+  const heading = (t, more) => P('Heading1', t, { plain: 1, mark: ms ? 0 : ++marks, ...more });
   if (ms) {
     const wc = titlePageWords(),
       name = o.legal || o.author || 'Author Name';
@@ -359,62 +551,15 @@ function docxPackage(preset) {
         plain: 1
       })
     );
-  } else {
-    front.push(
-      P('Title', o.title || 'Untitled', {
-        plain: 1
-      })
-    );
-    if (o.subtitle)
-      front.push(
-        P('Subtitle', o.subtitle, {
-          plain: 1
-        })
-      );
-    front.push(
-      P('Center', o.author || '', {
-        plain: 1,
-        before: 720
-      })
-    );
-    const pageOf = (text, style) =>
-      lines(text).forEach((l, k) =>
-        front.push(
-          P(
-            style,
-            l,
-            k
-              ? {}
-              : {
-                  pb: 1,
-                  before: style === 'Small' ? 5600 : 2880
-                }
-          )
-        )
-      );
-    if (o.rights) pageOf(o.rights, 'Small');
-    if (o.dedication) pageOf(o.dedication, 'Center');
-    if (o.epigraph) {
-      pageOf(o.epigraph, 'Subtitle');
-      if (o.epiAttr)
-        front.push(
-          P('Center', o.epiAttr, {
-            plain: 1,
-            before: 240
-          })
-        );
-    }
   }
+  exportNotes = [];
+  const sections = ms ? [] : wordSections(pagesIn('print', 'front'), P, heading);
   let first = true,
     firstHead = true;
-  for (const [s, t, pb, al] of bodyBlocks()) {
+  const story = blocks(false, exportNotes);
+  for (const [i, [s, t, pb, al, opens]] of story.entries()) {
     if (s === 'Heading1') {
-      body.push(
-        P('Heading1', t, {
-          plain: 1,
-          nopb: firstHead
-        })
-      );
+      body.push(heading(t, { nopb: firstHead }));
       firstHead = false;
       first = true;
       continue;
@@ -442,10 +587,47 @@ function docxPackage(preset) {
       body.push(P('Synopsis', t));
       continue;
     }
+    if (opens && opens.cap && !ms) {
+      const { cap, rest } = splitDropCap(opens.line ? openingRuns(t, wordOpeningEnd(t, true)) : t),
+        shape = wordDropCap(cap.t),
+        next = story[i + 1],
+        short = shape.oneLine(rest.map(r => r.t).join(''), opens.line),
+        // After an opening of one line, the next paragraph starts beside the letter and needs no indent.
+        beside = !!next && next[0] === 'Body' && !next[2];
+      body.push(
+        P('First', '', {
+          frame: true,
+          before: 0,
+          line: shape.leading * 2 - 1,
+          raw:
+            '<w:r><w:rPr>' +
+            (cap.opening ? '<w:rStyle w:val="OpeningLine"/>' : '') +
+            (cap.b ? '<w:b/>' : '') +
+            (cap.i ? '<w:i/>' : '') +
+            '<w:position w:val="-' +
+            shape.lower +
+            '"/><w:sz w:val="' +
+            shape.points * 2 +
+            '"/></w:rPr><w:t xml:space="preserve">' +
+            escapeXml(cap.t) +
+            '</w:t></w:r>'
+        }),
+        P('First', '', {
+          al,
+          pb: pb && !firstHead,
+          after: short && !beside ? shape.leading : 0,
+          raw: wordRuns(rest)
+        })
+      );
+      if (pb) firstHead = false;
+      first = short && beside;
+      continue;
+    }
     body.push(
       P(s === 'Sub' ? 'Heading2' : s === 'List' ? 'Body' : first ? 'First' : 'Body', t, {
         al,
-        pb: pb && !firstHead
+        pb: pb && !firstHead,
+        raw: opens && !ms ? wordRuns(openingRuns(t, wordOpeningEnd(t))) : ''
       })
     );
     if (pb) firstHead = false;
@@ -458,20 +640,13 @@ function docxPackage(preset) {
         before: 480
       })
     );
-  if (!ms)
-    [
-      ['Acknowledgments', o.ack],
-      ['About the Author', o.about],
-      ['Also by ' + (o.author || 'the author'), o.alsoBy]
-    ].forEach(([hd, tx]) => {
-      if (!lines(tx).length) return;
-      body.push(
-        P('Heading1', hd, {
-          plain: 1
-        })
-      );
-      lines(tx).forEach((l, k) => body.push(P(k ? 'Body' : 'First', l)));
-    });
+  if (!ms) {
+    // Chapter One is page 1, on a right-hand page.
+    if (body.length) sections.push({ recto: true, number: 'page', start: true, paras: body });
+    sections.push(...wordSections(pagesIn('print', 'back'), P, heading, true));
+    if (!sections.length) sections.push({ paras: [P('PageText', '')] });
+  }
+  const contents = sections.some(x => x.contents);
   // The byline, not the legal name: the header matches the name the book goes out under.
   const surname = (o.author || o.legal || 'Author').trim().split(/\s+/).pop(),
     key = (o.title || 'Untitled').toUpperCase().split(/\s+/).slice(0, 3).join(' ');
@@ -499,6 +674,7 @@ function docxPackage(preset) {
       T +
       (ms ? 'header' : 'footer') +
       '+xml"/>' +
+      (ms ? '' : '<Override PartName="/word/footer2.xml" ContentType="' + T + 'footer+xml"/>') +
       (exportNotes.length
         ? '<Override PartName="/word/footnotes.xml" ContentType="' + T + 'footnotes+xml"/>'
         : '') +
@@ -523,6 +699,7 @@ function docxPackage(preset) {
       '" Target="' +
       part +
       '"/>' +
+      (ms ? '' : '<Relationship Id="rId5" Type="' + R + '/footer" Target="footer2.xml"/>') +
       (exportNotes.length
         ? '<Relationship Id="rId4" Type="' + R + '/footnotes" Target="footnotes.xml"/>'
         : '') +
@@ -530,21 +707,35 @@ function docxPackage(preset) {
   );
   z.file('word/styles.xml', styles);
   if (exportNotes.length) z.file('word/footnotes.xml', wordFootnotesPart(W));
-  z.file('word/settings.xml', '<w:settings ' + W + '>' + (ms ? '' : '<w:mirrorMargins/>') + '</w:settings>');
+  // With a contents page, Word offers to fill in the page numbers when it opens the file.
+  z.file(
+    'word/settings.xml',
+    '<w:settings ' +
+      W +
+      '>' +
+      (ms ? '' : '<w:mirrorMargins/>') +
+      (contents ? '<w:updateFields w:val="true"/>' : '') +
+      '</w:settings>'
+  );
   z.file('word/' + part, hf);
+  // Pages without a number have a footer with nothing in it.
+  if (!ms) z.file('word/footer2.xml', '<w:ftr ' + W + '><w:p/></w:ftr>');
   z.file(
     'word/document.xml',
     '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document ' +
       W +
       '><w:body>' +
-      front.join('') +
-      brk +
-      wordFootnoteReferences(body.join('')) +
-      '<w:sectPr><w:' +
-      (ms ? 'header' : 'footer') +
-      'Reference w:type="default" r:id="rId3"/>' +
-      pg +
-      '<w:pgNumType w:start="1"/></w:sectPr></w:body></w:document>'
+      (ms
+        ? front.join('') +
+          '<w:p><w:pPr><w:sectPr>' +
+          pg +
+          '</w:sectPr></w:pPr></w:p>' +
+          wordFootnoteReferences(body.join('')) +
+          '<w:sectPr><w:headerReference w:type="default" r:id="rId3"/>' +
+          pg +
+          '<w:pgNumType w:start="1"/></w:sectPr>'
+        : wordFootnoteReferences(joinSections(sections, pg))) +
+      '</w:body></w:document>'
   );
   return z;
 }
@@ -566,14 +757,16 @@ async function epubPackage() {
     '<?xml version="1.0" encoding="UTF-8"?><container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container"><rootfiles><rootfile full-path="OEBPS/content.opf" media-type="application/oebps-package+xml"/></rootfiles></container>'
   );
   const X = t => escapeXml(String(t)).replace(/"/g, '&quot;'),
-    inline = t =>
-      parseInline(t)
+    inline = t => inlineRuns(parseInline(t)),
+    inlineRuns = runs =>
+      runs
         .map(r => {
           let x = X(r.t);
           if (r.s) x = '<s>' + x + '</s>';
           if (r.u) x = '<u>' + x + '</u>';
           if (r.i) x = '<em>' + x + '</em>';
           if (r.b) x = '<strong>' + x + '</strong>';
+          if (r.past) x = '<span class="text">' + x + '</span>';
           return x;
         })
         .join('')
@@ -597,58 +790,60 @@ async function epubPackage() {
     '</body></html>';
   const docs = [],
     noteHome = {}, // the page each footnote number is on, by note number
-    add = (id, title, b, toc, type) =>
-      docs.push({
-        id,
-        title,
-        b,
-        toc,
-        type
-      }),
-    ps = (t, c) =>
-      lines(t)
-        .map(l => '<p' + (c ? ' class="' + c + '"' : '') + '>' + X(l) + '</p>')
-        .join('');
-  add(
-    'title',
-    'Title page',
-    '<section epub:type="titlepage" class="tp"><h1>' +
-      X(o.title || 'Untitled') +
-      '</h1>' +
-      (o.subtitle ? '<p class="sub">' + X(o.subtitle) + '</p>' : '') +
-      '<p class="au">' +
-      X(o.author || '') +
-      '</p></section>',
-    0,
-    'titlepage'
-  );
-  if (o.rights)
-    add(
-      'copyright',
-      'Copyright',
-      '<section epub:type="copyright-page" class="small">' + ps(o.rights) + '</section>',
-      0
-    );
-  if (o.dedication)
-    add(
-      'dedication',
-      'Dedication',
-      '<section epub:type="dedication" class="ded">' + ps(o.dedication) + '</section>',
-      0
-    );
-  if (o.epigraph)
-    add(
-      'epigraph',
-      'Epigraph',
-      '<section epub:type="epigraph" class="epi">' +
-        ps(o.epigraph) +
-        (o.epiAttr ? '<p class="attr">' + X(o.epiAttr) + '</p>' : '') +
-        '</section>',
-      0
-    );
+    X1 = t => X(plainText(t));
   let curDoc = null,
     n = 0,
     first = true;
+  // The pages before and after the story. Each is a file of its own, named after what it is.
+  const addPages = side => {
+    for (const p of pagesIn('ebook', side)) {
+      const id = startingPage(p.id) ? p.kind : p.id,
+        head = p.heading ? '<h2>' + X(p.heading) + '</h2>' : '';
+      // The contents page is the file that every EPUB has for its contents, put in with the other pages.
+      if (p.kind === 'contents') {
+        docs.push({ id: 'nav', title: p.heading || 'Contents', head });
+        continue;
+      }
+      curDoc = { id };
+      let prose = false;
+      const body = p.lines
+        .map(l => {
+          if (l.role === 'title') return '<h1>' + X1(l.t) + '</h1>';
+          const flows = p.align === 'justify' && !l.role && l.st === 'Body',
+            cls = l.role || (l.st === 'Sub' ? '' : flows ? (prose ? '' : 'first') : l.st === 'List' ? 'list' : 'line'),
+            tag = l.st === 'Sub' ? 'h3' : 'p';
+          prose = flows;
+          return (
+            '<' +
+            tag +
+            (cls || (l.gap && !flows) ? ' class="' + (cls + (l.gap && !flows ? ' gap' : '')).trim() + '"' : '') +
+            (l.al ? ' style="text-align:' + l.al + '"' : '') +
+            '>' +
+            inline(l.t) +
+            '</' +
+            tag +
+            '>'
+          );
+        })
+        .join('');
+      docs.push({
+        id,
+        title: p.heading || pageName(p.id),
+        b:
+          '<section' +
+          (PAGE_KINDS[p.kind].epub ? ' epub:type="' + PAGE_KINDS[p.kind].epub + '"' : '') +
+          ' class="' +
+          [p.heading ? 'headed' : 'page', 'at-' + p.at, 'al-' + p.align, p.look].join(' ') +
+          '">' +
+          head +
+          body +
+          '</section>',
+        toc: p.heading ? 1 : 0
+      });
+    }
+    curDoc = null;
+    first = true;
+  };
   const start = title => {
     n++;
     const d = {
@@ -672,7 +867,9 @@ async function epubPackage() {
     curDoc = d;
     first = true;
   };
-  for (const [s, t, pb, al] of bodyBlocks()) {
+  exportNotes = [];
+  addPages('front');
+  for (const [s, t, pb, al, opens] of blocks(false, exportNotes)) {
     if (s === 'Heading1') {
       start(t);
       continue;
@@ -689,34 +886,43 @@ async function epubPackage() {
     else if (s === 'Sub') {
       curDoc.parts.push('<h3' + st + '>' + inline(t) + '</h3>');
       first = true;
+    } else if (opens && opens.cap) {
+      const { cap, rest } = splitDropCap(opens.line ? openingRuns(t) : t);
+      curDoc.parts.push(
+        '<p class="first' +
+          (opens.line ? ' opens' : '') +
+          '"' +
+          st +
+          '><span class="cap">' +
+          inlineRuns([cap]) +
+          '</span>' +
+          // The space after a word of one letter would be lost beside the large letter.
+          inlineRuns(rest).replace(/^(<[^>]+>)*\s/, '$1\u00a0') +
+          '</p>'
+      );
+      // A paragraph beside the letter has no indent. This one is short enough to leave room for it on any screen.
+      first = plainText(t).length < 30;
     } else {
       curDoc.parts.push(
-        '<p class="' + (s === 'List' ? 'list' : first ? 'first' : '') + '"' + st + '>' + inline(t) + '</p>'
+        '<p class="' + (s === 'List' ? 'list' : first ? 'first' : '') + (opens ? ' opens' : '') + '"' + st + '>' + (opens ? inlineRuns(openingRuns(t)) : inline(t)) + '</p>'
       );
       first = false;
     }
   }
-  [
-    ['ack', 'Acknowledgments', o.ack],
-    ['about', 'About the Author', o.about],
-    ['also', 'Also by ' + (o.author || 'the author'), o.alsoBy]
-  ].forEach(([id, hd, tx]) => {
-    if (lines(tx).length)
-      add(
-        id,
-        hd,
-        '<section epub:type="' +
-          (id === 'ack' ? 'acknowledgments' : 'backmatter') +
-          '" class="chapter"><h2>' +
-          X(hd) +
-          '</h2>' +
-          ps(tx) +
-          '</section>',
-        1
-      );
-  });
-  const css =
-    'body{font-family:serif;line-height:1.5;margin:0 5%}p{margin:0;text-indent:1.4em}p.first,p.sep,p.center,p.list,p.syn,.tp p,.small p,.ded p,.epi p{text-indent:0}p.sep,p.center{text-align:center;margin:1em 0}h1,h2{font-weight:normal;text-align:center}h2{margin:3em 0 1.5em}h3{text-align:center;font-variant:small-caps;font-weight:normal;margin:1.5em 0 1em}.tp{text-align:center;margin-top:25%}.tp h1{font-size:2em}.sub{font-style:italic}.au{margin-top:3em}.small{font-size:.8em;margin-top:40%}.small p{margin-bottom:.6em}.ded,.epi{text-align:center;margin-top:30%;font-style:italic}.attr{font-style:normal;margin-top:1em}.syn{font-style:italic}.list{margin-left:1.5em}p.note{text-indent:0;margin-bottom:.6em}sup{line-height:0}';
+  addPages('back');
+  const css = [
+    'body{font-family:serif;line-height:1.5;margin:0 5%}p{margin:0;text-indent:1.4em}',
+    'p.first,p.sep,p.center,p.list,p.syn,p.line,p.note,.al-center p,.al-left p,.al-right p{text-indent:0}',
+    'p.sep,p.center{text-align:center;margin:1em 0}h1,h2{font-weight:normal;text-align:center}h1{font-size:2em;margin:0 0 .4em}h2{margin:3em 0 1.5em}h3{text-align:center;font-variant:small-caps;font-weight:normal;margin:1.5em 0 1em}',
+    '.cap{float:left;font-size:3.2em;line-height:.8;margin:.08em .06em -.1em 0}p.sep,p.center,h3{clear:left}.opens::first-line,.opens .cap{font-weight:bold}.opens .text{font-weight:normal}',
+    '.syn{font-style:italic}.list{margin-left:1.5em}p.note{margin-bottom:.6em}sup{line-height:0}',
+    // Pages before and after the story.
+    '.page.at-third{margin-top:30%}.page.at-middle{margin-top:40%}.page.at-foot{margin-top:50%}.headed.at-top h2{margin-top:0}.headed.at-middle h2{margin-top:6em}.headed.at-foot h2{margin-top:9em}',
+    '.al-center p,.al-center h1{text-align:center}.al-left p,.al-left h1{text-align:left}.al-right p,.al-right h1{text-align:right}.al-center p.list,.al-right p.list{margin-left:0}',
+    '.italic p{font-style:italic}.italic p em{font-style:normal}.italic p.source{font-style:normal}.small p{font-size:.8em}p.gap,p.source{margin-top:1em}',
+    '.half{font-size:1.3em}.subtitle{font-style:italic;font-size:1.2em}.author{margin-top:2.5em}.series{margin-top:1em}.publisher{margin-top:4em}',
+    'nav ol{list-style:none;padding:0;margin:0}nav li{margin:0 0 .5em}'
+  ].join('');
   z.file('OEBPS/style.css', css);
   // Footnotes become endnotes on a Notes page at the end of the ebook.
   if (exportNotes.length)
@@ -735,12 +941,15 @@ async function epubPackage() {
         '</section>',
       toc: 1
     });
-  docs.forEach(d => z.file('OEBPS/' + d.id + '.xhtml', page(d.title, d.b)));
+  const contents = docs.find(d => d.id === 'nav');
+  docs.forEach(d => d === contents || z.file('OEBPS/' + d.id + '.xhtml', page(d.title, d.b)));
   z.file(
     'OEBPS/nav.xhtml',
     page(
-      'Contents',
-      '<nav epub:type="toc" id="toc"><h1>Contents</h1><ol>' +
+      contents ? contents.title : 'Contents',
+      '<nav epub:type="toc" id="toc">' +
+        (contents ? contents.head : '<h2>Contents</h2>') +
+        '<ol>' +
         docs
           .filter(d => d.toc)
           .map(d => '<li><a href="' + d.id + '.xhtml">' + X(d.title) + '</a></li>')
@@ -755,12 +964,14 @@ async function epubPackage() {
       X(exportOptions().uid) +
       '</dc:identifier><dc:title>' +
       X(o.title || 'Untitled') +
-      '</dc:title><dc:creator>' +
-      X(o.author || '') +
-      '</dc:creator><dc:language>en</dc:language><meta property="dcterms:modified">' +
+      '</dc:title>' +
+      (o.author ? '<dc:creator>' + X(o.author) + '</dc:creator>' : '') +
+      ((o.publisher || '').trim() ? '<dc:publisher>' + X(o.publisher.trim()) + '</dc:publisher>' : '') +
+      '<dc:language>en</dc:language><meta property="dcterms:modified">' +
       mod +
       '</meta></metadata><manifest><item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/><item id="css" href="style.css" media-type="text/css"/>' +
       docs
+        .filter(d => d !== contents)
         .map(d => '<item id="' + d.id + '" href="' + d.id + '.xhtml" media-type="application/xhtml+xml"/>')
         .join('') +
       '</manifest><spine>' +
@@ -854,7 +1065,7 @@ function buildView(main) {
         ? 'A synopsis of the book: each chapter with its scenes and their summaries, for planning or for a query package.'
         : ms
           ? 'Standard manuscript format: Times New Roman 12 pt, double-spaced, 1-inch margins, a title page with your contact details and word count, a Surname / TITLE / page header, chapters starting a third of the way down a new page, # for scene breaks.'
-          : 'A 6 \u00d7 9 in print interior in Word, plus an EPUB ebook: title page, copyright, dedication and epigraph up front, numbered pages from Chapter 1, and acknowledgments and author pages at the back.'
+          : 'A print interior in Word at the page size you choose, plus an EPUB ebook, with the pages before and after the story and numbered pages from Chapter 1.'
     )
   );
   if (o.preset === 'outline') {
@@ -879,64 +1090,18 @@ function buildView(main) {
       countLine,
       countChoice
     );
-  else
+  else {
+    const list = format =>
+      ['front', 'back']
+        .flatMap(side => pagesIn(format, side, true))
+        .map(p => pageName(p.id))
+        .join(', ') || 'none';
     page.append(
-      h(
-        'h3',
-        {
-          className: 'sec'
-        },
-        'Title page'
-      ),
-      text('title', 'Title'),
-      text('subtitle', 'Subtitle'),
-      text('author', 'Author'),
-      h(
-        'h3',
-        {
-          className: 'sec'
-        },
-        'Front matter'
-      ),
-      h(
-        'label',
-        {},
-        'Copyright page',
-        h('textarea', {
-          rows: 6,
-          value: o.rights || '',
-          oninput: e => setExportOption('rights', e.target.value)
-        })
-      ),
-      h(
-        'div',
-        {},
-        makeButton('Fill in a standard copyright page', () => {
-          setExportOption('rights', COPYRIGHT_TEMPLATE(exportOptions()));
-          render();
-        })
-      ),
-      h(
-        'small',
-        {
-          className: 'muted'
-        },
-        'A common starting point, not legal advice. Add your ISBN and check the wording for your situation.'
-      ),
-      text('dedication', 'Dedication', 'textarea'),
-      text('epigraph', 'Epigraph', 'textarea'),
-      text('epiAttr', 'Epigraph source'),
-      h(
-        'h3',
-        {
-          className: 'sec'
-        },
-        'Back matter'
-      ),
-      text('ack', 'Acknowledgments', 'textarea'),
-      text('about', 'About the author', 'textarea'),
-      text('alsoBy', 'Also by this author, one title per line', 'textarea')
+      h('h3', { className: 'sec' }, 'Front and back matter'),
+      h('p', {}, h('strong', {}, 'Print: '), list('print') + '.', h('br'), h('strong', {}, 'Ebook: '), list('ebook') + '.'),
+      h('div', {}, makeButton('Set up the pages\u2026', () => openBookPages()))
     );
+  }
   page.append(
     h(
       'h3',

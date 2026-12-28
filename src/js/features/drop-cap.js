@@ -74,6 +74,8 @@ function drawDropCap(ed = document.querySelector(DROP_CAP_EDITORS)) {
   const hidden = new Highlight(range);
   hidden.priority = 9;
   CSS.highlights.set('drop-cap', hidden);
+  // A tab in front of the letter takes no room. One further along the line does.
+  ed.style.setProperty('--cap-tab', range.toString().includes('\t') ? '0' : '2.5em');
   // The see-through letter is tucked under the large one, so the rest of the word starts right beside it.
   const look = getComputedStyle(node.parentElement).font;
   if (capNow && capNow.node === node && capNow.letter === letter && capNow.look === look) return;

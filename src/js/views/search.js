@@ -35,6 +35,7 @@ const SEARCH_TYPES = [
   ['event', 'Events'],
   ['research', 'Research'],
   ['concept', 'Story concept'],
+  ['bookpage', 'Front and back matter'],
   ['idea', 'Idea notes'],
   ['ideaboard', 'Idea boards']
 ];

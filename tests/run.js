@@ -1184,11 +1184,11 @@ test('F1 opens Help, and strikethrough and lists have shortcuts', async () => {
 test('every screen has a shortcut, and so do the commands used while writing', async () => {
   const t = boot({ files: project(), project: '/home/u/Book' }); await t.ready();
   t.ev("window.C=createRecord('chapter',{name:'One'});window.A=createRecord('scene',{parent:C,name:'A',cast:[],text:'Rain.'});window.N=createRecord('char',{name:'Nora'});namingId=null;openRecord(A)");
-  const views = JSON.parse(t.ev("JSON.stringify([...RAIL_GROUPS.flatMap(([, v]) => v), 'Revisit'])")), keys = views.map(v => t.ev(`screenKeys('${v}')`));
+  const views = JSON.parse(t.ev("JSON.stringify([...RAIL_GROUPS.flatMap(([, v]) => v), 'Revisit', 'Book pages'])")), keys = views.map(v => t.ev(`screenKeys('${v}')`));
   assert.ok(keys.every(Boolean), 'no screen is without one'); assert.equal(new Set(keys).size, views.length, 'and none share one');
   // By the key itself, whatever the keyboard or Option makes of it.
   const alt = (n, o) => t.key('\u00a1', { code: 'Digit' + n, altKey: true, ...o });
-  ['Free write', 'Tasks', 'Idea board', 'Story concept', 'Research', 'Mind map', 'Revisit'].forEach((v, i) => { alt(i + 1); assert.equal(t.ev('view'), v); });
+  ['Free write', 'Tasks', 'Idea board', 'Story concept', 'Research', 'Mind map', 'Book pages', 'Revisit'].forEach(v => { alt(+t.ev(`screenKeys('${v}')`).slice(-1)); assert.equal(t.ev('view'), v); });
   alt(1, { ctrlKey: true }); alt(1, { shiftKey: true }); t.key('1', { code: 'Numpad1', altKey: true }); assert.equal(t.ev('view'), 'Revisit', 'AltGr and the number pad still type');
   t.ev('showAbout()'); alt(2); assert.equal(t.ev('view'), 'Revisit', 'they wait while a window is open'); t.key('Escape'); t.ev('openRecord(A)');
   t.key('F11'); assert.ok(t.ev("document.body.classList.contains('focus')")); t.key('F11'); assert.ok(!t.ev("document.body.classList.contains('focus')"));
@@ -1452,6 +1452,150 @@ test('footnotes: editor round trip, Markdown notes and real Word footnotes', asy
   assert.match(doc, /<w:footnoteReference w:id="1"\/>/); assert.match(notes, /long winter/);
   for (const x of [doc, notes, t.ev("__cap['[Content_Types].xml']"), t.ev("__cap['word/_rels/document.xml.rels']")])
     assert.ok(!parser.parseFromString(x, 'application/xml').querySelector('parsererror'), 'Word parts are well-formed');
+});
+
+test('front and back matter: pages are filled in, written on, ordered and kept (#1)', async () => {
+  const t = boot({ files: project(), project: '/home/u/Book' }); await t.ready();
+  t.ev("records.build={...exportOptions(),title:'The Lamp',subtitle:'A Novel',author:'Penny Name',series:'Gull Point',seriesNumber:'2',publisher:'Reef Press',isbnPrint:'111',isbnEbook:'222',dedication:'For *you*',ack:'Thanks.'}");
+  const names = (f, side) => t.ev(`pagesIn('${f}','${side}').map(p=>pageName(p.id)).join()`), text = (f, k) => t.ev(`(pagesIn('${f}','front').find(p=>p.kind==='${k}')||{lines:[]}).lines.map(l=>l.t).join('|')`);
+  // Pages with nothing on them stay out, and the half title is for print.
+  assert.equal(names('print', 'front'), 'Half title,Title page,Copyright,Dedication'); assert.equal(names('ebook', 'front'), 'Title page,Copyright,Dedication'); assert.equal(names('print', 'back'), 'Acknowledgments');
+  assert.equal(text('print', 'title'), 'The Lamp|A Novel|Penny Name|Gull Point, Book 2|Reef Press');
+  assert.match(text('print', 'copyright'), /^Copyright \u00a9 \d{4} Penny Name\|All rights reserved\..*ISBN 111\|First edition\|Published by Reef Press$/); assert.match(text('ebook', 'copyright'), /ISBN 222/); assert.doesNotMatch(text('ebook', 'copyright'), /111/);
+  t.ev("setExportOption('holder','Reef Ltd');setExportOption('year','2020')"); assert.match(text('print', 'copyright'), /^Copyright \u00a9 2020 Reef Ltd/);
+  // Opening the screen and its pages saves nothing. The first change makes the page's record, with the earlier text in it.
+  t.key('8', { code: 'Digit8', altKey: true }); assert.equal(t.ev('view'), 'Book pages'); assert.equal(t.q('main h1')[0].textContent, 'Front and back matter');
+  const open = id => t.q('.bp-row[data-page="' + id + '"] .bp-name')[0].click();
+  open('page-dedication'); assert.equal(t.ev("recordsOf('bookpage').length"), 0);
+  const ed = () => t.q('.bp-sheet .prose')[0], write = html => { ed().innerHTML = html; ed().dispatchEvent(new t.w.Event('input')); };
+  assert.equal(ed().innerHTML, '<div>For <em>you</em></div>'); write('<div>For <em>you</em></div><div>and me</div>');
+  assert.equal(t.ev("records['page-dedication'].text"), 'For *you*\nand me'); assert.equal(t.ev('records.build.dedication'), 'For *you*', 'the earlier text is left where it was');
+  await t.wait(1500); assert.ok(Object.keys(t.files).some(f => /book-pages[\\/]Dedication\.md$/.test(f)), 'it has a file of its own');
+  // Ticks and order.
+  const tick = () => t.q('.bp-row[data-page="page-dedication"] input')[1]; tick().click(); assert.equal(names('ebook', 'front'), 'Title page,Copyright'); assert.match(names('print', 'front'), /Dedication/);
+  t.ev("movePage('page-dedication',-1)"); assert.equal(names('print', 'front'), 'Half title,Title page,Dedication,Copyright');
+  t.ev("movePage('page-ack',-1)"); assert.equal(names('print', 'back'), ''); assert.match(names('print', 'front'), /Acknowledgments$/, 'a page can cross the story'); t.ev("movePage('page-ack',1)");
+  // Your own copyright wording starts from the standard one and is kept when you go back to it.
+  t.ev("render()"); open('page-copyright'); const wording = v => { const s = t.q('.bp-settings select')[0]; s.value = v; s.onchange({ target: s }); };
+  assert.ok(!ed()); wording('own'); assert.match(t.ev("records['page-copyright'].text"), /ISBN 111 \(print\)\nISBN 222 \(ebook\)/); write('<div>Mine</div>'); assert.equal(text('ebook', 'copyright'), 'Mine');
+  wording(''); assert.match(text('print', 'copyright'), /2020 Reef Ltd/); wording('own'); assert.equal(text('print', 'copyright'), 'Mine');
+  // Pages the author adds go to the Trash and come back to their place. The others can't be deleted.
+  t.ev("window.N=addBookPage('authornote');setBookPage(N,'text','True.')"); assert.equal(names('print', 'back'), 'Author\u2019s note,Acknowledgments');
+  t.ev("setBookPage(N,'heading','On the Lamp');openBookPages(N)"); assert.equal(t.ev('records[N].name'), 'On the Lamp'); assert.equal(t.q('.bp-sheet .h1')[0].textContent, 'On the Lamp');
+  t.ev('confirmDelete(records[N])'); t.q('.dialog .danger-btn')[0].click(); assert.equal(names('print', 'back'), 'Acknowledgments'); t.ev("movePage('page-alsoby',-1);restore(records[N])"); assert.equal(names('print', 'back'), 'On the Lamp,Acknowledgments');
+  t.ev("confirmDelete(records['page-dedication'])"); assert.equal(t.q('.dialog').length, 0); assert.ok(!t.ev("records['page-dedication'].trashed"));
+  assert.match(t.ev('markdown()'), /^# The Lamp\n\nA Novel[\s\S]*# On the Lamp\n\nTrue\.\n\n# Acknowledgments\n\nThanks\.$/);
+  assert.deepEqual(t.errors, []);
+});
+
+test('drop caps in the exported book: off until chosen, by chapter or by scene, and never in the manuscript for agents', async () => {
+  const t = boot({ files: project(), project: '/home/u/Book' }); await t.ready();
+  t.ev("Object.values(records).forEach(x=>{if(x.type==='chapter')x.trashed=1});const LONG='The tide went out and the keeper counted the steps. '.repeat(6).trim();[['One',['# Dawn\\n\\n***\\n\\n<p align=\"center\">A letter</p>\\n\\n- a list\\n\\n\\u201c*Quite* so.\\u201d '+LONG+'\\n\\n'+LONG,'I was late. '+LONG]],['Two',['Rain fell.\\n\\n'+LONG,'It stopped.']]].forEach(([n,ss],i)=>{const c=createRecord('chapter',{name:n,order:i});ss.forEach((text,j)=>{const s=createRecord('scene',{parent:c,name:n+j,order:j,cast:[]});records[s].text=text})});records.build={...exportOptions(),preset:'book',title:'The Lamp',author:'Penny Name'}");
+  t.ev("window.__cap={};const _f=JSZip.prototype.file;JSZip.prototype.file=function(n,d){if(typeof d==='string')__cap[n]=d;return _f.apply(this,arguments)}");
+  const doc = p => { t.ev(`__cap={};docxPackage('${p}')`); return { x: t.ev("__cap['word/document.xml']"), styles: t.ev("__cap['word/styles.xml']") }; };
+  const letters = x => [...x.matchAll(/<w:p>(?:(?!<\/w:p>).)*w:dropCap="drop"(?:(?!<\/w:p>).)*<w:t[^>]*>([^<]+)<\/w:t><\/w:r><\/w:p>/g)].map(m => m[1]), epub = async () => { t.ev('__cap={}'); await t.ev('epubPackage()'); return t.ev('__cap'); };
+  const spans = c => [c['OEBPS/ch1.xhtml'], c['OEBPS/ch2.xhtml']].flatMap(x => [...x.matchAll(/<span class="cap">(.*?)<\/span>/g)].map(m => m[1]));
+  const plain = doc('book'), agents = doc('ms'); assert.deepEqual(letters(plain.x), []); assert.deepEqual(spans(await epub()), []); assert.doesNotMatch(plain.styles, /lineRule="exact"/);
+  // The choice is with the book's formatting, and the agents' tab doesn't have it.
+  t.ev("view='Build';render()"); const pick = () => t.q('.format-grid select').find(s => [...s.options].some(o => o.text === 'Start of each scene')); t.choose(pick(), 'chapters'); assert.equal(t.ev('records.build.dropCaps'), 'chapters');
+  assert.deepEqual(letters(doc('book').x), ['\u201cQ', 'R']); assert.deepEqual(spans(await epub()), ['<em>\u201cQ</em>', 'R']);
+  t.ev("setExportOption('dropCaps','scenes')"); const { x, styles } = doc('book'), e = await epub(); assert.deepEqual(letters(x), ['\u201cQ', 'I', 'R', 'I']); assert.equal(spans(e).length, 4);
+  // The rest of the word follows in the next paragraph, and no text is lost or added.
+  const words = s => s.replace(/<w:instrText[^]*?<\/w:instrText>/g, '').replace(/<[^>]+>/g, ''); assert.equal(words(x), words(plain.x));
+  assert.match(x, /\u201cQ<\/w:t><\/w:r><\/w:p><w:p><w:pPr><w:pStyle w:val="First"\/><\/w:pPr><w:r><w:rPr><w:i\/><\/w:rPr><w:t[^>]*>uite</); assert.match(e['OEBPS/ch1.xhtml'], /<span class="cap">I<\/span>\u00a0was late/);
+  // Letters and lines share one exact height. After a one-line opening, the next paragraph sits beside the letter without an indent, and the end of a scene leaves room for it.
+  const lead = +styles.match(/w:styleId="Body".*?w:line="(\d+)" w:lineRule="exact"/)[1]; assert.ok(x.includes('w:line="' + (lead * 2 - 1) + '" w:lineRule="exact"'));
+  assert.match(x, />ain fell\.<\/w:t><\/w:r><\/w:p><w:p><w:pPr><w:pStyle w:val="First"\/>/); assert.match(x, new RegExp('w:after="' + lead + '"/></w:pPr><w:r><w:t[^>]*>t stopped')); assert.match(e['OEBPS/ch2.xhtml'], /ain fell\.<\/p><p class="first">/);
+  // Where chapters have no titles, the page break stays with the text the letter belongs to.
+  t.ev("setExportOption('chapters',false)"); assert.match(doc('book').x, /<w:pageBreakBefore\/>(?:(?!<\/w:p>).)*ain fell/); t.ev("setExportOption('chapters',true)");
+  const same = doc('ms'); assert.equal(same.x, agents.x); assert.equal(same.styles, agents.styles);
+  // A book with drop caps that is imported again keeps its words whole.
+  const back = await t.ev("docxPackage('book');JSZip.loadAsync=async()=>({file:n=>({async:async()=>__cap[n]})});readDocx({arrayBuffer:async()=>0})"); const got = [...back].map(l => l[1]);
+  assert.ok(got.includes('Rain fell.')); assert.ok(got.includes('It stopped.')); assert.ok(got.some(l => l.startsWith('*\u201cQuite* so.')), got.join('|')); assert.ok(!got.includes('R'));
+  assert.deepEqual(t.errors, []);
+});
+
+test('Page view has the drop caps choice for a book, and Export opens on the tab for the pages on screen', async () => {
+  const t = boot({ files: project(), project: '/home/u/Book' }); await t.ready();
+  t.ev("Object.values(records).forEach(x=>{if(x.type==='chapter')x.trashed=1});const c=createRecord('chapter',{name:'One'});['Rain fell.','It stopped.'].forEach((text,j)=>{const s=createRecord('scene',{parent:c,name:'s'+j,order:j,cast:[]});records[s].text=text});pvMode='book';view='Pages';render()");
+  const caps = async () => { await t.wait(200); return t.q('.pg .cap').map(x => x.textContent).join(''); }, group = () => t.q('.page-look .filter-group')[0], choices = () => (group() ? [...group().querySelectorAll('.menu-choice')] : []), pick = name => choices().find(b => b.textContent.endsWith(name)).click(), chosen = () => (choices().find(b => b.getAttribute('aria-checked') === 'true') || { textContent: '' }).textContent.replace('\u2713', ''), exportButton = () => t.q('.page-strip button').find(b => /Export settings/.test(b.textContent));
+  assert.equal(chosen(), 'None'); assert.equal(await caps(), '');
+  pick('Chapters'); assert.equal(await caps(), 'R'); pick('Scenes'); assert.equal(await caps(), 'RI'); assert.equal(chosen(), 'Scenes'); assert.equal(t.ev('records.build.dropCaps'), 'scenes');
+  exportButton().click(); assert.equal(t.ev('view+exportOptions().preset'), 'Buildbook'); assert.equal(t.q('.format-grid select').filter(s => s.value === 'scenes').length, 1);
+  t.ev("pvMode='ms';view='Pages';render()"); assert.equal(await caps(), ''); assert.equal(group(), undefined, 'a manuscript for agents has none'); exportButton().click(); assert.equal(t.ev('exportOptions().preset'), 'ms');
+  assert.deepEqual(t.errors, []);
+});
+
+test('a bold opening line for each chapter: one choice for Write, Page view and the exported book', async () => {
+  const t = boot({ files: project(), project: '/home/u/Book' }); await t.ready();
+  // Where the first sentence ends.
+  const first = s => t.ev('openingRuns(' + JSON.stringify(s) + ').filter(r=>r.opening).map(r=>r.t).join("")');
+  for (const [text, want] of [
+    ['Rain fell. Then it stopped.', 'Rain fell.'], ['Mr. Hale left. He was late.', 'Mr. Hale left.'], ['No end to it', 'No end to it'],
+    ['\u201cStop!\u201d Nora said. She ran.', '\u201cStop!\u201d Nora said.'], ['\u201cStop!\u201d I said. I ran.', '\u201cStop!\u201d I said.'], ['\u201cStop!\u201d she said. She ran.', '\u201cStop!\u201d she said.'], ['\u201cStop!\u201d Nora ran.', '\u201cStop!\u201d'],
+    ['It *was* **late**. He left.', 'It was late.'], ['A lamp.\ue0001\ue001 It shone.', 'A lamp.\ue0001\ue001']
+  ]) assert.equal(first(text), want);
+  assert.equal(t.ev("openingRuns('It *was* late. He *left*.').map(r=>r.t).join('')"), 'It was late. He left.');
+  t.ev("Object.values(records).forEach(x=>{if(x.type==='chapter')x.trashed=1});window.SC=[];[['One',['***\\n\\n<p align=\"center\">A letter</p>','*Rain* fell. It was dark.\\n\\nMore. Text.','Later on. Night.']],['Two',['Wind rose. So did he.']]].forEach(([n,ss],i)=>{const c=createRecord('chapter',{name:n,order:i});ss.forEach((text,j)=>{const s=createRecord('scene',{parent:c,name:n+j,order:j,cast:[]});records[s].text=text;SC.push(s)})});records.build={...exportOptions(),preset:'book',title:'The Lamp',author:'Penny Name'};namingId=null");
+  t.ev("window.__cap={};const _f=JSZip.prototype.file;JSZip.prototype.file=function(n,d){if(typeof d==='string')__cap[n]=d;return _f.apply(this,arguments)}");
+  const doc = p => { t.ev(`__cap={};docxPackage('${p}')`); return [t.ev("__cap['word/document.xml']"), t.ev("__cap['word/styles.xml']")]; }, texts = t.ev('JSON.stringify(SC.map(s=>records[s].text))');
+  const bold = x => [...x.matchAll(/<w:rStyle w:val="OpeningLine"\/>(?:(?!<\/w:r>).)*<w:t[^>]*>([^<]+)/g)].map(m => m[1]).join('|'), words = x => x.replace(/<[^>]+>/g, '');
+  const plain = doc('book'), agents = doc('ms'), text = t.ev('markdown()'); assert.equal(bold(plain[0]), ''); assert.doesNotMatch(plain[1], /OpeningLine/);
+  // Export's choice, then the files.
+  t.ev("view='Build';render()"); t.choose(t.q('.format-grid select').find(s => [...s.options].some(o => o.text === 'Bold')), 'bold'); assert.equal(t.ev('records.build.openingLine'), 'bold');
+  const on = doc('book'); assert.equal(bold(on[0]), 'Rain| fell.|Wind rose.'); assert.equal(words(on[0]), words(plain[0])); assert.match(on[1], /w:styleId="OpeningLine"/);
+  assert.deepEqual(doc('ms'), agents, 'the manuscript for agents stays as it is'); assert.equal(t.ev('markdown()'), text);
+  // A long sentence is bold as far as the first line goes, which a drop cap makes shorter. It ends between words.
+  t.ev("window.LONG='We go up to it as we do and it is on us to do so if we can or do no more of it all at any rate so on we go to it as is.'");
+  const line = t.ev('LONG.slice(0,wordOpeningEnd(LONG))'), capped = t.ev('LONG.slice(0,wordOpeningEnd(LONG,true))'); assert.ok(line.length > 40 && line.length < 80, line); assert.ok(capped.length < line.length && capped.length > 30); for (const x of [line, capped]) assert.equal(t.ev('LONG')[x.length], ' ');
+  // In an EPUB the style sheet finds the line, and what follows a shorter sentence is marked as plain.
+  const epub = async () => { t.ev('__cap={}'); await t.ev('epubPackage()'); return t.ev("__cap['OEBPS/ch1.xhtml']+__cap['OEBPS/ch2.xhtml']").match(/<p class="first opens">.*?<\/p>/g).map(x => x.replace(/<span class="text">/g, '|').replace(/<[^>]+>/g, '')).join(' / '); };
+  assert.equal(await epub(), 'Rain fell.| It was dark. / Wind rose.| So did he.'); assert.match(t.ev("__cap['OEBPS/style.css']"), /\.opens::first-line/);
+  // With drop caps the large letter is part of the sentence, and a second scene has a letter alone.
+  t.ev("setExportOption('dropCaps','scenes')"); assert.equal(bold(doc('book')[0]), 'R|ain| fell.|W|ind rose.'); assert.equal(await epub(), 'Rain fell.| It was dark. / Wind rose.| So did he.'); t.ev("setExportOption('dropCaps','')");
+  // A tab in front of the paragraph or inside it changes nothing about where the bold goes.
+  t.ev("records[SC[1]].text='\\t*Rain*\\tfell. It was dark.\\n\\nMore. Text.'"); for (const [caps, want] of [['', 'Rain|fell.|Wind rose.'], ['chapters', 'R|ain|fell.|W|ind rose.']]) { t.ev(`setExportOption('dropCaps','${caps}')`); assert.equal(bold(doc('book')[0]), want); }
+  t.ev("setExportOption('dropCaps','');openRecord(SC[1])"); assert.equal(t.ev("openingLineRange($('.scene-sheet .prose')).toString()").trim(), 'Rain\tfell.'); t.ev("records[SC[1]].text='*Rain* fell. It was dark.\\n\\nMore. Text.'");
+  // A footnote after a tab in the same paragraph is still a footnote in Word.
+  t.ev("records[SC[3]].text='Wind\\trose.[^a] So did he.';records[SC[3]].footnotes={a:'A note'}"); const noted = doc('book')[0]; assert.match(noted, /<w:tab\/>/); assert.match(noted, /<w:footnoteReference w:id="1"\/>/); assert.doesNotMatch(noted, /[\ue000\ue001]/); t.ev("records[SC[3]].text='Wind rose. So did he.'");
+  // Importing the book again brings the text back without the bold.
+  const back = await t.ev("docxPackage('book');JSZip.loadAsync=async()=>({file:n=>({async:async()=>__cap[n]})});readDocx({arrayBuffer:async()=>0})"); assert.ok([...back].some(l => l[1] === '*Rain* fell. It was dark.'));
+  // Page view: the same choice in its Formatting menu.
+  t.ev("pvMode='book';view='Pages';render()"); const page = async () => { await t.wait(200); return t.q('.pg .opens').map(x => [...x.childNodes].filter(n => !n.classList || !n.classList.contains('text')).map(n => n.textContent).join('').trim()).join('|'); }, choice = name => t.q('.page-look .menu-choice').find(b => b.textContent.endsWith(name)); assert.equal(await page(), 'Rain fell.|Wind rose.');
+  assert.equal(choice('Bold').getAttribute('aria-checked'), 'true'); choice('Regular').click(); assert.equal(await page(), ''); assert.equal(t.ev('boldOpenings()'), false); choice('Bold').click(); assert.equal(await page(), 'Rain fell.|Wind rose.');
+  t.ev("pvMode='ms';render()"); assert.equal(await page(), ''); assert.equal(t.q('.page-look').length, 0);
+  // Write: only in the scene that opens the chapter, beside the drop cap, and never in the saved text.
+  const range = i => t.ev(`openRecord(SC[${i}]);openingScene(records[SC[${i}]].parent)===SC[${i}]&&openingLineRange($('.scene-sheet .prose')).toString()`);
+  assert.deepEqual([0, 1, 2, 3].map(range), [false, 'Rain fell.', false, 'Wind rose.']);
+  t.ev("const l=$('.scene-sheet .prose').firstElementChild;l.dataset.cap='W'"); assert.equal(t.ev("openingLineRange($('.scene-sheet .prose')).toString()"), 'ind rose.');
+  const item = () => t.ev("menus().View.find(x=>x[0]==='Bold opening lines')"); assert.equal(item()[1], '\u2713'); item()[2](); assert.equal(t.ev('boldOpenings()'), false); assert.equal(item()[1], ''); item()[2](); assert.equal(t.ev('boldOpenings()'), true);
+  assert.equal(t.ev('JSON.stringify(SC.map(s=>records[s].text))'), texts); assert.deepEqual(t.errors, []);
+});
+
+test('front and back matter in Word and EPUB: sections, page numbers and the contents page (#1)', async () => {
+  const t = boot({ files: project(), project: '/home/u/Book' }); await t.ready();
+  t.ev("Object.values(records).forEach(x=>{if(x.type==='chapter')x.trashed=1});['One','Two'].forEach((n,i)=>{const c=createRecord('chapter',{name:n,order:i}),s=createRecord('scene',{parent:c,name:n,cast:[]});records[s].text='Rain.[^a]';records[s].footnotes={a:n}});records.build={...exportOptions(),title:'The Lamp',author:'Penny Name',publisher:'Reef & Co',legal:'Nora Sample'}");
+  t.ev("setBookPage('page-dedication','text','For *you*');setBookPage('page-ack','text','Thanks.');setBookPage('page-about','text','Bio.');window.F=addBookPage('foreword');setBookPage(F,'text','Dear reader.[^z]');records[F].footnotes={z:'Foreword note'}");
+  t.ev("window.__cap={};const _f=JSZip.prototype.file;JSZip.prototype.file=function(n,d){if(typeof d==='string')__cap[n]=d;return _f.apply(this,arguments)}");
+  const doc = make => { t.ev('__cap={};' + make); return t.ev("__cap['word/document.xml']"); }, count = (x, re) => (x.match(re) || []).length;
+  let x = doc("docxPackage('book')");
+  assert.ok(!/TOC/.test(x), 'no contents page until it is ticked'); assert.ok(!/updateFields/.test(t.ev("__cap['word/settings.xml']")));
+  t.ev("showPageIn('page-contents','print',true);showPageIn('page-contents','ebook',true)"); x = doc("docxPackage('book')");
+  // Half title, title with copyright, dedication, contents, foreword, the story, acknowledgments, about.
+  assert.equal(count(x, /<w:sectPr>/g), 8); assert.equal(count(x, /oddPage/g), 7); assert.equal(count(x, /<w:pgNumType w:start="1"\/>/g), 1);
+  assert.equal(count(x, /r:id="rId5"/g), 4, 'no numbers on the pages before the foreword');
+  assert.match(x, /TOC \\o "1-1" \\h \\z/); assert.match(t.ev("__cap['word/settings.xml']"), /updateFields/);
+  const marks = [...x.matchAll(/w:name="(_Toc\d+)"\/><w:r><w:t[^>]*>([^<]+)/g)].map(m => [m[1], m[2]]), lines = [...x.matchAll(/w:anchor="(_Toc\d+)"[^>]*><w:r><w:t[^>]*>([^<]+)/g)].map(m => [m[1], m[2]]);
+  assert.deepEqual(marks.map(m => m[1]), ['Foreword', 'One', 'Two', 'Acknowledgments', 'About the Author']); assert.deepEqual(lines, marks, 'each line leads to its heading');
+  assert.match(x, /PageItalic[^>]*\/>.*<w:i w:val="0"\/>/, 'italic words stand out in an italic page');
+  assert.match(t.ev("__cap['word/footnotes.xml']"), /Foreword note.*One.*Two/s, 'notes are numbered in the order of the book');
+  // The manuscript for agents has none of it.
+  const ms = doc("docxPackage('ms')"); assert.doesNotMatch(ms, /Foreword|Thanks|Copyright|_Toc/); assert.match(ms, /Nora Sample/);
+  t.ev('__cap={}'); await t.ev('epubPackage()'); const cap = t.ev('__cap'), opf = cap['OEBPS/content.opf'], nav = cap['OEBPS/nav.xhtml'];
+  assert.equal([...opf.matchAll(/itemref idref="([^"]+)"/g)].map(m => m[1].replace(t.ev('F'), 'foreword')).join(), 'title,copyright,dedication,nav,foreword,ch1,ch2,ack,about,notes'); assert.equal(count(opf, /item id="nav"/g), 1);
+  assert.match(opf, /<dc:publisher>Reef &amp; Co</); assert.match(nav, /Foreword.*One.*Two.*Acknowledgments.*About the Author/s); assert.match(cap['OEBPS/notes.xhtml'], new RegExp('href="' + t.ev('F') + '\\.xhtml#ref-1"'));
+  for (const [name, xml] of Object.entries(cap)) if (/\.(xhtml|opf|xml)$/.test(name)) assert.ok(!new t.w.DOMParser().parseFromString(xml, 'application/xml').querySelector('parsererror'), name);
+  assert.deepEqual(t.errors, []);
 });
 
 test('EPUB footnotes: numbers link to a readable Notes page and back', async () => {
@@ -2173,7 +2317,10 @@ test('multiple timelines: hide and show, lanes by character, and version restore
     window.B=createRecord('event',{name:'Arrives',start:1,end:2,lines:[L2],cast:[N,T],plots:[],scenes:[]});
     window.C=createRecord('event',{name:'Nobody',start:4,end:4,lines:[L2],cast:[],plots:[],scenes:[]});
     view='Timeline';render()`);
-  t.ev("toggleTimeline(L2);render()");
+  const lanes = () => t.q('.tl-lane:not(.tl-axis) .tl-lane-name').map(x => x.textContent);
+  assert.deepEqual(lanes(), ['Nora', 'Tom', 'No characters'], 'the Timeline opens by character');
+  t.ev("setField(A,'cast',[]);setField(B,'cast',[]);render()"); assert.deepEqual(lanes(), ['Main', 'Past'], 'or by timeline while no event has a character');
+  t.ev("setField(A,'cast',[N]);setField(B,'cast',[N,T]);uiState.tlLanes='lines';toggleTimeline(L2);render()");
   assert.deepEqual(t.q('.tl-lane:not(.tl-axis) .tl-lane-name').map(x => x.textContent), ['Main'], 'a hidden timeline has no lane');
   assert.equal(t.q('.bar').length, 1);
   t.ev("toggleTimeline('main')");
@@ -2182,6 +2329,12 @@ test('multiple timelines: hide and show, lanes by character, and version restore
   assert.deepEqual(t.q('.tl-lane:not(.tl-axis) .tl-lane-name').map(x => x.textContent), ['Nora', 'Tom', 'No characters']);
   assert.equal(t.q('.tl-lane[data-lane="' + t.w.N + '"] .bar').length, 2, 'Nora is in two places at once, stacked in her lane');
   assert.ok(!t.q('.tl-lane-add').length, 'character lanes have no add button');
+  // Lanes by plot, from the View menu: the event's own plots and its scenes', in the order of the Plots screen.
+  t.ev(`window.P1=createRecord('plot',{name:'The light goes out',color:'#000001'});window.P2=createRecord('plot',{name:'The missing keeper',parent:P1,color:'#000002'});createRecord('plot',{name:'Unused'});
+    setField(A,'plots',[P2]);setField(B,'scenes',[createRecord('scene',{parent:createRecord('chapter',{name:'One'}),name:'S',plots:[P1,P2]})]);uiState.openToolbarMenu='timeline-view';render()`);
+  t.q('.menu-choice').find(b => b.textContent.trim() === 'Plots').click();
+  assert.deepEqual(lanes(), ['The light goes out', 'The missing keeper', 'No plot']); assert.equal(t.q('.tl-lane-label .plot-dot').length, 2);
+  assert.deepEqual(['P1', 'P2'].map(p => t.q('.tl-lane[data-lane="' + t.w[p] + '"] .bar').length), [1, 2]);
   // Version restore leaves timeline membership as it is now.
   t.ev("writeAllRecords()"); await t.wait(900);
   t.ev("records[A].name='Leaves again';saveRecord(A);writeAllRecords()"); await t.wait(900);
@@ -3529,6 +3682,34 @@ test('the first line typed into an empty scene gets its own paragraph, and the c
   ed.dispatchEvent(new t.w.Event('compositionend', { bubbles: true }));
   assert.equal(ed.innerHTML, '<div>e</div>');
 });
+test('the Timeline follows an open event as it is edited, without waiting for the box to be left (#60)', async () => {
+  const t = boot({ files: project(), project: '/home/u/Book' }); await t.ready();
+  t.ev(`window.P=createRecord('plot',{name:'The light goes out',color:'#000001'});window.C=createRecord('char',{name:'Nora Bell'});window.L=createRecord('place',{name:'Gull Point'});
+    window.S=createRecord('scene',{parent:createRecord('chapter',{name:'One'}),name:'Arrival',plots:[P]});const ev=x=>createRecord('event',{cast:[],plots:[],scenes:[],...x});
+    window.A=ev({name:'Low tide',start:5,end:6,loc:L});window.B=ev({name:'Fog',start:40,end:40});view='Timeline';uiState.ev=A;render()`);
+  const bar = n => t.q('.bar').find(b => b.title.startsWith(n + ':')), box = i => t.q('.event-when input[type=number]')[i], time = i => t.q('.event-when input[type=time]')[i];
+  const type = (el, value) => { el.focus(); for (let i = 1; i <= value.length; i++) { el.value = value.slice(0, i); el.dispatchEvent(new t.w.Event('input', { bubbles: true })); } };
+  const start = box(0); type(start, '12');
+  assert.match(bar('Low tide').title, /Day 12\n/, 'the chart has the day as it is typed'); assert.equal(t.q('.evsub')[0].textContent, 'Day 12');
+  assert.equal(box(1).value, '12', 'the end moves along'); assert.ok(start.isConnected && t.w.document.activeElement === start, 'the box keeps the cursor');
+  type(start, '4'); assert.equal(t.ev('records[A].end'), 6, 'and goes back when it no longer has to'); start.value = ''; start.dispatchEvent(new t.w.Event('input', { bubbles: true })); assert.equal(t.ev('records[A].start'), 4, 'an empty box changes nothing');
+  start.blur(); assert.equal(box(0).value, '4');
+  type(box(1), '15'); assert.match(bar('Low tide').title, /Day 4 to Day 15/); assert.equal(t.ev('records[A].start'), 4); type(box(1), '2'); box(1).blur(); assert.equal(box(1).value, '4', 'an end before the start is put right on leaving');
+  // Leaving a box without a change keeps the same bars, or a click on another event would miss.
+  const fog = bar('Fog'); box(0).focus(); box(0).dispatchEvent(new t.w.Event('change', { bubbles: true })); box(0).blur(); assert.equal(bar('Fog'), fog);
+  type(time(0), '08:15'); assert.match(bar('Low tide').title, /8:15/);
+  const title = t.q('.timeline-event textarea.title')[0]; type(title, 'High tide'); assert.ok(bar('High tide'), 'the name shows at once'); assert.equal(t.w.document.activeElement, title);
+  // An event that no longer passes the filter leaves the Timeline, and comes back.
+  t.ev("uiState.tf={loc:L};render()"); assert.equal(t.q('.bar').length, 1);
+  const place = t.q('.timeline-event select').find(s => [...s.options].some(o => o.value === t.ev('L')));
+  t.choose(place, ''); assert.equal(t.q('.bar').length, 0); assert.match(t.q('main > section > p')[0].textContent, /No events match/);
+  t.choose(place, t.ev('L')); assert.equal(t.q('.bar').length, 1); assert.ok(place.isConnected);
+  // Manuscript order follows too.
+  t.ev("uiState.tf={};uiState.timelineOrder='manuscript';render()");
+  const scene = t.q('.timeline-event label.ck').find(l => /One: Arrival/.test(l.textContent)).querySelector('input'); scene.checked = true; scene.dispatchEvent(new t.w.Event('change', { bubbles: true }));
+  assert.match(t.q('.manuscript-events')[0].textContent, /One \u203a ArrivalHigh tide/); assert.ok(scene.isConnected);
+  assert.deepEqual(t.errors, []);
+});
 test('a new event shows on the chart under the name being typed, and is saved straight away (#47)', async () => {
   const files = project();
   const t = boot({ files, project: '/home/u/Book' });
@@ -3561,9 +3742,17 @@ test('short events are slim markers that keep their width, so they never cover a
   assert.equal(parseFloat(mark.style.width), t.ev('MIN_BAR'), 'drawn at the marker width the layout counted');
   const label = t.q('.tl-lane:not(.tl-axis) .blab').find(l => l.textContent === 'Arrival');
   assert.ok(parseFloat(label.style.left) + parseFloat(label.style.paddingLeft) >= parseFloat(mark.style.left) + t.ev('MIN_BAR'), 'its name starts after the marker');
-  assert.equal(label.style.left, mark.style.left, 'and its target reaches back to the marker');
+  assert.ok(parseFloat(label.style.left) <= parseFloat(mark.style.left), 'and its target reaches back to the marker');
   label.click();
   assert.equal(t.ev("records[uiState.ev] && records[uiState.ev].name"), 'Arrival', 'clicking the name opens the event');
+  // An event of several days that is still too short to hold its name: its highlight is on the name, behind the diamond.
+  t.ev("createRecord('event',{name:'Winter at the lighthouse',start:20,end:29});uiState.ev=recordsOf('event').find(e=>e.name.startsWith('Winter')).id;render()");
+  const days = t.q('.bar.mark').find(b => b.title.startsWith('Winter')); assert.equal(parseFloat(days.style.width), t.ev('MIN_BAR'), 'the marker stays clear of the name');
+  // Every event has a line as long as it lasts, and a single day still shows when a day is a sliver.
+  const lines = t.q('.bar-days').map(x => [parseFloat(x.style.left), parseFloat(x.style.width)]), day = Math.max(...lines.map(l => l[1])) / 199;
+  assert.equal(lines.length, t.q('.bar').length); assert.ok(lines.some(([x, w]) => Math.abs(w - 10 * day) < 0.01 && Math.abs(x - 19 * day) < 0.01), 'from its first day to its last');
+  assert.ok(day < t.ev('MIN_BAR') && lines.some(l => l[1] === t.ev('MIN_BAR')), 'a single day is as wide as its diamond');
+  assert.ok(days.nextSibling.matches('.blab.on')); assert.ok(parseFloat(days.nextSibling.style.minWidth) > t.ev('MIN_BAR') * 2);
   const wide = bars.find(b => b.textContent === 'The long crossing');
   assert.ok(wide && !wide.classList.contains('mark'), 'a long event keeps its name inside the bar');
 });
@@ -3597,8 +3786,35 @@ test('the Timeline at Fit fills the window, with room for the last name, and zoo
   // A pinch on the Mac reports the zoom since it began.
   const pinch = (type, scale) => t.q('.tl-lane')[1].dispatchEvent(Object.assign(new t.w.Event(type, { bubbles: true, cancelable: true }), { scale, clientX: 900 }));
   const z = t.ev('timelineZoom()'); pinch('gesturestart', 1); pinch('gesturechange', 1.5); assert.ok(Math.abs(t.ev('timelineZoom()') - z * 1.5) < 0.001);
-  for (let i = 0; i < 20; i++) wheel({ deltaY: -100, ctrlKey: true }); assert.equal(t.ev('timelineZoom()'), 8, 'it stops at 8 times');
-  for (let i = 0; i < 20; i++) wheel({ deltaY: 100, ctrlKey: true }); assert.equal(t.ev('timelineZoom()'), 1, 'and at Fit');
+  for (let i = 0; i < 40; i++) wheel({ deltaY: -100, ctrlKey: true }); assert.ok(Math.abs(t.ev('timelineChart.ppd') - 600) < 0.01, 'it stops where hours can be told apart');
+  for (let i = 0; i < 40; i++) wheel({ deltaY: 100, ctrlKey: true }); assert.equal(t.ev('timelineZoom()'), 1, 'and at Fit');
+  assert.deepEqual(t.errors, []);
+});
+test('events on the Timeline start and end at their times, and the hours can be zoomed in on', async () => {
+  const t = boot({ files: project(), project: '/home/u/Book' }); await t.ready();
+  timelineWidth(t, 1144);
+  const times = x => t.ev(`(({from,to})=>[from,to])(eventTimes(${JSON.stringify(x)}))`);
+  assert.deepEqual([...times({ start: 4, end: 4 })], [4, 5], 'a day with no times is the whole day');
+  assert.deepEqual([...times({ start: 4, end: 5, startTime: '18:00', endTime: '06:00' })], [4.75, 5.25]);
+  assert.deepEqual([...times({ start: 4, end: 4, endTime: '12:00' })], [4, 4.5]);
+  assert.deepEqual([...times({ start: 4, end: 4, startTime: '12:00' })], [4.5, 4.5], 'a start alone is a moment');
+  assert.deepEqual([...times({ start: 4, end: 6, startTime: '12:00' })], [4.5, 7], 'over several days it runs to the end of the last');
+  t.ev(`createRecord('event',{name:'First',start:1,end:1});createRecord('event',{name:'Storm',start:50,end:50,startTime:'06:00',endTime:'18:00'});
+    createRecord('event',{name:'Last',start:100,end:100});uiState.ev=null;view='Timeline';render()`);
+  const items = () => t.q('.tl-zoom .menu-choice').map(b => b.textContent.replace('\u2713', ''));
+  assert.deepEqual([...items()], ['Fit', '2\u00d7', '4\u00d7', '8\u00d7', 'Hours']);
+  t.q('.tl-zoom .menu-choice').find(b => /Hours/.test(b.textContent)).click();
+  assert.equal(t.q('.tl-zoom summary')[0].textContent.replace('\u25be', ''), 'Zoom: Hours');
+  t.ev("timelineChart.scroller.dispatchEvent(new Event('scroll'))"); // as a browser does when the place is put back
+  const line = t.q('.bar-days').find(x => Math.abs(parseFloat(x.style.width) - 300) < 0.01), left = t.ev('timelineChart.scroller.scrollLeft');
+  assert.ok(line, 'twelve hours are half a day wide'); assert.ok(Math.abs(parseFloat(line.style.left) - 49.25 * 600) < 0.1, 'from six in the morning');
+  assert.ok(left < parseFloat(line.style.left) && left + 1000 > parseFloat(line.style.left), 'and the nearest event is in view');
+  const ticks = t.q('.tick'), six = t.ev("formatTimeOfDay('06:00')");
+  assert.ok(ticks.length < 60, 'only the dates near the window are drawn');
+  assert.ok(ticks.some(x => x.textContent === six && Math.abs(parseFloat(x.style.left) - parseFloat(line.style.left)) < 0.1), 'its hour stands above it');
+  // Moving along draws the rest.
+  t.ev("timelineChart.scroller.scrollLeft=0;timelineChart.scroller.dispatchEvent(new Event('scroll'))");
+  assert.equal(t.q('.tick')[0].textContent, t.ev('formatStoryDate(1)'));
   assert.deepEqual(t.errors, []);
 });
 test('an event\u2019s diamond takes the colors of its plots (#60)', async () => {
@@ -6233,6 +6449,133 @@ test('buttons look like buttons, and only names go without a frame', async () =>
   t.ev("uiState.om='tree'"); show('Outline'); ['Expand all', 'Collapse all'].forEach(framed);
   t.ev('openNameGenerator()'); ['Copy', 'Create character'].forEach(framed); plain('Name generator');
   t.ev("openSettings('Organize')"); ['Template\u2026', 'Delete'].forEach(framed); plain('Settings');
+});
+test('Tab indents in every editor and Shift+Tab takes it off', async () => {
+  const { t } = await twoScenes('Rain fell.\nWind rose.\n- one\n\n[[Nora Bell]] ran.');
+  t.ev("setPref('cap',false)");
+  const ed = () => t.q('.prose')[0], text = () => t.ev('records[S].text');
+  // Where the cursor goes, as [line, letter], counted in the line's first piece of text.
+  const put = (a, z = a) => {
+    const at = ([line, n]) => {
+      const el = t.ev('linesIn')(ed())[line], node = el.firstChild;
+      return node && node.nodeType === 3 ? [node, n] : [el, n];
+    };
+    ed().focus();
+    t.ev('selectRange')(...at(a), ...at(z));
+  };
+  const press = (key, o = {}, el = ed()) => {
+    const e = new t.w.KeyboardEvent('keydown', { key, code: key, bubbles: true, cancelable: true, ...o });
+    el.dispatchEvent(e);
+    return e.defaultPrevented;
+  };
+  const type = s => {
+    const { anchorNode: n, anchorOffset: at } = t.w.getSelection();
+    n.insertData(at, s);
+  };
+  put([1, 0]);
+  assert.ok(press('Tab'), 'Tab stays in the text');
+  assert.equal(t.w.document.activeElement, ed());
+  type('A ');
+  ed().dispatchEvent(new t.w.Event('input', { bubbles: true }));
+  assert.equal(text().split('\n')[1], '\tA Wind rose.', 'the cursor follows the tab');
+  t.ev("undoRedo('undo')"); t.ev("undoRedo('undo')");
+  assert.equal(text().split('\n')[1], 'Wind rose.', 'undo takes the indent off');
+  t.ev("undoRedo('redo')");
+  assert.equal(text().split('\n')[1], '\tWind rose.');
+  put([1, 6]);
+  assert.ok(press('Tab', { shiftKey: true }));
+  assert.equal(text().split('\n')[1], 'Wind rose.', 'from anywhere in the paragraph');
+  const before = text();
+  assert.ok(press('Tab', { shiftKey: true }), 'with nothing to take off, the cursor still stays');
+  assert.equal(text(), before);
+  // The Linux app's name for Shift+Tab.
+  put([1, 0]); press('Tab');
+  put([1, 1]); assert.ok(press('Unidentified', { code: 'Tab', shiftKey: true }));
+  assert.equal(text(), before);
+  put([1, 5]); press('Tab');
+  assert.equal(text().split('\n')[1], 'Wind \trose.', 'further along the line, the tab goes at the cursor');
+  t.ev("undoRedo('undo')");
+  // Selected words are never lost.
+  put([0, 2], [1, 4]);
+  press('Tab');
+  assert.equal(text(), '\tRain fell.\n\tWind rose.\n- one\n\n[[Nora Bell]] ran.');
+  put([0, 1], [0, 5]);
+  press('Tab');
+  assert.equal(text().split('\n')[0], '\t\tRain fell.');
+  press('Tab', { shiftKey: true });
+  put([0, 0], [4, 1]);
+  press('Tab');
+  assert.equal(text(), '\t\tRain fell.\n\t\tWind rose.\n- \tone\n\n\t[[Nora Bell]] ran.', 'blank lines are left alone');
+  for (let k = 0; k < 2; k++) press('Tab', { shiftKey: true });
+  assert.equal(text(), before);
+  // Pasted spaces come off too, and an emptied line keeps its height.
+  t.ev("setField(S,'text','    Rain.\\n\\t');render()");
+  put([0, 5]); press('Tab', { shiftKey: true });
+  put([1, 1]); press('Tab', { shiftKey: true });
+  assert.equal(text(), 'Rain.\n');
+  assert.ok(ed().lastChild.querySelector('br'));
+  // An indent is part of the text, so it is still there when the project is opened again.
+  t.ev("setField(S,'text','\\tRain.\\n\\tWind.');render()");
+  assert.equal(ed().children[0].textContent, '\tRain.');
+  await t.ev('writeAllRecords()');
+  assert.ok(Object.values(t.files).some(f => typeof f === 'string' && f.endsWith('\n---\n\tRain.\n\tWind.\n')));
+  // Ctrl+Tab, Alt+Tab and an accent being typed are somebody else's.
+  for (const o of [{ ctrlKey: true }, { altKey: true }, { metaKey: true }, { isComposing: true }]) assert.equal(press('Tab', o), false);
+  // The other editors.
+  const inEditor = where => {
+    const e = [...t.q('main .prose[contenteditable="true"]')].pop();
+    assert.ok(e, where);
+    e.innerHTML = '<div>Rain.</div>';
+    e.focus();
+    t.ev('selectRange')(e.firstChild.firstChild, 0);
+    assert.ok(press('Tab', {}, e), where);
+    assert.equal(e.textContent, '\tRain.', where);
+  };
+  t.ev('openRecord(C)'); inEditor('chapter');
+  t.ev("goView('Free write')"); inEditor('Free write');
+  t.ev("goToRecord(recordsOf('char')[0])"); inEditor('entry');
+  t.ev("openBookPages('page-dedication')"); inEditor('front matter');
+  t.ev("goView('Story concept')"); inEditor('story concept');
+  assert.deepEqual(t.errors, []);
+});
+test('Tab leaves the drop cap line, titles and comments alone, and F6 leaves the text', async () => {
+  const { t } = await twoScenes('Rain fell.\nWind rose.');
+  const ed = t.q('.prose')[0];
+  const press = (key, el, o = {}) => {
+    const e = new t.w.KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...o });
+    el.dispatchEvent(e);
+    return e.defaultPrevented;
+  };
+  ed.focus();
+  ed.firstChild.dataset.cap = 'R';
+  t.ev('selectRange')(ed.firstChild.firstChild, 0);
+  assert.ok(press('Tab', ed));
+  assert.equal(t.ev('records[S].text'), 'Rain fell.\nWind rose.', 'no tab that would never show');
+  assert.match(t.q('.toast')[0].textContent, /drop cap/);
+  t.ev('selectRange')(ed.firstChild.firstChild, 0, ed.lastChild.firstChild, 4);
+  press('Tab', ed);
+  assert.equal(t.ev('records[S].text'), 'Rain fell.\n\tWind rose.');
+  assert.equal(press('Tab', t.q('.page-head .title')[0]), false);
+  t.ev("__box=commentBox('c1','',()=>{});document.body.append(__box)");
+  assert.equal(press('Tab', t.w.__box), false);
+  t.w.__box.remove();
+  // jsdom draws nothing, so every element counts as being on the page.
+  t.w.Element.prototype.getClientRects = () => [1];
+  press('F6', ed);
+  const after = t.w.document.activeElement;
+  assert.ok(ed.compareDocumentPosition(after) & 4, 'F6 goes on to what follows the text');
+  ed.focus();
+  press('F6', ed, { shiftKey: true });
+  assert.ok(ed.compareDocumentPosition(t.w.document.activeElement) & 2, 'and Shift+F6 to what comes before');
+});
+test('a tab inside a line survives a Word export and import', async () => {
+  const { t } = await twoScenes('\tRain\tfell.\nWind.');
+  t.ev("window.__cap={};const _f=JSZip.prototype.file;JSZip.prototype.file=function(n,d){if(typeof d==='string')__cap[n]=d;return _f.apply(this,arguments)};docxPackage('ms')");
+  const xml = t.ev("__cap['word/document.xml']");
+  assert.match(xml, /<w:t xml:space="preserve">Rain<\/w:t><\/w:r><w:r><w:tab\/><\/w:r><w:r><w:t xml:space="preserve">fell\.<\/w:t>/, 'the indent itself is left to the manuscript style');
+  t.w.__xml = xml;
+  const back = await t.ev("JSZip.loadAsync=async()=>({file:()=>({async:async()=>__xml})});readDocx({arrayBuffer:async()=>0})");
+  assert.ok([...back].some(l => l[1] === 'Rain\tfell.'));
 });
 (async () => {
   let failed = 0;

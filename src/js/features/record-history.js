@@ -18,7 +18,14 @@ const HISTORY_FIELD_NAMES = {
   known: 'Who knows it',
   scenes: 'Scenes',
   url: 'Web address',
-  end: 'End date'
+  end: 'End date',
+  heading: 'Heading',
+  source: 'Source',
+  own: 'Wording',
+  at: 'Position',
+  align: 'Alignment',
+  look: 'Text style',
+  recto: 'Starting page'
 };
 // The fields a version has that differ from the record as it is now.
 function versionDifferences(x, v) {
@@ -38,7 +45,7 @@ function versionDifferences(x, v) {
 }
 // The record open on screen, for Edit > Version history. Research items count here too.
 function historyTarget() {
-  const x = currentRecord() || (view === CONCEPT_VIEW && storyConcept());
+  const x = currentRecord() || (view === CONCEPT_VIEW && storyConcept()) || (view === BOOK_PAGES_VIEW && records[uiState[view]]);
   if (x) return x;
   // On the idea board, the selected note. A card has nothing of its own to go back to.
   const note = view === IDEA_VIEW && ideaState().sel.length === 1 && records[ideaState().sel[0]],

@@ -1,10 +1,26 @@
-// Screens opened from the menus: Templates, Export, Trash, Search, Page view, Help, Writing statistics, Revisit
-// and Polish. Each fills the window as the views in the rail do. Esc returns to the screen before it, as Back does
+// Screens opened from the menus: Templates, Front and back matter, Export, Trash, Search, Page view, Help, Writing
+// statistics, Revisit and Polish. Each fills the window as the views in the rail do. Esc returns to the screen before it, as Back does
 // (go-back.js).
 'use strict';
 
-const MENU_SCREENS = new Set(['Templates', 'Build', 'Trash', 'Search', 'Pages', 'Help', 'Stats', 'Revisit', 'Polish']);
-const SCREEN_NAMES = { Build: 'Export', Pages: 'Page view', Stats: 'Writing statistics' };
+const MENU_SCREENS = new Set([
+  'Templates',
+  'Book pages',
+  'Build',
+  'Trash',
+  'Search',
+  'Pages',
+  'Help',
+  'Stats',
+  'Revisit',
+  'Polish'
+]);
+const SCREEN_NAMES = {
+  'Book pages': 'Front and back matter',
+  Build: 'Export',
+  Pages: 'Page view',
+  Stats: 'Writing statistics'
+};
 const screenName = v => SCREEN_NAMES[v] || binderName(v);
 
 // The work you came from, for what Ctrl+N makes.

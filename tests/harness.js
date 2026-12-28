@@ -20,6 +20,8 @@ function boot({ files = {}, project = null, dark = false, recent, storage = {}, 
       w.requestAnimationFrame = f => setTimeout(f, 0);
       w.crypto.getRandomValues = a => require('crypto').randomFillSync(a);
       w.document.execCommand = () => true;
+      // The simulated browser can't measure text and says so at length.
+      w.HTMLCanvasElement.prototype.getContext = () => null;
       w.addEventListener('error', e => errors.push(e.message));
       if (before) before(w);
     }

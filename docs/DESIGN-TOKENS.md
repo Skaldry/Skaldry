@@ -147,7 +147,7 @@ Menus, the right-click menu, the selection toolbar, comment and Revisit cards, t
 
 ## Page strips
 
-Every screen that is not a page you write on opens with a 38px strip on `--side`: the planning views, the mind map, Revisit, and the screens opened from the menus (Search, Templates, Page view, Export, Writing statistics, Trash, Help). The screen's name sits left in `--font-label` at 19px, then its tools, with any count at the far right. Back is in the header, on every screen, so the strip has none. The name shows there and nowhere else on the page. A strip too long for a narrow window goes on in a second row. For a new screen, use `screenBar()` and `drawScreen()` (features/menu-sheet.js). View switches in the strip (Columns / Plot grid, Table / Tree, Board / Table, Open / Resolved) read as tabs: plain words, the chosen one in semibold over a 2px `--acc` underline. The Write and Free write tabs above the page use the same underline, with Revisit and the panel buttons at the right. Focus mode is in the View menu.
+Every screen that is not a page you write on opens with a 38px strip on `--side`: the planning views, the mind map, Revisit, and the screens opened from the menus (Search, Templates, Front and back matter, Page view, Export, Writing statistics, Trash, Help). The screen's name sits left in `--font-label` at 19px, then its tools, with any count at the far right. Back is in the header, on every screen, so the strip has none. The name shows there and nowhere else on the page. A strip too long for a narrow window goes on in a second row. For a new screen, use `screenBar()` and `drawScreen()` (features/menu-sheet.js). View switches in the strip (Columns / Plot grid, Table / Tree, Board / Table, Open / Resolved) read as tabs: plain words, the chosen one in semibold over a 2px `--acc` underline. The Write and Free write tabs above the page use the same underline, with Revisit and the panel buttons at the right. Focus mode is in the View menu.
 
 ## Writing sheet
 
@@ -157,6 +157,7 @@ Every place you write puts its text on a sheet, made with `writingSheet()` (ui.j
 - Scenes and Free write: the toolbar stays pinned in the bar above the page, and only the text is on the sheet. Word counts sit below it.
 - Chapters: one sheet holds every scene, with a divider line and the scene's name between them. Settings > Writing > Scenes on chapter pages (`prefs.sb`, set as `data-scene-breaks` on the root) can show the divider only, the name only, or neither.
 - First line indent (`prefs.ind`, off by default, set as `data-indent` on the root) sets in paragraphs by 1.5em in scenes, chapters and Free write. Openings stay flush unless `prefs.indo` is on. Lines that stay flush carry `data-flush`, and the drop cap's line keeps its own indent.
+- Tab puts a tab character in the text (`tab-indent.js`), 2.5em wide in every editor. In front of a drop cap it takes no room (`--cap-tab`).
 - Events: the notes sit on a sheet under their Notes label, below the event's fields.
 - Focus mode shows only the sheet, with the count and "Esc leaves focus" in small muted type below it.
 

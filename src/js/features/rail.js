@@ -44,8 +44,8 @@ const RAIL_SHORTCUTS = [
   'World Notes',
   'Knowledge'
 ];
-// Alt+1 to Alt+7 open the screens those leave out, in rail order.
-const ALT_SHORTCUTS = ['Free write', 'Tasks', 'Idea board', 'Story concept', 'Research', 'Mind map', 'Revisit'];
+// Alt+1 to Alt+8 open the screens those leave out, in rail order, then Front and back matter from the File menu.
+const ALT_SHORTCUTS = ['Free write', 'Tasks', 'Idea board', 'Story concept', 'Research', 'Mind map', 'Revisit', 'Book pages'];
 function screenKeys(v) {
   const i = RAIL_SHORTCUTS.indexOf(v),
     k = ALT_SHORTCUTS.indexOf(v);

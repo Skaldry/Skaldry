@@ -901,7 +901,7 @@ document.addEventListener(
   },
   true
 );
-// Alt+1 to Alt+7 open the rest, by the key itself, since Option changes what a number types on a Mac.
+// Alt+1 to Alt+8 open the rest, by the key itself, since Option changes what a number types on a Mac.
 document.addEventListener(
   'keydown',
   e => {

@@ -11,6 +11,26 @@ const HEADING_STYLES = [
   ['numeral', 'Numeral only (1)']
 ];
 const BOOK_FONTS = ['Georgia', 'Garamond', 'Palatino Linotype', 'Book Antiqua', 'Times New Roman', 'Cambria'];
+// How tall a line and a capital letter are in each font, as parts of the type size. Word gives a drop cap no
+// height of its own, so both go into working out its size.
+const FONT_HEIGHTS = {
+  Georgia: [1.136, 0.693],
+  Garamond: [1.125, 0.65],
+  'Palatino Linotype': [1.349, 0.7],
+  'Book Antiqua': [1.25, 0.69],
+  'Times New Roman': [1.15, 0.662],
+  Cambria: [1.172, 0.667]
+};
+// Each choice with its name, and a shorter one for the menu in Page view.
+const DROP_CAPS = [
+  ['', 'None', 'None'],
+  ['chapters', 'Start of each chapter', 'Chapters'],
+  ['scenes', 'Start of each scene', 'Scenes']
+];
+const OPENING_LINES = [
+  ['', 'Regular'],
+  ['bold', 'Bold']
+];
 // Page sizes in inches, with margins that suit each trim size.
 const PAGE_SIZES = {
   '6x9': { name: '6 \u00d7 9 in (trade paperback)', w: 6, h: 9 },
@@ -68,11 +88,17 @@ function chapterHeading(chapter, number) {
   }[style];
 }
 
+const bookTrim = () => PAGE_SIZES[exportOptions().pageSize || '6x9'] || PAGE_SIZES['6x9'];
+// The width and height of the text on a page, inside the margins below.
+const bookTextSize = () => ({
+  w: Math.round((bookTrim().w - 1.35) * 1440),
+  h: Math.round((bookTrim().h - 1.5) * 1440)
+});
 // Word page setup for the book interior, in twentieths of a point (1440 per inch).
 function bookPageSetup() {
-  const size = PAGE_SIZES[exportOptions().pageSize || '6x9'] || PAGE_SIZES['6x9'],
+  const size = bookTrim(),
     tw = inches => Math.round(inches * 1440),
-    outer = size.w <= 5.25 ? 0.6 : 0.6,
+    outer = 0.6,
     inner = 0.75;
   return (
     '<w:pgSz w:w="' +
@@ -91,6 +117,48 @@ function bookPageSetup() {
   );
 }
 
+// --- drop caps ---
+// The large letter that opens a paragraph and the text after it, as runs of formatted text. The letter is the one
+// the editor makes large, with any quotation mark in front of it.
+// It takes a paragraph as text or as runs.
+function splitDropCap(text) {
+  const runs = typeof text === 'string' ? parseInline(text) : text,
+    opening = runs.map(r => r.t).join('').match(FIRST_LETTER);
+  if (!opening) return null;
+  const rest = [];
+  let left = opening[0].length,
+    cap = null;
+  for (const r of runs) {
+    if (left > 0) cap = { ...r, t: opening[1], u: false, s: false };
+    if (r.t.length > left) rest.push({ ...r, t: r.t.slice(Math.max(0, left)) });
+    left -= r.t.length;
+  }
+  return rest.some(r => r.t.trim()) ? { cap, rest } : null;
+}
+// In Word, a book with drop caps has an exact line height, so that the letter and the lines beside it take the same
+// room in any font. It is in twentieths of a point, as Word has it.
+const exactLeading = () => {
+  const o = exportOptions(),
+    [line] = FONT_HEIGHTS[o.bookFont || 'Georgia'] || FONT_HEIGHTS.Georgia;
+  return Math.round((o.bookSize || 11.5) * line * (o.bookSpacing || 1.35) * 20);
+};
+// A drop cap in Word, two lines tall. Word sets text four fifths of the way down a line of exact height, and the
+// letter is lowered from there to stand on the second line.
+function wordDropCap(letters) {
+  const o = exportOptions(),
+    size = o.bookSize || 11.5,
+    [, capital] = FONT_HEIGHTS[o.bookFont || 'Georgia'] || FONT_HEIGHTS.Georgia,
+    leading = exactLeading(),
+    points = Math.round(((leading / 20 + capital * size) / capital) * 2) / 2;
+  return {
+    leading,
+    points,
+    lower: Math.round(leading / 50),
+    // Whether text that follows is short enough to fit on one line beside the letter.
+    oneLine: (text, bold) => plainText(text).length * size * (bold ? 0.5 : 0.45) + letters.length * points * 0.7 < bookTextSize().w / 20
+  };
+}
+
 // --- presets ---
 const PRESET_KEYS = [
   'headingStyle',
@@ -98,6 +166,8 @@ const PRESET_KEYS = [
   'bookSize',
   'bookSpacing',
   'pageSize',
+  'dropCaps',
+  'openingLine',
   'sep',
   'chapters',
   'scenes',
@@ -157,7 +227,9 @@ function exportFormatControls(isManuscript) {
             o.pageSize || '6x9',
             Object.entries(PAGE_SIZES).map(([k, s]) => [k, s.name]),
             v => setExportOption('pageSize', v)
-          )
+          ),
+          selectField('Drop caps', o.dropCaps || '', DROP_CAPS, v => setExportOption('dropCaps', v)),
+          selectField('Opening line of a chapter', o.openingLine || '', OPENING_LINES, v => setExportOption('openingLine', v))
         ),
     h(
       'div',
