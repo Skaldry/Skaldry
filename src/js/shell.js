@@ -372,9 +372,9 @@ function showKeys() {
         ['Ctrl+Shift+N', 'New chapter'],
         ['Ctrl+Shift+U', 'Unassign the scene from its chapter'],
         ['@', 'Link to an entry, or fill in a name in a title'],
-        ['Ctrl+Shift+M', 'Add a comment'],
+        ['Ctrl+Shift+M', 'Add a comment, or open the one at the cursor'],
         ['Ctrl+Shift+R', 'Flag the selected text to revisit'],
-        ['Ctrl+Enter', 'Save and close a revisit note'],
+        ['Ctrl+Enter', 'Save and close a comment or a revisit note'],
         ['Ctrl+Shift+F', 'Insert a footnote'],
         ['Ctrl+Shift+P', 'Send the selected text to an idea board']
       ]
@@ -627,8 +627,8 @@ function menus() {
       [
         'Add comment',
         'Ctrl+Shift+M',
-        () => addComment(),
-        !takesComments(commentPage())
+        () => commentHere(),
+        !(takesComments(commentPage()) || (commentPage() && commentPage().type === 'chapter' && !commentPage().trashed))
       ],
       [
         'Flag for revisit',
@@ -942,6 +942,7 @@ function decorateView() {
   drawTabStrip();
   titlePlanningPages();
   paintCommentHL();
+  keepCommentCard();
   paintMovedHL();
   drawDropCap();
   drawIndents();

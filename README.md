@@ -31,7 +31,7 @@ It runs on Windows, macOS and Linux, works entirely offline, and has no accounts
 - Format with bold, italic, underline, strikethrough, headings, alignment and lists. Select text to get a small formatting toolbar, right-click it for headings and body text, or turn on the full toolbar from the View menu. Markdown such as `## ` and `**bold**` works as you type.
 - Turn on a first line indent (Format > First line indent) and each new paragraph is set in as you write. The opening of a scene stays flush left, as in a printed book, unless you choose to indent it too (Settings > Writing).
 - Give scenes a status (Draft, In revision or Final) and set word targets for scenes and chapters from their ⋯ menu.
-- Leave comments on passages in scenes and research documents. Hover a highlighted passage to read its comment. Comments never appear in exports.
+- Leave comments on passages in scenes and research documents. A comment opens beside its words: point at a shaded passage to read it, and click to change, resolve or delete it. The side panel lists them all. Comments never appear in exports.
 - **Revisit flags:** flag a passage (Ctrl+Shift+R, or Revisit on the selection toolbar), a scene or a chapter to come back to, with an optional note. Revisit, beside the Write and Free write tabs, lists every open flag in book order, with resolved ones under their own tab.
 - **Tasks:** a to-do list for everything around the writing, as a board or a table. Columns start as To do, In progress and Done and can be renamed, reordered, added or deleted. Each task has a title, priority, due date and notes with @ links, and entries list the tasks that link to them.
 - Ctrl+N (File > New) makes a new scene, or on a Codex screen, the Timeline, Tasks or an idea board, a new entry, event, task or note. Anything new opens with its name selected, ready to type.
@@ -175,7 +175,7 @@ On macOS, use Cmd in place of Ctrl.
 | Ctrl+[ and Ctrl+] | Hide or show the sidebars |
 | Ctrl+Shift+O | New window |
 | Ctrl+Shift+F | Insert a footnote |
-| Ctrl+Shift+M | Comment on the selected text |
+| Ctrl+Shift+M | Comment on the selected text, or open the comment at the cursor |
 | Ctrl+Shift+R | Flag the selected text to revisit |
 | Ctrl+Enter | Save and close a revisit note |
 | Ctrl+, | Settings |

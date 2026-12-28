@@ -987,7 +987,7 @@ aside.hide {
 }
 .mp {
   position: fixed;
-  z-index: 30;
+  z-index: 46;
   background: var(--ctl);
   border: 1px solid var(--ln);
   border-radius: var(--radius-md);
@@ -3851,6 +3851,25 @@ nav .plot-dot {
 }
 .comment-card p {
   margin: 0 0 var(--space-2);
+}
+
+/* A comment opened on the page, to read and change. */
+.comment-edit {
+  width: 300px;
+  max-width: calc(100vw - 16px);
+  max-height: calc(100vh - 16px);
+  box-sizing: border-box;
+  overflow-y: auto;
+  pointer-events: auto;
+}
+.comment-edit > div + div {
+  margin-top: var(--space-5);
+  padding-top: var(--space-5);
+  border-top: 1px solid var(--ln);
+}
+.comment-edit .comment-actions {
+  justify-content: flex-end;
+  margin-top: var(--space-4);
 }
 
 /* ===== Collapsed sidebars reopen from the same tab, in the same place ===== */
@@ -8463,6 +8482,7 @@ section > .otree {
 /* Summaries, purposes, comments and notes wear the same frame as every other field, so they read as places
    to type. On a page or a Board card a summary stays plain until you point at it. */
 .entry-details .comment-text,
+.comment-edit .comment-text,
 aside :is(textarea.sum, .comment-text, .odoc) {
   border: 1px solid var(--ln);
   border-radius: var(--radius-sm);
@@ -8488,15 +8508,18 @@ aside textarea.sum.sub {
   margin: var(--space-4) 0;
 }
 .entry-details .comment-text:hover,
+.comment-edit .comment-text:hover,
 aside :is(textarea.sum, .comment-text, .odoc):hover {
   border-color: color-mix(in srgb, var(--ln), var(--mut) 40%);
 }
 .entry-details .comment-text:focus,
+.comment-edit .comment-text:focus,
 aside :is(textarea.sum, .comment-text, .odoc):focus {
   border-color: var(--acc);
   box-shadow: 0 0 0 3px var(--accbg);
 }
 .entry-details .comment-text:empty::before,
+.comment-edit .comment-text:empty::before,
 aside :is(.comment-text, .odoc):empty::before {
   opacity: 0.8;
   font-style: italic;

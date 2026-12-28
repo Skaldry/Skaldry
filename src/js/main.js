@@ -599,7 +599,7 @@ document.addEventListener(
     }
     if (appKey(e, 'm')) {
       e.preventDefault();
-      addComment();
+      commentHere();
     }
     if (appKey(e, 'u')) {
       e.preventDefault();

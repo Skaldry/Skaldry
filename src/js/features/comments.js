@@ -5,18 +5,24 @@ const openComments = s => (s.comments || []).filter(c => !c.done);
 const takesComments = x => !!x && !x.trashed && (x.type === 'scene' || isDocument(x));
 // The record on screen, on the two screens that have comments.
 const commentPage = () => (view === 'Write' || view === 'Research' ? records[uiState[view]] : null);
+const commentEditors = () => (commentPage() ? sceneEditors() : []);
+// On selected words, the new comment opens beside them. With nothing selected it is about the whole scene or
+// document, and is written in the panel.
 function addComment(sid) {
   const page = commentPage(),
-    scene = page && sid ? records[sid] : page;
+    sl = getSelection(),
+    chosen = sl && sl.rangeCount && !sl.isCollapsed ? sl.getRangeAt(0).cloneRange() : null,
+    ed = chosen && commentEditors().find(x => x.contains(sl.anchorNode)),
+    scene = page && records[sid || (ed && ed.dataset.sid) || page.id];
   if (!takesComments(scene)) {
-    toast('Open a scene or a research document to add a comment');
+    toast(
+      page && page.type === 'chapter'
+        ? 'Select text in a scene to comment on it. To comment on a whole scene, open the scene.'
+        : 'Open a scene or a research document to add a comment'
+    );
     return;
   }
-  const sl = getSelection(),
-    ed = document.querySelector('.prose[data-sid="' + scene.id + '"]');
-  let q = '';
-  if (sl && sl.rangeCount && !sl.isCollapsed && ed && ed.contains(sl.anchorNode))
-    q = sl.toString().trim().replace(/\s+/g, ' ').slice(0, 300);
+  const q = ed ? sl.toString().trim().replace(/\s+/g, ' ').slice(0, 300) : '';
   const c = {
     id: 'c' + Date.now().toString(36),
     q,
@@ -25,11 +31,14 @@ function addComment(sid) {
     done: false
   };
   setField(scene.id, 'comments', [...(scene.comments || []), c]);
-  if (scene !== page) {
-    toast('Comment added to \u201c' + scene.name + '\u201d. Open the scene to read it.');
+  if (q) {
+    sl.collapseToEnd();
+    refreshComments();
+    openCommentCard([{ range: chosen, comment: c, sid: scene.id, ed }], true);
     return;
   }
   uiState.cfocus = c.id;
+  if (view === 'Write') setPref('panelOpen', { ...(prefs.panelOpen || {}), comments: true });
   // Drawing the page twice would lose the new comment's cursor.
   view === 'Research' || sideOpen() ? render() : setSide(true);
 }
@@ -47,10 +56,62 @@ function updComment(sid, cid, patch) {
     )
   );
 }
+// Deleting can be taken back from the message that follows it.
+function deleteComment(sid, cid) {
+  const list = records[sid].comments || [],
+    at = list.findIndex(c => c.id === cid);
+  if (at < 0) return;
+  setField(
+    sid,
+    'comments',
+    list.filter(c => c.id !== cid)
+  );
+  toast('Comment deleted', 'Undo', () => {
+    const now = (records[sid] && records[sid].comments) || [];
+    if (!records[sid] || now.some(c => c.id === cid)) return;
+    setField(sid, 'comments', [...now.slice(0, at), list[at], ...now.slice(at)]);
+    render();
+  });
+}
+// Redraws the list in the panel and the shading, and leaves the page and its cursor alone.
+function refreshComments() {
+  const list = document.querySelector('main .comments'),
+    page = commentPage();
+  if (list && takesComments(page)) list.replaceWith(commentsPanel(page));
+  paintCommentHL();
+}
+// Where a comment's words are in an open editor. They can run over several paragraphs or through italics and
+// links, and in a longer passage the middle can have been edited since.
+function commentRange(ed, q, map) {
+  if (!q) return null;
+  const whole = findRanges([ed], q)[0];
+  if (whole) return whole;
+  const { flat, nodes, offs } = map || freeWriteChars(ed),
+    letters = squash(q),
+    gaps = [];
+  for (const word of q.split(/\s+/)) gaps.push((gaps[gaps.length - 1] || 0) + word.length);
+  // Letters that sit together on the page can't stand for two words.
+  const apart = i => nodes[i] !== nodes[i - 1] || offs[i] - offs[i - 1] > 1;
+  for (let at = flat.indexOf(letters); at >= 0; at = flat.indexOf(letters, at + 1)) {
+    if (!gaps.slice(0, -1).every(n => apart(at + n))) continue;
+    const end = at + letters.length - 1,
+      r = document.createRange();
+    r.setStart(nodes[at], offs[at]);
+    r.setEnd(nodes[end], offs[end] + 1);
+    return r;
+  }
+  return letters.length < REVISIT_SNIP * 2
+    ? null
+    : movedRange(
+        ed,
+        { a: letters.slice(0, REVISIT_SNIP), z: letters.slice(-REVISIT_SNIP), n: letters.length },
+        { flat, nodes, offs }
+      );
+}
 function jumpTo(sid, q) {
   const ed = document.querySelector('.prose[data-sid="' + sid + '"]');
   if (!ed || !q) return;
-  const r = findRanges([ed], q)[0];
+  const r = commentRange(ed, q);
   if (!r) {
     toast('That passage is no longer in the text');
     return;
@@ -180,11 +241,7 @@ function commentsPanel(scene) {
             render();
           }),
           makeButton('Delete', () => {
-            setField(
-              scene.id,
-              'comments',
-              (records[scene.id].comments || []).filter(x => x.id !== c.id)
-            );
+            deleteComment(scene.id, c.id);
             render();
           })
         )
@@ -239,20 +296,19 @@ function commentsPanel(scene) {
     show ? done.map(card) : null
   );
 }
-// Highlights each open comment's passage, and remembers where they are for the hover card.
+// Highlights each open comment's passage, and remembers where they are for the cards.
 let commentPassages = [];
 function paintCommentHL() {
-  const scene = commentPage();
   commentPassages = [];
-  if (!takesComments(scene)) {
-    setHL('comment', null);
-    return;
-  }
-  const editorEl = document.querySelector('.prose[data-sid="' + scene.id + '"]');
-  if (!editorEl) return setHL('comment', null);
-  for (const comment of openComments(scene)) {
-    const range = findRanges([editorEl], comment.q)[0];
-    if (range) commentPassages.push({ range, comment });
+  for (const ed of commentEditors()) {
+    const x = records[ed.dataset.sid],
+      open = takesComments(x) ? openComments(x).filter(c => c.q) : [];
+    if (!open.length) continue;
+    const map = freeWriteChars(ed);
+    for (const comment of open) {
+      const range = commentRange(ed, comment.q, map);
+      if (range) commentPassages.push({ range, comment, sid: x.id, ed });
+    }
   }
   setHL(
     'comment',
@@ -260,10 +316,10 @@ function paintCommentHL() {
   );
 }
 
-// Hovering a highlighted passage shows its comment.
+// Hovering a highlighted passage shows its comment. Clicking it opens the comment (comment-card.js).
 let commentCard = null;
 function showCommentCard(e) {
-  const hit = commentPassages.find(({ range }) =>
+  const hit = !commentEdit && commentPassages.find(({ range }) =>
     [...range.getClientRects()].some(
       r => e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom
     )

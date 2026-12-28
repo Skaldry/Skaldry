@@ -515,6 +515,7 @@ function writeView(main) {
         selectField('Location', scene.loc, placeOpts(), v => setField(scene.id, 'loc', v)),
         scene.target ? progress(scene) : null
       ]),
+      panelSection('comments', 'Comments', commentsPanel(scene)),
       panelSection('synopsis', 'Synopsis', summaryField(scene)),
       panelSection('purpose', 'Purpose', purposeField(scene)),
       panelSection('accomplishments', 'Accomplishments', accomplishmentsField(scene)),
@@ -523,7 +524,6 @@ function writeView(main) {
         chipList('plot', 'Plots')
       ]),
       panelSection('keywords', 'Keywords', keywordField(scene)),
-      panelSection('comments', 'Comments', commentsPanel(scene)),
       records[scene.pov]
         ? panelSection('knowledge', 'Knowledge', knowledge(scene.pov, scene.id), false)
         : null,

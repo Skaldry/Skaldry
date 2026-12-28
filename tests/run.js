@@ -496,6 +496,79 @@ test('right-clicking selected text adds a comment', async () => {
   t.q('.ctx button').find(b => /Add comment/.test(b.textContent)).click();
   assert.equal(t.ev("records[A].comments[0].q"), 'walked');
 });
+test('comments open on the words (#37)', async () => {
+  const t = boot({ files: project(), project: '/home/u/Book' }); await t.ready();
+  t.ev(`window.C=createRecord('chapter',{name:'Arrival'});
+    window.S=createRecord('scene',{name:'Harbor',parent:C,cast:[],text:'Nora walked to the *end* of the pier.\\nThe light was out again. The end.'});
+    prefs.panelOpen={comments:false}; openRecord(S)`);
+  // Selects from the first of the words to the last, across lines and formatting.
+  const pick = (from, to = from) => t.ev(`(() => { const w = document.createTreeWalker(document.querySelector('main .prose[data-sid]'), 4); let n, a, b;
+      while ((n = w.nextNode())) { const i = n.data.indexOf(${JSON.stringify(from)}), j = n.data.indexOf(${JSON.stringify(to)});
+        if (!a && i >= 0) a = [n, i]; if (a && !b && j >= 0) b = [n, j + ${to.length}]; }
+      const r = document.createRange(); r.setStart(...a); r.setEnd(...b); const s = getSelection(); s.removeAllRanges(); s.addRange(r); })()`),
+    put = (word, at = 2) => { pick(word); t.ev(`(() => { const r = getSelection().getRangeAt(0); getSelection().collapse(r.startContainer, r.startOffset + ${at}); })()`); },
+    click = word => { put(word); t.q('main .prose[data-sid] div')[0].dispatchEvent(new t.w.MouseEvent('click', { bubbles: true })); },
+    card = () => t.q('.comment-edit')[0],
+    write = text => { const b = card().querySelector('.comment-text'); b.textContent = text; b.dispatchEvent(new t.w.Event('input', { bubbles: true })); },
+    press = name => [...card().querySelectorAll('button')].find(b => b.textContent === name).click(),
+    add = () => t.w.document.activeElement.dispatchEvent(new t.w.KeyboardEvent('keydown', { key: 'M', ctrlKey: true, shiftKey: true, bubbles: true, cancelable: true })),
+    texts = () => t.ev('(records[S].comments||[]).map(c=>c.text)');
+  // The list comes right after the scene's own details.
+  assert.deepEqual(t.q('main aside .panel-section > summary').slice(0, 3).map(x => x.textContent), ['Scene', 'Comments', 'Synopsis']);
+  // A new comment opens beside its words, with the panel left as it was, open or closed.
+  t.ev("setPref('rhide',true);render()");
+  pick('the ', ' pier'); add();
+  assert.ok(card(), 'opens with the panel hidden');
+  assert.equal(t.ev('prefs.rhide'), true, 'and leaves the panel hidden');
+  assert.equal(t.w.document.activeElement, card().querySelector('.comment-text'));
+  assert.deepEqual([...card().querySelectorAll('button')].map(b => b.textContent), ['Delete', 'Resolve', 'Done']);
+  write('Which pier?');
+  assert.equal(t.ev('commentPassages[0].range.toString()'), 'the end of the pier', 'shaded through the italics');
+  add(); assert.equal(texts().length, 1, 'the shortcut adds nothing while a comment is being written');
+  press('Done');
+  assert.ok(!card()); assert.deepEqual(texts(), ['Which pier?']);
+  // Over two lines.
+  pick('pier.', 'The light'); add(); write('Join these'); card().dispatchEvent(new t.w.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+  assert.ok(!card(), 'Esc closes and keeps the words'); assert.deepEqual(texts(), ['Which pier?', 'Join these']);
+  assert.equal(t.ev('commentPassages.length'), 2);
+  // A click opens it, and a click elsewhere or typing closes it.
+  t.ev("setPref('rhide',false);render()");
+  click('light'); assert.equal(card().querySelector('.comment-text').textContent, 'Join these');
+  write('Join them');
+  assert.ok(t.q('main .comments .comment-text').some(b => b.textContent === 'Join them'), 'the list in the panel keeps up');
+  // A redraw while writing keeps the card and the cursor in it. Another page closes it.
+  card().querySelector('.comment-text').focus();
+  t.ev('render()');
+  assert.equal(t.w.document.activeElement, card().querySelector('.comment-text'));
+  t.ev("view='Board';render()"); assert.ok(!card());
+  t.ev('openRecord(S)'); click('light');
+  click('again'); assert.ok(!card());
+  click('light'); t.key('x'); assert.ok(!card());
+  // The shortcut opens the comment at the cursor; anywhere else it is about the whole scene.
+  put('light'); add(); assert.ok(card()); assert.equal(texts().length, 2); press('Done');
+  put('again'); add(); await t.wait(50);
+  assert.ok(!card()); assert.equal(t.ev('records[S].comments[2].q'), '');
+  assert.ok(t.w.document.activeElement.closest('main .comments'), 'written in the panel');
+  assert.ok(t.q('main .comments')[0].closest('details').open, 'which unfolds for it');
+  // Deleting can be undone, and puts the comment back in its place.
+  click('light'); press('Delete');
+  assert.deepEqual(texts(), ['Which pier?', '']);
+  t.q('.toast button')[0].click();
+  assert.deepEqual(texts(), ['Which pier?', 'Join them', '']);
+  click('light'); press('Resolve');
+  assert.equal(t.ev('records[S].comments[1].done'), true); assert.equal(t.ev('commentPassages.length'), 1);
+  // Comments show on the chapter page too, and can be added there.
+  t.ev('openRecord(C)');
+  assert.equal(t.ev('commentPassages.length'), 1);
+  pick('again'); add(); write('Since when?'); press('Done');
+  assert.equal(t.ev('records[S].comments.at(-1).q'), 'again');
+  put('light'); add(); assert.match(t.q('.toast')[0].textContent, /Select text in a scene/);
+  assert.equal(texts().length, 4);
+  assert.equal(t.ev('records[S].text'), 'Nora walked to the *end* of the pier.\nThe light was out again. The end.', 'the scene never changes');
+  // Words run together on the page are not taken for two.
+  assert.equal(t.ev("commentRange(document.querySelector('main .prose[data-sid]'),'li ght')"), null);
+  assert.ok(!t.errors.length, t.errors.join('\n'));
+});
 test('no stray "null" text, Help opens, and About does not mention Claude', async () => {
   const t = boot({
     files: project(),
@@ -1111,7 +1184,7 @@ test('research: comments on a document (#42)', async () => {
   t.key('M', { ctrlKey: true, shiftKey: true });
   assert.equal(t.ev('records[D].comments[0].q'), 'Trimmed');
   await t.wait(50);
-  const box = t.q('.entry-details .comment-text')[0];
+  const box = t.q('.comment-edit .comment-text')[0];
   assert.equal(t.w.document.activeElement, box, 'the comment is ready to type');
   box.innerHTML = 'Check the rota';
   box.dispatchEvent(new t.w.Event('input', { bubbles: true }));
