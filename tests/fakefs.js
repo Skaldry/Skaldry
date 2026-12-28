@@ -10,6 +10,7 @@ module.exports=function(files,app=newApp(),label='main'){
   exists:async p=>norm(p) in files,
   readTextFile:async p=>{const v=files[norm(p)];if(typeof v!=='string')throw new Error('no file '+p);return v},
   writeTextFile:async(p,d)=>{const dir=norm(p).split('/').slice(0,-1).join('/');if(!isDir(dir))throw new Error('no dir '+dir);files[norm(p)]=d},
+  readFile:async p=>{if(typeof files[norm(p)]!=='string')throw new Error('no file '+p);return new Uint8Array(4)},
   writeFile:async(p,d)=>{files[norm(p)]='<bin '+d.length+'>'},
   readDir:async p=>{if(!isDir(p))throw new Error('no dir');return kids(p).map(k=>({name:k.split('/').pop(),isDirectory:isDir(k),isFile:!isDir(k)}))},
   mkdir:async(p,o)=>{const parts=norm(p).split('/');for(let i=2;i<=parts.length;i++){const q=parts.slice(0,i).join('/');if(!(q in files))files[q]=DIR}},

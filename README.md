@@ -96,11 +96,11 @@ Type `@` while writing, or in a comment, task or event's notes, to link a name t
 ### Finishing
 
 - **Manuscript:** a Word file in standard manuscript format for agents and publishers. Export the whole book or only some chapters; the title page still gives the full word count.
-- **Book:** a print interior in Word, 6 × 9 inches or another common size, and an EPUB ebook for self-publishing, with drop caps and bold opening lines if you want them.
+- **Book:** a print interior in Word, 6 × 9 inches or another common size, and an EPUB ebook for self-publishing, with the author and title at the top of the printed pages.
 - **Front and back matter:** type your title, author, publisher and ISBNs once, and Skaldry makes the half title, title and copyright pages. Write the dedication, acknowledgments and other pages where you can see how they print. Each page can go in the print book, the ebook or both, in the order you like, and there is an optional table of contents.
 - **Outline:** a chapter-by-chapter synopsis in Word or Markdown, useful for planning or a query package.
-- **Page view:** preview the book as printed pages.
-- **Formatting:** choose a chapter heading style, and for the book interior a font, size, line spacing and page size. Save your choices as presets.
+- **Page view:** preview the book as printed pages, and change its formatting beside them.
+- **Formatting:** set the book's font, page size, chapter titles, drop caps and opening lines, and put ornaments between scenes and under chapter titles. Pick one that comes with Skaldry or add your own SVG or PNG. Save the look as a preset.
 
 ### Look and feel
 

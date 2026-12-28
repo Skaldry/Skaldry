@@ -135,6 +135,8 @@ A page such as the dedication is a record of type `bookpage` in `book-pages/`, a
 
 Which pages are exported is in `skaldry.json`, in the export options (`build`), as `pages`: the lists `front` and `back`, in order, each page as `{id, print, ebook}`. The book details are there too: `title`, `subtitle`, `author`, `series`, `seriesNumber`, `publisher`, `holder`, `year`, `edition`, `isbnPrint`, `isbnEbook` and `credits`. Half title, title and contents pages are made from these and from the chapters at export, and are never saved as text.
 
+The look of the book is in `build` as well. Ornaments the author adds are copied into `assets/` as PNG files, black on a clear background, and `ornaments` lists them as `{asset, name, w, h}`, with the size in pixels. `sceneBreak` and `titleOrnament` hold the name of an ornament that comes with Skaldry, or `own:` and the id of an added one. Taking one off the list leaves its file in `assets/`.
+
 Before this screen was added, the text of these pages was kept in the export options as `rights`, `dedication`, `epigraph`, `epiAttr`, `ack`, `about` and `alsoBy`. Skaldry still reads a page from there until it is first changed, and never removes the old fields. After that the page's own file is the one that counts, so an older version of Skaldry keeps showing the earlier text.
 
 ## Free write

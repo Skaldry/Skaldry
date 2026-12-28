@@ -706,6 +706,7 @@ function menus() {
       ['Reference panel', (records[uiState.ref] ? '\u2713 ' : '') + 'Ctrl+Shift+D', refToggle],
       ['Drop caps', dropCapsOn() ? '\u2713' : '', () => setPref('cap', !dropCapsOn()), !HIGHLIGHTS_SUPPORTED],
       ['Bold opening lines', ready && boldOpenings() ? '\u2713' : '', () => setOpeningLine(boldOpenings() ? '' : 'bold'), !ready && 'Open a project first'],
+      ['Small caps opening lines', ready && capsOpenings() ? '\u2713' : '', () => setOpeningLine(capsOpenings() ? '' : 'caps'), !ready && 'Open a project first'],
       '-',
       ['Zoom in', 'Ctrl+=', () => uiZoom(1)],
       ['Zoom out', 'Ctrl+-', () => uiZoom(-1)],

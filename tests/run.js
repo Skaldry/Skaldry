@@ -1506,8 +1506,8 @@ test('drop caps in the exported book: off until chosen, by chapter or by scene, 
   // Letters and lines share one exact height. After a one-line opening, the next paragraph sits beside the letter without an indent, and the end of a scene leaves room for it.
   const lead = +styles.match(/w:styleId="Body".*?w:line="(\d+)" w:lineRule="exact"/)[1]; assert.ok(x.includes('w:line="' + (lead * 2 - 1) + '" w:lineRule="exact"'));
   assert.match(x, />ain fell\.<\/w:t><\/w:r><\/w:p><w:p><w:pPr><w:pStyle w:val="First"\/>/); assert.match(x, new RegExp('w:after="' + lead + '"/></w:pPr><w:r><w:t[^>]*>t stopped')); assert.match(e['OEBPS/ch2.xhtml'], /ain fell\.<\/p><p class="first">/);
-  // Where chapters have no titles, the page break stays with the text the letter belongs to.
-  t.ev("setExportOption('chapters',false)"); assert.match(doc('book').x, /<w:pageBreakBefore\/>(?:(?!<\/w:p>).)*ain fell/); t.ev("setExportOption('chapters',true)");
+  // Where chapters have no titles, each one still starts a page, as far down as a title would be.
+  t.ev("setExportOption('chapters',false)"); assert.match(doc('book').x, /<\/w:sectPr><\/w:pPr>(?:(?!<w:sectPr>).)*w:line="2880" w:lineRule="exact"\/><\/w:pPr><\/w:p>(?:(?!<w:sectPr>).)*ain fell/); t.ev("setExportOption('chapters',true)");
   const same = doc('ms'); assert.equal(same.x, agents.x); assert.equal(same.styles, agents.styles);
   // A book with drop caps that is imported again keeps its words whole.
   const back = await t.ev("docxPackage('book');JSZip.loadAsync=async()=>({file:n=>({async:async()=>__cap[n]})});readDocx({arrayBuffer:async()=>0})"); const got = [...back].map(l => l[1]);
@@ -1518,11 +1518,12 @@ test('drop caps in the exported book: off until chosen, by chapter or by scene, 
 test('Page view has the drop caps choice for a book, and Export opens on the tab for the pages on screen', async () => {
   const t = boot({ files: project(), project: '/home/u/Book' }); await t.ready();
   t.ev("Object.values(records).forEach(x=>{if(x.type==='chapter')x.trashed=1});const c=createRecord('chapter',{name:'One'});['Rain fell.','It stopped.'].forEach((text,j)=>{const s=createRecord('scene',{parent:c,name:'s'+j,order:j,cast:[]});records[s].text=text});pvMode='book';view='Pages';render()");
-  const caps = async () => { await t.wait(200); return t.q('.pg .cap').map(x => x.textContent).join(''); }, group = () => t.q('.page-look .filter-group')[0], choices = () => (group() ? [...group().querySelectorAll('.menu-choice')] : []), pick = name => choices().find(b => b.textContent.endsWith(name)).click(), chosen = () => (choices().find(b => b.getAttribute('aria-checked') === 'true') || { textContent: '' }).textContent.replace('\u2713', ''), exportButton = () => t.q('.page-strip button').find(b => /Export settings/.test(b.textContent));
-  assert.equal(chosen(), 'None'); assert.equal(await caps(), '');
-  pick('Chapters'); assert.equal(await caps(), 'R'); pick('Scenes'); assert.equal(await caps(), 'RI'); assert.equal(chosen(), 'Scenes'); assert.equal(t.ev('records.build.dropCaps'), 'scenes');
+  const caps = async () => { await t.wait(200); return t.q('.pg .cap').map(x => x.textContent).join(''); }, group = () => t.q('.pv-look [data-look=dropCaps] select')[0], pick = v => t.choose(group(), v), chosen = () => group().value, exportButton = () => t.q('.page-strip button').find(b => /Export settings/.test(b.textContent));
+  const button = () => t.q('.page-strip button').find(b => b.textContent === 'Formatting'); assert.equal(group(), undefined, 'closed until asked for'); button().click(); assert.equal(button().getAttribute('aria-pressed'), 'true');
+  assert.equal(chosen(), ''); assert.equal(await caps(), '');
+  pick('chapters'); await t.wait(200); assert.equal(await caps(), 'R'); pick('scenes'); await t.wait(200); assert.equal(await caps(), 'RI'); assert.equal(chosen(), 'scenes'); assert.equal(t.ev('records.build.dropCaps'), 'scenes');
   exportButton().click(); assert.equal(t.ev('view+exportOptions().preset'), 'Buildbook'); assert.equal(t.q('.format-grid select').filter(s => s.value === 'scenes').length, 1);
-  t.ev("pvMode='ms';view='Pages';render()"); assert.equal(await caps(), ''); assert.equal(group(), undefined, 'a manuscript for agents has none'); exportButton().click(); assert.equal(t.ev('exportOptions().preset'), 'ms');
+  t.ev("pvMode='ms';view='Pages';render()"); assert.equal(await caps(), ''); assert.equal(group(), undefined, 'a manuscript for agents has none'); assert.equal(button(), undefined); exportButton().click(); assert.equal(t.ev('exportOptions().preset'), 'ms');
   assert.deepEqual(t.errors, []);
 });
 
@@ -1560,16 +1561,85 @@ test('a bold opening line for each chapter: one choice for Write, Page view and 
   t.ev("records[SC[3]].text='Wind\\trose.[^a] So did he.';records[SC[3]].footnotes={a:'A note'}"); const noted = doc('book')[0]; assert.match(noted, /<w:tab\/>/); assert.match(noted, /<w:footnoteReference w:id="1"\/>/); assert.doesNotMatch(noted, /[\ue000\ue001]/); t.ev("records[SC[3]].text='Wind rose. So did he.'");
   // Importing the book again brings the text back without the bold.
   const back = await t.ev("docxPackage('book');JSZip.loadAsync=async()=>({file:n=>({async:async()=>__cap[n]})});readDocx({arrayBuffer:async()=>0})"); assert.ok([...back].some(l => l[1] === '*Rain* fell. It was dark.'));
-  // Page view: the same choice in its Formatting menu.
-  t.ev("pvMode='book';view='Pages';render()"); const page = async () => { await t.wait(200); return t.q('.pg .opens').map(x => [...x.childNodes].filter(n => !n.classList || !n.classList.contains('text')).map(n => n.textContent).join('').trim()).join('|'); }, choice = name => t.q('.page-look .menu-choice').find(b => b.textContent.endsWith(name)); assert.equal(await page(), 'Rain fell.|Wind rose.');
-  assert.equal(choice('Bold').getAttribute('aria-checked'), 'true'); choice('Regular').click(); assert.equal(await page(), ''); assert.equal(t.ev('boldOpenings()'), false); choice('Bold').click(); assert.equal(await page(), 'Rain fell.|Wind rose.');
-  t.ev("pvMode='ms';render()"); assert.equal(await page(), ''); assert.equal(t.q('.page-look').length, 0);
+  // Page view: the same choice in its Formatting panel.
+  t.ev("pvMode='book';view='Pages';render()"); const page = async () => { await t.wait(200); return t.q('.pg .opens').map(x => [...x.childNodes].filter(n => !n.classList || !n.classList.contains('text')).map(n => n.textContent).join('').trim()).join('|'); }, choice = () => t.q('.pv-look [data-look=openingLine] select')[0], pickLine = v => (t.choose(choice(), v), t.wait(200)); t.ev("uiState.pageLook=true;render()"); assert.equal(await page(), 'Rain fell.|Wind rose.');
+  assert.equal(choice().value, 'bold'); await pickLine(''); assert.equal(await page(), ''); assert.equal(t.ev('boldOpenings()'), false); await pickLine('bold'); assert.equal(await page(), 'Rain fell.|Wind rose.');
+  t.ev("pvMode='ms';render()"); assert.equal(await page(), ''); assert.equal(t.q('.pv-look').length, 0);
   // Write: only in the scene that opens the chapter, beside the drop cap, and never in the saved text.
   const range = i => t.ev(`openRecord(SC[${i}]);openingScene(records[SC[${i}]].parent)===SC[${i}]&&openingLineRange($('.scene-sheet .prose')).toString()`);
   assert.deepEqual([0, 1, 2, 3].map(range), [false, 'Rain fell.', false, 'Wind rose.']);
   t.ev("const l=$('.scene-sheet .prose').firstElementChild;l.dataset.cap='W'"); assert.equal(t.ev("openingLineRange($('.scene-sheet .prose')).toString()"), 'ind rose.');
   const item = () => t.ev("menus().View.find(x=>x[0]==='Bold opening lines')"); assert.equal(item()[1], '\u2713'); item()[2](); assert.equal(t.ev('boldOpenings()'), false); assert.equal(item()[1], ''); item()[2](); assert.equal(t.ev('boldOpenings()'), true);
   assert.equal(t.ev('JSON.stringify(SC.map(s=>records[s].text))'), texts); assert.deepEqual(t.errors, []);
+});
+
+test('Page view and the front matter page take the font, size, spacing and page size from Export', async () => {
+  const t = boot({ files: project(), project: '/home/u/Book' }); await t.ready();
+  t.ev("HTMLCanvasElement.prototype.getContext=()=>null;pvMode='book';view='Pages';render()");
+  const look = (q, k) => t.q(q)[0].style.getPropertyValue('--' + k), tab = () => t.q('.page-strip .seg button')[0].textContent;
+  assert.equal(tab(), 'Book, 6 \u00d7 9 in'); assert.match(look('.pv', 'book-font'), /^"Georgia"/); assert.equal(look('.pv', 'book-size'), '11.5pt');
+  t.ev("setExportOption('bookFont','Garamond');setExportOption('bookSize',12);setExportOption('bookSpacing',1.5);setExportOption('pageSize','5x8');render()");
+  assert.equal(tab(), 'Book, 5 \u00d7 8 in'); assert.match(look('.pv', 'book-font'), /^"Garamond", "EB Garamond"/);
+  assert.deepEqual(['book-size', 'trim-w', 'trim-h'].map(k => look('.pv', k)), ['12pt', '5in', '8in']); assert.equal((+look('.pv', 'book-line')).toFixed(3), '1.688', 'spacing counts from the height of the font, as in Word');
+  // Printing uses the same page size, and a font that is missing is named.
+  t.ev("window.print=()=>{};printPages()"); assert.ok([...t.w.document.head.querySelectorAll('style')].some(s => /size:5in 8in/.test(s.textContent)));
+  const note = () => t.q('.pv-note').map(x => x.textContent).join(''); assert.equal(note(), ''); t.ev("hasFont=()=>false;render()"); assert.match(t.q('.pv-note')[0].textContent, /^Garamond isn\u2019t on this computer/);
+  t.ev("pvMode='ms';render()"); assert.equal(note(), ''); assert.equal(look('.pv', 'book-font'), '', 'the manuscript for agents keeps its own look');
+  t.ev("document.body.append(pageSheet('page-dedication',()=>{}).box)"); assert.equal(look('.bp-sheet', 'trim-w'), '5in'); assert.match(look('.bp-sheet', 'book-font'), /Garamond/);
+  assert.deepEqual(t.errors, []);
+});
+
+test('the look of the finished book: headers, chapter titles, scene breaks and ornaments, in Page view and in the files', async () => {
+  const t = boot({ files: project(), project: '/home/u/Book' }); await t.ready();
+  t.ev("Object.values(records).forEach(x=>{if(x.type==='chapter')x.trashed=1});[['One',['Rain fell.','It stopped.']],['Two',['Wind rose. So did he.']]].forEach(([n,ss],i)=>{const c=createRecord('chapter',{name:n,order:i});ss.forEach((text,j)=>{const s=createRecord('scene',{parent:c,name:n+j,order:j,cast:[]});records[s].text=text})});records.build={...exportOptions(),preset:'book',title:'The Lamp',author:'Penny Name'};setBookPage('page-ack','text','Thanks.')");
+  t.ev("window.__cap={};const _f=JSZip.prototype.file;JSZip.prototype.file=function(n,d){if(typeof d==='string')__cap[n]=d;return _f.apply(this,arguments)};ornamentPng=async(x,w,color)=>btoa(x.id+color)");
+  const set = o => t.ev(`Object.entries(${JSON.stringify(o)}).forEach(([k,v])=>setExportOption(k,v))`), files = async p => { t.ev('__cap={}'); await t.ev(`(async()=>docxPackage('${p}',await exportOrnaments('print')))()`); return { ...t.ev('__cap') }; };
+  const texts = x => [...x.matchAll(/<w:p>.*?<\/w:p>/g)].map(m => (/<w:drawing>/.test(m[0]) ? '[' + m[0].match(/r:embed="(\w+)"/)[1] + ']' : '') + m[0].replace(/<[^>]+>/g, '')), story = x => texts(x).slice(texts(x).indexOf('One')).join('|'), style = (x, id) => x.match(new RegExp('w:styleId="' + id + '".*?</w:style>'))[0];
+  const agents = await files('ms'), text = t.ev('markdown()'); let f = await files('book');
+  // Headers: the author on left-hand pages, the title on right-hand ones, and none before the story or where a chapter opens.
+  const head = n => f['word/header' + n + '.xml'].replace(/<[^>]+>/g, ''); assert.deepEqual([1, 2, 3].map(head), ['Penny Name', 'The Lamp', '']); assert.match(f['word/settings.xml'], /<w:mirrorMargins\/><w:evenAndOddHeaders\/>/);
+  const sections = () => f['word/document.xml'].match(/<w:sectPr>.*?<\/w:sectPr>/g); let sect = sections();
+  assert.deepEqual(sect.map(s => /headerReference w:type="even" r:id="rId6"\/>.*w:type="default" r:id="rId7"\/>.*w:type="first" r:id="rId8".*<w:titlePg\/>/.test(s)), sect.map((s, i) => i >= sect.length - 3), 'the two chapters and the page after them'); assert.ok(sect.every(s => /footerReference w:type="even"/.test(s)));
+  assert.match(sect.at(-2), /nextPage/); set({ recto: true }); f = await files('book'); assert.match(sections().at(-2), /oddPage/); set({ recto: false });
+  set({ author: '' }); f = await files('book'); assert.deepEqual([1, 2].map(head), ['The Lamp', 'The Lamp'], 'no made-up name'); set({ author: 'Penny Name', headers: 'none' }); f = await files('book'); assert.ok(!f['word/header1.xml']); assert.doesNotMatch(f['word/document.xml'] + f['word/settings.xml'], /headerReference|titlePg|evenAndOdd/); set({ headers: '' });
+  // Chapter titles.
+  assert.match(style(f['word/styles.xml'], 'Heading1'), /w:before="2880" w:after="600"\/><w:jc w:val="center"\/>.*<w:rPr><w:sz w:val="32"\/>/, 'as it was until something is chosen');
+  set({ titleSize: 24, titleAlign: 'left', titleStyle: 'caps', titlePosition: 'quarter' }); f = await files('book'); assert.match(style(f['word/styles.xml'], 'Heading1'), /w:before="2160".*w:val="left".*<w:smallCaps\/><w:sz w:val="48"\/>/);
+  t.ev('__cap={}'); await t.ev('epubPackage()'); assert.match(t.ev("__cap['OEBPS/style.css']"), /h2\{font-size:2\.25em;margin:2\.25em 0 1\.5em;text-align:left;font-variant:small-caps\}/);
+  // Scene breaks: the text, an empty line, or an ornament.
+  assert.match(story(f['word/document.xml']), /Rain fell\.\|\* \* \*\|It stopped\./); set({ sep: '~' }); assert.match(story((await files('book'))['word/document.xml']), /Rain fell\.\|~\|It stopped\./); assert.match(t.ev('markdown()'), /Rain fell\.\n\n~\n\nIt/); set({ sep: '* * *' });
+  const read = async () => { await files('book'); return [...(await t.ev("const _l=JSZip.loadAsync;JSZip.loadAsync=async()=>({file:n=>({async:async()=>__cap[n]})});readDocx({arrayBuffer:async()=>0})"))].map(l => l[1]).join('|'); };
+  set({ sceneBreak: 'blank' }); assert.match(story((await files('book'))['word/document.xml']), /Rain fell\.\|\|It stopped\./); assert.match(await read(), /Rain fell\.\|\* \* \*\|It stopped\./, 'scenes come back apart');
+  set({ sceneBreak: 'leaves', titleOrnament: 'scroll' }); f = await files('book'); assert.match(story(f['word/document.xml']), /^One\|\[rId10\]\|Rain fell\.\|\[rId9\]\|It stopped\.\|Two\|\[rId10\]\|Wind/); assert.equal(Buffer.from(f['word/media/scene.png'], 'base64').toString(), 'leaves#000'); assert.match(f['[Content_Types].xml'], /Extension="png"/);
+  assert.match(await read(), /One\|Rain fell\.\|\* \* \*\|It stopped\.\|Two/); assert.match(t.ev('markdown()'), /Rain fell\.\n\n\* \* \*\n\nIt/);
+  t.ev('__cap={}'); await t.ev('epubPackage()'); const e = t.ev('__cap'); assert.match(e['OEBPS/ch1.xhtml'], /<h2 class="over">One<\/h2><p class="under"><img src="title\.png" alt="" [^>]*\/><\/p>.*<p class="sep"><img src="scene\.png" alt="Scene break"/); assert.match(e['OEBPS/content.opf'], /href="scene\.png" media-type="image\/png"/); assert.equal(Object.keys(e)[0], 'mimetype');
+  for (const [name, xml] of [...Object.entries(e), ...Object.entries(f)]) if (/\.(xhtml|opf|xml|rels)$/.test(name)) assert.ok(!new t.w.DOMParser().parseFromString(xml, 'application/xml').querySelector('parsererror'), name);
+  // Small caps for the opening line.
+  set({ openingLine: 'caps' }); f = await files('book'); assert.match(style(f['word/styles.xml'], 'OpeningLine'), /<w:rPr><w:smallCaps\/><\/w:rPr>/); assert.match(f['word/document.xml'], /OpeningLine"\/><\/w:rPr><w:t[^>]*>Wind rose\.</); t.ev('__cap={}'); await t.ev('epubPackage()'); assert.match(t.ev("__cap['OEBPS/style.css']"), /::first-line,\.opens \.cap\{font-variant:small-caps\}/);
+  const item = name => t.ev(`menus().View.find(x=>x[0]==='${name}')`); assert.equal(item('Small caps opening lines')[1], '\u2713'); assert.equal(item('Bold opening lines')[1], ''); item('Bold opening lines')[2](); assert.equal(t.ev('capsOpenings()'), false); set({ openingLine: 'caps' });
+  // The manuscript for agents has none of this, with # between scenes.
+  const same = await files('ms'); assert.equal(same['word/document.xml'], agents['word/document.xml']); assert.equal(same['word/styles.xml'], agents['word/styles.xml']); assert.match(texts(same['word/document.xml']).join('|'), /fell\.\|#\|It/);
+  // Page view shows the same.
+  t.ev("pvMode='book';uiState.pageLook=true;view='Pages';render()"); await t.wait(300); assert.equal(t.q('.pg .sep.art svg').length, 1); assert.equal(t.q('.pg .h1 .under svg').length, 2); assert.equal(t.q('.pg .opens.caps').length, 2); assert.equal(t.q('.pv')[0].style.getPropertyValue('--title-drop'), '1.5in');
+  t.q('.pv-look [data-look=sceneBreak] button')[0].click(); t.q('.dialog .ornament-tile').find(b => b.textContent.includes('Diamond')).click(); await t.wait(400); assert.equal(t.ev('records.build.sceneBreak'), 'diamond'); assert.equal(t.q('.pg .sep svg')[0].getAttribute('viewBox'), '0 0 40 40');
+  assert.deepEqual(t.errors, []);
+});
+
+test('ornaments of your own: made black, trimmed, kept in the project, and removed with Undo', async () => {
+  const t = boot({ files: project(), project: '/home/u/Book' }); await t.ready();
+  // Turning a picture black. Each dot is red, green, blue and how solid it is.
+  const ink = (dots, w) => t.ev(`(()=>{const d={data:new Uint8ClampedArray(${JSON.stringify(dots.flat())}),width:${w},height:${dots.length / w}},box=inkOnly(d);return JSON.stringify([box,[...d.data]])})()`), W = [255, 255, 255, 255], N = [0, 0, 0, 0];
+  let [box, out] = JSON.parse(ink([W, W, W, W, [212, 175, 55, 255], W], 3)); assert.deepEqual(box, { left: 1, top: 1, w: 1, h: 1 }); assert.deepEqual(out.slice(16, 20), [0, 0, 0, 255], 'gold comes out black'); assert.equal(out[3], 0, 'white paper is cleared');
+  [box, out] = JSON.parse(ink([N, W, N], 3)); assert.deepEqual(out, [0, 0, 0, 0, 0, 0, 0, 255, 0, 0, 0, 0], 'white art on a clear background is kept'); assert.equal(JSON.parse(ink([W, W], 2))[0], null); assert.equal(JSON.parse(ink([N, N], 2))[0], null);
+  // An SVG gets a size that prints well.
+  assert.match(t.ev("sizedSvg('<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 20 10\"/>')"), /width="2400" height="1200"/); assert.match(t.ev("sizedSvg('<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"10px\" height=\"20px\"/>')"), /width="1200" height="2400" viewBox="0 0 10 20"/); assert.throws(() => t.ev("sizedSvg('<p>no</p>')"));
+  // Chosen, shown, warned about when it is too small to print well, and removed.
+  await t.ev("(async()=>{const {id}=await store.putAsset(new File(['x'],'a.png',{type:'image/png'}));window.A=id;setExportOption('ornaments',[{asset:id,name:'Gull',w:120,h:40}]);setExportOption('sceneBreak','own:'+id)})()".replace("new File(['x'],'a.png',{type:'image/png'})", "{type:'image/png',arrayBuffer:async()=>new ArrayBuffer(4)}")); assert.ok(t.files['/home/u/Book/assets/' + t.ev('A') + '.png']);
+  assert.equal(t.ev("ornamentFor('scene').name"), 'Gull'); assert.match(t.ev("ornamentWarning('scene')"), /^This picture prints at 1\d\d dots per inch/); t.ev("setExportOption('sceneBreakSize','larger')"); assert.ok(t.ev("ornamentFor('scene').wide*11.5<=bookTextSize().w/20+1e-6"), 'never wider than the text');
+  t.ev("setExportOption('preset','book');view='Build';render()"); t.q('[data-look=sceneBreak] button')[0].click(); t.q('.ornament-own .small-button')[0].click(); assert.equal(t.ev('records.build.ornaments.length+records.build.sceneBreak'), '0'); assert.ok(t.files['/home/u/Book/assets/' + t.ev('A') + '.png'], 'the file stays'); t.q('.toast button')[0].click(); assert.equal(t.ev("ornamentFor('scene').name"), 'Gull');
+  // A picture whose file is gone gives way to text.
+  t.ev("setExportOption('ornaments',[{asset:'0'.repeat(32),name:'Lost',w:9,h:9}]);setExportOption('sceneBreak','own:'+'0'.repeat(32))"); assert.equal(t.ev("ornamentFor('scene')"), null); assert.equal(t.ev('breakText()'), '* * *');
+  assert.deepEqual(t.errors, []);
 });
 
 test('front and back matter in Word and EPUB: sections, page numbers and the contents page (#1)', async () => {
@@ -1581,9 +1651,9 @@ test('front and back matter in Word and EPUB: sections, page numbers and the con
   let x = doc("docxPackage('book')");
   assert.ok(!/TOC/.test(x), 'no contents page until it is ticked'); assert.ok(!/updateFields/.test(t.ev("__cap['word/settings.xml']")));
   t.ev("showPageIn('page-contents','print',true);showPageIn('page-contents','ebook',true)"); x = doc("docxPackage('book')");
-  // Half title, title with copyright, dedication, contents, foreword, the story, acknowledgments, about.
-  assert.equal(count(x, /<w:sectPr>/g), 8); assert.equal(count(x, /oddPage/g), 7); assert.equal(count(x, /<w:pgNumType w:start="1"\/>/g), 1);
-  assert.equal(count(x, /r:id="rId5"/g), 4, 'no numbers on the pages before the foreword');
+  // Half title, title with copyright, dedication, contents, foreword, a chapter each, acknowledgments, about.
+  assert.equal(count(x, /<w:sectPr>/g), 9); assert.equal(count(x, /oddPage/g), 7); assert.equal(count(x, /<w:pgNumType w:start="1"\/>/g), 1);
+  assert.equal(count(x, /w:type="default" r:id="rId5"/g), 4, 'no numbers on the pages before the foreword');
   assert.match(x, /TOC \\o "1-1" \\h \\z/); assert.match(t.ev("__cap['word/settings.xml']"), /updateFields/);
   const marks = [...x.matchAll(/w:name="(_Toc\d+)"\/><w:r><w:t[^>]*>([^<]+)/g)].map(m => [m[1], m[2]]), lines = [...x.matchAll(/w:anchor="(_Toc\d+)"[^>]*><w:r><w:t[^>]*>([^<]+)/g)].map(m => [m[1], m[2]]);
   assert.deepEqual(marks.map(m => m[1]), ['Foreword', 'One', 'Two', 'Acknowledgments', 'About the Author']); assert.deepEqual(lines, marks, 'each line leads to its heading');

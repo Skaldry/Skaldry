@@ -81,12 +81,13 @@ async function paginate(box, ms, run, info) {
       more = page && page.side === 'front' ? 'front' : '';
     if (fresh) {
       // Chapter One always starts on a right-hand page, as in the export. The other chapters do if ticked.
-      const recto = page ? page.recto : !ms && (prefs.recto || bl[i] === story[0]);
+      const recto = page ? page.recto : !ms && (chaptersStartRight() || bl[i] === story[0]);
       if (recto && pages.length % 2 === 1) np('blank');
       np(more || 'open', page);
     }
-    const sep = st === 'Center' && t === o.sep;
-    if (sep && ms) t = '#';
+    const sep = st === 'Break',
+      art = ms ? null : ornamentFor(sep ? 'scene' : 'title');
+    if (sep) t = ms ? '#' : breakText() || '\u00a0';
     const cap = opens && opens.cap && !ms ? splitDropCap(opens.line ? openingRuns(t) : t) : null,
       heading = st === 'Heading1' || (page && /^h1/.test(given)),
       entry = page && given === 'bp-entry',
@@ -102,23 +103,22 @@ async function paginate(box, ms, run, info) {
               : st === 'Heading2'
                 ? 'h2'
                 : sep
-                  ? 'sep'
-                  : st === 'Center'
-                    ? 'c'
-                    : st === 'Synopsis'
-                      ? 'syn'
-                      : next || cap
-                        ? 'first'
-                        : '';
+                  ? 'sep' + (art ? ' art' : ms || breakText() ? '' : ' blank')
+                  : st === 'Synopsis'
+                    ? 'syn'
+                    : next || cap
+                      ? 'first'
+                      : '';
     next = st === 'Heading1' || st === 'Heading2' || sep;
     const tk = para ? pageTokens(t, st !== 'Synopsis', cap ? cap.rest : opens && !ms ? openingRuns(t) : null) : null;
     if (cap)
       tk[0] =
         '<span class="cap">' + pageTokens('', true, [cap.cap])[0] + '</span>' + (/^\s/.test(cap.rest[0].t) ? '&nbsp;' : '') + tk[0];
     let el = h('p', {
-      className: cls + (fresh && !page && st !== 'Heading1' ? ' drop' : '') + (opens && opens.line && !ms ? ' opens' : '')
+      className: cls + (fresh && !page && st !== 'Heading1' ? ' drop' : '') + (opens && opens.line && !ms ? (o.openingLine === 'caps' ? ' opens caps' : ' opens') : '')
     });
-    el.innerHTML = para ? tk.join(' ') : entry ? contentsEntryHtml(t) : escapeHtml(t);
+    el.innerHTML = para ? tk.join(' ') : entry ? contentsEntryHtml(t) : sep && art ? ornamentHtml(art) : escapeHtml(t);
+    if (art && heading && !page) el.insertAdjacentHTML('beforeend', '<span class="under">' + ornamentHtml(art) + '</span>');
     if (heading && !(page && page.kind === 'contents')) headings.push(el);
     if (al) el.style.textAlign = al;
     p.tx.append(el);
@@ -156,8 +156,14 @@ async function paginate(box, ms, run, info) {
             p.tx.append(el);
             continue;
           }
-          if (lo >= L && rest.length - lo > 0 && rest.length - lo < L)
-            lo = Math.max(L, lo - (L - (rest.length - lo)));
+          // A few words left for the next page get a whole line from this one to go with them.
+          if (lo >= L && rest.length - lo > 0 && rest.length - lo < L) {
+            const high = n => ((el.innerHTML = rest.slice(0, n).join(' ')), el.clientHeight),
+              less = high(lo) - parseFloat(getComputedStyle(el).lineHeight) / 2;
+            let n = lo - 1;
+            while (n > L && high(n) > less) n--;
+            if (n > L) lo = n;
+          }
           lo = Math.max(1, lo);
           el.innerHTML = rest.slice(0, lo).join(' ');
           el.classList.add('split');
@@ -178,6 +184,7 @@ async function paginate(box, ms, run, info) {
     await pause();
   }
   const title = o.title || 'Untitled',
+    headers = pageHeaders(),
     sur = (o.author || 'Author').trim().split(/\s+/).pop();
   // The story starts at page 1. A foreword and the like before it have small roman numerals.
   const start = Math.max(0, pages.findIndex(x => x.kind !== 'front' && x.kind !== 'blank')),
@@ -194,7 +201,7 @@ async function paginate(box, ms, run, info) {
       if (pg.page.roman) ft.textContent = folio(k);
     } else if (pg.kind !== 'blank') {
       ft.textContent = folio(k);
-      if (pg.kind !== 'open') hd.textContent = k % 2 ? o.author || 'Author' : title;
+      if (pg.kind !== 'open' && headers) hd.textContent = k % 2 ? headers.left : headers.right;
     }
     // Text at the middle or foot of a page, if the page holds all of it.
     if (pg.page && /middle|foot/.test(pg.page.at) && pages.filter(x => x.page === pg.page).length === 1)
@@ -206,43 +213,18 @@ async function paginate(box, ms, run, info) {
   });
   return pages;
 }
-// How a book's pages look. Drop caps and opening lines are the choices in Export; the right-hand pages are only for
-// Page view.
-function pageLookMenu() {
-  const o = exportOptions(),
-    group = (title, ...choices) =>
-      h('div', { className: 'filter-group' }, h('div', { className: 'filter-group-title' }, title), choices);
-  const menu = toolbarMenu('page-look', 'Formatting', [
-    group(
-      'Drop caps',
-      DROP_CAPS.map(([k, , name]) => menuChoice(name, (o.dropCaps || '') === k, () => setExportOption('dropCaps', k)))
-    ),
-    group(
-      'Opening line of a chapter',
-      OPENING_LINES.map(([k, name]) =>
-        menuChoice(name, (o.openingLine || '') === k, () => setExportOption('openingLine', k))
-      )
-    ),
-    group(
-      'Chapters start on',
-      menuChoice('The next page', !prefs.recto, () => setPref('recto', false)),
-      menuChoice('A right-hand page', !!prefs.recto, () => setPref('recto', true))
-    )
-  ]);
-  menu.classList.add('page-look');
-  return menu;
-}
 function pageView(main) {
-  uiState.pvRun = (uiState.pvRun || 0) + 1;
-  const run = uiState.pvRun,
-    ms = pvMode === 'ms',
+  const ms = pvMode === 'ms',
     info = h('small', {}, 'Laying out pages\u2026'),
     box = h('div', {
       className: 'pv ' + (ms ? 'ms' : 'bk')
-    });
+    }),
+    note = h('p', { className: 'muted pv-note' }),
+    column = h('div', { className: 'pv-pages' }, note, box),
+    bookTab = () => 'Book, ' + bookTrim().name.split(' (')[0];
   const tabs = barTabs(
     [
-      ['book', 'Book, 6 \u00d7 9 in'],
+      ['book', bookTab()],
       ['ms', 'Standard manuscript']
     ],
     pvMode,
@@ -254,6 +236,21 @@ function pageView(main) {
       render();
     }
   );
+  // The book's formatting opens beside the pages, which are laid out again after each choice.
+  const look = ms ? null : h('aside', { className: 'pv-look', 'aria-label': 'Formatting' }),
+    screen = h('div', { className: 'pv-screen' }, column, look),
+    lookButton = makeButton('Formatting', () => showLook(!uiState.pageLook), 'small-button'),
+    showLook = open => {
+      uiState.pageLook = open;
+      lookButton.setAttribute('aria-pressed', String(open));
+      lookButton.classList.toggle('on', open);
+      if (!look) return;
+      screen.classList.toggle('with-look', open);
+      look.replaceChildren(
+        ...(open ? [bookLookControls(() => (clearTimeout(later), (later = setTimeout(layOut, 150))))] : [])
+      );
+    };
+  let later = 0;
   drawScreen(
     main,
     screenBar(
@@ -269,37 +266,54 @@ function pageView(main) {
         },
         'small-button'
       ),
-      ms ? null : pageLookMenu(),
+      ms ? null : lookButton,
       store.kind === 'folder' ? makeButton('Print\u2026', printPages, 'small-button') : null
     ),
-    box
+    screen
   );
-  if (!bookScenes().length) {
-    info.textContent = 'Add a scene to see pages.';
-    return;
-  }
+  showLook(!!uiState.pageLook);
   // Pages wider than the window are drawn smaller. The room left for them is known once the rail is in place.
   const fit = () => {
-      const room = box.parentElement && getComputedStyle(box.parentElement);
-      if (!room) return;
-      const width = box.parentElement.clientWidth - parseFloat(room.paddingLeft) - parseFloat(room.paddingRight);
-      box.style.zoom = Math.min(1, width / (ms ? 816 : 576)) || 1;
+      if (column.clientWidth) box.style.zoom = Math.min(1, column.clientWidth / (ms ? 816 : bookTrim().w * 96)) || 1;
+      // The formatting is as high as the window under the bar.
+      if (look && column.isConnected) look.style.maxHeight = column.closest('.screen').clientHeight - 62 + 'px';
     },
     resized = typeof ResizeObserver === 'function' && new ResizeObserver(fit);
-  if (resized) resized.observe(box.parentElement);
-  (async () => {
-    const f = ms ? '12pt "Courier Prime"' : '11.5pt "EB Garamond"';
+  if (resized) [column, column.closest('.screen')].forEach(x => resized.observe(x));
+  const layOut = async () => {
+    if (!box.isConnected && later) return;
+    uiState.pvRun = (uiState.pvRun || 0) + 1;
+    const run = uiState.pvRun,
+      font = exportOptions().bookFont || 'Georgia';
+    if (!ms) {
+      dressAsBook(box);
+      tabs.firstChild.textContent = bookTab();
+    }
+    note.textContent =
+      ms || hasFont(font)
+        ? ''
+        : font + ' isn\u2019t on this computer, so a similar font stands in for it here. Lines and pages may break in other places in Word.';
+    if (!bookScenes().length) {
+      info.textContent = 'Add a scene to see pages.';
+      return;
+    }
+    const f = ms ? '12pt "Courier Prime"' : '12pt ' + bookFontStack();
     try {
       await document.fonts.load(f);
       await document.fonts.load('italic ' + f);
     } catch (e) {}
+    if (run !== uiState.pvRun) return;
     fit();
+    // The place on screen is kept while the pages are made again.
+    box.style.minHeight = box.offsetHeight + 'px';
+    box.replaceChildren();
     try {
       const pages = await paginate(box, ms, run, info),
         body = pages.filter(x => !x.page && (x.kind === '' || x.kind === 'open')).length,
         w = blocks()
           .filter(b => b[0] === 'Body')
           .reduce((n, b) => n + words(b[1]), 0);
+      box.style.minHeight = '';
       info.textContent =
         formatNumber(pages.length) +
         (pages.length === 1 ? ' page, about ' : ' pages, about ') +
@@ -308,7 +322,8 @@ function pageView(main) {
     } catch (e) {
       if (e !== 'stale') info.textContent = 'Could not lay out the pages.';
     }
-  })();
+  };
+  layOut();
 }
 function pageTokens(t, fmt, runs) {
   const out = [];
@@ -334,7 +349,7 @@ function pageTokens(t, fmt, runs) {
 }
 function printPages() {
   const st = document.createElement('style');
-  st.textContent = '@page{size:' + (pvMode === 'ms' ? '8.5in 11in' : '6in 9in') + ';margin:0}';
+  st.textContent = '@page{size:' + (pvMode === 'ms' ? '8.5in 11in' : bookTrim().w + 'in ' + bookTrim().h + 'in') + ';margin:0}';
   document.head.append(st);
   document.body.classList.add('printing');
   setTimeout(() => {

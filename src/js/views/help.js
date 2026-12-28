@@ -169,7 +169,7 @@ const HELP_FEATURES = [
   [
     'Finishing',
     [
-      'Page view shows your book as 6 \u00d7 9 inch pages or as a standard manuscript, ready to print. Open it with Ctrl+P, then click Print. For a book, the Formatting menu above the pages has drop caps, bold opening lines and whether chapters start on a right-hand page.',
+      'Page view shows your book as printed pages or as a standard manuscript, ready to print. Open it with Ctrl+P, then click Print. The book has everything chosen under Formatting in Export: font, page size, chapter titles, ornaments and the rest. If the font isn\u2019t on your computer, a similar one stands in and a note above the pages says so. Word breaks lines in its own way, so its page count can differ a little. For a book, click Formatting above the pages to change any of it beside them and watch the pages follow.',
       'Export a standard manuscript in Word for agents and publishers, or a print interior and an EPUB ebook for self-publishing. Markdown is there too.',
       'File > Front and back matter (Alt+8) holds the pages before and after the story. They are listed in order, with a tick for the print book and another for the ebook. Click one to see it as it prints. Dedications, acknowledgments and other pages of yours are written right on the page. A page marked Empty is left out until you write on it.',
       'Book details, at the top of that list, is where the title, author, publisher and ISBNs are typed once. Skaldry fills in the half title, title and copyright pages from them. The copyright page starts with common wording for fiction. To change the words, set Wording to My own; the standard page is still there if you switch back.',
@@ -179,10 +179,14 @@ const HELP_FEATURES = [
       'To send part of the book, untick the chapters to leave out under Chapters to include. The title page still gives the word count of the whole book, which is what agents ask for. Tick Count only the chapters included if you want the smaller number. THE END is left off unless the last chapter is in.',
       'The header on each manuscript page uses the surname from your byline, so a pen name shows there. Your legal name stays with your contact details on the title page.',
       'Export an outline: every chapter with its scenes and their summaries, in Word or Markdown. Tick Purpose to add each scene\u2019s purpose.',
-      'Choose chapter heading styles and, for the book interior, a font, size, line spacing and page size. Save them as presets.',
-      'To open chapters or scenes with a large first letter in the book, choose Start of each chapter or Start of each scene under Drop caps, in Page view\u2019s Formatting menu or the Formatting part of Export. It applies to the print interior, the EPUB and Page view, and to the same paragraph that gets one while you write. The letter is two lines tall. Manuscripts for agents never have drop caps. View > Drop caps is separate, and only changes the page you write on.',
-      'To set the opening line of each chapter in bold, use View > Bold opening lines, Page view\u2019s Formatting menu or the Formatting part of Export. It is one choice for the project: turn it on in any of them and it shows on the page you write on, in Page view, in the print interior and in the EPUB. It covers the first line of the chapter\u2019s first ordinary paragraph, or the first sentence if that is shorter, and follows along as you edit. Your text isn\u2019t changed, and manuscripts for agents and Markdown never have it.',
-      'In an EPUB the bold line fits the reader\u2019s screen, in reading apps that can do that. In Word it is worked out from the font when you export and doesn\u2019t move if you change the text there. The Opening Line style changes the look of them all at once.',
+      'Formatting is in Export\u2019s Book tab and beside the pages in Page view, with the same choices in both. They apply to the print interior, the EPUB and Page view. Choose the font, size, line spacing and page size, and save the whole look as a preset to use again. Manuscripts for agents keep their standard format and take only the chapter headings.',
+      'Chapter titles can be the name, a number or both, at the size you like, in regular, italic or small caps, at the left, center or right, and from the top of the page to halfway down. Chapters start on the next page or on a right-hand page, which leaves the page before it blank where needed. The headings of your front and back matter take the same size, style and alignment, and keep the position set on their own screen.',
+      'The print interior has your name at the top of left-hand pages and the title at the top of right-hand ones, as Page view shows. There is none on a page that opens a chapter or before the story starts. Both come from Book details, and Page headers turns them off.',
+      'Under Between scenes, choose what separates your scenes in the book: text such as * * *, a blank line or an ornament. Ornament under the title puts one under every chapter title. Click the button to see them all, then pick a size. Manuscripts for agents always have #.',
+      'To use an ornament of your own, click the same button and choose Add a picture. An SVG prints sharpest; a PNG or JPEG should be at least 1,200 pixels wide. Skaldry makes it black, trims the empty edges and keeps a copy in the project\u2019s assets folder. A note tells you if it is too small to print well. Remove takes it off the list, and Undo brings it back.',
+      'To open chapters or scenes with a large first letter in the book, choose Start of each chapter or Start of each scene under Drop caps in Formatting. It applies to the print interior, the EPUB and Page view, and to the same paragraph that gets one while you write. The letter is two lines tall. Manuscripts for agents never have drop caps. View > Drop caps is separate, and only changes the page you write on.',
+      'To set the opening line of each chapter in bold or in small caps, use View > Bold opening lines or View > Small caps opening lines, or choose it in Formatting. It is one choice for the project: turn it on in any of them and it shows on the page you write on, in Page view, in the print interior and in the EPUB. It covers the first line of the chapter\u2019s first ordinary paragraph, or the first sentence if that is shorter, and follows along as you edit. Your text isn\u2019t changed, and manuscripts for agents and Markdown never have it.',
+      'In an EPUB the line fits the reader\u2019s screen, in reading apps that can do that. In Word it is worked out from the font when you export and doesn\u2019t move if you change the text there. The Opening Line style changes the look of them all at once.',
       'Add footnotes with Edit > Insert footnote (Ctrl+Shift+F). The number goes in at the cursor, or right after the words you have selected. Click a footnote number to edit it. In Word they export as footnotes. In an EPUB they go on a Notes page at the end, and each number links to its note and back.'
     ]
   ],
@@ -513,12 +517,23 @@ const HELP_WALKS = [
     ]
   ],
   [
+    'Style the finished book',
+    [
+      'Press Ctrl+P for Page view, choose the Book tab and click Formatting.',
+      'Under Pages, set the font, type size and page size. The pages change as you choose.',
+      'Scroll to where a chapter opens. Under Chapter titles, try a size, a style and a position, and click Ornament under the title to add one.',
+      'Under Openings, add drop caps, and bold or small caps for the first line.',
+      'Under Between scenes, click Scene break and pick an ornament, or click Add a picture to use your own.',
+      'Click Export settings, then Save as preset to keep the look for another time. Download the print interior or the EPUB from the same screen.'
+    ]
+  ],
+  [
     'Export your manuscript',
     [
       'Choose File > Export manuscript.',
       'For agents and publishers, pick Manuscript, fill in your contact details, and download the Word file.',
       'To send only the opening chapters, untick the rest under Chapters to include.',
-      'For self-publishing, pick Book, click Set up the pages to fill in the front and back matter, and download the print interior or the EPUB. Under Formatting, set the font and page size, and add drop caps or bold opening lines if you like them.',
+      'For self-publishing, pick Book, click Set up the pages to fill in the front and back matter, and download the print interior or the EPUB. To choose how the book looks, see Style the finished book.',
       'Preview in Page view first to check how chapters break across pages.'
     ]
   ]

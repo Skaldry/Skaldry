@@ -39,7 +39,9 @@ async function readDocx(file) {
       continue;
     }
     const t = formatLine(parts).trim();
-    if (!t || st === 'title') continue;
+    // A scene break can be a picture or an empty line, which only its style tells apart.
+    if (st === 'scenebreak') out.push(['p', '* * *']);
+    if (!t || st === 'title' || st === 'scenebreak') continue;
     out.push([st === 'heading1' ? 'h1' : st === 'heading2' ? 'h2' : 'p', t]);
   }
   return out;
@@ -149,10 +151,11 @@ function lineParts(x) {
   } else if (/^\d+\. /.test(x)) st = 'List';
   return [st, x.trim(), al];
 }
-// The first ordinary paragraph of a chapter or scene, which can have a drop cap and a bold opening line.
+// The first ordinary paragraph of a chapter or scene, which can have a drop cap and an opening line of its own.
 const opensText = (style, words, al) => style === 'Body' && !/center|right/.test(al) && !!splitDropCap(words);
 // The story as a list of [style, text, starts a page, alignment, opening]. The opening of a chapter or scene says what it
-// is set with: { cap } for a drop cap, { line } for a bold opening line. The pages before and after the story are in
+// is set with: { cap } for a drop cap, { line } for a bold or small caps opening line. A Break is where one scene ends and
+// the next begins, and each export has its own way to show it. The pages before and after the story are in
 // features/book-pages.js. Footnotes are numbered on from the ones collected so far.
 function blocks(wholeBook, notesSoFar = []) {
   const o = exportOptions(),
@@ -190,7 +193,7 @@ function blocks(wholeBook, notesSoFar = []) {
       recordsOf('scene')
         .filter(s => s.parent === c.id)
         .forEach((s, i) => {
-          if (i) put('Center', o.sep);
+          if (i && !brk) out.push(['Break', '', false]);
           if (o.dropCaps === 'scenes') capDue = true;
           if (o.scenes) put('Heading2', s.name);
           if (o.synopsis) put('Synopsis', s.synopsis);
@@ -214,7 +217,9 @@ function markdown() {
     [
       ...pages('front'),
       ...blocks(false, exportNotes).map(([s, t, pb, al]) =>
-        line((s === 'Heading1' ? '# ' : s === 'Heading2' ? '## ' : s === 'Sub' ? '### ' : '') + t, al)
+        s === 'Break'
+          ? breakText() || '* * *'
+          : line((s === 'Heading1' ? '# ' : s === 'Heading2' ? '## ' : s === 'Sub' ? '### ' : '') + t, al)
       ),
       ...pages('back')
     ].join('\n\n')
@@ -275,8 +280,8 @@ function wordPage(page, P, heading, pb) {
       const [, points, above] = parts[l.role] || ['', type, l.gap && gapped ? lineSpace : 0];
       return textHeight(l.t, points, l.role ? spacing : leading) + above + (l.role === 'title' ? 240 : 0);
     },
-    tall = page.lines.reduce((n, l) => n + high(l), page.heading ? textHeight(page.heading, 16, spacing) + 600 : 0),
-    // A heading a third of the way down matches the chapters, which start 2880 below the margin.
+    tall = page.lines.reduce((n, l) => n + high(l), page.heading ? textHeight(page.heading, titleSize(), spacing) + 600 : 0),
+    // A third of the way down is where chapter titles are unless they were moved.
     sink = {
       top: 0,
       third: 2880,
@@ -358,13 +363,14 @@ function wordContents(entries, start) {
   );
 }
 // Groups pages into Word sections. A section is what can start on a right-hand page, leaving the page before it
-// blank, and what can have page numbers of its own. The other pages follow with a page break.
+// blank, and what can have page numbers of its own or a first page without a header. The other pages follow with a
+// page break.
 function wordSections(pages, P, heading, afterStory) {
   const out = [];
   for (const page of pages) {
     const last = out[out.length - 1],
       number = afterStory ? 'page' : page.roman ? 'roman' : '',
-      fresh = !last || page.recto || last.number !== number,
+      fresh = !last || afterStory || page.recto || last.number !== number,
       into = fresh ? { recto: page.recto, number, front: !afterStory, paras: [] } : last;
     if (fresh) out.push(into);
     into.paras.push(...wordPage(page, P, heading, !fresh));
@@ -372,17 +378,25 @@ function wordSections(pages, P, heading, afterStory) {
   }
   return out;
 }
-// A section's settings go in its last paragraph, and the last section's at the end of the document.
-function joinSections(sections, pageSetup) {
+// A section's settings go in its last paragraph, and the last section's at the end of the document. With headers, the
+// story and the pages after it have the author on left-hand pages and the title on right-hand ones, and none on the page
+// a chapter opens on.
+function joinSections(sections, pageSetup, headers) {
+  const part = (kind, type, id) => '<w:' + kind + 'Reference w:type="' + type + '" r:id="' + id + '"/>';
   return sections
     .map((x, i) => {
-      const settings =
-        '<w:sectPr><w:footerReference w:type="default" r:id="' +
-        (x.number ? 'rId3' : 'rId5') +
-        '"/>' +
+      const number = x.number ? 'rId3' : 'rId5',
+        headed = headers && !x.front,
+        settings =
+        '<w:sectPr>' +
+        (headed ? part('header', 'even', 'rId6') + part('header', 'default', 'rId7') + part('header', 'first', 'rId8') : '') +
+        (headers ? part('footer', 'even', number) : '') +
+        part('footer', 'default', number) +
+        (headed ? part('footer', 'first', number) : '') +
         (i ? '<w:type w:val="' + (x.recto ? 'oddPage' : 'nextPage') + '"/>' : '') +
         pageSetup +
         (x.start ? '<w:pgNumType w:start="1"/>' : x.front ? '<w:pgNumType w:fmt="lowerRoman"/>' : '') +
+        (headed ? '<w:titlePg/>' : '') +
         '</w:sectPr>';
       if (i === sections.length - 1) return x.paras.join('') + settings;
       const last = x.paras[x.paras.length - 1];
@@ -390,16 +404,46 @@ function joinSections(sections, pageSetup) {
     })
     .join('');
 }
-function docxPackage(preset) {
+// An ornament in a line of text. Word measures pictures in English Metric Units, 12,700 to the point.
+function wordPicture(art, rel, id) {
+  const points = exportOptions().bookSize || 11.5,
+    size = [art.wide, art.high].map(n => Math.round(n * points * 12700)),
+    extent = '="' + size[0] + '" cy="' + size[1] + '"/>';
+  return (
+    '<w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx' +
+    extent +
+    '<wp:docPr id="' +
+    id +
+    '" name="Ornament ' +
+    id +
+    '" descr="Ornament"/><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic><pic:nvPicPr><pic:cNvPr id="' +
+    id +
+    '" name="Ornament"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="' +
+    rel +
+    '"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx' +
+    extent +
+    '</a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r>'
+  );
+}
+// `art` is the ornaments, from exportOrnaments, which takes a moment to draw them. Without one, scenes are parted by text.
+function docxPackage(preset, art = {}) {
   const o = exportOptions(),
     ms = preset === 'ms',
     z = new JSZip(),
     W =
       'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"',
+    DRAWING =
+      ' xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"',
     R = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships',
     T = 'application/vnd.openxmlformats-officedocument.wordprocessingml.';
   const font = ms ? 'Times New Roman' : o.bookFont || 'Georgia',
-    C = '<w:jc w:val="center"/>';
+    C = '<w:jc w:val="center"/>',
+    // How chapter titles and the headings of the other pages are set in the book.
+    titled = ms ? C : '<w:jc w:val="' + titleAlign() + '"/>',
+    titleType = ms
+      ? ''
+      : (o.titleStyle === 'italic' ? '<w:i/>' : o.titleStyle === 'caps' ? '<w:smallCaps/>' : '') + '<w:sz w:val="' + titleSize() * 2 + '"/>',
+    headers = ms ? null : pageHeaders();
   const st = (id, name, p, r) =>
     '<w:style w:type="paragraph" w:styleId="' +
     id +
@@ -460,12 +504,14 @@ function docxPackage(preset) {
     st(
       'Heading1',
       'heading 1',
-      '<w:keepNext/><w:pageBreakBefore/><w:spacing w:before="2880" w:after="' +
+      '<w:keepNext/><w:pageBreakBefore/><w:spacing w:before="' +
+        (ms ? 2880 : titleDrop()) +
+        '" w:after="' +
         (ms ? 480 : 600) +
         '"/>' +
-        C +
+        titled +
         '<w:outlineLvl w:val="0"/>',
-      ms ? '' : '<w:sz w:val="32"/>'
+      titleType
     ) +
     st(
       'Heading2',
@@ -478,7 +524,11 @@ function docxPackage(preset) {
       : st('HalfTitle', 'Half Title', '<w:spacing w:before="2880"/>' + C, '<w:sz w:val="32"/>') +
         st('PageText', 'Page Text', '', '') +
         st('PageItalic', 'Page Text Italic', '', '<w:i/>') +
-        st('ContentsHeading', 'Contents Heading', '<w:spacing w:before="2880" w:after="600"/>' + C, '<w:sz w:val="32"/>') +
+        st('ContentsHeading', 'Contents Heading', '<w:spacing w:before="2880" w:after="600"/>' + titled, titleType) +
+        st('SceneBreak', 'Scene Break', '<w:spacing w:before="216" w:after="216"' + (art.scene ? ' w:line="240" w:lineRule="auto"' : '') + '/>' + C, '') +
+        (art.title ? st('TitleOrnament', 'Title Ornament', '<w:keepNext/><w:spacing w:after="600" w:line="240" w:lineRule="auto"/>' + titled, '') : '') +
+        st('Header', 'header', '<w:spacing w:line="240" w:lineRule="auto"/>' + C, '<w:caps/><w:spacing w:val="24"/><w:sz w:val="17"/>') +
+        st('Footer', 'footer', '<w:spacing w:line="240" w:lineRule="auto"/>' + C, '<w:sz w:val="19"/>') +
         st(
           'TOC1',
           'toc 1',
@@ -493,7 +543,9 @@ function docxPackage(preset) {
     ) +
     st('Synopsis', 'Synopsis', '', '<w:i/>') +
     (!ms && o.openingLine
-      ? '<w:style w:type="character" w:customStyle="1" w:styleId="OpeningLine"><w:name w:val="Opening Line"/><w:rPr><w:b/></w:rPr></w:style>'
+      ? '<w:style w:type="character" w:customStyle="1" w:styleId="OpeningLine"><w:name w:val="Opening Line"/><w:rPr>' +
+        (o.openingLine === 'caps' ? '<w:smallCaps/>' : '<w:b/>') +
+        '</w:rPr></w:style>'
       : '') +
     '</w:styles>';
   const run = t => '<w:r><w:t xml:space="preserve">' + escapeXml(t) + '</w:t></w:r>';
@@ -503,10 +555,10 @@ function docxPackage(preset) {
     '"/>' +
     (x.pb ? '<w:pageBreakBefore/>' : x.nopb ? '<w:pageBreakBefore w:val="0"/>' : '') +
     (x.frame ? '<w:framePr w:dropCap="drop" w:lines="2" w:wrap="around" w:vAnchor="text" w:hAnchor="text"/>' : '') +
-    (x.before != null || x.after || x.line
+    (x.before != null || x.after != null || x.line
       ? '<w:spacing' +
         (x.before != null ? ' w:before="' + x.before + '"' : '') +
-        (x.after ? ' w:after="' + x.after + '"' : '') +
+        (x.after != null ? ' w:after="' + x.after + '"' : '') +
         (x.line ? ' w:line="' + x.line + '" w:lineRule="exact"' : '') +
         '/>'
       : '') +
@@ -521,8 +573,7 @@ function docxPackage(preset) {
   const pg = ms
     ? '<w:pgSz w:w="12240" w:h="15840"/><w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440" w:header="720" w:footer="720" w:gutter="0"/>'
     : bookPageSetup();
-  const front = [],
-    body = [];
+  const front = [];
   // Headings are bookmarked in the order they come, which is how the contents page points to them.
   let marks = 0;
   const heading = (t, more) => P('Heading1', t, { plain: 1, mark: ms ? 0 : ++marks, ...more });
@@ -555,11 +606,26 @@ function docxPackage(preset) {
   exportNotes = [];
   const sections = ms ? [] : wordSections(pagesIn('print', 'front'), P, heading);
   let first = true,
-    firstHead = true;
+    firstHead = true,
+    body = [],
+    pictures = 0;
+  // In the book each chapter is a section: it can start on a right-hand page, and the page it opens on has no header.
+  // Chapter One is page 1, on a right-hand page.
+  const chapterStarts = titled => {
+    if (ms) return;
+    body = [];
+    sections.push({ recto: firstHead || chaptersStartRight(), number: 'page', start: firstHead, paras: body });
+    // Text without a title over it starts where the title would.
+    firstHead = false;
+    if (!titled && titleDrop()) body.push(P('PageText', '', { line: titleDrop() }));
+  };
   const story = blocks(false, exportNotes);
-  for (const [i, [s, t, pb, al, opens]] of story.entries()) {
+  for (const [i, [s, t, starts, al, opens]] of story.entries()) {
+    if (starts || !(ms || sections.some(x => x.start))) chapterStarts(s === 'Heading1');
+    const pb = ms && starts;
     if (s === 'Heading1') {
-      body.push(heading(t, { nopb: firstHead }));
+      body.push(heading(t, { nopb: !ms || firstHead, after: art.title && !ms ? 160 : null }));
+      if (art.title && !ms) body.push(P('TitleOrnament', '', { raw: wordPicture(art.title, 'rId10', ++pictures) }));
       firstHead = false;
       first = true;
       continue;
@@ -573,12 +639,13 @@ function docxPackage(preset) {
       first = true;
       continue;
     }
-    if (s === 'Center') {
-      const sep = t === o.sep;
+    if (s === 'Break') {
       body.push(
-        P('Center', sep && ms ? '#' : t, {
-          plain: 1
-        })
+        ms
+          ? P('Center', '#', { plain: 1 })
+          : art.scene
+            ? P('SceneBreak', '', { raw: wordPicture(art.scene, 'rId9', ++pictures) })
+            : P('SceneBreak', breakText(), breakText() ? { plain: 1 } : { before: 0, after: 0 })
       );
       first = true;
       continue;
@@ -591,7 +658,7 @@ function docxPackage(preset) {
       const { cap, rest } = splitDropCap(opens.line ? openingRuns(t, wordOpeningEnd(t, true)) : t),
         shape = wordDropCap(cap.t),
         next = story[i + 1],
-        short = shape.oneLine(rest.map(r => r.t).join(''), opens.line),
+        short = shape.oneLine(rest.map(r => r.t).join(''), opens.line && o.openingLine),
         // After an opening of one line, the next paragraph starts beside the letter and needs no indent.
         beside = !!next && next[0] === 'Body' && !next[2];
       body.push(
@@ -615,7 +682,7 @@ function docxPackage(preset) {
         P('First', '', {
           al,
           pb: pb && !firstHead,
-          after: short && !beside ? shape.leading : 0,
+          after: short && !beside ? shape.leading : null,
           raw: wordRuns(rest)
         })
       );
@@ -641,8 +708,6 @@ function docxPackage(preset) {
       })
     );
   if (!ms) {
-    // Chapter One is page 1, on a right-hand page.
-    if (body.length) sections.push({ recto: true, number: 'page', start: true, paras: body });
     sections.push(...wordSections(pagesIn('print', 'back'), P, heading, true));
     if (!sections.length) sections.push({ paras: [P('PageText', '')] });
   }
@@ -658,11 +723,16 @@ function docxPackage(preset) {
       '<w:fldSimple w:instr=" PAGE "><w:r><w:t>1</w:t></w:r></w:fldSimple></w:p></w:hdr>'
     : '<w:ftr ' +
       W +
-      '><w:p><w:pPr><w:spacing w:line="240" w:lineRule="auto"/><w:jc w:val="center"/></w:pPr><w:fldSimple w:instr=" PAGE "><w:r><w:t>1</w:t></w:r></w:fldSimple></w:p></w:ftr>';
-  const part = ms ? 'header1.xml' : 'footer1.xml';
+      '><w:p><w:pPr><w:pStyle w:val="Footer"/></w:pPr><w:fldSimple w:instr=" PAGE "><w:r><w:t>1</w:t></w:r></w:fldSimple></w:p></w:ftr>';
+  const part = ms ? 'header1.xml' : 'footer1.xml',
+    // The book's headers: left-hand pages, right-hand pages, and the empty one of a page a chapter opens on.
+    headerParts = headers ? [headers.left, headers.right, ''] : [],
+    media = ['scene', 'title'].filter(place => art[place] && !ms);
   z.file(
     '[Content_Types].xml',
-    '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="' +
+    '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/>' +
+      (media.length ? '<Default Extension="png" ContentType="image/png"/>' : '') +
+      '<Override PartName="/word/document.xml" ContentType="' +
       T +
       'document.main+xml"/><Override PartName="/word/styles.xml" ContentType="' +
       T +
@@ -675,6 +745,7 @@ function docxPackage(preset) {
       (ms ? 'header' : 'footer') +
       '+xml"/>' +
       (ms ? '' : '<Override PartName="/word/footer2.xml" ContentType="' + T + 'footer+xml"/>') +
+      headerParts.map((x, i) => '<Override PartName="/word/header' + (i + 1) + '.xml" ContentType="' + T + 'header+xml"/>').join('') +
       (exportNotes.length
         ? '<Override PartName="/word/footnotes.xml" ContentType="' + T + 'footnotes+xml"/>'
         : '') +
@@ -700,6 +771,8 @@ function docxPackage(preset) {
       part +
       '"/>' +
       (ms ? '' : '<Relationship Id="rId5" Type="' + R + '/footer" Target="footer2.xml"/>') +
+      headerParts.map((x, i) => '<Relationship Id="rId' + (i + 6) + '" Type="' + R + '/header" Target="header' + (i + 1) + '.xml"/>').join('') +
+      media.map(place => '<Relationship Id="' + (place === 'scene' ? 'rId9' : 'rId10') + '" Type="' + R + '/image" Target="media/' + place + '.png"/>').join('') +
       (exportNotes.length
         ? '<Relationship Id="rId4" Type="' + R + '/footnotes" Target="footnotes.xml"/>'
         : '') +
@@ -714,16 +787,22 @@ function docxPackage(preset) {
       W +
       '>' +
       (ms ? '' : '<w:mirrorMargins/>') +
+      (headers ? '<w:evenAndOddHeaders/>' : '') +
       (contents ? '<w:updateFields w:val="true"/>' : '') +
       '</w:settings>'
   );
   z.file('word/' + part, hf);
   // Pages without a number have a footer with nothing in it.
   if (!ms) z.file('word/footer2.xml', '<w:ftr ' + W + '><w:p/></w:ftr>');
+  headerParts.forEach((t, i) =>
+    z.file('word/header' + (i + 1) + '.xml', '<w:hdr ' + W + '><w:p><w:pPr><w:pStyle w:val="Header"/></w:pPr>' + (t ? run(t) : '') + '</w:p></w:hdr>')
+  );
+  media.forEach(place => z.file('word/media/' + place + '.png', art[place].png, { base64: true }));
   z.file(
     'word/document.xml',
     '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document ' +
       W +
+      (media.length ? DRAWING : '') +
       '><w:body>' +
       (ms
         ? front.join('') +
@@ -734,14 +813,18 @@ function docxPackage(preset) {
           '<w:sectPr><w:headerReference w:type="default" r:id="rId3"/>' +
           pg +
           '<w:pgNumType w:start="1"/></w:sectPr>'
-        : wordFootnoteReferences(joinSections(sections, pg))) +
+        : wordFootnoteReferences(joinSections(sections, pg, headers))) +
       '</w:body></w:document>'
   );
   return z;
 }
 async function epubPackage() {
   const o = exportOptions(),
-    z = new JSZip();
+    z = new JSZip(),
+    art = await exportOrnaments('ebook'),
+    media = Object.keys(art),
+    // Beside the text, a width in ems grows and shrinks with the size the reader chooses.
+    picture = (place, alt) => '<img src="' + place + '.png" alt="' + alt + '" style="width:' + inEms(art[place].wide) + '"/>';
   if (!o.uid)
     setExportOption(
       'uid',
@@ -857,7 +940,8 @@ async function epubPackage() {
       get() {
         return (
           '<section epub:type="chapter" class="chapter">' +
-          (d.h ? '<h2>' + X(d.h) + '</h2>' : '') +
+          (d.h ? '<h2' + (art.title ? ' class="over"' : '') + '>' + X(d.h) + '</h2>' : '') +
+          (d.h && art.title ? '<p class="under">' + picture('title', '') + '</p>' : '') +
           d.parts.join('') +
           '</section>'
         );
@@ -879,8 +963,8 @@ async function epubPackage() {
     if (s === 'Heading2') {
       curDoc.parts.push('<h3>' + X(t) + '</h3>');
       first = true;
-    } else if (s === 'Center') {
-      curDoc.parts.push('<p class="' + (t === o.sep ? 'sep' : 'center') + '">' + X(t) + '</p>');
+    } else if (s === 'Break') {
+      curDoc.parts.push('<p class="sep">' + (art.scene ? picture('scene', 'Scene break') : X(breakText()) || '\u00a0') + '</p>');
       first = true;
     } else if (s === 'Synopsis') curDoc.parts.push('<p class="syn">' + inline(t) + '</p>');
     else if (s === 'Sub') {
@@ -910,11 +994,23 @@ async function epubPackage() {
     }
   }
   addPages('back');
+  // Titles were one and a half times the size of the text before their size could be chosen.
+  const em = n => Math.round(n * 100) / 100 + 'em',
+    heading =
+      'font-size:' +
+      em((1.5 * titleSize()) / TITLE_SIZE) +
+      ';margin:' +
+      em((3 * titleDrop()) / 2880) +
+      ' 0 1.5em;text-align:' +
+      titleAlign() +
+      (o.titleStyle === 'italic' ? ';font-style:italic' : o.titleStyle === 'caps' ? ';font-variant:small-caps' : ''),
+    look = o.openingLine === 'caps' ? ['font-variant:small-caps', 'font-variant:normal'] : ['font-weight:bold', 'font-weight:normal'];
   const css = [
     'body{font-family:serif;line-height:1.5;margin:0 5%}p{margin:0;text-indent:1.4em}',
-    'p.first,p.sep,p.center,p.list,p.syn,p.line,p.note,.al-center p,.al-left p,.al-right p{text-indent:0}',
-    'p.sep,p.center{text-align:center;margin:1em 0}h1,h2{font-weight:normal;text-align:center}h1{font-size:2em;margin:0 0 .4em}h2{margin:3em 0 1.5em}h3{text-align:center;font-variant:small-caps;font-weight:normal;margin:1.5em 0 1em}',
-    '.cap{float:left;font-size:3.2em;line-height:.8;margin:.08em .06em -.1em 0}p.sep,p.center,h3{clear:left}.opens::first-line,.opens .cap{font-weight:bold}.opens .text{font-weight:normal}',
+    'p.first,p.sep,p.under,p.list,p.syn,p.line,p.note,.al-center p,.al-left p,.al-right p{text-indent:0}',
+    'p.sep{text-align:center;margin:1em 0}h1,h2{font-weight:normal;text-align:center}h1{font-size:2em;margin:0 0 .4em}h2{' + heading + '}h3{text-align:center;font-variant:small-caps;font-weight:normal;margin:1.5em 0 1em}',
+    '.cap{float:left;font-size:3.2em;line-height:.8;margin:.08em .06em -.1em 0}p.sep,h3{clear:left}.opens::first-line,.opens .cap{' + look[0] + '}.opens .text{' + look[1] + '}',
+    ...(media.length ? ['p img{max-width:100%;height:auto}h2.over{margin-bottom:.5em}p.under{text-align:' + titleAlign() + ';margin:0 0 2em}'] : []),
     '.syn{font-style:italic}.list{margin-left:1.5em}p.note{margin-bottom:.6em}sup{line-height:0}',
     // Pages before and after the story.
     '.page.at-third{margin-top:30%}.page.at-middle{margin-top:40%}.page.at-foot{margin-top:50%}.headed.at-top h2{margin-top:0}.headed.at-middle h2{margin-top:6em}.headed.at-foot h2{margin-top:9em}',
@@ -924,6 +1020,7 @@ async function epubPackage() {
     'nav ol{list-style:none;padding:0;margin:0}nav li{margin:0 0 .5em}'
   ].join('');
   z.file('OEBPS/style.css', css);
+  media.forEach(place => z.file('OEBPS/' + place + '.png', art[place].png, { base64: true }));
   // Footnotes become endnotes on a Notes page at the end of the ebook.
   if (exportNotes.length)
     docs.push({
@@ -970,6 +1067,7 @@ async function epubPackage() {
       '<dc:language>en</dc:language><meta property="dcterms:modified">' +
       mod +
       '</meta></metadata><manifest><item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/><item id="css" href="style.css" media-type="text/css"/>' +
+      media.map(place => '<item id="' + place + '-ornament" href="' + place + '.png" media-type="image/png"/>').join('') +
       docs
         .filter(d => d !== contents)
         .map(d => '<item id="' + d.id + '" href="' + d.id + '.xhtml" media-type="application/xhtml+xml"/>')
@@ -1114,9 +1212,7 @@ function buildView(main) {
     tick('Scene titles', o.scenes, v => setExportOption('scenes', v)),
     tick('Scene summaries', o.synopsis, v => setExportOption('synopsis', v)),
     tick('Scene purposes', o.purpose, v => setExportOption('purpose', v)),
-    ms
-      ? tick('End with THE END', o.theEnd !== false, v => setExportOption('theEnd', v))
-      : text('sep', 'Scene separator'),
+    ...(ms ? [tick('End with THE END', o.theEnd !== false, v => setExportOption('theEnd', v))] : []),
     h(
       'h3',
       {
@@ -1155,7 +1251,7 @@ function buildView(main) {
                 makeButton('Download EPUB ebook', () => downloadPackage('.epub', epubPackage)),
                 makeButton(
                   'Download print interior (.docx)',
-                  () => downloadPackage('.docx', () => docxPackage('book')),
+                  () => downloadPackage('.docx', async () => docxPackage('book', await exportOrnaments('print'))),
                   'on'
                 )
               ]

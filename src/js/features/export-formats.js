@@ -1,5 +1,5 @@
-// Export formatting choices: chapter heading style for every export, and the book interior's font,
-// size, line spacing and page size. Settings can be saved as named presets and reapplied.
+// Export formatting choices: chapter heading style for every export, and the look of the book: its font, page size,
+// chapter titles, openings and scene breaks. Settings can be saved as named presets and reapplied.
 'use strict';
 
 const HEADING_STYLES = [
@@ -21,6 +21,14 @@ const FONT_HEIGHTS = {
   'Times New Roman': [1.15, 0.662],
   Cambria: [1.172, 0.667]
 };
+// What stands in for a book font on a computer that doesn't have it. EB Garamond comes with Skaldry.
+const SIMILAR_FONTS = {
+  Garamond: ['EB Garamond'],
+  'Palatino Linotype': ['Palatino', 'Book Antiqua'],
+  'Book Antiqua': ['Palatino Linotype', 'Palatino'],
+  'Times New Roman': ['Times'],
+  Cambria: ['Caladea']
+};
 // Each choice with its name, and a shorter one for the menu in Page view.
 const DROP_CAPS = [
   ['', 'None', 'None'],
@@ -29,7 +37,39 @@ const DROP_CAPS = [
 ];
 const OPENING_LINES = [
   ['', 'Regular'],
-  ['bold', 'Bold']
+  ['bold', 'Bold'],
+  ['caps', 'Small caps']
+];
+// The size a chapter title has unless another is chosen, in points.
+const TITLE_SIZE = 16;
+const TITLE_SIZES = ['12', '14', '16', '18', '20', '24', '28', '32'].map(s => [s, s + ' pt']);
+const TITLE_ALIGNMENTS = [
+  ['left', 'Left'],
+  ['', 'Centered'],
+  ['right', 'Right']
+];
+const TITLE_STYLES = [
+  ['', 'Regular'],
+  ['italic', 'Italic'],
+  ['caps', 'Small caps']
+];
+const TITLE_POSITIONS = [
+  ['top', 'Top of the page'],
+  ['quarter', 'A quarter of the way down'],
+  ['', 'A third of the way down'],
+  ['half', 'Halfway down']
+];
+const PAGE_HEADERS = [
+  ['', 'Author and title'],
+  ['none', 'None']
+];
+const CHAPTER_STARTS = [
+  ['', 'The next page'],
+  ['right', 'A right-hand page']
+];
+const BREAK_CHOICES = [
+  ['', 'Text'],
+  ['blank', 'Blank line']
 ];
 // Page sizes in inches, with margins that suit each trim size.
 const PAGE_SIZES = {
@@ -117,6 +157,83 @@ function bookPageSetup() {
   );
 }
 
+// --- chapters, headers and scene breaks ---
+const titleSize = () => exportOptions().titleSize || TITLE_SIZE;
+const titleAlign = () => exportOptions().titleAlign || 'center';
+// How far chapter titles are below the top margin, in Word's twentieths of a point. A third is two inches on every
+// page size, as it always was.
+function titleDrop() {
+  const at = exportOptions().titlePosition || '';
+  if (at === 'top') return 0;
+  if (at === 'quarter' || at === 'half') return Math.round((bookTrim().h * (at === 'half' ? 0.5 : 0.25) - 0.75) * 1440);
+  return 2880;
+}
+// Whether every chapter starts on a right-hand page. It used to be a choice for Page view alone, kept on the computer.
+const chaptersStartRight = () => {
+  const { recto } = exportOptions();
+  return typeof recto === 'boolean' ? recto : !!prefs.recto;
+};
+// The lines at the top of the book's pages: the author on the left-hand ones and the title on the right-hand ones, or
+// the same on both while one of them is missing.
+function pageHeaders() {
+  const o = exportOptions(),
+    author = (o.author || '').trim(),
+    title = (o.title || '').trim();
+  return o.headers === 'none' || !(author || title) ? null : { left: author || title, right: title || author };
+}
+// The text between scenes. An empty box is an empty line.
+const breakText = () => {
+  const { sceneBreak, sep } = exportOptions();
+  return sceneBreak === 'blank' ? '' : sceneBreak || sep === undefined ? '* * *' : sep.trim();
+};
+
+// --- the book's look on screen ---
+const bookFontStack = (name = exportOptions().bookFont || 'Georgia') =>
+  [name, ...(SIMILAR_FONTS[name] || []), 'Georgia'].map(f => '"' + f + '"').join(', ') + ', serif';
+// Text comes out as wide as in both fallback fonts only when the font itself is there.
+function hasFont(name) {
+  const pen = document.createElement('canvas').getContext('2d');
+  if (!pen) return true;
+  const wide = font => ((pen.font = '40px ' + font), pen.measureText('Handgloves 1928, quietly').width);
+  return ['monospace', 'sans-serif'].some(f => wide('"' + name + '", ' + f) !== wide(f));
+}
+// Sets a sheet in the export's font, size, line spacing and page size, for the .bk rules in app.css. Word counts line
+// spacing from the font's own line height.
+function dressAsBook(sheet) {
+  const o = exportOptions(),
+    [natural, usual] = FONT_HEIGHTS[o.bookFont || 'Georgia'] || FONT_HEIGHTS.Georgia,
+    line = natural * (o.bookSpacing || 1.35),
+    pen = document.createElement('canvas').getContext('2d');
+  // The height of a capital, and how far the font reaches above and below the line, as parts of the type size.
+  let capital = usual,
+    reach = 0.7;
+  if (pen) {
+    pen.font = '100px ' + bookFontStack();
+    const seen = pen.measureText('H');
+    capital = seen.actualBoundingBoxAscent / 100 || usual;
+    if (seen.fontBoundingBoxAscent) reach = (seen.fontBoundingBoxAscent - seen.fontBoundingBoxDescent) / 100;
+  }
+  // A drop cap reaches from the top of the capitals on the first line down to the second line.
+  const cap = (line + capital) / capital;
+  for (const [name, value] of Object.entries({
+    'trim-w': bookTrim().w + 'in',
+    'trim-h': bookTrim().h + 'in',
+    'book-font': bookFontStack(),
+    'book-size': (o.bookSize || 11.5) + 'pt',
+    'book-natural': natural,
+    'book-line': line,
+    'cap-size': cap + 'em',
+    'cap-line': (3 * line + reach * (1 - cap)) / cap,
+    'cap-height': (2 * line) / cap + 'em',
+    'title-size': titleSize() + 'pt',
+    'title-align': titleAlign(),
+    'title-style': o.titleStyle === 'italic' ? 'italic' : 'normal',
+    'title-caps': o.titleStyle === 'caps' ? 'small-caps' : 'normal',
+    'title-drop': titleDrop() / 1440 + 'in'
+  }))
+    sheet.style.setProperty('--' + name, value);
+}
+
 // --- drop caps ---
 // The large letter that opens a paragraph and the text after it, as runs of formatted text. The letter is the one
 // the editor makes large, with any quotation mark in front of it.
@@ -155,7 +272,7 @@ function wordDropCap(letters) {
     points,
     lower: Math.round(leading / 50),
     // Whether text that follows is short enough to fit on one line beside the letter.
-    oneLine: (text, bold) => plainText(text).length * size * (bold ? 0.5 : 0.45) + letters.length * points * 0.7 < bookTextSize().w / 20
+    oneLine: (text, look) => plainText(text).length * size * (look === 'caps' ? 0.6 : look ? 0.5 : 0.45) + letters.length * points * 0.7 < bookTextSize().w / 20
   };
 }
 
@@ -166,8 +283,18 @@ const PRESET_KEYS = [
   'bookSize',
   'bookSpacing',
   'pageSize',
+  'headers',
+  'recto',
+  'titleSize',
+  'titleAlign',
+  'titleStyle',
+  'titlePosition',
+  'titleOrnament',
+  'titleOrnamentSize',
   'dropCaps',
   'openingLine',
+  'sceneBreak',
+  'sceneBreakSize',
   'sep',
   'chapters',
   'scenes',
@@ -189,48 +316,136 @@ function applyExportPreset(name) {
   render();
 }
 
+// How the book looks, on the Export screen and beside the pages in Page view. `changed` is called after each choice.
+function bookLookControls(changed) {
+  const box = h('div', { className: 'book-look' }),
+    draw = () => {
+      const o = exportOptions(),
+        // Some choices bring up another one, so the controls are drawn again, with the keyboard where it was.
+        set = (key, value) => {
+          setExportOption(key, value);
+          redraw(key);
+          changed();
+        },
+        choose = (label, key, options, value = o[key] || '', read = v => v) => {
+          const field = selectField(label, String(value), options, v => set(key, read(v)));
+          field.dataset.look = key;
+          return field;
+        },
+        ornament = (label, key, none) => {
+          const field = ornamentField(label, key, none, () => {
+            redraw(key);
+            changed();
+          });
+          field.dataset.look = key;
+          return field;
+        },
+        size = (place, key) =>
+          ornamentFor(place)
+            ? choose(
+                'Ornament size',
+                key,
+                ORNAMENT_SIZES.map(([k, name]) => [k, name])
+              )
+            : null,
+        warning = place => {
+          const text = ornamentWarning(place);
+          return text ? h('p', { className: 'muted look-note' }, text) : null;
+        },
+        group = (title, ...fields) => h('div', { role: 'group', 'aria-label': title }, h('h4', {}, title), h('div', { className: 'format-grid' }, fields));
+      box.replaceChildren(
+        group(
+          'Pages',
+          choose(
+            'Font',
+            'bookFont',
+            BOOK_FONTS.map(f => [f, f]),
+            o.bookFont || 'Georgia'
+          ),
+          choose(
+            'Size',
+            'bookSize',
+            ['10', '10.5', '11', '11.5', '12', '12.5', '13'].map(s => [s, s + ' pt']),
+            o.bookSize || 11.5,
+            Number
+          ),
+          choose(
+            'Line spacing',
+            'bookSpacing',
+            ['1.15', '1.25', '1.35', '1.5'].map(s => [s, s]),
+            o.bookSpacing || 1.35,
+            Number
+          ),
+          choose(
+            'Page size',
+            'pageSize',
+            Object.entries(PAGE_SIZES).map(([k, s]) => [k, s.name]),
+            o.pageSize || '6x9'
+          ),
+          choose('Page headers', 'headers', PAGE_HEADERS)
+        ),
+        group(
+          'Chapter titles',
+          choose('Wording', 'headingStyle', HEADING_STYLES, o.headingStyle || 'title'),
+          choose('Size', 'titleSize', TITLE_SIZES, titleSize(), Number),
+          choose('Style', 'titleStyle', TITLE_STYLES),
+          choose('Alignment', 'titleAlign', TITLE_ALIGNMENTS),
+          choose('Position', 'titlePosition', TITLE_POSITIONS),
+          choose('Chapters start on', 'recto', CHAPTER_STARTS, chaptersStartRight() ? 'right' : '', v => v === 'right'),
+          ornament('Ornament under the title', 'titleOrnament', [['', 'None']]),
+          size('title', 'titleOrnamentSize'),
+          warning('title')
+        ),
+        group(
+          'Openings',
+          choose('Drop caps', 'dropCaps', DROP_CAPS),
+          choose('Opening line of a chapter', 'openingLine', OPENING_LINES)
+        ),
+        group(
+          'Between scenes',
+          ornament('Scene break', 'sceneBreak', BREAK_CHOICES),
+          o.sceneBreak
+            ? size('scene', 'sceneBreakSize')
+            : h(
+                'label',
+                {},
+                'Text',
+                h('input', {
+                  value: o.sep === undefined ? '* * *' : o.sep,
+                  oninput: e => {
+                    setExportOption('sep', e.target.value);
+                    changed();
+                  }
+                })
+              ),
+          warning('scene')
+        )
+      );
+    },
+    redraw = key => {
+      const inside = box.contains(document.activeElement),
+        at = box.parentElement && box.parentElement.scrollTop;
+      draw();
+      if (box.parentElement) box.parentElement.scrollTop = at;
+      const field = box.querySelector('[data-look="' + key + '"] :is(select, button)');
+      if (inside && field) field.focus({ preventScroll: true });
+    };
+  draw();
+  return box;
+}
+
 // The Export screen's formatting section.
 function exportFormatControls(isManuscript) {
   const o = exportOptions(),
     presets = Object.keys(exportPresets());
   return [
     h('h3', { className: 'sec' }, 'Formatting'),
-    selectField('Chapter headings', o.headingStyle || 'title', HEADING_STYLES, v => {
-      setExportOption('headingStyle', v);
-      render();
-    }),
     isManuscript
-      ? null
-      : h(
-          'div',
-          { className: 'format-grid' },
-          selectField(
-            'Font',
-            o.bookFont || 'Georgia',
-            BOOK_FONTS.map(f => [f, f]),
-            v => setExportOption('bookFont', v)
-          ),
-          selectField(
-            'Size',
-            String(o.bookSize || 11.5),
-            ['10', '10.5', '11', '11.5', '12', '12.5', '13'].map(s => [s, s + ' pt']),
-            v => setExportOption('bookSize', +v)
-          ),
-          selectField(
-            'Line spacing',
-            String(o.bookSpacing || 1.35),
-            ['1.15', '1.25', '1.35', '1.5'].map(s => [s, s]),
-            v => setExportOption('bookSpacing', +v)
-          ),
-          selectField(
-            'Page size',
-            o.pageSize || '6x9',
-            Object.entries(PAGE_SIZES).map(([k, s]) => [k, s.name]),
-            v => setExportOption('pageSize', v)
-          ),
-          selectField('Drop caps', o.dropCaps || '', DROP_CAPS, v => setExportOption('dropCaps', v)),
-          selectField('Opening line of a chapter', o.openingLine || '', OPENING_LINES, v => setExportOption('openingLine', v))
-        ),
+      ? selectField('Chapter headings', o.headingStyle || 'title', HEADING_STYLES, v => {
+          setExportOption('headingStyle', v);
+          render();
+        })
+      : bookLookControls(() => {}),
     h(
       'div',
       { className: 'preset-row' },

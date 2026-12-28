@@ -456,7 +456,7 @@ const isEmptyPage = page =>
 // One block of a page as { cls, t, al, top }. Page view flows them like the story's.
 function pageBlocks(page) {
   const sink = page.at === 'third',
-    out = page.heading ? [{ cls: 'h1' + (sink ? '' : ' at-top'), t: plainToStored(page.heading) }] : [];
+    out = page.heading ? [{ cls: 'h1' + (sink ? ' at-third' : ' at-top'), t: plainToStored(page.heading) }] : [];
   let prose = false;
   for (const l of page.lines) {
     const flows = page.align === 'justify' && !l.role && l.st === 'Body';

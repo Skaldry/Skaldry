@@ -3,7 +3,7 @@
 //                  shared-store.js, builds on it so that several windows can work on one project.
 //   BrowserStore - development in a plain browser: everything in localStorage.
 // Interface: init() load() put(item) del(id) addVersion(id,v) listVersions(id)
-//            putAsset(file) assetUrl(id) saveFile(name,data) openWindow(hash) leave()
+//            putAsset(file) assetUrl(id) readAsset(id) saveFile(name,data) openWindow(hash) leave()
 //            reveal() title() where() pickProject(items) createProject(name, items)
 //            items: settings records a new project starts with, such as templates
 'use strict';
@@ -433,6 +433,9 @@ class FolderStore {
   assetUrl(id) {
     return this.assets[id] ? tauri.core.convertFileSrc(this.j('assets', this.assets[id])) : '';
   }
+  readAsset(id) {
+    return tauri.fs.readFile(this.assetPath(id));
+  }
   // The file's location on disk, for revealing it in the file manager.
   assetPath(id) {
     return this.assets[id] ? this.j('assets', this.assets[id]) : '';
@@ -571,6 +574,9 @@ class BrowserStore {
   }
   assetUrl(id) {
     return this.blobs[id] || '';
+  }
+  async readAsset(id) {
+    return (await fetch(this.blobs[id])).arrayBuffer();
   }
   async saveFile(name, data) {
     const a = document.createElement('a');

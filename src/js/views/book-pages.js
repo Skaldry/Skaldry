@@ -247,8 +247,7 @@ function bookDetailsForm() {
 // The page at the size it prints, made smaller where there is less room. `draw` puts it up again after its layout
 // has changed. The author's text is written on the page itself.
 function pageSheet(id, changed) {
-  const o = exportOptions(),
-    trim = bookTrim(),
+  const trim = bookTrim(),
     box = h('div', { className: 'bp-sheet bk' }),
     draw = () => {
       const p = pageInPlace(id),
@@ -299,11 +298,7 @@ function pageSheet(id, changed) {
     },
     sheet = h('div', { className: 'pg' }),
     tools = h('div', { className: 'bp-tools' });
-  box.style.setProperty('--trim-w', trim.w + 'in');
-  box.style.setProperty('--trim-h', trim.h + 'in');
-  box.style.setProperty('--book-font', "'" + (o.bookFont || 'Georgia') + "', Georgia, 'EB Garamond', serif");
-  box.style.setProperty('--book-size', (o.bookSize || 11.5) + 'pt');
-  box.style.setProperty('--book-leading', o.bookSpacing || 1.35);
+  dressAsBook(box);
   draw();
   box.append(tools, sheet);
   const fit = () => {
