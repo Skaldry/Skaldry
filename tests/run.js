@@ -1732,6 +1732,20 @@ test('export formats: heading styles, page size and presets', async () => {
   t.ev("saveExportPreset('Paperback');setExportOption('pageSize','6x9');applyExportPreset('Paperback')"); assert.equal(t.ev('exportOptions().pageSize'), '5x8');
 });
 
+test('the Characters screen has a button for the name generator, once, with characters or without', async () => {
+  const t = boot({ files: project(), project: '/home/u/Book' });
+  await t.ready();
+  t.ev("recordsOf('char').forEach(c=>trashRecord(c.id));view='Characters';render()");
+  const buttons = () => t.q('main button').filter(b => (b.getAttribute('aria-label') || b.textContent) === 'Name generator');
+  assert.equal(buttons().length, 1, 'above the empty list');
+  t.ev("uiState.Characters=createRecord('char',{name:'Nora'});render()");
+  assert.equal(buttons().length, 1, 'still one with a character');
+  assert.ok(buttons()[0].previousElementSibling.matches('.new-entry-button'), 'right after New character');
+  buttons()[0].click();
+  assert.equal(t.q('.dialog label')[0].firstChild.textContent, 'Origin', 'it opens the name generator');
+  t.ev("closeDialog();view='Plots';render()");
+  assert.equal(buttons().length, 0, 'only Characters have it');
+});
 test('name generator and writing statistics', async () => {
   const files = project(), t = boot({ files, project: '/home/u/Book' }); await t.ready();
   for (const style of ['anglo', 'celtic', 'germanic', 'norse', 'slavic', 'mediterranean', 'middleEastern', 'hebrew', 'eastAsian', 'invented']) {
