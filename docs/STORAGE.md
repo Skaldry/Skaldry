@@ -37,7 +37,7 @@ Each header line is `key: value`, where the value is written as JSON. JSON value
 | `aliases`, `photo` | A character's other names and the id of their photo in `assets/` |
 | `trashed` | Present when the item is in the Trash, holding the time it was deleted |
 | `fmt2`, `fmt3` | Mark text written in the current formatting style |
-| `status` | A scene's status: `draft`, `revised` (shown as In revision) or `final` |
+| `status` | A scene's status, as an id from the project's list (see Books, acts and project settings) |
 | `target` | A word target for a scene or chapter |
 | `comments` | Comments on a scene or a research document: quote (`q`), text, date, and whether resolved. `before` and `after` hold up to 40 letters on either side of the quote, without spaces, and `at` the number of letters ahead of it, so a comment stays on its own words when they come up more than once. Comments without them, made in older versions, are on the first place the quote appears. Never exported |
 | `revisit` | Scenes and chapters: flags to come back to (see Revisit flags below). Never exported |
@@ -100,6 +100,10 @@ Edit files in another program only while Skaldry is closed, or Skaldry may overw
 Books and acts are records of their own, saved in `books/` and `acts/`. Project settings (whether acts and series are on, the book on screen, and custom field definitions) are saved in `skaldry.json`. Chapters record their book and act in their header, so switching acts or series off and on again never loses an assignment.
 
 The Accomplishments checklist is there too, as `accomplishments`: a list of `{id, name}` in the order shown. Without it, scenes show the four items Skaldry starts with, whose ids are `plot`, `world`, `relationships` and `characters`. Renaming an item changes only this list. Removing one leaves its id on the scenes that had it ticked, where it is ignored.
+
+Scene statuses are there as `statuses`, a list of the same kind, in the order a scene moves through them. New scenes get the first one. Without it, the list is the one Skaldry starts with: `incomplete` (Not started), `draft` (In draft), `drafted` (Draft completed), `revised` (In revision) and `final`. Older versions had only `draft`, `revised` and `final`, and scenes saved with those keep them. A scene whose id is not on the list has no status on screen. Chapters and manuscripts have no status of their own; setting one sets their scenes.
+
+The manuscript's version number is `version` in the project settings, or on each book's record in a series. It is text, so `2.1` works, and it is absent until one is typed.
 
 What you choose to ignore in Polish is there as `polishIgnored`, a list that is absent until something is ignored. An item with `all` (a word, a phrase, or `verb` and a verb) is ignored everywhere, and one with `sid` and `key` is a single place in that scene. `kind` is the tab it belongs to and `name` is how the list shows it. The scenes themselves are never marked or changed. Speed and voice for Read aloud are settings of the computer, like the theme.
 

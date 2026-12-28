@@ -19,12 +19,12 @@ function outlineColumnList() {
       sort: s => (inChapter(s) ? bookChapters().indexOf(records[s.parent]) : Infinity)
     },
     { key: 'scene', name: 'Scene', text: s => s.name },
-    // Status by mark and word; sorts Draft, In revision, Final.
+    // Status by mark and word; sorts in the order of the project's list.
     {
       key: 'status',
       name: 'Status',
-      text: s => statusName(s) || '',
-      sort: s => STATUS.findIndex(x => x[0] === (s.status || ''))
+      text: s => statusName(s),
+      sort: statusPlace
     },
     { key: 'summary', name: 'Summary', text: s => s.synopsis || '' },
     { key: 'pov', name: 'Point of view', text: s => names([s.pov]) },
@@ -273,8 +273,9 @@ const OUTLINE_GROUPS = [
   [
     'status',
     'Status',
-    s => s.status || '',
-    s => (STATUS.find(x => x[0] === (s.status || '')) || ['', 'No status'])[1]
+    s => (statusPlace(s) < 0 ? '' : s.status),
+    s => statusName(s) || 'No status',
+    s => statusPlace(s)
   ],
   ['place', 'Location', s => s.loc || '', s => (records[s.loc] ? records[s.loc].name : 'No location')],
   [
@@ -287,10 +288,10 @@ const OUTLINE_GROUPS = [
 ];
 const outlineGroup = () => OUTLINE_GROUPS.find(g => g[0] === (uiState.og || 'chapter'));
 
-// Rows with a heading wherever the group changes. Groups keep the order they first appear in,
-// and rows inside a group keep the table's sort.
+// Rows with a heading wherever the group changes. Groups keep the order they first appear in, except
+// statuses, which follow the project's list. Rows inside a group keep the table's sort.
 function groupRows(rows) {
-  const [key, , valueOf, labelOf] = outlineGroup();
+  const [key, , valueOf, labelOf, placeOf] = outlineGroup();
   if (key === 'none') return rows;
   const order = [],
     byGroup = {};
@@ -302,6 +303,7 @@ function groupRows(rows) {
     }
     byGroup[v].push(row);
   }
+  if (placeOf) order.sort((a, b) => placeOf(byGroup[a][0].s) - placeOf(byGroup[b][0].s));
   return order.flatMap(v => [{ heading: labelOf(byGroup[v][0].s) || 'None' }, ...byGroup[v]]);
 }
 
@@ -746,6 +748,7 @@ function outlineView(main) {
     d.append(
       sum(sel),
       chapterPovPick(sel),
+      chapterStatusPick(sel),
       chapterPlacement(sel),
       customFieldsSection(sel),
       targetField(sel),
@@ -762,7 +765,7 @@ function outlineView(main) {
       h('div', { className: 'field-group' }, 'Accomplishments', accomplishmentsField(sel)),
       chapterPick(sel),
       scenePovPick(sel),
-      sceneStatusPick(sel),
+      ...sceneStatusPick(sel),
       targetField(sel),
       customFieldsSection(sel),
       selectField('Location', sel.loc, placeOpts(), v => {

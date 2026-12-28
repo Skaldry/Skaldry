@@ -281,12 +281,12 @@ test('the Outline table opens with six columns, and Columns shows or hides the r
 });
 test('Outline tree scenes leave out initials and keep a place for the status mark (#29)', async () => {
   const t = boot({ files: project(), project: '/home/u/Book' }); await t.ready();
-  t.ev(OUTLINE_SAMPLE + ";uiState.om='tree';render()");
+  t.ev(OUTLINE_SAMPLE + ";recordsOf('scene').find(s=>s.name==='Boat').status='';uiState.om='tree';render()");
   const rows = t.q('.outline-row.sc');
   assert.equal(rows.length, 3);
   assert.ok(rows.every(r => r.querySelectorAll('.outline-mark').length === 1));
   assert.deepEqual(rows.map(r => r.querySelectorAll('.status-dot').length), [1, 1, 0]);
-  assert.deepEqual(rows.map(r => r.textContent.replace(/^[\u25b8\u25be]/, '')), ['\u25cfHarbor', '\u25cbStairs', 'Boat'], 'no initials');
+  assert.deepEqual(rows.map(r => r.textContent.replace(/^[\u25b8\u25be]/, '')), ['Harbor', 'Stairs', 'Boat'], 'no initials');
   assert.ok(rows.every(r => r.querySelector('.plot-dots')), 'plot dots stay');
 });
 test('the type filter narrows search results', async () => {
@@ -314,7 +314,7 @@ test('status, word targets, comments and find', async () => {
   await t.ready();
   t.ev("const c=createRecord('chapter',{name:'One'});window.A=createRecord('scene',{parent:c,name:'Harbor',cast:[]});records[A].text='Nora walked the docks. The docks were quiet.';window.B=createRecord('scene',{parent:c,name:'Market',cast:[]});openRecord(A)");
   t.choose(t.q('aside select').find(s => [...s.options].some(o => o.value === 'final')), 'final');
-  assert.ok(t.q('nav [data-id="' + t.w.A + "\"] .status-dot.st-final").length);
+  assert.ok(t.q('nav [data-id="' + t.w.A + "\"] .status-dot[title='Status: Final']").length);
   t.ev('wordTargetDialog(records[A])');
   const tin = t.q('.dialog input[type=number]')[0];
   tin.value = '16';
@@ -1076,7 +1076,7 @@ test('every window has a button that closes it (#55)', async () => {
   const t = boot({ files: project(), project: '/home/u/Book' }); await t.ready();
   t.ev("window.C=createRecord('chapter',{name:'One'});window.S=createRecord('scene',{parent:C,name:'A',cast:[],text:'Rain.[^a]',footnotes:{a:'Old.'}});openRecord(S)");
   const windows = ['openSettings()', 'openGoal()', 'showKeys()', 'showAbout()', 'newProject()', 'switchProject()', "pickEntry('Link to an entry',()=>{})", "editFootnote(records[S],'a')",
-    'confirmDelete(records[S])', 'confirmDelete(records[C])', 'openNameGenerator()', 'openRecordHistory(S)', 'openAddToChapter(S)', 'openTimelinesDialog()', 'openAccomplishmentsDialog()'];
+    'confirmDelete(records[S])', 'confirmDelete(records[C])', 'openNameGenerator()', 'openRecordHistory(S)', 'openAddToChapter(S)', 'openTimelinesDialog()', 'openListEditor(ACCOMPLISHMENT_LIST)', 'openListEditor(STATUS_LIST)', 'openManuscriptDetails()'];
   for (const open of windows) {
     t.ev(open); await t.wait(5);
     const close = t.q('.dialog .dact button').filter(b => /^(Done|Cancel|Close)$/.test(b.textContent));
@@ -5411,7 +5411,7 @@ test('A scene has a checklist of what it accomplishes, and the list can be chang
   t.ev("window.C=createRecord('chapter',{name:'Arrival'});window.A=createRecord('scene',{parent:C,name:'Harbor',cast:[],text:'Fog.'});window.B=createRecord('scene',{parent:C,name:'The stairs',cast:[],text:'Steps.'});openRecord(A)");
   const section = name => t.q('main aside .panel-section').find(s => s.querySelector('summary').textContent === name), names = () => t.q('.checklist label').map(l => l.textContent);
   const tick = name => t.q('.checklist label').find(l => l.textContent === name).querySelector('input').click(), on = id => JSON.parse(t.ev('JSON.stringify(records[' + id + '].accomplishes||null)'));
-  const press = (label, where = '.dialog button') => t.q(where).find(b => b.textContent === label || b.getAttribute('aria-label') === label).click(), rows = () => t.q('.accomplishment-list input');
+  const press = (label, where = '.dialog button') => t.q(where).find(b => b.textContent === label || b.getAttribute('aria-label') === label).click(), rows = () => t.q('.list-editor input');
   // The four to start with, none ticked, in a section after Purpose. Looking writes nothing.
   assert.equal(section('Purpose').nextElementSibling, section('Accomplishments')); assert.deepEqual(names(), ['Advances the plot', 'Explores the world', 'Develops relationships', 'Builds the characters']);
   assert.equal(t.q('.checklist input:checked').length, 0); assert.equal(on('A'), null); assert.equal(t.ev('projectSettings().accomplishments'), undefined);
@@ -5444,6 +5444,58 @@ test('A scene has a checklist of what it accomplishes, and the list can be chang
   // Reopened, the project keeps its list and its ticks.
   t.ev("setAccomplishments([{id:'plot',name:'Moves the plot'}])"); await t.wait(1500); const again = boot({ files, project: '/home/u/Book' }); await again.ready();
   assert.equal(again.ev("accomplished(recordsOf('scene').find(s=>s.name==='Harbor')).join()"), 'Moves the plot'); assert.deepEqual([...t.errors, ...again.errors], []);
+});
+test('Scenes take their status from a list the author names and orders, and start with the first (#36)', async () => {
+  const files = project(), t = boot({ files, project: '/home/u/Book' }); await t.ready();
+  t.ev("window.C=createRecord('chapter',{name:'Arrival'});window.A=createRecord('scene',{parent:C,name:'Harbor',cast:[],text:'Fog.'});window.B=createRecord('scene',{parent:C,name:'The stairs',cast:[],text:'Steps.',status:'revised'});window.O=createRecord('scene',{parent:C,name:'The ring',cast:[],text:'Gold.',status:''});openRecord(A)");
+  const press = (label, where = '.dialog button') => t.q(where).find(b => b.textContent === label || b.getAttribute('aria-label') === label).click(), rows = () => t.q('.list-editor input').map(x => x.value);
+  const pick = () => t.q('main aside label').find(l => l.firstChild.textContent === 'Status').querySelector('select'), options = () => [...pick().options].map(o => o.textContent), status = id => t.ev('records[' + id + '].status'), dot = id => { const d = t.q('nav [data-id="' + t.ev(id) + '"] .status-dot')[0]; return d ? d.title : ''; };
+  // A new scene is Not started, an older one keeps what it had, and one without a status stays without.
+  assert.deepEqual(options(), ['No status', 'Not started', 'In draft', 'Draft completed', 'In revision', 'Final']); assert.equal(pick().selectedOptions[0].textContent, 'Not started');
+  assert.deepEqual([dot('A'), dot('B'), dot('O')], ['Status: Not started', 'Status: In revision', '']); assert.equal(t.ev('projectSettings().statuses'), undefined, 'looking writes nothing');
+  t.ev("newScene()"); assert.equal(t.ev('records[uiState.Write].status'), 'incomplete'); t.ev("importLines([['h1','Two'],['h2','Boat'],['p','Rows.']])"); assert.equal(t.ev("recordsOf('scene').find(s=>s.name==='Boat').status"), 'incomplete');
+  // The mark fills along the list: empty, part full, solid.
+  const mark = id => t.ev("(()=>{const s=statusDot(records[" + id + "]).querySelector('svg');return s.querySelector('circle').getAttribute('fill')+s.querySelectorAll('path').length})()"); assert.equal(mark('A'), 'none0'); assert.equal(mark('B'), 'none1'); t.ev("setField(B,'status','final')"); assert.equal(mark('B'), 'currentColor0'); t.ev("setField(B,'status','revised')");
+  // Edit statuses: a new one goes last, ready to be named. A blank or a name in use isn't saved.
+  t.ev('openRecord(A)'); press('Edit statuses\u2026', '.status-edit'); press('Add status'); assert.deepEqual(rows(), ['Not started', 'In draft', 'Draft completed', 'In revision', 'Final', 'New status']); assert.equal(t.w.document.activeElement.value, 'New status');
+  const settle = (i, v) => { const x = t.q('.list-editor input')[i]; t.type(x, v); x.dispatchEvent(new t.w.Event('change', { bubbles: true })); };
+  settle(1, 'Rough draft'); settle(2, ' '); settle(3, 'final'); assert.deepEqual(rows().slice(0, 4), ['Not started', 'Rough draft', 'Draft completed', 'In revision']);
+  // Whatever is first is where new scenes start, and moving it changes no scene.
+  press('Move up: Rough draft'); press('Done'); assert.equal(status('A'), 'incomplete'); assert.equal(t.ev("records[createRecord('scene',{parent:C,name:'Lamp oil',cast:[]})].status"), 'draft');
+  // The Outline sorts and groups in the order of the list.
+  t.ev("view='Outline';uiState.om='table';uiState.og='status';render()"); assert.deepEqual(t.q('.outline-group th').map(x => x.textContent), ['No status', 'Rough draft', 'Not started', 'In revision']);
+  // Removing one that scenes use can give them another, and Undo puts both back.
+  t.ev("openRecord(B)"); press('Edit statuses\u2026', '.status-edit'); press('Remove: In revision'); assert.match(t.q('.dialog')[0].textContent, /1 scene has this status/); press('Cancel'); assert.equal(rows().length, 6);
+  press('Remove: In revision'); t.choose(t.q('.dialog select')[0], 'drafted'); press('Remove'); assert.equal(status('B'), 'drafted'); assert.ok(!rows().includes('In revision')); press('Undo', '.toast button'); assert.equal(status('B'), 'revised'); assert.equal(rows()[3], 'In revision');
+  // Without another, the scene's file is left alone and it reads as having no status, on every screen.
+  press('Remove: In revision'); press('Remove'); press('Done'); assert.equal(status('B'), 'revised'); assert.equal(pick().value, ''); assert.equal(dot('B'), '');
+  for (const v of ['Board', 'Outline', 'Write']) { t.ev("view='" + v + "';render()"); assert.ok(!/null|undefined/.test(t.q('main')[0].textContent), v); }
+  // An emptied list gives new scenes no status and can be added to again.
+  t.ev('window.kept=sceneStatuses();setSceneStatuses([])'); assert.equal(t.ev("records[createRecord('scene',{parent:C,cast:[]})].status"), undefined); t.ev('openRecord(A)'); assert.deepEqual(options(), ['No status']); press('Edit statuses\u2026', '.status-edit'); press('Add status'); assert.deepEqual(rows(), ['New status']); press('Done');
+  // On disk and back.
+  t.ev('setSceneStatuses(kept)'); await t.wait(1500); assert.ok(Object.values(files).some(f => typeof f === 'string' && f.includes('\nstatus: "incomplete"\n')), 'on disk');
+  const again = boot({ files, project: '/home/u/Book' }); await again.ready(); assert.equal(again.ev("statusName(recordsOf('scene').find(s=>s.name==='Lamp oil'))"), 'Rough draft'); assert.deepEqual([...t.errors, ...again.errors], []);
+});
+test('A chapter or the whole manuscript sets the status of its scenes, and the manuscript has a version (#36)', async () => {
+  const files = project(), t = boot({ files, project: '/home/u/Book' }); await t.ready();
+  t.ev("window.C=createRecord('chapter',{name:'Arrival'});window.D=createRecord('chapter',{name:'Low Tide'});window.E=createRecord('chapter',{name:'Empty'});window.A=createRecord('scene',{parent:C,name:'Harbor',cast:[],text:'Fog.',status:'final'});window.B=createRecord('scene',{parent:C,name:'The stairs',cast:[],text:'Steps.',status:''});window.O=createRecord('scene',{parent:D,name:'The ring',cast:[],text:'Gold.'});window.U=createRecord('scene',{parent:'',name:'Loose',cast:[],text:'Adrift.'});openRecord(C)");
+  const all = () => JSON.parse(t.ev('JSON.stringify([A,B,O,U].map(id=>records[id].status))')), field = where => t.q(where).find(l => l.firstChild.textContent === 'Status').querySelector('select'), press = (label, where) => t.q(where).find(b => b.textContent === label).click();
+  // The chapter shows Mixed until its scenes agree, sets them all, and Undo gives each its own back.
+  assert.equal(field('main aside label').selectedOptions[0].textContent, 'Mixed'); t.choose(field('main aside label'), 'drafted'); assert.deepEqual(all(), ['drafted', 'drafted', 'incomplete', 'incomplete']); assert.ok(!t.ev('records[C].status'));
+  assert.deepEqual([...field('main aside label').options].map(o => o.textContent), ['No status', 'Not started', 'In draft', 'Draft completed', 'In revision', 'Final']); press('Undo', '.toast button'); assert.deepEqual(all(), ['final', '', 'incomplete', 'incomplete']);
+  // Undo leaves a scene alone if its status has changed again.
+  t.choose(field('main aside label'), 'revised'); t.ev("setField(B,'status','draft')"); press('Undo', '.toast button'); assert.deepEqual(all().slice(0, 2), ['final', 'draft']);
+  t.ev('openRecord(E)'); assert.ok(field('main aside label').disabled); assert.equal(field('main aside label').textContent, 'No scenes yet');
+  t.ev("view='Outline';uiState.om='tree';uiState.osel=C;render()"); assert.equal(field('.outline-panel label').selectedOptions[0].textContent, 'Mixed');
+  // The manuscript: a version alone changes no scene, Cancel changes nothing, a status reaches every scene in a chapter.
+  t.ev('openRecord(A)'); const button = () => t.q('nav .manuscript-button')[0]; assert.equal(button().textContent, 'Version and status\u2026'); const type = v => { button().click(); t.type(t.q('.dialog input')[0], v); }, before = all();
+  type('2.1'); press('Cancel', '.dialog button'); assert.equal(t.ev('manuscriptVersion()'), ''); type(' 2.1 '); press('Save', '.dialog button'); assert.equal(button().textContent, 'Version 2.1 \u00b7 Mixed statuses'); assert.deepEqual(all(), before); assert.equal(t.q('.dialog').length, 0);
+  button().click(); t.choose(field('.dialog label'), 'revised'); assert.deepEqual(all(), before, 'nothing until Save'); press('Save', '.dialog button'); assert.deepEqual(all(), ['revised', 'revised', 'revised', 'incomplete'], 'not the unassigned one'); assert.equal(button().textContent, 'Version 2.1 \u00b7 In revision'); press('Undo', '.toast button'); assert.deepEqual(all(), before);
+  assert.ok(!t.ev("menus().File.find(x=>x[0].startsWith('Manuscript version'))[3]"));
+  // In a series each book has its own, and the first keeps what the manuscript had.
+  t.ev("enableSeries();window.B1=currentBook().id"); assert.equal(t.ev('manuscriptVersion()'), '2.1'); t.ev("addBook();const c=createRecord('chapter',{name:'Later'});window.N=createRecord('scene',{parent:c,name:'New town',cast:[]});openRecord(N);setManuscriptVersion('1')"); assert.equal(t.ev('manuscriptVersion()+records[B1].version'), '12.1');
+  button().click(); assert.equal(t.q('.dialog h3')[0].textContent, 'Book 2'); t.choose(field('.dialog label'), 'final'); press('Save', '.dialog button'); assert.equal(t.ev('records[N].status'), 'final'); assert.deepEqual(all(), before, 'the other book is left alone');
+  await t.wait(1500); const again = boot({ files, project: '/home/u/Book' }); await again.ready(); assert.equal(again.ev("recordsOf('book').map(b=>b.version).join()"), '2.1,1'); assert.deepEqual([...t.errors, ...again.errors], []);
 });
 // Two or more windows of one Skaldry on the same project.
 async function openWindows(count, files = project(), seed = '') {

@@ -149,6 +149,7 @@ function createRecord(type, extra = {}) {
   if (extra.cat && extra.folder) rememberFolder(type, extra.cat, extra.folder);
   // Filled in once the character has a name: see followName.
   if (type === 'char') records[id].firstAlias = '';
+  if (type === 'scene' && !('status' in extra) && firstStatus()) records[id].status = firstStatus();
   if (type === 'plot' && !('color' in extra)) records[id].color = nextPlotColor();
   // A new chapter joins the book on screen and, with acts on, the last act of that book.
   if (type === 'chapter') {

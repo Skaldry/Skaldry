@@ -577,6 +577,7 @@ function menus() {
         : []),
       ['Save', 'Ctrl+S', saveNow],
       '-',
+      ['Manuscript version and status\u2026', '', openManuscriptDetails, !ready],
       ['Import draft\u2026', '', () => $('#imp').click()],
       [
         'Export manuscript\u2026',
@@ -938,7 +939,8 @@ function decorateView() {
   paintKeywordDots();
   m.querySelectorAll('nav [data-id]').forEach(b => {
     const x = records[b.dataset.id];
-    if (x && x.type === 'scene' && x.status && !b.querySelector('.status-dot')) b.prepend(statusDot(x));
+    const dot = x && x.type === 'scene' && !b.querySelector('.status-dot') && statusDot(x);
+    if (dot) b.prepend(dot);
   });
   m.querySelectorAll('.outline-row[data-id]').forEach(r => {
     const x = records[r.dataset.id];

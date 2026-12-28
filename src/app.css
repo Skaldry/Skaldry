@@ -2488,7 +2488,7 @@ nav button,
 .search-row input {
   flex: 1;
 }
-/* Scene status by shape: ○ Draft, ◐ In revision, ● Final. */
+/* Scene status by shape: a circle that fills from the first status on the project's list to the last. */
 .status-dot {
   display: inline-block;
   flex: none;
@@ -2504,7 +2504,7 @@ nav button,
   white-space: nowrap;
 }
 nav .on > .status-dot,
-.status-mark.st-final {
+.status-mark.last {
   color: var(--ink);
 }
 .outline-mark {
@@ -9053,4 +9053,51 @@ label.board-entry {
 .idea-frame.entry-place {
   border-radius: var(--radius-md);
   pointer-events: none;
+}
+
+/* ===== Scene statuses ===== */
+.status-circle {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  vertical-align: -1.5px;
+}
+.status-mark > .status-circle {
+  margin-right: var(--space-3);
+}
+/* A long name shortens on a card, and so does the place beside it. */
+.card-meta .status-mark {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* Close under the list it changes: under the box in Write's side panel, where labels sit to the left. */
+.status-edit {
+  display: block;
+  margin: calc(-1 * var(--space-4)) 0 var(--space-6);
+}
+aside .panel-body > .status-edit {
+  align-self: flex-end;
+  margin: calc(-1 * var(--space-7)) 0 var(--space-6);
+}
+.list-editor .status-circle {
+  color: var(--mut);
+}
+/* The manuscript's version and status, under its heading in the Write list. */
+nav.binder > button.manuscript-button {
+  display: block;
+  padding: var(--space-2) var(--space-4);
+  border: 1px solid var(--button-ln);
+  background: var(--ctl);
+  width: calc(100% - 12px);
+  overflow: hidden;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+nav.binder > button.manuscript-button:hover {
+  background: var(--hov);
+}
+nav.binder > .manuscript-button + .newb {
+  margin-top: var(--space-3);
 }

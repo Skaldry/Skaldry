@@ -46,7 +46,12 @@ function drawBinder() {
   own.classList.add('binder');
   if (view !== 'Write') return;
   own.classList.add('binder-manuscript');
-  own.prepend(binderLabel('Manuscript', countsOn() ? (seriesOn() ? bookWords() : total()) : null));
+  own.prepend(
+    ...[
+      binderLabel('Manuscript', countsOn() ? (seriesOn() ? bookWords() : total()) : null),
+      bookChapters().length ? manuscriptButton() : null
+    ].filter(Boolean)
+  );
 }
 
 // --- the strip of tabs above the page on Write and Free write ---

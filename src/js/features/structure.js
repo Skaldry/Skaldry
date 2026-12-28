@@ -88,7 +88,8 @@ function enableSeries() {
   if (!books().length) {
     const first = createRecord('book', {
       name: (store.title && store.title()) || 'Book 1',
-      order: 1
+      order: 1,
+      ...(p.version ? { version: p.version } : {})
     });
     recordsOf('chapter').forEach(c => setField(c.id, 'book', first));
     recordsOf('act').forEach(a => setField(a.id, 'book', first));

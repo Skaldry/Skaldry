@@ -11,7 +11,10 @@ const HELP_FEATURES = [
       'Format with bold, italic, underline, strikethrough, headings, alignment and lists from the Format menu, or from the small toolbar that appears when you select text. View > Formatting toolbar keeps a full toolbar above the page.',
       'Heading 1 is the large heading and Heading 2 a smaller one for subtitles. Select text and choose H1, H2 or Body from the small toolbar, or right-click it for Heading 1, Heading 2 and Body text. Enter in a heading goes on in body text.',
       'Markdown works as you type. At the start of a line, # and a space makes Heading 1, ## Heading 2, - a bulleted list and 1. a numbered list. Around words, *asterisks* give italic, **two** give bold and ~~tildes~~ strike them out. Ctrl+Z straight after gives you back the characters you typed. Text you paste in stays as it is.',
-      'Give each scene a status (Draft, In revision or Final) in the side panel, and set a word target for a scene or chapter from its \u22ef menu.',
+      'Give each scene a status in the side panel. The list starts as Not started, In draft, Draft completed, In revision and Final, and new scenes begin with the first one. Edit statuses\u2026 under it adds, renames, reorders and removes them for the whole project. If scenes use a status you remove, you can give them another at the same time. The circle beside a scene\u2019s name fills as the scene moves down your list.',
+      'Status in a chapter\u2019s side panel sets every scene in the chapter at once. To set the whole manuscript, click the button under Manuscript at the top of the Write list, or choose File > Manuscript version and status. Unassigned scenes are left out, and Undo in the message that follows puts every scene back as it was. A chapter or manuscript whose scenes differ shows Mixed.',
+      'The same window holds the manuscript\u2019s version number. Type whatever you use, such as 2 or 2.1, and it shows under Manuscript in the Write list. In a series, each book has its own. Exports leave it out.',
+      'Set a word target for a scene or chapter from its \u22ef menu.',
       'Set a point of view on a chapter and every scene in it follows, unless you have picked a different point of view for that scene.',
       'A scene does not have to be in a chapter. Right-click it (or use the \u22ef menu on a Board card) and choose Unassign scene, press Ctrl+Shift+U (Edit > Unassign scene), pick Unassigned in its side panel, or drag it onto Unassigned at the foot of the Write list. It stays in your project under Unassigned in Write, the Board and the Outline, but export and the book\u2019s word count leave it out until it is back in a chapter.',
       'To put a scene in a chapter, right-click it and choose Add to chapter. Search for the chapter by name, or narrow the list by point of view or plot, then click it or press Enter. The scene goes to the end of that chapter.',
@@ -53,7 +56,7 @@ const HELP_FEATURES = [
     'Outline and Timeline',
     [
       'The Outline shows chapters and scenes as a table or a tree. The table opens with each scene\u2019s status, summary, point of view, plots and location. Columns turns any of them off, and adds characters, story time, accomplishments and your own fields. A scene\u2019s purpose sits under its summary. Both show their first two lines; rest the pointer on one to read the rest. In the tree, a panel beside it edits whatever you select.',
-      'Group sorts the table under headings by chapter, point of view, status, location or plot. The rows leave out what their heading says. Grouped by plot, a scene sits under its first plot and Other plots lists the rest.',
+      'Group sorts the table under headings by chapter, point of view, status, location or plot. The rows leave out what their heading says. Grouped by plot, a scene sits under its first plot and Other plots lists the rest. Grouped by status, the headings follow the order of your list.',
       'Drag the line at the right of a heading in the Outline table to make the column wider or narrower. Double-click the line to fit the column to its longest entry, or press Shift with the left or right arrow while the heading is selected. Skaldry remembers the widths on this computer. Columns > Reset column widths goes back to the original layout.',
       'Drag scenes and chapters in the Outline tree or the Write sidebar to reorder them. The Outline table allows the same while it is unsorted. Scenes are renumbered after every move.',
       'The Timeline places events on your story\u2019s own calendar and links them to scenes. Open Calendar on its toolbar to count days, use real dates or set up an invented calendar.',
@@ -224,6 +227,16 @@ const HELP_WALKS = [
       'List the ideas you want to explore under Themes, and write what you would tell an agent or a reader under The pitch.',
       'Type @ to link a character, plot or location. Change the headings, or add more, to suit how you work.',
       'Click Open beside a scene and pick a scene in Write to check your draft against it. Click the book button above the page to put it away.'
+    ]
+  ],
+  [
+    'Track scenes through your drafts',
+    [
+      'Open a scene in Write and find Status in the side panel. A new scene starts as Not started.',
+      'As you finish a pass on a scene, change its status there. To change a whole chapter, open the chapter and use Status in its side panel.',
+      'Open the Outline as a table and choose Group > Status to see which scenes are still behind.',
+      'When you start the next draft, click the button under Manuscript at the top of the Write list. Type the new version number, choose a status for every scene, and click Save.',
+      'To work with stages of your own, click Edit statuses\u2026 in a scene\u2019s side panel. Click a name to change it, and use the arrows to put the list in order.'
     ]
   ],
   [

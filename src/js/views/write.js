@@ -349,6 +349,7 @@ function writeView(main) {
             render();
           }),
           chapterPovPick(scene),
+          chapterStatusPick(scene),
           selectField('Between scenes', prefs.sb || 'both', SCENE_BREAKS, v => {
             setPref('sb', v);
             render();
@@ -595,39 +596,6 @@ function scenePovPick(scene) {
     }
   );
 }
-const STATUS = [
-  ['', 'No status'],
-  ['draft', 'Draft'],
-  ['revised', 'In revision'],
-  ['final', 'Final']
-];
-// Status by shape and word: ○ Draft, ◐ In revision, ● Final. Readable in any theme, by color-blind
-// writers, and in print.
-const STATUS_MARK = { draft: '\u25cb', revised: '\u25d0', final: '\u25cf' };
-const statusName = s => (STATUS.find(x => x[0] === s.status) || [])[1];
-const statusDot = s =>
-  s && STATUS_MARK[s.status]
-    ? h(
-        'span',
-        {
-          className: 'status-dot st-' + s.status,
-          title: 'Status: ' + statusName(s),
-          role: 'img',
-          'aria-label': 'Status: ' + statusName(s)
-        },
-        STATUS_MARK[s.status]
-      )
-    : null;
-// The mark followed by its word, for the Outline's Status column and the Board's cards.
-const statusMark = s =>
-  s && STATUS_MARK[s.status]
-    ? h('span', { className: 'status-mark st-' + s.status }, STATUS_MARK[s.status] + '\u2002' + statusName(s))
-    : null;
-const sceneStatusPick = scene =>
-  selectField('Status', scene.status || '', STATUS, v => {
-    setField(scene.id, 'status', v);
-    render();
-  });
 function progress(x, compact) {
   const t = +x.target || 0;
   if (!t) return null;
