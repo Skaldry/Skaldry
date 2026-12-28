@@ -97,6 +97,7 @@ function boardView(main) {
       'section',
       {},
       h('div', { className: 'toolbar-slot' }),
+      uiState.boardLayout === 'grid' ? null : plotLegend(sceneList.filter(sceneMatchesFilters)),
       h(
         'div',
         {
@@ -128,7 +129,7 @@ function boardView(main) {
                             roman(chapterNumber(records[v])) + '.'
                           )
                         : null,
-                      h('input', {
+                      titleField({
                         className: 'ch',
                         'data-sid': v,
                         value: records[v].name,
@@ -180,22 +181,21 @@ function boardView(main) {
                         },
                         ondragstart: e => e.dataTransfer.setData('text', s.id + '|' + v)
                       },
+                      plotBand(s),
                       h(
                         'div',
                         {
                           className: 'row card-title'
                         },
-                        h('input', {
+                        titleField({
                           'data-sid': s.id,
                           value: s.name,
                           ariaLabel: 'Scene title',
                           oninput: e => setField(s.id, 'name', e.target.value)
                         })
                       ),
-                      summaryField(s),
-                      cardPurpose(s),
-                      // Plots are named on their own line, each with its color square (plot-colors.js).
-                      h('div', { className: 'card-plots' }),
+                      cardNote(summaryField(s), s.synopsis || s.id === uiState.fresh),
+                      cardNote(prefixedPurpose(s), s.purpose),
                       // Status by mark and word, then point of view and place, then the count.
                       h(
                         'div',
@@ -214,7 +214,8 @@ function boardView(main) {
                           : null
                       ),
                       moreMenu([
-                        ...(s.purpose ? [] : [['Add purpose', showCardPurpose]]),
+                        ...(s.synopsis ? [] : [['Add summary', e => openCardNote(e, '.card > .sum')]]),
+                        ...(s.purpose ? [] : [['Add purpose', e => openCardNote(e, '.purpose')]]),
                         ['Add to chapter\u2026', () => openAddToChapter(s.id)],
                         ...(inChapter(s) ? [['Unassign scene', () => unassignScene(s.id)]] : [])
                       ])
@@ -265,16 +266,15 @@ function boardView(main) {
     }
   }
 }
-// A card shows the scene's purpose once there is one, so cards without it stay short. Add purpose in the
-// card's menu opens the box.
-function cardPurpose(s) {
-  const box = prefixedPurpose(s);
-  box.hidden = !s.purpose;
+// A card shows a scene's summary and purpose once they are written, so a card is only as tall as what is on
+// it. Add summary and Add purpose in the card's menu open the boxes, and a new scene starts with its summary open.
+function cardNote(box, shown) {
+  box.hidden = !shown;
   return box;
 }
-function showCardPurpose(e) {
-  const box = e.target.closest('.card').querySelector('.purpose'),
-    text = box.querySelector('textarea');
+function openCardNote(e, selector) {
+  const box = e.target.closest('.card').querySelector(selector),
+    text = box.querySelector('textarea') || box;
   e.target.closest('details').open = false;
   box.hidden = false;
   autoGrow(text);

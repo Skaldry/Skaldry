@@ -365,7 +365,8 @@ function textMenu(e, items) {
   closeContextMenu();
   contextMenu = h(
     'div',
-    { className: 'menu-list ctx', role: 'menu' },
+    // The cursor stays in the text, even when the press lands on a line or a grayed out choice.
+    { className: 'menu-list ctx', role: 'menu', onmousedown: ev => ev.preventDefault() },
     items.map(item =>
       item === '-'
         ? h('hr')
@@ -374,7 +375,6 @@ function textMenu(e, items) {
             {
               role: 'menuitem',
               disabled: !!item[3],
-              onmousedown: ev => ev.preventDefault(),
               onclick: () => {
                 closeContextMenu();
                 item[1]();

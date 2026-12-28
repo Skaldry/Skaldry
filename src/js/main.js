@@ -118,7 +118,7 @@ const searchDropdown = h('div', {
     searchDropdown
   );
 addEventListener('hashchange', route);
-document.addEventListener('pointerdown', e => closePops(e.target), true);
+document.addEventListener('pointerdown', e => inBoxMenu(e.target) || closePops(e.target), true);
 document.addEventListener('toggle', e => e.target.matches('details.pop[open]') && keepMenuInside(e.target), true);
 addEventListener('blur', () => closePops(null));
 document.addEventListener('keydown', e => {
@@ -505,6 +505,7 @@ document.addEventListener('scroll', closeContextMenu, true);
 document.addEventListener(
   'keydown',
   e => {
+    if (contextMenu && contextMenu.box) return boxMenuKey(e);
     if (contextMenu) {
       if (e.key === 'Escape') {
         e.preventDefault();
@@ -512,7 +513,7 @@ document.addEventListener(
         closeContextMenu();
       } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
         e.preventDefault();
-        const bs = [...contextMenu.querySelectorAll('button')],
+        const bs = [...contextMenu.querySelectorAll('button:not(:disabled)')],
           i = bs.indexOf(document.activeElement);
         bs[(i + (e.key === 'ArrowDown' ? 1 : -1) + bs.length) % bs.length].focus();
       }
@@ -566,7 +567,7 @@ document.addEventListener(
   'pointerdown',
   e => {
     document.querySelectorAll('.filter').forEach(w => {
-      if (w._close && !w.contains(e.target)) w._close();
+      if (w._close && !w.contains(e.target) && !inBoxMenu(e.target)) w._close();
     });
   },
   true
@@ -662,7 +663,10 @@ document.addEventListener('dblclick', e => {
 // macOS and Ubuntu use. Cut and Copy are grayed out when nothing is selected.
 function editMenuItems(ed) {
   const sl = getSelection(),
-    none = !sl || !sl.rangeCount || sl.isCollapsed || !ed.contains(sl.anchorNode);
+    // A number box doesn't say what is selected in it.
+    none = ed.select
+      ? !ed.value || (ed.selectionStart !== null && ed.selectionStart === ed.selectionEnd)
+      : !sl || !sl.rangeCount || sl.isCollapsed || !ed.contains(sl.anchorNode);
   return [
     ['Cut', cutFromMenu, 'Ctrl+X', none],
     ['Copy', copyFromMenu, 'Ctrl+C', none],
@@ -685,6 +689,9 @@ function editCommands() {
 // Everything you can type in.
 const TEXT_BOXES =
   '[contenteditable="true"],textarea,input:not([type=checkbox],[type=radio],[type=range],[type=color])';
+// The ones that hold a title, a name or a few words on one line.
+const SHORT_BOXES =
+  'textarea[data-one-line],input:not([type=checkbox],[type=radio],[type=range],[type=color])';
 // Outside text, Ctrl+A would select the whole window, menus and buttons included.
 document.addEventListener('keydown', e => {
   if (!modKey(e) || e.altKey || e.shiftKey || e.key.toLowerCase() !== 'a') return;
@@ -769,13 +776,46 @@ let nothingSelected = false;
 document.addEventListener('pointerdown', () => (nothingSelected = getSelection().isCollapsed), true);
 document.addEventListener('keydown', () => (nothingSelected = false), true);
 
+// Titles, names and other short boxes. Many of them save and close once the cursor leaves, so it stays in
+// the box for as long as the menu is up.
+function openBoxMenu(e, box) {
+  // Dates and times are picked, not written.
+  if (/^(date|time)$/.test(box.type)) return;
+  if (document.activeElement !== box) box.focus();
+  // The menu key on a keyboard may give no position.
+  const at = box.getBoundingClientRect(),
+    byKey = !e.clientX && !e.clientY;
+  textMenu(byKey ? { clientX: at.left + 24, clientY: at.bottom } : e, editMenuItems(box));
+  contextMenu.box = box;
+}
+const inBoxMenu = el => !!contextMenu && !!contextMenu.box && contextMenu.contains(el);
+// The arrow keys mark a choice and Enter takes it. Any other key closes the menu and goes to the box.
+function boxMenuKey(e) {
+  if (/^(Shift|Control|Alt|Meta)$/.test(e.key)) return;
+  const choices = [...contextMenu.querySelectorAll('button:not(:disabled)')],
+    i = choices.findIndex(b => b.classList.contains('marked')),
+    step = { ArrowDown: 1, ArrowUp: -1 }[e.key];
+  if (step || e.key === 'Enter' || e.key === 'Escape') {
+    e.preventDefault();
+    e.stopImmediatePropagation();
+  }
+  if (!step) {
+    if (e.key === 'Enter' && i >= 0) choices[i].click();
+    return closeContextMenu();
+  }
+  if (i >= 0) choices[i].classList.remove('marked');
+  choices[i < 0 && step < 0 ? choices.length - 1 : (i + step + choices.length) % choices.length].classList.add('marked');
+}
+
 // Whatever nothing above has answered would get the web view's own menu, with Refresh, Print and Save as.
-// Only the places you type keep it, for its spelling suggestions. Selected text elsewhere can be copied.
+// Only the places for longer writing keep it, for its spelling suggestions. Selected text elsewhere can be copied.
 addEventListener('contextmenu', e => {
   if (e.defaultPrevented) return;
   const el = e.target.closest ? e.target : document.body;
-  if (el.closest(TEXT_BOXES)) return;
+  const box = el.closest(SHORT_BOXES);
+  if (!box && el.closest(TEXT_BOXES)) return;
   e.preventDefault();
+  if (box) return openBoxMenu(e, box);
   const sl = getSelection();
   if (sl.rangeCount && !sl.isCollapsed && sl.getRangeAt(0).intersectsNode(el))
     textMenu(e, [['Copy', () => document.execCommand('copy'), 'Ctrl+C']]);

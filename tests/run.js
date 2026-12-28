@@ -982,7 +982,7 @@ test('plot colors, board filters and the plot grid', async () => {
   t.ev("window.P1=createRecord('plot',{name:'Storm'});window.P2=createRecord('plot',{name:'Romance'});window.E=createRecord('char',{name:'Nora'});const c=createRecord('chapter',{name:'One'});window.S1=createRecord('scene',{parent:c,name:'Docks',cast:[E],plots:[P1]});window.S2=createRecord('scene',{parent:c,name:'Market',cast:[],plots:[P2]})");
   assert.notEqual(t.ev('plotColor(records[P1])'), t.ev('plotColor(records[P2])'), 'plots get different colors');
   t.ev("view='Board';group='Chapters';render()");
-  assert.equal(t.q('.card .card-plot .plot-square').length, 2, 'cards name their plots, each with its color');
+  assert.equal(t.q('.card > .card-band > i').length, 2, 'each card has a band in its plot\u2019s color');
   t.ev("boardFilters().char=[E];render()");
   assert.equal(t.q('.card').length, 1, 'filtering by Nora leaves her one scene');
   t.ev("uiState.boardFilters={char:[],plot:[],place:[]};uiState.boardLayout='grid';render()");
@@ -991,6 +991,46 @@ test('plot colors, board filters and the plot grid', async () => {
   const empty = t.q('.plot-grid tbody tr')[0].querySelectorAll('.grid-cell')[1]; empty.click();
   assert.ok(t.ev('records[S2].plots.includes(P1)'), 'clicking an empty cell adds the plot to that scene');
   assert.equal(t.q('.plot-grid')[0].style.width, 220 + 120 * 2 + 'px', 'the grid is as wide as its columns, not the screen');
+});
+
+test('Board cards wear their plots as a band, and a legend counts the scenes in each (#58)', async () => {
+  const t = boot({ files: project(), project: '/home/u/Book' }); await t.ready();
+  t.ev("window.P=['Storm','Romance','Debts'].map(name=>createRecord('plot',{name}));window.C=createRecord('chapter',{name:'One'});window.S=[[0],[0,1],[]].map((x,i)=>createRecord('scene',{parent:C,name:'Scene '+i,plots:x.map(k=>P[k]),cast:i?[]:[window.E=createRecord('char',{name:'Nora'})]}));view='Board';group='Chapters';render()");
+  const bands = () => t.q('.card').map(c => [...c.querySelectorAll('.card-band > i')].map(x => x.title).join('+')),
+    legend = () => t.q('.legend-list .legend-plot').map(x => [...x.querySelectorAll('span')].map(y => y.textContent).join(' '));
+  assert.deepEqual(bands(), ['Storm', 'Storm+Romance', '']);
+  assert.equal(t.q('.card-band')[1].getAttribute('aria-label'), 'Plots: Storm, Romance');
+  // A plot nobody uses shows as 0, and scenes without a plot are counted too.
+  assert.deepEqual(legend(), ['Storm 2', 'Romance 1', 'Debts 0', 'No plot 1']);
+  assert.equal(t.q('.plot-share > i').length, 3, 'the bar leaves out what has no scenes');
+  assert.deepEqual(t.q('.plot-legend .toolbar-panel .legend-name').map(x => x.textContent), ['Storm', 'Romance', 'Debts', 'No plot'], 'the menu lists them all');
+  // Every color names its plot and opens it; the names in the legend can be reached with Tab.
+  assert.deepEqual(t.q('.plot-share > i').map(x => x.title), ['Storm: 2 scenes', 'Romance: 1 scene', 'No plot: 1 scene']);
+  for (const [part, n, plot] of [['.card-band > i', 2, 1], ['.plot-share > i', 0, 0], ['.legend-list button.legend-plot', 2, 2]]) {
+    t.q(part)[n].click(); assert.deepEqual(t.ev('[view,uiState[view]===P[' + plot + ']]'), ['Plots', true], part);
+    t.ev("view='Board';render()");
+  }
+  t.q('.plot-share > i')[2].click(); assert.equal(t.ev('view'), 'Board', 'No plot has nothing to open');
+  t.ev("boardFilters().char=[E];render()"); assert.deepEqual(legend(), ['Storm 1', 'Romance 0', 'Debts 0'], 'it counts the cards on screen');
+  t.ev("uiState.boardFilters={char:[],plot:[],place:[],tag:[]};uiState.boardLayout='grid';render()"); assert.equal(t.q('.plot-legend').length, 0, 'the plot grid names its rows already');
+  t.ev("uiState.boardLayout='columns';P.forEach(id=>records[id].trashed=true);render()"); assert.ok(!t.q('.plot-legend').length && !t.q('.card-band').length);
+  // New plots take a color that is still free, up to twelve.
+  t.ev("P.forEach(id=>records[id].trashed=false);for(let i=0;i<9;i++)createRecord('plot',{name:'Plot '+i})"); assert.equal(t.ev("new Set(recordsOf('plot').map(plotColor)).size"), 12);
+  t.ev("records[P[1]].trashed=true;window.Q=createRecord('plot',{name:'Late'})"); assert.equal(t.ev('records[Q].color'), t.ev('records[P[1]].color'));
+});
+
+test('a plot can have any color, picked with Custom color on its page (#58)', async () => {
+  const t = boot({ files: project(), project: '/home/u/Book' }); await t.ready();
+  t.ev("window.P=createRecord('plot',{name:'Storm'});view='Plots';uiState.Plots=P;render()");
+  const pick = t.q('.plot-custom input')[0], own = () => t.q('.plot-custom')[0].classList.contains('on');
+  assert.equal(pick.value, t.ev('records[P].color'), 'it starts from the color the plot has'); assert.ok(!own());
+  assert.equal(t.q('.plot-swatch.on').length, 1);
+  pick.value = '#12ab9f'; pick.oninput();
+  assert.equal(t.ev('records[P].color'), '#12ab9f'); assert.ok(own()); assert.equal(t.q('.plot-swatch.on').length, 0);
+  assert.equal(t.q('.plot-custom input')[0], pick, 'the page is not redrawn while the color window is open');
+  assert.equal(t.q('main nav [data-id="' + t.ev('P') + '"] .plot-dot')[0].style.background, 'rgb(18, 171, 159)');
+  t.ev('render()'); assert.ok(own()); assert.equal(t.q('.plot-custom input')[0].value, '#12ab9f');
+  t.q('.plot-swatch')[2].click(); assert.ok(!own()); assert.equal(t.ev('records[P].color'), t.ev('PLOT_CHOICES[2]'));
 });
 
 test('custom fields are defined in Settings and filled on records', async () => {
@@ -1091,9 +1131,9 @@ test('every window has a button that closes it (#55)', async () => {
 test('keyboard: Tab between board titles, arrows and F2 in lists, Ctrl+N for a new scene', async () => {
   const t = boot({ files: project(), project: '/home/u/Book' }); await t.ready();
   t.ev("window.C1=createRecord('chapter',{name:'One'});window.C2=createRecord('chapter',{name:'Two'});view='Board';group='Chapters';render()");
-  const titles = t.q('.col input.ch'); titles[0].focus();
+  const titles = t.q('.col .ch'); titles[0].focus();
   titles[0].dispatchEvent(new t.w.KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true }));
-  assert.equal(t.w.document.activeElement, t.q('.col input.ch')[1], 'Tab goes to the next column title');
+  assert.equal(t.w.document.activeElement, t.q('.col .ch')[1], 'Tab goes to the next column title');
   t.ev("view='Characters';createRecord('char',{name:'Nora'});createRecord('char',{name:'Tomas'});render()");
   const items = t.q('nav [data-id]'); items[0].focus();
   items[0].dispatchEvent(new t.w.KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true }));
@@ -2246,7 +2286,7 @@ test('board: empty None columns hide, your own empty columns stay, and scenes wi
   t.ev(`window.C1=createRecord('chapter',{name:'Arrival',order:1});window.P=createRecord('plot',{name:'Storm'});window.P2=createRecord('plot',{name:'Unused plot'});
     window.L=createRecord('place',{name:'Gull Point'});window.N=createRecord('char',{name:'Nora'});window.T=createRecord('char',{name:'Tomas'});
     window.S=createRecord('scene',{name:'Harbor',parent:C1,order:1,cast:[N],plots:[P],loc:L});view='Board';group='Plots';render()`);
-  const heads = () => t.q('.board .col').map(c => { const i = c.querySelector('input.ch'), h3 = c.querySelector(':scope > h3'); return i ? i.value : h3 ? h3.textContent : null; }).filter(Boolean);
+  const heads = () => t.q('.board .col').map(c => { const i = c.querySelector('.ch'), h3 = c.querySelector(':scope > h3'); return i ? i.value : h3 ? h3.textContent : null; }).filter(Boolean);
   assert.deepEqual(heads(), ['Storm', 'Unused plot'], 'No plot hidden; an empty plot of your own stays');
   t.ev("group='Characters';render()");
   assert.deepEqual(heads(), ['Nora', 'Tomas']);
@@ -2260,17 +2300,17 @@ test('board: empty None columns hide, your own empty columns stay, and scenes wi
   assert.deepEqual(heads(), ['Arrival', 'Unassigned']);
   t.ev("window.O=createRecord('scene',{name:'Orphan',parent:'gone',cast:[]});render()");
   const col = () => t.q('.board .col').find(c => c.querySelector(':scope > h3') && c.querySelector(':scope > h3').textContent === 'Unassigned');
-  assert.ok([...col().querySelectorAll('.card input[data-sid]')].some(i => i.value === 'Orphan'));
+  assert.ok([...col().querySelectorAll('.card [data-sid]')].some(i => i.value === 'Orphan'));
   assert.ok(![...col().querySelectorAll('button')].some(b => b.textContent === 'New scene'), 'no New scene button there');
   // Other groupings show it too.
   t.ev("group='Plots';render()");
-  assert.ok(t.q('.card input[data-sid]').some(i => i.value === 'Orphan'), 'a scene with no chapter still shows by plot');
+  assert.ok(t.q('.card [data-sid]').some(i => i.value === 'Orphan'), 'a scene with no chapter still shows by plot');
   t.ev("group='Chapters';render()");
   t.ev("placeScene(O, C1);render()");
   assert.equal(t.ev('records[O].parent'), t.w.C1);
   assert.deepEqual(heads(), ['Arrival', 'Unassigned'], 'the column stays, empty');
   // Dropping a card on the Unassigned column takes it out of its chapter.
-  const card = t.q('.card').find(c => c.querySelector('input[data-sid]').value === 'Harbor');
+  const card = t.q('.card').find(c => c.querySelector('[data-sid]').value === 'Harbor');
   const dt = { data: {}, setData(k, v) { this.data[k] = v; }, getData(k) { return this.data[k]; } };
   const ev = type => { const e = new t.w.Event(type, { bubbles: true, cancelable: true }); e.dataTransfer = dt; return e; };
   card.dispatchEvent(ev('dragstart'));
@@ -2278,16 +2318,41 @@ test('board: empty None columns hide, your own empty columns stay, and scenes wi
   col().dispatchEvent(ev('drop'));
   assert.equal(t.ev('records[S].parent'), '', 'dropped into Unassigned');
   // The card menu offers Unassign scene for scenes in a chapter.
-  const menuItems = name => [...t.q('.card').find(c => c.querySelector('input[data-sid]').value === name).querySelectorAll('.more button')].map(b => b.textContent);
+  const menuItems = name => [...t.q('.card').find(c => c.querySelector('[data-sid]').value === name).querySelectorAll('.more button')].map(b => b.textContent);
   assert.ok(menuItems('Orphan').includes('Unassign scene'));
   assert.ok(!menuItems('Harbor').includes('Unassign scene'), 'not for a scene already out');
   assert.ok(menuItems('Harbor').includes('Add to chapter\u2026') && !menuItems('Harbor').some(x => /^Move to/.test(x)), 'Add to chapter replaces the Move to list');
   // No Open button on cards; double-click opens the scene.
   assert.ok(!t.q('.card .card-title button').length, 'no Open button');
-  t.q('.card').find(c => c.querySelector('input[data-sid]').value === 'Harbor').querySelector('.card-meta').dispatchEvent(new t.w.MouseEvent('dblclick', { bubbles: true }));
+  t.q('.card').find(c => c.querySelector('[data-sid]').value === 'Harbor').querySelector('.card-meta').dispatchEvent(new t.w.MouseEvent('dblclick', { bubbles: true }));
   assert.equal(t.ev('view'), 'Write');
   assert.equal(t.ev('uiState.Write'), t.w.S, 'double-click opens the scene');
 });
+test('Board cards: titles wrap, unwritten boxes take no room, and the menu adds them (#58)', async () => {
+  const t = boot({ files: project(), project: '/home/u/Book' }); await t.ready();
+  t.ev("window.C=createRecord('chapter',{name:'Arrival'});window.A=createRecord('scene',{parent:C,name:'Harbor',synopsis:'She steps off the boat.'});window.B=createRecord('scene',{parent:C,name:'The stairs'});view='Board';group='Chapters';render()");
+  const card = id => t.q('.card').find(c => c.querySelector('[data-sid]').dataset.sid === t.ev(id)),
+    title = id => card(id).querySelector('[data-sid]'), summary = id => card(id).querySelector(':scope > .sum'),
+    item = (id, name) => [...card(id).querySelectorAll('.more button')].find(b => b.textContent === name);
+  // Titles are boxes that wrap, and stay one line of text in the record.
+  assert.ok(title('B').matches('textarea') && t.q('.col .ch')[0].matches('textarea'));
+  t.type(title('B'), 'The stairs\nand the\r\nlamp room'); assert.equal(t.ev('records[B].name'), 'The stairs and the lamp room');
+  t.type(t.q('.col .ch')[0], 'Arrival by sea'); assert.equal(t.ev('records[C].name'), 'Arrival by sea');
+  // Only what is written shows. Add summary opens the box, saves what is typed and leaves the menu.
+  assert.ok(!summary('A').hidden && !item('A', 'Add summary')); assert.ok(summary('B').hidden && card('B').querySelector('.purpose').hidden);
+  item('B', 'Add summary').click(); assert.ok(!summary('B').hidden); assert.equal(t.w.document.activeElement, summary('B'));
+  t.type(summary('B'), 'She counts the steps.'); assert.equal(t.ev('records[B].synopsis'), 'She counts the steps.');
+  t.ev('render()'); assert.ok(!summary('B').hidden && !item('B', 'Add summary'));
+  t.type(summary('B'), ''); t.ev('render()'); assert.ok(summary('B').hidden && item('B', 'Add summary'), 'clearing it puts the box away');
+  // A new scene starts with its title selected and its summary open, until the Board is next drawn.
+  t.q('.col > button').find(b => b.textContent === 'New scene').click();
+  const fresh = t.w.document.activeElement; assert.equal(fresh.value, 'New scene'); assert.ok(!fresh.closest('.card').querySelector(':scope > .sum').hidden);
+  t.ev('render()'); assert.ok(t.q('.card').pop().querySelector(':scope > .sum').hidden);
+  // Tab goes from title to title, and Down from a column's title to its first card.
+  title('A').focus(); const press = k => t.w.document.activeElement.dispatchEvent(new t.w.KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true }));
+  press('Tab'); assert.equal(t.w.document.activeElement, title('B')); t.q('.col .ch')[0].focus(); press('ArrowDown'); assert.equal(t.w.document.activeElement, title('A'));
+});
+
 test('scenes can be taken out of a chapter from the panel, list, menus and keyboard, and come back', async () => {
   const files = project();
   const t = boot({ files, project: '/home/u/Book' }); await t.ready();
@@ -4462,7 +4527,19 @@ test('the web view\u2019s own right-click menu shows only where you type', async
   t.ev("window.S=createRecord('scene',{parent:createRecord('chapter',{name:'One'}),name:'A',text:'Rain.'});openRecord(S)");
   const blocked = el => { t.ev('closeContextMenu()'); const e = new t.w.MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 5, clientY: 5 }); el.dispatchEvent(e); return e.defaultPrevented; };
   assert.ok(!blocked(t.q('.prose[data-sid]')[0]), 'a scene keeps it, for spelling suggestions');
-  assert.ok(!blocked(t.q('textarea.title')[0]), 'and so does a title');
+  // Titles and other short boxes get Skaldry's own, and the cursor stays in them.
+  const buttons = () => t.q('.menu-list.ctx button'), names = () => buttons().map(b => b.firstChild.textContent), off = () => buttons().filter(b => b.disabled).map(b => b.firstChild.textContent),
+    press = key => { const e = new t.w.KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }); t.w.document.activeElement.dispatchEvent(e); return e.defaultPrevented; };
+  const title = t.q('textarea.title')[0], edits = ['Cut', 'Copy', 'Paste', 'Select all'];
+  title.setSelectionRange(0, 0); assert.ok(blocked(title)); assert.deepEqual(names(), edits); assert.deepEqual(off(), ['Cut', 'Copy'], 'nothing to cut or copy yet');
+  // The arrow keys pass over what is grayed out, and Enter takes the marked choice without leaving the title.
+  assert.ok(press('ArrowDown') && press('ArrowDown') && press('Enter')); assert.equal(buttons().length, 0); assert.equal(t.w.document.activeElement, title); assert.deepEqual([title.selectionStart, title.selectionEnd], [0, title.value.length]);
+  assert.ok(blocked(title)); assert.deepEqual(off(), []); assert.ok(press('Escape')); assert.equal(buttons().length, 0); assert.equal(t.w.document.activeElement, title);
+  assert.ok(blocked(title)); assert.ok(!press('x'), 'any other key goes to the title'); assert.equal(buttons().length, 0);
+  assert.ok(blocked(t.q('header input')[0])); assert.deepEqual(names(), edits);
+  // Renaming in the sidebar saves when the cursor leaves, so the menu must not take it.
+  t.ev('startRename(document.querySelector(`nav [data-id]`))'); const box = t.q('input.rename-input')[0]; assert.ok(blocked(box)); press('ArrowUp'); assert.ok(box.isConnected); assert.equal(t.w.document.activeElement, box); press('Escape'); assert.ok(box.isConnected, 'Esc closes only the menu'); press('Escape'); assert.ok(!box.isConnected);
+  t.ev("view='Board';render()"); assert.ok(blocked(t.q('.card textarea[data-one-line]')[0])); assert.deepEqual(names(), edits); t.ev('closeContextMenu();openRecord(S)');
   for (const s of ['header', 'main', '.rail', 'body']) assert.ok(blocked(t.q(s)[0]), s);
   assert.equal(t.q('.menu-list.ctx').length, 0);
   // Text selected outside an editor can still be copied.
@@ -5387,7 +5464,7 @@ test('A scene has a purpose under its summary, wherever the summary shows (#24)'
   await t.wait(1500); assert.ok(Object.values(files).some(f => typeof f === 'string' && f.includes('\npurpose: ' + JSON.stringify(saved) + '\n')), 'on disk');
   t.ev('openRecord(C)'); assert.ok(section('Synopsis')); assert.ok(!section('Purpose'));
   // Board: on the card once there is one, and added from the card's menu before that.
-  t.ev("view='Board';render()"); const card = n => t.q('.card').find(c => c.querySelector('input[data-sid]').value === n), add = n => [...card(n).querySelectorAll('.more button')].find(b => b.textContent === 'Add purpose');
+  t.ev("view='Board';render()"); const card = n => t.q('.card').find(c => c.querySelector('[data-sid]').value === n), add = n => [...card(n).querySelectorAll('.more button')].find(b => b.textContent === 'Add purpose');
   assert.equal(card('Harbor').querySelector('.purpose textarea').value, saved); assert.equal(card('Harbor').querySelector('.purpose-prefix').textContent, 'Purpose:'); assert.ok(!card('Harbor').querySelector('.purpose').hidden); assert.ok(!add('Harbor'));
   assert.ok(card('The stairs').querySelector('.purpose').hidden); add('The stairs').click(); const fresh = card('The stairs').querySelector('.purpose'); assert.ok(!fresh.hidden); assert.equal(t.w.document.activeElement, fresh.querySelector('textarea'));
   t.type(fresh.querySelector('textarea'), 'Plant the number'); assert.equal(t.ev('records[B].purpose'), 'Plant the number');
@@ -5581,7 +5658,7 @@ test('New window and Open in new window', async () => {
   t.ev("goToRecord(records[N])"); assert.equal(apart(t.q('.mention-name')[0]), 'index.html#' + S + at); t.ev("goView('Timeline')"); assert.equal(apart(t.q('.bar')[0]), 'index.html#' + t.w.E + at);
   t.ev("goView('Tasks')"); assert.equal(apart(t.q('.task-card')[0]), 'index.html#' + t.w.T + at); t.ev("goView('Board')"); assert.equal(apart(t.q('.card')[0]), 'index.html#' + S + at);
   // Boxes keep the system's own menu, and links lead to a window, not a tab.
-  t.ev('openRecord(S)'); assert.equal(menu(t.q('textarea.title')[0]).length, 0); assert.match(t.q('.prose .wl')[0].title, /in a new window$/); assert.deepEqual([...t.errors], []);
+  t.ev('openRecord(S)'); assert.ok(!menu(t.q('textarea.title')[0]).some(b => /new window/.test(b.textContent)), 'a title only has the text commands'); t.ev('closeContextMenu()'); assert.match(t.q('.prose .wl')[0].title, /in a new window$/); assert.deepEqual([...t.errors], []);
 });
 test('a new window opens the project and place in its address, and is named after it', async () => {
   const files = { ...project(), ...project('Other') }, app = newApp(), first = boot({ files, project: '/home/u/Book', app, label: 'main' }); await first.ready(); first.ev(HARBOR); await first.ev('finishSaving()');

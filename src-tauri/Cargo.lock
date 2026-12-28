@@ -3112,6 +3112,8 @@ dependencies = [
  "tauri-plugin-log",
  "tauri-plugin-opener",
  "tauri-plugin-persisted-scope",
+ "webview2-com",
+ "windows-core",
 ]
 
 [[package]]

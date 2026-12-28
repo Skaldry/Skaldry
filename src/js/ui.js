@@ -114,7 +114,29 @@ const autoGrow = t => {
   if (prefix && prefix.matches('.purpose-prefix')) t.style.textIndent = prefix.offsetWidth + 'px';
   t.style.height = 'auto';
   t.style.height = t.scrollHeight + 'px';
+  awaitFont(t);
 };
+// A box measured while its font is still loading can come out a line too tall or too short, so the boxes in that
+// font are measured again once it is in. WebKit gives no short form of a font and may not send loadingdone, so
+// this spells the font out and asks for it.
+const fontOf = t => {
+  const { fontStyle, fontWeight, fontSize, fontFamily } = getComputedStyle(t);
+  return `${fontStyle} ${fontWeight} ${fontSize} ${fontFamily}`;
+};
+const fontsAsked = new Set();
+function awaitFont(t) {
+  if (!document.fonts || document.fonts.status !== 'loading') return;
+  const font = fontOf(t);
+  if (fontsAsked.has(font)) return;
+  fontsAsked.add(font);
+  document.fonts.load(font).then(
+    () =>
+      document.querySelectorAll('main textarea').forEach(x => {
+        if (x.style.height && fontOf(x) === font) autoGrow(x);
+      }),
+    () => {}
+  );
+}
 const sceneNoteField = (x, key, placeholder, label) =>
   h('textarea', {
     className: 'sum',
@@ -376,6 +398,7 @@ function titleField({ rid, ...props }) {
       if (onInput) onInput(e);
     }
   });
+  el.dataset.oneLine = '';
   if (rid) el.dataset.rid = rid;
   const fit = () => el.isConnected && autoGrow(el);
   el.addEventListener('keydown', e => {

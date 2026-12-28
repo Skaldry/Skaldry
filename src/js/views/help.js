@@ -44,10 +44,13 @@ const HELP_FEATURES = [
       'The Board shows scenes as cards in columns by chapter, plot, character or location. Choose which from Group on the toolbar.',
       'Drag a card to another column to move the scene there. Drop it above or below another card to change where the scene sits in the book. Hold Ctrl or Alt as you drop to add the scene to a second plot or character and keep the first.',
       'The No plot, No characters and None columns appear only when a scene belongs in them. Grouped by chapter, the last column is Unassigned: drag a card there to take the scene out of its chapter, or drag it from there into a chapter. Double-click a card to open its scene.',
-      'A card shows the scene\u2019s summary and, under it, its purpose. To add a purpose, open the card\u2019s \u22ef menu and choose Add purpose.',
-      'Add a scene with New scene at the bottom of a column. Delete a column from the \u22ef in its corner; its scenes stay on the Board.',
+      'A card shows the scene\u2019s title, its summary and purpose once you have written them, and its status. To write a missing summary or purpose, open the card\u2019s \u22ef menu and choose Add summary or Add purpose. A new scene opens with its summary ready to fill in.',
+      'The \u22ef menus on cards and columns show when you point at a card or a column, or reach them with Tab.',
+      'Add a scene with New scene at the bottom of a column. To delete a column, point at it and open the \u22ef in its corner; its scenes stay on the Board.',
       'Plots can have sub-plots, and each sub-plot gets its own column.',
-      'Each plot has a color, shown on cards, in the Outline and in the plot grid. Change it on the plot\u2019s page.',
+      'The band across the top of a card shows its plots by color, split evenly when there are several. Point at a color to see the plot\u2019s name, and click it to open the plot.',
+      'The legend above the columns names each color and counts its scenes, and the bar beside it shows how the plots compare, so you can see when one is running thin. A scene in two plots counts for both. Filters change the counts to match the cards on screen. When there are too many plots for one line, a button at the end lists them all. Click a name, or its part of the bar, to open that plot.',
+      'Each plot has a color, shown on the Board, in the Outline and in the plot grid. New plots take one that isn\u2019t in use yet. Change it on the plot\u2019s page, where Custom color lets you pick any color you like.',
       'The Plot grid layout shows plots as rows and scenes as columns. Click a cell to add or remove a plot from a scene.',
       'Filter the Board by characters, plots and locations to see who is doing what, and where.'
     ]
@@ -183,7 +186,7 @@ const HELP_FEATURES = [
       'Settings (Ctrl+,) has four tabs: Appearance, Writing, Story and Organize.',
       'Zoom the whole window with Ctrl+= and Ctrl+-, and reset it with Ctrl+0.',
       'Selected text shows in gray, so it never looks like a comment (tan), a revisit flag (blue) or text made into a scene (red).',
-      'Right-clicking text in a scene or in Free write opens a menu that starts with Cut, Copy, Paste and Select all, like other apps, with Skaldry\u2019s own choices below the line. The same four are in the Edit menu, and they work in titles and comments too. Cut and Copy are grayed out when nothing is selected.',
+      'Right-clicking text in a scene or in Free write opens a menu that starts with Cut, Copy, Paste and Select all, like other apps, with Skaldry\u2019s own choices below the line. The same four are in the Edit menu, and they work in titles and comments too. Cut and Copy are grayed out when nothing is selected. Titles, names, search and other short boxes have the same menu with just those four. For spelling suggestions, right-click a misspelled word in a scene.',
       'Ctrl+Z takes back what you typed about a sentence at a time, and Ctrl+Y puts it back. A pause, a new line or moving the cursor starts a new step. Each scene, entry and comment keeps its own undo history until you close the project, so opening Settings, adding a footnote or visiting another scene doesn\u2019t lose it. On a chapter page, undo goes back through all its scenes in the order you wrote.',
       'What you cut or copy in Skaldry keeps its formatting, @ links and footnotes when you paste it, in the same scene or in another. Ctrl+Shift+V pastes only the words. Text from other programs always comes in plain, and pictures stay out of scenes.',
       'Counts and other numbers in the interface use full-height figures, so a zero never reads as the letter o. Your own writing keeps its font\u2019s figures.',
@@ -297,7 +300,9 @@ const HELP_WALKS = [
       'Open the Board and choose how to group the cards from Group, for example Chapters.',
       'Drag a card to another column to move the scene, or drop it above or below another card to change its place in the book.',
       'Hold Ctrl or Alt while dropping to add the scene to a second plot or character instead.',
-      'Use New scene at the bottom of a column to add a scene there, and the \u22ef in a column\u2019s corner to delete it.'
+      'Use New scene at the bottom of a column to add a scene there. Type its title, then click the line under it to add a summary.',
+      'Check the balance of your plots in the legend above the columns: the bar shows each plot\u2019s share, and the numbers count its scenes.',
+      'To delete a column, point at it and open the \u22ef in its corner.'
     ]
   ],
   [

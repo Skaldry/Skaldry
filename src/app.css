@@ -751,7 +751,7 @@ td button {
   margin: var(--space-2) var(--space-3) var(--space-6);
   color: var(--ink);
 }
-.col input.ch {
+.col .ch {
   font-weight: 700;
   width: 100%;
   background: none;
@@ -789,7 +789,7 @@ td button {
   border: 0;
   padding: 0;
 }
-.card-title input {
+.card-title textarea {
   flex: 1;
   min-width: 0;
   font-weight: 700;
@@ -814,8 +814,8 @@ div.prose h3,
 .refdoc h2,
 .refdoc h3,
 .col h3,
-.col input.ch,
-.card-title input {
+.col .ch,
+.card-title textarea {
   text-align: center;
 }
 .record-header {
@@ -2380,6 +2380,10 @@ nav button,
   min-width: 210px;
   z-index: 40;
 }
+/* A press on a grayed out choice goes to the menu, which leaves the cursor where it was. */
+.menu-list.ctx > button:disabled {
+  pointer-events: none;
+}
 .dangerItem span {
   color: #b3443c;
 }
@@ -2893,8 +2897,8 @@ nav .newb::before {
   box-shadow: none;
   border-color: color-mix(in srgb, var(--mut) 45%, var(--ln));
 }
-.col input.ch,
-.card-title input {
+.col .ch,
+.card-title textarea {
   text-align: left;
 }
 
@@ -3669,6 +3673,51 @@ nav .plot-dot {
 }
 .plot-swatch.on {
   border-color: var(--ink);
+}
+.plot-color-picker .plot-custom {
+  display: inline-flex;
+  flex-direction: row;
+  align-items: center;
+  gap: var(--space-3);
+  margin: var(--space-1) 0 0;
+  padding: var(--space-2) var(--space-5) var(--space-2) var(--space-3);
+  border: 1px solid var(--button-ln);
+  border-radius: var(--radius-sm);
+  background: var(--ctl);
+  color: var(--ink);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  cursor: pointer;
+}
+.plot-color-picker .plot-custom:hover {
+  background: var(--hov);
+}
+.plot-color-picker .plot-custom.on {
+  border-color: var(--ink);
+}
+.plot-custom input {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  cursor: pointer;
+}
+.plot-custom input::-webkit-color-swatch-wrapper {
+  padding: 0;
+}
+.plot-custom input::-webkit-color-swatch {
+  border: 0;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 22%, transparent);
+}
+.plot-custom:focus-within {
+  outline: 2px solid var(--acc);
+  outline-offset: 1px;
 }
 
 /* ===== Custom fields ===== */
@@ -4833,14 +4882,13 @@ div.prose.doc h3 {
   margin-top: var(--space-2);
 }
 
-/* Board cards: no lift on hover, and the empty summary prompt and Open link stay out of the way
-   until you point at or tab into a card. */
+/* Board: cards have no lift on hover, and a column's empty summary keeps its prompt to itself until you
+   point at or tab into the column. */
 .card:hover {
   transform: none;
   box-shadow: var(--sh);
 }
-.card:not(:hover):not(:focus-within) textarea.sum::placeholder,
-.col:not(:hover):not(:focus-within) textarea.sum::placeholder {
+.col:not(:hover):not(:focus-within) > textarea.sum::placeholder {
   color: transparent;
 }
 
@@ -6338,7 +6386,7 @@ section .view-toolbar.page-strip {
   font-size: 18px;
   color: var(--acc);
 }
-.col input.ch,
+.col .ch,
 .col h3 {
   margin: 0;
   padding: 0;
@@ -6362,7 +6410,7 @@ section .view-toolbar.page-strip {
 .card .card-title {
   padding-right: 28px;
 }
-.card-title input {
+.card-title textarea {
   padding: 0;
   font-family: var(--font-display);
   font-weight: 700;
@@ -6383,27 +6431,163 @@ section .view-toolbar.page-strip {
   color: var(--ink);
   text-align: left;
 }
-/* Plots named on their own line, each with its color square. No colored rule on the card. */
-.card-plots {
+/* A band across the top of the card in its plots' colors, shared evenly between them. */
+.card-band {
+  position: absolute;
+  top: -1px;
+  left: -1px;
+  right: -1px;
   display: flex;
+  gap: var(--space-1);
+  height: 10px;
+}
+.card-band > i {
+  flex: 1;
+}
+/* A little more room to hit than the color itself. */
+.card-band > i,
+.plot-share > i {
+  position: relative;
+}
+.card-band > i::after,
+.plot-share > i::after {
+  content: '';
+  position: absolute;
+  inset: 0 0 -5px;
+}
+.plot-share > i::after {
+  inset: -7px 0;
+}
+.card-band > i:hover,
+.plot-share > i:not(.no-plot):hover {
+  filter: brightness(1.15);
+  cursor: pointer;
+}
+/* A thin edge keeps very pale and very dark colors in sight on any theme. */
+.card-band > i,
+.plot-share > i,
+.legend-plot > i,
+.plot-dot {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 22%, transparent);
+}
+.card-band > :first-child {
+  border-top-left-radius: var(--radius-md);
+}
+.card-band > :last-child {
+  border-top-right-radius: var(--radius-md);
+}
+.card:has(> .card-band) {
+  padding-top: 21px;
+}
+.card:has(> .card-band) .more {
+  top: 13px;
+}
+/* The toolbar and the plot legend under it stay in view while the columns scroll, either way. */
+section:has(> .board) .view-toolbar.page-strip {
+  left: -28px;
+}
+.plot-legend {
+  position: sticky;
+  top: 6px;
+  left: -28px;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  height: 34px;
+  margin: calc(-1 * var(--space-8)) -28px var(--space-4);
+  padding: 0 28px 0 42px;
+  background: var(--bg);
+  font-size: var(--text-sm);
+}
+.plot-share {
+  display: flex;
+  flex: none;
+  gap: var(--space-1);
+  width: 200px;
+  height: 10px;
+}
+.plot-share > i {
+  flex: 1 1 0;
+  min-width: 2px;
+}
+.plot-share > :first-child {
+  border-top-left-radius: var(--radius-xs);
+  border-bottom-left-radius: var(--radius-xs);
+}
+.plot-share > :last-child {
+  border-top-right-radius: var(--radius-xs);
+  border-bottom-right-radius: var(--radius-xs);
+}
+.legend-list {
+  display: flex;
+  flex: 1;
   flex-wrap: wrap;
-  gap: var(--space-2) var(--space-7);
-  font-size: 13px;
+  column-gap: var(--space-8);
+  min-width: 0;
+  height: 24px;
+  overflow: hidden;
 }
-.card-plots[hidden] {
-  display: none;
-}
-.card-plot {
+.legend-plot {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
+  gap: var(--space-3);
+  max-width: 220px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
 }
-.plot-square {
-  width: 9px;
-  height: 9px;
+button.legend-plot:hover .legend-name {
+  color: var(--acc);
+  text-decoration: underline;
+}
+button.legend-plot:focus-visible {
+  outline-offset: -2px;
+}
+.legend-plot.cut {
+  visibility: hidden;
+}
+.legend-plot > i {
   flex: none;
+  width: 12px;
+  height: 12px;
   border-radius: var(--radius-xs);
 }
+.legend-plot > .num {
+  color: var(--mut);
+}
+.legend-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.no-plot {
+  background: color-mix(in srgb, var(--mut) 35%, transparent);
+}
+.plot-legend > .toolbar-menu {
+  flex: none;
+}
+.plot-legend > .toolbar-menu[hidden] {
+  display: none;
+}
+.plot-legend .toolbar-panel {
+  right: 0;
+  left: auto;
+  width: 280px;
+  max-height: 60vh;
+  overflow-y: auto;
+}
+.plot-legend .toolbar-panel .legend-plot {
+  flex: none;
+  max-width: none;
+  padding-right: var(--space-4);
+}
+.plot-legend .toolbar-panel .legend-name {
+  flex: 1;
+}
+
 .card-meta {
   display: flex;
   gap: var(--space-3);
@@ -7153,6 +7337,7 @@ section > .wide:has(> .tl-lanes) {
   border-radius: var(--radius-sm);
 }
 .menu-list > button:hover,
+.menu-list > button.marked,
 .toolbar-panel .menu-choice:hover,
 .more > div button:hover,
 .dd > button:hover,
@@ -8307,10 +8492,39 @@ nav.binder .nav-header-buttons > .sort-menu > div > button {
   flex-wrap: wrap;
   column-gap: var(--space-4);
 }
-/* A name in a box on the Board ends in an ellipsis until the box is clicked. */
-.col input.ch,
-.card-title input {
-  text-overflow: ellipsis;
+/* Titles on the Board take as many lines as they need. */
+.col .ch,
+.card-title textarea {
+  display: block;
+  padding: 1px;
+  border: 0;
+  resize: none;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  line-height: 1.2;
+}
+.card .card-title {
+  align-items: flex-start;
+}
+.col h3 {
+  text-align: left;
+}
+/* A card grows with its summary and purpose, and an unwritten one takes no room. */
+.card > textarea.sum[hidden] {
+  display: none;
+}
+/* The Board's menu buttons show while you point at their card or column, or reach them from the keyboard. On a
+   touch screen, where nothing can be pointed at, they stay. */
+@media (hover: hover) {
+  .card .more:not([open], :focus-within),
+  .column-header .more:not([open], :focus-within) {
+    opacity: 0;
+    transition: opacity var(--dur);
+  }
+  .card:hover .more,
+  .col:hover:not(:has(.card:hover)) .column-header .more {
+    opacity: 1;
+  }
 }
 /* WebKit counts the full text of a closed menu toward its panel's width, which let the panel scroll sideways. */
 aside select {

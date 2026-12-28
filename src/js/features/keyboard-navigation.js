@@ -29,16 +29,16 @@ document.addEventListener('keydown', e => {
   if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return;
   const el = document.activeElement;
   if (!el || !el.matches) return;
-  if (e.key === 'Tab' && el.matches('.col input.ch')) {
-    if (moveBetween(el, '.col input.ch', e.shiftKey ? -1 : 1)) e.preventDefault();
+  if (e.key === 'Tab' && el.matches('.col .ch')) {
+    if (moveBetween(el, '.col .ch', e.shiftKey ? -1 : 1)) e.preventDefault();
     return;
   }
-  if (e.key === 'Tab' && el.matches('.card input[data-sid]')) {
-    if (moveBetween(el, '.card input[data-sid]', e.shiftKey ? -1 : 1)) e.preventDefault();
+  if (e.key === 'Tab' && el.matches('.card [data-sid]')) {
+    if (moveBetween(el, '.card [data-sid]', e.shiftKey ? -1 : 1)) e.preventDefault();
     return;
   }
-  if (e.key === 'ArrowDown' && el.matches('.col input.ch')) {
-    const first = el.closest('.col').querySelector('.card input[data-sid]');
+  if (e.key === 'ArrowDown' && el.matches('.col .ch')) {
+    const first = el.closest('.col').querySelector('.card [data-sid]');
     if (first) {
       e.preventDefault();
       first.focus();

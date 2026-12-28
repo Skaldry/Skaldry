@@ -46,7 +46,7 @@ It runs on Windows, macOS and Linux, works entirely offline, and has no accounts
 ### Planning
 
 - **Story concept:** one page per project for the premise, the themes and the pitch, with headings you can change. Open it beside a scene while you write.
-- **Board:** scenes as cards in columns, grouped by chapter, plot, character or location. Drag cards to move them.
+- **Board:** scenes as cards in columns, grouped by chapter, plot, character or location. Drag cards to move them. Each card is as tall as what is written on it.
 - **Purpose:** a note under each scene's summary for what the scene has to do. It shows on the Board, in the Outline and, if you tick it, in an exported outline.
 - **Accomplishments:** a checklist on each scene of what it does for the book, such as advancing the plot or building the characters. Change the list to suit your project, and show it as a column in the Outline to find scenes with nothing ticked.
 - **Plot grid:** plots as rows and scenes as columns, in manuscript order or story order. Click a cell to add or remove a plot from a scene.
@@ -54,7 +54,7 @@ It runs on Windows, macOS and Linux, works entirely offline, and has no accounts
 - **Outline:** a table of every scene, grouped by chapter, point of view, status, location or plot, sortable by any column, with columns you can choose and drag to size. A tree view is also available.
 - **Timeline:** story events on a calendar of your own design, linked to the scenes they happen in, viewed in story time or manuscript order. Keep as many parallel timelines as the story needs, put one event on several of them, or lay the chart out by character.
 - **Idea boards:** blank pages for loose ideas, as many as you like, each with its own name. Put notes anywhere, connect them with lines that snap on (solid, dashed or dotted, with arrows and labels), and color both if you like, with your own names for the colors. Any note can become a scene (in the chapter you pick), a chapter, Codex entry, event or task. Pictures and titled areas fit on a board too. To add scenes and entries you already have, drag them from the panel beside the board, tick several and add them together, or right-click one on any screen. Ctrl+Shift+P sends selected text there from a scene. `@` links work in notes as they do in scenes.
-- **Plot colors:** each plot has a color that marks its scenes across the Board, Outline and grid.
+- **Plot colors:** each plot has a color that marks its scenes across the Board, Outline and grid. A legend on the Board counts the scenes in each plot, so you can see how evenly they are spread. Click a color to open its plot, and pick any color you like on the plot's page.
 - **Keywords:** colored tags on scenes and records, shown as dots, usable as Board filters, and found by search. Save any search as a collection to run it again.
 - **Writing statistics:** words written today and this session, your streak and averages, history by day, week or month, and progress toward every scene and chapter target. Daily totals are kept in the project, so they follow it to another computer.
 
