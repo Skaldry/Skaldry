@@ -52,7 +52,8 @@ function returnCursor() {
   }
   const c = [held, workCursor].find(x => x && x.page === pageDrawn);
   if (!MENU_SCREENS.has(view)) workCursor = null;
-  if (c) putCursor(c.c);
+  if (returning && returning.cursor) putCursor(returning.cursor);
+  else if (c) putCursor(c.c);
 }
 
 // --- menus ---

@@ -1,52 +1,20 @@
 // Screens opened from the menus: Templates, Export, Trash, Search, Page view, Help, Writing statistics, Revisit
-// and Polish. Each fills the window as the views in the rail do. Back, or Esc, returns to the screen before it and
-// in the end to your work, with the page and the cursor where you left them.
+// and Polish. Each fills the window as the views in the rail do. Esc returns to the screen before it, as Back does
+// (go-back.js).
 'use strict';
 
 const MENU_SCREENS = new Set(['Templates', 'Build', 'Trash', 'Search', 'Pages', 'Help', 'Stats', 'Revisit', 'Polish']);
 const SCREEN_NAMES = { Build: 'Export', Pages: 'Page view', Stats: 'Writing statistics' };
 const screenName = v => SCREEN_NAMES[v] || binderName(v);
 
-// The work you came from, for Back and for what Ctrl+N makes.
+// The work you came from, for what Ctrl+N makes.
 const workScreen = () => (backTo && !MENU_SCREENS.has(backTo) ? backTo : 'Write');
 
-// Remembers the menu screens on the way to this one.
-function noteScreens(from, to) {
-  if (!MENU_SCREENS.has(to)) {
-    uiState.screensBefore = [];
-    uiState.templateFromSettings = false;
-    return;
-  }
-  if (uiState.goingBack) return;
-  if (!MENU_SCREENS.has(from)) uiState.screensBefore = [];
-  else {
-    // Going on to a screen you already passed through, as between Page view and Export, is not a longer way back.
-    const before = [...uiState.screensBefore, from],
-      seen = before.indexOf(to);
-    uiState.screensBefore = seen < 0 ? before : before.slice(0, seen);
-  }
-}
-function goBack() {
-  const before = uiState.screensBefore || [],
-    // A category's template opened from Settings goes back to Settings.
-    toSettings = view === 'Templates' && uiState.templateFromSettings;
-  uiState.templateFromSettings = false;
-  view = before.length ? before.pop() : workScreen();
-  uiState.goingBack = true;
-  try {
-    render();
-  } finally {
-    uiState.goingBack = false;
-  }
-  if (toSettings) openSettings('Organize');
-}
-
-// The bar at the top of a screen: Back where there is somewhere to go back to, the screen's name, then its tools.
+// The bar at the top of a screen: the screen's name, then its tools.
 function screenBar(...tools) {
   return h(
     'div',
     { className: 'view-toolbar page-strip' },
-    MENU_SCREENS.has(view) ? makeButton('\u2039 Back', goBack, 'small-button strip-back') : null,
     h('h1', { className: 'view-title' }, screenName(view)),
     tools
   );

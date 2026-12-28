@@ -128,30 +128,48 @@ function timelineLanes(events) {
 
 // Stack a lane's events into rows so nothing overlaps, counting the label drawn beside a short bar.
 const BAR_ROW = 30,
-  MIN_BAR = 8, // a short event is drawn as a marker this wide, with its name beside it (#46)
-  LABEL_GAP = 6,
-  LANE_LABEL = 144; // the pinned lane name column, including its gap
+  MIN_BAR = 14, // the shortest marker, as wide as its diamond, with the name beside it (#46)
+  LABEL_GAP = 8,
+  MORE_PLOTS = 26, // room for "+2" after the name of an event with many plots
+  LANE_LABEL = 144; // the pinned lane name column, as wide as in app.css
+// A guess at a name's width, for when it can't be measured (measureLabels in views/timeline.js).
 const labelWidth = name => Math.min(260, String(name || '').length * 7.5 + 8);
-// A bar too short to show its whole name gets the name beside it instead of cut off.
-const barTooShort = (name, w) => w < labelWidth(name) + 20;
-function stackLane(events, x0, ppd) {
+// A bar too short to show its diamond and whole name gets the name beside it instead of cut off.
+const barTooShort = (label, w) => w < label + 40;
+function stackLane(events, x0, ppd, widthOf = e => labelWidth(barLabel(e))) {
   const ends = [],
     placed = [];
   for (const e of events) {
     const left = (e.start - x0) * ppd,
       w = Math.max(MIN_BAR, (e.end + 1 - e.start) * ppd),
-      reach = left + (barTooShort(barLabel(e), w) ? w + LABEL_GAP + labelWidth(barLabel(e)) : w);
+      short = barTooShort(widthOf(e), w),
+      reach = left + (short ? Math.max(w, MIN_BAR + LABEL_GAP + widthOf(e)) : w);
     let row = ends.findIndex(end => end + 4 <= left);
     if (row < 0) row = ends.length;
     ends[row] = reach;
-    placed.push({ e, row, left, w });
+    placed.push({ e, row, left, w, short, reach });
   }
   return { placed, rows: Math.max(1, ends.length) };
 }
 
-// The Timelines menu on the toolbar: show or hide each timeline, and manage the list.
-function timelinesMenu() {
-  return toolbarMenu('timeline-lines', 'Timelines', [
+// Pixels to a day at which every event fits the room there is, with the name beside a short one.
+function fitTimeline(events, x0, span, room, widthOf) {
+  let fit = room / span,
+    before;
+  // Giving one name its place can make another bar too short for its own, so this goes round until none is.
+  do {
+    before = fit;
+    for (const e of events)
+      if (e.start > x0 && barTooShort(widthOf(e), Math.max(MIN_BAR, (e.end + 1 - e.start) * fit)))
+        fit = Math.min(fit, (room - MIN_BAR - 2 * LABEL_GAP - widthOf(e)) / (e.start - x0));
+  } while (fit < before);
+  // In a very narrow window the names may run past the edge rather than squeeze the story into nothing.
+  return Math.max(fit, room / span / 2);
+}
+
+// The View menu's Timelines: show or hide each timeline, and manage the list. The menu stays open meanwhile.
+function timelineChoices() {
+  return [
     timelineLines().map(l =>
       h(
         'button',
@@ -168,7 +186,6 @@ function timelinesMenu() {
         l.name
       )
     ),
-    h('hr', { className: 'menu-sep' }),
     h(
       'button',
       {
@@ -178,14 +195,14 @@ function timelinesMenu() {
       h('span', { className: 'check' }),
       'Manage timelines\u2026'
     )
-  ]);
+  ];
 }
-function lanesMenu() {
+function laneChoices() {
   const chars = uiState.tlLanes === 'char';
-  return toolbarMenu('timeline-lanes', 'Lanes: ' + (chars ? 'Characters' : 'Timelines'), [
+  return [
     menuChoice('Timelines', !chars, () => (uiState.tlLanes = 'lines')),
     menuChoice('Characters', chars, () => (uiState.tlLanes = 'char'))
-  ]);
+  ];
 }
 
 // Add, rename, reorder and delete timelines.

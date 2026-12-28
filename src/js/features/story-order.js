@@ -88,17 +88,63 @@ function manuscriptOrderEvents(events) {
   );
 }
 
-// The Timeline's toolbar: one quiet row, like the Board's. Order, Lanes (timelines or characters), a
-// Timelines menu (show, hide, manage), a Filter menu (one character, plot and location at a time), Zoom
-// and Calendar, plus a chip for each active filter.
+// The Timeline's View menu: the order of events, what a lane is, which timelines show, and the calendar.
+function timelineViewMenu() {
+  const manuscript = uiState.timelineOrder === 'manuscript',
+    calendar = { count: 'plain counting', real: 'real dates', custom: 'an invented calendar' }[
+      timelineConfig().mode
+    ],
+    group = (title, ...choices) =>
+      h(
+        'div',
+        { className: 'filter-group', role: 'group', 'aria-label': title },
+        h('div', { className: 'filter-group-title' }, title),
+        choices
+      ),
+    line = () => h('hr', { className: 'menu-sep' });
+  return toolbarMenu('timeline-view', 'View', [
+    group(
+      'Order',
+      menuChoice('Story time', !manuscript, () => (uiState.timelineOrder = 'story')),
+      menuChoice('Manuscript order', manuscript, () => (uiState.timelineOrder = 'manuscript'))
+    ),
+    line(),
+    manuscript ? null : [group('Lanes', laneChoices()), line()],
+    group('Timelines', timelineChoices()),
+    line(),
+    group(
+      'Calendar',
+      h('small', { className: 'menu-note' }, 'Events are dated with ' + calendar + '.'),
+      h(
+        'button',
+        {
+          className: 'menu-choice',
+          onclick: () => ((uiState.openToolbarMenu = null), openCalendarDialog())
+        },
+        h('span', { className: 'check' }),
+        'Change calendar\u2026'
+      )
+    )
+  ]);
+}
+function zoomMenu() {
+  const now = Math.round(timelineZoom() * 10) / 10,
+    label = z => (z === 1 ? 'Fit' : z + '\u00d7'),
+    menu = toolbarMenu(
+      'timeline-zoom',
+      'Zoom: ' + label(now),
+      [1, 2, 4, 8].map(z => menuChoice(label(z), now === z, () => timelineChart && zoomTimeline(z)))
+    );
+  menu.classList.add('tl-zoom');
+  return menu;
+}
+
+// The Timeline's toolbar: View, a Filter menu (one character, plot and location at a time) and Zoom, plus a
+// chip for each active filter.
 function timelineToolbar(main) {
   const section = main.querySelector('section');
   if (!section) return;
   const f = uiState.tf || (uiState.tf = {}),
-    manuscript = uiState.timelineOrder === 'manuscript',
-    calendar = { count: 'plain counting', real: 'real dates', custom: 'invented calendar' }[
-      timelineConfig().mode
-    ],
     active = ['char', 'plot', 'loc'].filter(k => f[k]),
     column = (title, key, options) =>
       h(
@@ -111,13 +157,8 @@ function timelineToolbar(main) {
   section.prepend(
     h(
       'div',
-      { className: 'view-toolbar', role: 'toolbar', 'aria-label': 'Timeline' },
-      toolbarMenu('timeline-order', 'Order: ' + (manuscript ? 'Manuscript' : 'Story time'), [
-        menuChoice('Story time', !manuscript, () => (uiState.timelineOrder = 'story')),
-        menuChoice('Manuscript order', manuscript, () => (uiState.timelineOrder = 'manuscript'))
-      ]),
-      manuscript ? null : lanesMenu(),
-      timelinesMenu(),
+      { className: 'view-toolbar timeline-bar', role: 'toolbar', 'aria-label': 'Timeline' },
+      timelineViewMenu(),
       toolbarMenu('timeline-filter', active.length ? 'Filter (' + active.length + ')' : 'Filter', [
         h(
           'div',
@@ -139,30 +180,7 @@ function timelineToolbar(main) {
           )
         )
       ]),
-      manuscript
-        ? null
-        : toolbarMenu(
-            'timeline-zoom',
-            'Zoom: ' + { 1: 'Fit', 2: '2\u00d7', 4: '4\u00d7', 8: '8\u00d7' }[uiState.zoom || '1'],
-            [
-              ['1', 'Fit'],
-              ['2', '2\u00d7'],
-              ['4', '4\u00d7'],
-              ['8', '8\u00d7']
-            ].map(([z, label]) => menuChoice(label, (uiState.zoom || '1') === z, () => (uiState.zoom = z)))
-          ),
-      toolbarMenu('timeline-calendar', 'Calendar: ' + calendar, [
-        h('small', { className: 'menu-note' }, 'Events are dated with ' + calendar + '.'),
-        h(
-          'button',
-          {
-            className: 'menu-choice',
-            onclick: () => ((uiState.openToolbarMenu = null), openCalendarDialog())
-          },
-          h('span', { className: 'check' }),
-          'Change calendar\u2026'
-        )
-      ]),
+      uiState.timelineOrder === 'manuscript' ? null : zoomMenu(),
       active.map(key => {
         const x = records[f[key]];
         return x
@@ -181,9 +199,4 @@ function timelineToolbar(main) {
       makeButton('New event', () => newEvent(), 'small-button toolbar-new')
     )
   );
-  // The Timeline is chronological by default; manuscript order lists events as the book reaches them.
-  if (manuscript) {
-    const track = section.querySelector('.tl');
-    if (track) track.replaceWith(manuscriptOrderEvents(recordsOf('event').filter(e => eventMatchesFilter(e, f))));
-  }
 }

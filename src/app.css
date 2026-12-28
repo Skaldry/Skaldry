@@ -5074,8 +5074,8 @@ nav [data-id] > .status-dot {
   display: flex;
   align-items: flex-start;
   gap: var(--space-2);
-  width: 132px;
-  padding: var(--space-5) var(--space-4) 0 0;
+  width: 140px;
+  padding: var(--space-5) var(--space-9) 0 0;
   background: var(--pg);
   border-right: 1px solid var(--ln);
 }
@@ -5121,10 +5121,68 @@ nav [data-id] > .status-dot {
 .tl-track {
   position: relative;
   flex: none;
-  margin-left: var(--space-6);
+  margin-left: var(--space-2);
 }
 .tl-axis .tl-track .tick {
   top: 4px;
+}
+/* The lanes scroll sideways under a scrollbar of their own. It keeps to the foot of the window while the
+   lanes run past it, and always shows when there is more to see, also where the system hides scrollbars. */
+.tl-sheet {
+  position: relative;
+}
+.tl-sheet .wide {
+  overscroll-behavior-x: contain;
+  scroll-padding-left: 144px;
+  scrollbar-width: none;
+}
+.tl-sheet .wide::-webkit-scrollbar {
+  display: none;
+}
+.tl-scroll {
+  display: none;
+  position: sticky;
+  bottom: calc(-1 * var(--space-11));
+  z-index: 3;
+  overflow-x: scroll;
+  overflow-y: hidden;
+  margin-top: var(--space-4);
+  background: var(--ctl);
+  scrollbar-width: auto;
+  scrollbar-color: auto;
+}
+.tl-sheet.scrolls .tl-scroll {
+  display: block;
+}
+.tl-scroll > div {
+  height: 1px;
+}
+.tl-scroll::-webkit-scrollbar {
+  height: 14px;
+}
+.tl-scroll::-webkit-scrollbar-track {
+  border-radius: 7px;
+  background: var(--trk);
+}
+.tl-scroll::-webkit-scrollbar-thumb {
+  border: 3px solid var(--trk);
+  border-radius: 7px;
+  background: var(--mut);
+}
+.tl-scroll::-webkit-scrollbar-thumb:hover {
+  background: var(--ink);
+}
+/* The strip stays put while the page scrolls, so a menu longer than the window scrolls by itself. */
+.timeline-bar .toolbar-panel {
+  max-height: calc(100vh - 130px);
+  overflow-y: auto;
+}
+.tl-measure {
+  position: absolute;
+  visibility: hidden;
+  width: 0;
+  height: 0;
+  overflow: hidden;
 }
 .tl-empty {
   padding: var(--space-6) 0;
@@ -6656,8 +6714,8 @@ section > .wide:has(> .otab) {
 
 /* ===== Timeline (December 2026 redesign) ===== */
 /* The chart sits on a sheet. Lanes are named in the title face; events are one-line labels led by a
-   diamond, solid when the event happens in a scene and hollow when it doesn't. No day gridlines. */
-section > .wide:has(> .tl-lanes) {
+   diamond, filled when the event happens in a scene and hollow when it doesn't. No day gridlines. */
+.tl-sheet {
   background: var(--ctl);
   border: 1px solid color-mix(in srgb, var(--ln), var(--ctl) 35%);
   border-radius: var(--radius-md);
@@ -6692,8 +6750,8 @@ section > .wide:has(> .tl-lanes) {
 .bar::before {
   content: '';
   flex: none;
-  width: 8px;
-  height: 8px;
+  width: 14px;
+  height: 14px;
   box-sizing: border-box;
   transform: rotate(45deg);
   border: 1px solid var(--ink);
@@ -6701,6 +6759,18 @@ section > .wide:has(> .tl-lanes) {
 }
 .bar.in-scene::before {
   background: var(--ink);
+}
+/* With plots, the diamond is filled in their colors, or outlined in them while the event has no scene. The thin
+   edge keeps very pale and very dark colors in sight. */
+.bar.in-plot::before {
+  border: 2px solid transparent;
+  background:
+    linear-gradient(var(--ctl), var(--ctl)) padding-box,
+    var(--plots) border-box;
+}
+.bar.in-plot.in-scene::before {
+  border: 1px solid color-mix(in srgb, var(--ink) 35%, transparent);
+  background: var(--plots) border-box;
 }
 .bar:hover {
   background: var(--hov);
@@ -6711,12 +6781,46 @@ section > .wide:has(> .tl-lanes) {
   font-weight: 600;
 }
 .bar.mark {
-  justify-content: center;
+  justify-content: flex-start;
   padding: 0;
   overflow: visible;
 }
 .bar.mark::before {
   margin: 0;
+}
+/* The name of a bar that starts further left keeps to the edge of the lanes. The bar clips it without
+   becoming a scroller, which would hold the name in place. */
+.bar:not(.mark) {
+  overflow: clip;
+}
+.bar-name {
+  position: sticky;
+  left: 146px;
+  white-space: nowrap;
+}
+.blab > span {
+  position: sticky;
+  left: 146px;
+  display: block;
+  width: fit-content;
+  max-width: 260px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.blab {
+  display: flex;
+  align-items: baseline;
+}
+.timeline-event .scene-plots:empty {
+  display: none;
+}
+.more-plots {
+  padding-left: var(--space-3);
+  color: var(--mut);
+}
+.tl-measure .blab {
+  display: block;
+  max-width: 260px;
 }
 .blab {
   color: var(--ink);
@@ -8842,13 +8946,9 @@ aside :is(.comment-text, .odoc):empty::before {
 .screen .row > button {
   flex: none;
 }
-/* Back, before the screen's name. */
-.page-strip .strip-back {
-  margin: 0 var(--space-2) 0 calc(-1 * var(--space-3));
-  padding: 3px var(--space-4);
-}
-.page-strip .strip-back + .view-title {
-  margin-right: var(--space-4);
+/* Back, at the left of the header on every screen. */
+.go-back {
+  margin: 0 var(--space-3);
 }
 /* Counts at the far end of the bar. */
 .page-strip .strip-end {

@@ -1059,12 +1059,12 @@ test('outline export lists chapters and scenes with their details', async () => 
 test('menu screens fill the window, and Back or Esc returns to where you were (#55)', async () => {
   const t = boot({ files: project(), project: '/home/u/Book' }); await t.ready();
   t.ev("window.C=createRecord('chapter',{name:'One'});window.S=createRecord('scene',{parent:C,name:'A',cast:[],text:'Rain.'});addRevisit(S,{a:'',z:'',q:''});records[createRecord('char',{name:'Old keeper'})].trashed=1;openRecord(S)");
-  const name = () => t.q('.view-title').map(x => x.textContent).join(), at = () => t.ev('view'), back = () => t.q('.strip-back')[0].click();
+  const name = () => t.q('.view-title').map(x => x.textContent).join(), at = () => t.ev('view'), back = () => t.q('.go-back')[0].click();
   const screens = { Search: 'Search', Trash: 'Trash', Stats: 'Writing statistics', Build: 'Export', Pages: 'Page view', Help: 'Help', Templates: 'Templates', Revisit: 'Revisit', Polish: 'Polish' };
   for (const [v, label] of Object.entries(screens)) {
     t.ev(`view='${v}';render()`);
     assert.equal(name(), label, 'one name, in the bar');
-    assert.equal(t.q('main > section.screen > .page-strip:first-child > .strip-back').length, 1, label);
+    assert.equal(t.q('header .go-back').length + t.q('main .go-back').length, 1, label + ' has the one Back');
     assert.ok(!t.q('.sheet-scrim').length && !t.q('main .prose[data-sid]').length, label + ' is not laid over the scene');
     assert.ok(t.w.document.title.startsWith(label + ' '), 'the window is named after it');
     assert.ok(!t.ev('windowOpen()'));
@@ -1094,6 +1094,33 @@ test('menu screens fill the window, and Back or Esc returns to where you were (#
   assert.equal(name(), 'Templates');
   back(); assert.ok(t.q('.dialog .seg button.on')[0].textContent === 'Organize', 'Back from a category template reopens Settings on Organize');
   assert.equal(at(), 'Write');
+  assert.deepEqual(t.errors, []);
+});
+
+test('Back returns to the page or screen before this one, from every screen', async () => {
+  const t = boot({ files: project(), project: '/home/u/Book' }); await t.ready();
+  t.ev("window.C=createRecord('chapter',{name:'One'});window.A=createRecord('scene',{parent:C,name:'A',cast:[],text:'Rain.\\n\\nMore rain.'});window.B=createRecord('scene',{parent:C,name:'B',cast:[],text:'Sun.'});window.N=createRecord('char',{name:'Nora'});window.M=createRecord('char',{name:'Mara'})");
+  const at = () => t.ev("view + ':' + ((pageRecord() || {}).name || '')"), button = () => t.q('header .go-back')[0], alt = o => t.key('ArrowLeft', { altKey: true, ...o });
+  t.ev('namingId=null;placesBefore=[];openRecord(A)'); t.ev('placesBefore=[];render()');
+  assert.ok(button().disabled, 'nowhere to go back to yet'); alt(); assert.equal(at(), 'Write:A');
+  t.ev("openRecord(B);goView('Board');goToRecord(records[N]);goToRecord(records[M]);openPageView()");
+  assert.equal(button().title, 'Back to Mara (Alt+\u2190)'); assert.equal(button().dataset.open, t.w.M);
+  for (const place of ['Characters:Mara', 'Characters:Nora', 'Board:', 'Write:B', 'Write:A']) { alt(); assert.equal(at(), place); }
+  assert.ok(button().disabled);
+  // The cursor comes back, also when a click on the list took it from the page first.
+  t.ev("window.ed=document.querySelector('.prose[data-sid]');ed.focus();getSelection().collapse(ed.lastElementChild.firstChild,1);window.was=JSON.stringify(cursorIn(ed));ed.blur();document.querySelector('main section').scrollTop=120;openRecord(B)");
+  button().click(); assert.equal(at(), 'Write:A');
+  assert.equal(t.ev("document.activeElement.dataset.sid"), t.w.A); assert.equal(t.ev('JSON.stringify(cursorIn(document.activeElement))'), t.w.was); assert.equal(t.ev("document.querySelector('main section').scrollTop"), 120);
+  // The Trash is passed over, and drawing the same page again is not a new place.
+  t.ev("openRecord(B);render();render();goView('Outline');deleteRecord(records[B])"); assert.equal(button().title, 'Back to A (Alt+\u2190)'); alt(); assert.equal(at(), 'Write:A');
+  // A window in front, a menu, a held key and other combinations leave the page alone.
+  t.ev("goView('Board');showAbout()"); alt(); assert.equal(at(), 'Board:'); t.ev('closeDialog()');
+  t.ev("showMenu('View',true)"); alt(); assert.equal(at(), 'Board:'); t.ev('hideMenu()');
+  alt({ repeat: true }); alt({ ctrlKey: true }); alt({ shiftKey: true }); t.key('ArrowLeft'); assert.equal(at(), 'Board:');
+  t.ev("menus().View.find(x=>x[0]==='Back')[2]()"); assert.equal(at(), 'Write:A');
+  // On a Mac, Option+Left stays with the text.
+  Object.defineProperty(t.w.navigator, 'platform', { value: 'MacIntel', configurable: true }); t.ev("goView('Board')"); alt(); assert.equal(at(), 'Board:'); assert.equal(button().title, 'Back to A (\u2303\u2318\u2190)');
+  t.key('ArrowLeft', { ctrlKey: true, metaKey: true }); assert.equal(at(), 'Write:A');
   assert.deepEqual(t.errors, []);
 });
 
@@ -1494,12 +1521,27 @@ test('writing statistics: first day, footer, session, weeks, months and targets'
 test('timeline toolbar: one row of menus, single-choice filters, removable chips', async () => {
   const t = boot({ files: project(), project: '/home/u/Book' }); await t.ready();
   t.ev("window.E=createRecord('char',{name:'Nora'});const c=createRecord('chapter',{name:'One'});const s=createRecord('scene',{parent:c,name:'Docks',cast:[E]});createRecord('event',{name:'Arrival',start:1,end:1,scenes:[s]});createRecord('event',{name:'Storm',start:5,end:5,scenes:[]});view='Timeline';render()");
-  assert.deepEqual(t.q('.view-toolbar summary').map(x => x.textContent.replace('\u25be', '').trim()), ['Order: Story time', 'Lanes: Timelines', 'Timelines', 'Filter', 'Zoom: Fit', 'Calendar: plain counting']);
+  assert.deepEqual(t.q('.view-toolbar summary').map(x => x.textContent.replace('\u25be', '').trim()), ['View', 'Filter', 'Zoom: Fit']);
+  assert.deepEqual([...t.q('.view-toolbar .toolbar-menu')[0].querySelectorAll('.filter-group-title')].map(x => x.textContent), ['Order', 'Lanes', 'Timelines', 'Calendar']);
   assert.ok(!t.q('section select').length, 'no dropdowns left');
   t.ev("uiState.openToolbarMenu='timeline-filter';render()");
   t.q('.filter-group .menu-choice').find(b => /Nora/.test(b.textContent)).click();
-  assert.equal(t.ev('uiState.tf.char'), t.w.E); assert.match(t.q('.view-toolbar summary')[3].textContent, /Filter \(1\)/);
+  assert.equal(t.ev('uiState.tf.char'), t.w.E); assert.match(t.q('.view-toolbar summary')[1].textContent, /Filter \(1\)/);
   t.q('.filter-chip button')[0].click(); assert.equal(t.ev('uiState.tf.char'), '', 'the chip removes the filter');
+});
+
+test('one menu item opens Settings, and themes are on its Appearance tab', async () => {
+  const t = boot({ files: project(), project: '/home/u/Book' }); await t.ready();
+  const all = JSON.parse(t.ev("JSON.stringify(Object.values(menus()).flat().filter(Array.isArray).map(i => i[0]))"));
+  assert.deepEqual(all.filter(n => /settings|theme|appearance/i.test(n)), ['Settings\u2026']);
+  assert.notEqual(t.ev("menus().View.at(-1)"), '-', 'View does not end in a divider');
+  t.ev("openMenu='File';drawHeader()");
+  t.q('.menu-list button').find(b => /Settings/.test(b.textContent)).click();
+  assert.equal(t.q('.theme-card').length, 3);
+  const steps = t.ev("HELP_WALKS.find(w => w[0] === 'Make your own theme')[1].join(' ')");
+  assert.match(steps, /Settings > Appearance and click New colors under Your own colors/);
+  assert.match(t.q('.new-theme')[0].textContent, /^New colors/);
+  assert.ok(t.q('.set-label').some(x => /^Your own colors/.test(x.textContent)), 'Help uses the names on screen');
 });
 
 test('settings has four tabs; the calendar opens from the Timeline and Templates from the Edit menu', async () => {
@@ -1507,7 +1549,7 @@ test('settings has four tabs; the calendar opens from the Timeline and Templates
   t.ev("openSettings()"); assert.deepEqual(t.q('.dialog .seg button').map(b => b.textContent), ['Appearance', 'Writing', 'Story', 'Organize']);
   t.q('.dialog .seg button').find(b => b.textContent === 'Organize').click();
   assert.deepEqual(t.q('.dialog h3.sec').map(x => x.textContent), ['Custom fields', 'Categories', 'Keywords'], 'Organize holds fields, categories and keywords');
-  t.ev("closeDialog();view='Timeline';uiState.openToolbarMenu='timeline-calendar';render()");
+  t.ev("closeDialog();view='Timeline';uiState.openToolbarMenu='timeline-view';render()");
   t.q('.menu-choice').find(b => /Change calendar/.test(b.textContent)).click();
   assert.equal(t.q('.dialog h3')[0].textContent, 'Calendar', 'the Calendar menu opens the calendar settings directly');
   t.ev("closeDialog();openMenu='Edit';drawHeader()");
@@ -2527,7 +2569,7 @@ test('revisit: whole scene and chapter flags, and the Revisit view with Show res
   t.ev("view='Write';render()");
   t.q('.tabstrip .strip-button').find(b => /^Revisit/.test(b.textContent)).click();
   assert.equal(t.ev('view'), 'Revisit');
-  t.q('.strip-back')[0].click();
+  t.q('.go-back')[0].click();
   assert.equal(t.ev('view'), 'Write', 'Back returns to the page Revisit was opened from');
   t.q('.tabstrip .strip-button').find(b => /^Revisit/.test(b.textContent)).click();
   const groups = () => t.q('.revisit-group').map(x => t.ev(`records['${x.dataset.chapter}'].name`));
@@ -3444,6 +3486,90 @@ test('short events are slim markers that keep their width, so they never cover a
   assert.equal(t.ev("records[uiState.ev] && records[uiState.ev].name"), 'Arrival', 'clicking the name opens the event');
   const wide = bars.find(b => b.textContent === 'The long crossing');
   assert.ok(wide && !wide.classList.contains('mark'), 'a long event keeps its name inside the bar');
+});
+// Gives the Timeline a window of this width. Labels are 6px a letter.
+const timelineWidth = (t, width) => {
+  t.ev(`Object.defineProperty(HTMLElement.prototype,'clientWidth',{configurable:true,get(){return this.matches('.tl-sheet .wide')?window.chartWidth:0}});
+    Object.defineProperty(HTMLElement.prototype,'offsetWidth',{configurable:true,get(){return this.matches('.tl-measure .blab')?Math.min(260,this.textContent.length*6):0}});
+    window.chartWidth=${width}`);
+};
+test('the Timeline at Fit fills the window, with room for the last name, and zooms around the pointer (#60)', async () => {
+  const t = boot({ files: project(), project: '/home/u/Book' }); await t.ready();
+  timelineWidth(t, 1600);
+  t.ev("createRecord('event',{name:'First',start:1,end:1});createRecord('event',{name:'The crossing',start:20,end:80});createRecord('event',{name:'The last boat leaves',start:100,end:100});view='Timeline';render()");
+  const lane = () => t.q('.tl-lane[data-lane="main"] .tl-track')[0], px = v => parseFloat(v),
+    reach = () => Math.max(...t.q('.tl-lane .blab').map(b => px(b.style.left) + px(b.style.paddingLeft) + b.textContent.length * 6));
+  assert.equal(px(lane().style.width), 1600 - 144, 'the lanes take the whole width');
+  assert.ok(reach() <= 1456 && reach() > 1430, 'and the last name ends at the edge');
+  t.ev('chartWidth=900;render()'); assert.equal(px(lane().style.width), 900 - 144); assert.ok(reach() <= 756);
+  t.ev('chartWidth=1600;render()');
+  // Ctrl and the wheel: what is under the pointer stays there.
+  const at = x => t.ev(`(timelineChart.scroller.scrollLeft+${x}-144)/timelineChart.ppd`),
+    wheel = props => { const e = Object.assign(new t.w.Event('wheel', { bubbles: true, cancelable: true }), { deltaX: 0, deltaY: 0, deltaMode: 0, ctrlKey: false, metaKey: false, shiftKey: false, clientX: 900, ...props }); t.q('.tl-lane')[1].dispatchEvent(e); return e; };
+  const day = at(900);
+  for (let i = 0; i < 4; i++) assert.ok(wheel({ deltaY: -100, ctrlKey: true }).defaultPrevented);
+  assert.ok(Math.abs(at(900) - day) < 0.05, 'the day under the pointer has not moved');
+  assert.equal(t.q('.tl-zoom summary')[0].textContent.replace('\u25be', ''), 'Zoom: 2.7\u00d7');
+  // Shift turns the wheel sideways, and a plain wheel is left to the page.
+  const left = t.ev('timelineChart.scroller.scrollLeft');
+  assert.ok(wheel({ deltaY: 50, shiftKey: true }).defaultPrevented); assert.equal(t.ev('timelineChart.scroller.scrollLeft'), left + 50);
+  assert.ok(!wheel({ deltaY: 50 }).defaultPrevented); assert.ok(!wheel({ deltaX: 50, shiftKey: true }).defaultPrevented);
+  // A pinch on the Mac reports the zoom since it began.
+  const pinch = (type, scale) => t.q('.tl-lane')[1].dispatchEvent(Object.assign(new t.w.Event(type, { bubbles: true, cancelable: true }), { scale, clientX: 900 }));
+  const z = t.ev('timelineZoom()'); pinch('gesturestart', 1); pinch('gesturechange', 1.5); assert.ok(Math.abs(t.ev('timelineZoom()') - z * 1.5) < 0.001);
+  for (let i = 0; i < 20; i++) wheel({ deltaY: -100, ctrlKey: true }); assert.equal(t.ev('timelineZoom()'), 8, 'it stops at 8 times');
+  for (let i = 0; i < 20; i++) wheel({ deltaY: 100, ctrlKey: true }); assert.equal(t.ev('timelineZoom()'), 1, 'and at Fit');
+  assert.deepEqual(t.errors, []);
+});
+test('an event\u2019s diamond takes the colors of its plots (#60)', async () => {
+  const t = boot({ files: project(), project: '/home/u/Book' }); await t.ready();
+  t.ev(`window.P=['A','B','C','D','E','F'].map((n,i)=>createRecord('plot',{name:n,color:'#00000'+(i+1)}));
+    window.K=createRecord('chapter',{name:'One'}); const scene=ps=>createRecord('scene',{parent:K,name:'S',plots:ps.map(i=>P[i])}), ev=(name,x)=>createRecord('event',{name,start:1,end:1,...x});
+    window.S0=scene([0]); window.S1=scene([1,0]); ev('One',{scenes:[S0]}); ev('Both',{scenes:[S0,S1]}); ev('Four',{scenes:[scene([0,1,2,3])]}); ev('Six',{scenes:[scene([0,1,2,3,4,5])]}); ev('Plain',{scenes:[scene([])]});
+    ev('Planned',{scenes:[],plots:[P[2]]}); window.B=ev('Bare',{scenes:[]}); view='Timeline'; render()`);
+  const bar = name => t.q('.bar').find(b => b.title.startsWith(name + ':')), colors = name => bar(name).style.getPropertyValue('--plots').match(/#\d+/g),
+    says = name => bar(name).title.split('\n').slice(1).join('|');
+  assert.deepEqual([...colors('One')], ['#000001']); assert.equal(says('One'), 'Plot: A');
+  assert.deepEqual([...colors('Both')], ['#000001', '#000002'], 'every scene\u2019s plots, each once'); assert.match(bar('Both').style.getPropertyValue('--plots'), /#000001 0deg 180deg, #000002 180deg 360deg/);
+  assert.equal(colors('Four').length, 4); assert.equal(says('Four'), 'Plots: A, B, C, D'); assert.deepEqual(t.q('.more-plots').map(x => x.textContent), ['+2'], 'past four, a number follows the name'); assert.equal(t.q('.more-plots')[0].title, 'Also: E, F');
+  assert.equal(colors('Six').length, 4); assert.equal(says('Six'), 'Plots: A, B, C, D, E, F', 'and every plot is named on hover');
+  assert.ok(bar('Plain').matches('.in-scene:not(.in-plot)'), 'a scene with no plot leaves it plain'); assert.equal(says('Plain'), 'In a scene with no plot');
+  assert.ok(bar('Planned').matches('.in-plot:not(.in-scene)')); assert.deepEqual([...colors('Planned')], ['#000003']); assert.equal(says('Planned'), 'Not in a scene yet|Plot: C');
+  assert.ok(!bar('Bare').matches('.in-scene, .in-plot')); assert.match(t.q('.timeline-hint')[0].textContent, /hollow/);
+  // Changing the scene's plots changes the event, and so does ticking one on an event that is already in a scene.
+  t.ev("goToRecord(records[S0]);linkRecords(S0,'plot',P[4],true);goView('Timeline')"); assert.equal(says('One'), 'Plots: A, E');
+  t.ev("linkRecords(S0,'plot',P[4],false);uiState.ev=recordsOf('event').find(e=>e.name==='One').id;render()"); assert.equal(says('One'), 'Plot: A');
+  assert.equal(t.q('.scene-plots')[0].textContent, 'From its scenes: A');
+  const tick = name => { const b = t.q('.timeline-event label.ck').find(l => l.textContent === name).querySelector('input'); b.checked = !b.checked; b.dispatchEvent(new t.w.Event('change', { bubbles: true })); };
+  tick('B'); assert.equal(says('One'), 'Plots: A, B'); assert.deepEqual([...colors('One')], ['#000001', '#000002']); tick('B'); assert.equal(says('One'), 'Plot: A');
+  // The Plot filter goes by the same plots as the colors.
+  t.ev('uiState.ev=null;uiState.tf={plot:P[0]};render()'); assert.deepEqual(t.q('.bar').map(b => b.title.split(':')[0]).sort(), ['Both', 'Four', 'One', 'Six']); t.ev('uiState.tf={};render()');
+  // Ticking a scene in the open event fills its diamond at once.
+  t.ev('uiState.ev=B;render()');
+  const box = t.q('.timeline-event label.ck').find(l => /One: S/.test(l.textContent)).querySelector('input');
+  box.checked = true; box.dispatchEvent(new t.w.Event('change', { bubbles: true }));
+  assert.deepEqual([...colors('Bare')], ['#000001']); assert.ok(bar('Bare').matches('.in-scene'));
+  t.ev("uiState.ev=null;uiState.timelineOrder='manuscript';render()"); assert.equal(t.q('.timeline-hint')[0].textContent, 'Click an event to edit it.');
+  assert.deepEqual(t.errors, []);
+});
+test('the Timeline keeps its zoom, and a bar carries its name in a part of its own (#60)', async () => {
+  const t = boot({ files: project(), project: '/home/u/Book' }); await t.ready();
+  t.ev("createRecord('event',{name:'Arrival',start:1,end:1});createRecord('event',{name:'The long crossing',start:2,end:200});view='Timeline';uiState.openToolbarMenu='timeline-zoom';render()");
+  t.q('.tl-zoom .menu-choice').find(b => b.textContent.includes('4')).click();
+  assert.match(t.q('.tl-zoom summary')[0].textContent, /4\u00d7/); assert.equal(t.q('.tl-zoom .chosen').length, 1); assert.ok(!t.q('.tl-zoom')[0].open);
+  await t.wait(400);
+  const saved = t.w.localStorage.getItem('skaldry-prefs'); assert.equal(JSON.parse(saved).tlz, 4);
+  assert.equal(t.q('.bar .bar-name').map(x => x.textContent).join(), 'The long crossing'); assert.ok(!t.q('.bar.mark .bar-name').length);
+  // The View menu stays open while timelines are ticked, and manuscript order has no lanes or zoom.
+  t.ev("addTimeline('Past');uiState.openToolbarMenu='timeline-view';render()");
+  t.q('.view-toolbar .menu-choice').find(b => /Past/.test(b.textContent)).click();
+  assert.ok(t.q('.view-toolbar .toolbar-menu')[0].open); assert.ok(t.ev("timelineLines()[1].hidden"));
+  t.q('.view-toolbar .menu-choice').find(b => /Manuscript order/.test(b.textContent)).click();
+  assert.equal(t.q('.view-toolbar .toolbar-menu')[0].querySelectorAll('.filter-group').length, 3); assert.ok(!t.q('.tl-zoom').length && !t.q('.tl-sheet').length);
+  assert.equal(t.q('.manuscript-events .outline-link').length, 2);
+  assert.deepEqual(t.errors, []);
+  const again = boot({ files: project(), project: '/home/u/Book', storage: { 'skaldry-prefs': saved } }); await again.ready();
+  assert.equal(again.ev('timelineZoom()'), 4, 'the zoom is there after a restart');
 });
 // jsdom has no isContentEditable and no layout, which the editors and menus ask for.
 const actLikeABrowser = t => {

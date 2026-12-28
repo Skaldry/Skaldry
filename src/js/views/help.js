@@ -62,11 +62,14 @@ const HELP_FEATURES = [
       'Group sorts the table under headings by chapter, point of view, status, location or plot. The rows leave out what their heading says. Grouped by plot, a scene sits under its first plot and Other plots lists the rest. Grouped by status, the headings follow the order of your list.',
       'Drag the line at the right of a heading in the Outline table to make the column wider or narrower. Double-click the line to fit the column to its longest entry, or press Shift with the left or right arrow while the heading is selected. Skaldry remembers the widths on this computer. Columns > Reset column widths goes back to the original layout.',
       'Drag scenes and chapters in the Outline tree or the Write sidebar to reorder them. The Outline table allows the same while it is unsorted. Scenes are renumbered after every move.',
-      'The Timeline places events on your story\u2019s own calendar and links them to scenes. Open Calendar on its toolbar to count days, use real dates or set up an invented calendar.',
-      'Add more timelines from the Timelines menu for parallel or overlapping stories, and put an event on as many as you need. Manage timelines adds, renames, reorders and deletes them; deleting a timeline keeps its events.',
+      'The Timeline places events on your story\u2019s own calendar and links them to scenes. Under Calendar in its View menu, choose Change calendar to count days, use real dates or set up an invented calendar.',
+      'Add more timelines from the View menu for parallel or overlapping stories, and put an event on as many as you need. Manage timelines adds, renames, reorders and deletes them; deleting a timeline keeps its events.',
+      'The diamond beside an event is filled once the event is in a scene, and takes the colors of that scene\u2019s plots, along with any plot ticked on the event itself: one color, or up to four pieces, with a number after the name if there are more. It stays plain if the scene has no plot. A hollow diamond isn\u2019t in a scene yet; its outline takes the color of any plot ticked on the event. Point at an event to see its plots by name, or at the number to see just the ones the diamond leaves out.',
       'Give an event a time of day to put several events on one day in order. Events without a time come first, like all-day entries.',
       'Event notes take bold, italics and @ links, the same as a Codex page.',
-      'Switch Lanes to Characters to see each character\u2019s own line, and Order to Manuscript to list events by where the book reaches them. Filter shows one character, plot or location at a time, and Zoom stretches the chart.'
+      'The View menu also sets the order and the lanes. Choose Characters under Lanes to see each character\u2019s own line, or Manuscript order to list events by where the book reaches them. Filter shows one character, plot or location at a time.',
+      'Zoom opens at Fit, which shows the whole story across the window. To zoom in where you are pointing, hold Ctrl and turn the mouse wheel, or pinch on a trackpad; the Zoom menu has set sizes. Skaldry keeps the zoom you leave it at.',
+      'Zoomed in, move along the Timeline with the scrollbar under it, Shift and the mouse wheel, or two fingers on a trackpad. The name of a long event stays in view while the event runs past the left edge.'
     ]
   ],
   [
@@ -182,7 +185,8 @@ const HELP_FEATURES = [
       'A scene opens with a large first letter, on its first ordinary paragraph. It shows as you type or paste and moves if that paragraph does. Blank lines, headings, lists, centered lines and lines such as *** above it are passed over, and a chapter page has one at the top of its first scene. View > Drop caps turns it off and on, as does Settings > Writing. It is only how the page looks: your text and exports stay the same.',
       'First line indent sets in the first line of each paragraph in scenes, chapters and Free write, and a new paragraph is indented as soon as you press Enter. Turn it on and off with Format > First line indent or in Settings > Writing. As in a printed book, the first paragraph of a scene stays flush left, and so does the one after a heading, a centered line or a break such as ***. To indent those too, set Opening paragraphs to Indented in Settings > Writing. The line with the large first letter is never indented, nor is a second paragraph that starts beside the letter. A paragraph that already starts with a tab or spaces keeps its own indent. It is only how the page looks: nothing is added to your text, and Page view and exports set their own indents.',
       'Work in as many windows as you like, on one screen or several. File > New window (Ctrl+Shift+O) opens another one at the same place. To open something else in it, right-click a rail icon, a tab, a scene, a card, an @ link or any other name that takes you somewhere, and choose Open in new window. Every window has the whole project and can do everything. Each is named after what is open in it, and has its own zoom and sidebars.',
-      'Screens you open from the menus (Search, Polish, Templates, Page view, Export, Writing statistics, Trash and Help) fill the window like the ones in the rail, and so does Revisit. Each has its name and tools in a bar at the top. Click Back in the bar or press Esc to return to the same place in your work, with the cursor where you left it. If you went from one of these screens to another, each press goes back one. While you are typing in a field, the first Esc only leaves the field.',
+      'Back, at the left of the header on every screen, returns to the page or screen you were on before, scrolled to the same place and with the cursor where you left it. Alt+\u2190 and View > Back do the same. Each press goes back one more, and pages you have since moved to the Trash are passed over. Rest the pointer on the button to see where it leads. Every window keeps its own way back until you close the project. With a window such as Settings open, close that first.',
+      'Screens you open from the menus (Search, Polish, Templates, Page view, Export, Writing statistics, Trash and Help) fill the window like the ones in the rail, and so does Revisit. Each has its name and tools in a bar at the top. Press Esc, or click Back in the header, to return to the same place in your work. While you are typing in a field, the first Esc only leaves the field.',
       'Settings (Ctrl+,) has four tabs: Appearance, Writing, Story and Organize.',
       'Zoom the whole window with Ctrl+= and Ctrl+-, and reset it with Ctrl+0.',
       'Selected text shows in gray, so it never looks like a comment (tan), a revisit flag (blue) or text made into a scene (red).',
@@ -346,10 +350,10 @@ const HELP_WALKS = [
   [
     'Set up parallel timelines',
     [
-      'Open the Timeline, then Calendar on its toolbar, and choose plain counting, real dates or an invented calendar.',
-      'Open the Timelines menu and choose Manage timelines. Add one for each thread of the story, and rename or reorder them.',
+      'Open the Timeline, choose Change calendar from the View menu on its toolbar, and pick plain counting, real dates or an invented calendar.',
+      'Open the View menu again and choose Manage timelines. Add one for each thread of the story, and rename or reorder them.',
       'Open an event and tick the timelines it belongs to in its Timelines checklist. Add a time if several things happen on one day.',
-      'Use the Timelines menu to show or hide lanes, and switch Lanes to Characters to see the same events laid out by cast.'
+      'In the View menu, click a timeline to show or hide it, or choose Characters under Lanes to see the same events laid out by cast.'
     ]
   ],
   [
@@ -470,7 +474,7 @@ const HELP_WALKS = [
   [
     'Make your own theme',
     [
-      'Open Settings > Appearance and click New theme under Your themes. It starts from the theme you are using.',
+      'Open Settings > Appearance and click New colors under Your own colors. It starts from the theme you are using.',
       'Pick a background color. Leave Match the background automatically on to get a matching accent, or turn it off and pick your own.',
       'Skaldry fills in readable text and the remaining colors. Click Save theme.'
     ]

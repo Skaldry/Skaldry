@@ -151,7 +151,7 @@ const SCROLLERS = 'nav,section,aside,.entry-details,.task-board,.wide,.entries-l
 let placesLeft = {};
 function render() {
   if (view !== lastView) {
-    noteScreens(lastView, view);
+    if (!MENU_SCREENS.has(view)) uiState.templateFromSettings = false;
     if (MENU_SCREENS.has(view) && !MENU_SCREENS.has(lastView)) backTo = lastView;
     // The mind map always opens for looking, with nothing to drag by accident.
     if (lastView === MAP_VIEW) mapState().editing = false;
@@ -173,12 +173,13 @@ function render() {
     places = [main, ...main.querySelectorAll(SCROLLERS)].map(e => [e.scrollTop, e.scrollLeft, e.tagName]),
     onWork = !MENU_SCREENS.has(view);
   if (!sameRecord && !onWork) placesLeft[renderedKey] = places;
-  const back = !sameRecord && (onWork || uiState.goingBack) && placesLeft[here],
+  const back = !sameRecord && ((returning && returning.scroll) || (onWork && placesLeft[here])),
     scroll = back || places.map(p => ((p[2] === 'NAV' ? sameView : sameRecord) ? p : null));
   if (onWork) placesLeft = {};
   // A shortcut can leave the page while a name is being typed. This finishes the name, as a click elsewhere would.
   const naming = main.querySelector('textarea.title:focus');
   holdCursor();
+  if (ready) notePlaces(places);
   if (naming && !sameRecord) naming.blur();
   renderedKey = here;
   drawHeader();
@@ -347,6 +348,7 @@ function showKeys() {
     [
       'Getting around',
       [
+        ['Alt+\u2190', 'Back to the page or screen you were on before'],
         ['Ctrl+1 to Ctrl+9', 'Go to Write, Board, Outline, Timeline, then Characters to Knowledge'],
         ['Ctrl+[', 'Collapse or expand the rail'],
         ['Ctrl+]', 'Hide or show the right panel'],
@@ -363,7 +365,8 @@ function showKeys() {
         ['Enter', 'Edit the selected entry on the mind map'],
         ['Shift+\u2190 \u2191 \u2192 \u2193', 'Move the selected entry while editing the map\u2019s layout'],
         ['+, - and 0', 'Zoom the mind map in or out, or fit it all in'],
-        ['Ctrl+mouse wheel', 'Zoom the mind map or an idea board (or pinch on a trackpad)'],
+        ['Ctrl+mouse wheel', 'Zoom the mind map, an idea board or the Timeline (or pinch on a trackpad)'],
+        ['Shift+mouse wheel', 'Scroll the mind map, an idea board or the Timeline sideways'],
         ['Ctrl+= and Ctrl+-', 'Zoom in or out'],
         ['Ctrl+0', 'Actual size']
       ]
@@ -543,6 +546,7 @@ function drawHeader() {
         'aria-label': 'About Skaldry',
         onclick: () => showAbout()
       }),
+      goBackButton(),
       menubar(),
       h(
         'div',
@@ -664,6 +668,8 @@ function menus() {
       ]
     ],
     View: [
+      ['Back', 'Alt+\u2190', goBack, !canGoBack()],
+      '-',
       ['Writing statistics', '', () => ((view = 'Stats'), render())],
       ['Formatting toolbar', prefs.tb ? '\u2713' : '', () => (setPref('tb', !prefs.tb), render())],
       ['Word counts', countsOn() ? '\u2713' : '', () => showWordCounts(!countsOn())],
@@ -681,9 +687,7 @@ function menus() {
       '-',
       ['Zoom in', 'Ctrl+=', () => uiZoom(1)],
       ['Zoom out', 'Ctrl+-', () => uiZoom(-1)],
-      ['Actual size', 'Ctrl+0', () => uiZoom(0)],
-      '-',
-      ['Theme\u2026', '', () => openSettings('Appearance')]
+      ['Actual size', 'Ctrl+0', () => uiZoom(0)]
     ],
     Format: [
       ['Bold', 'Ctrl+B', () => applyFormat('bold'), off],
@@ -949,6 +953,7 @@ function decorateView() {
   });
   drawTabStrip();
   titlePlanningPages();
+  drawTimeline();
   paintCommentHL();
   keepCommentCard();
   paintMovedHL();

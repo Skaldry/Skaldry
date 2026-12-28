@@ -74,8 +74,9 @@ function savedPrefs() {
   // Without v2 they are from before the current fonts, and main.js has already brought them up to date.
   return saved && saved.v2 ? saved : {};
 }
-// Each window has its own size and layout: what is open at the sides, how wide it is, and the zoom.
-const WINDOW_PREFS = new Set(['rcol', 'lhide', 'rhide', 'rnarrow', 'lw', 'rw', 'ui', 'panelOpen']);
+// Each window has its own size and layout: what is open at the sides, how wide it is, and the zoom (the
+// window's, and the Timeline's in tlz).
+const WINDOW_PREFS = new Set(['rcol', 'lhide', 'rhide', 'rnarrow', 'lw', 'rw', 'ui', 'tlz', 'panelOpen']);
 // A setting or theme changed in one window changes in all of them.
 addEventListener('storage', e => {
   if (e.key === 'skaldry-prefs' && e.newValue) {

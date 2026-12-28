@@ -840,7 +840,7 @@ document.addEventListener(
   true
 );
 applyUiZoom();
-// A pinch, or Ctrl with the wheel, belongs to the mind map. Anywhere else it would enlarge the whole window past its
+// A pinch, or Ctrl with the wheel, belongs to the mind map, idea boards and the Timeline. Anywhere else it would enlarge the whole window past its
 // edges, now that Windows passes it on (see lib.rs).
 addEventListener('wheel', e => e.ctrlKey && e.preventDefault(), { passive: false });
 
