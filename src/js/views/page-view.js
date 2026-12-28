@@ -86,7 +86,10 @@ async function paginate(box, ms, run, info) {
       np(more || 'open', page);
     }
     const sep = st === 'Break',
-      art = ms ? null : ornamentFor(sep ? 'scene' : 'title');
+      sub = st === 'ChapterSubtitle',
+      // The subtitle goes between a chapter's title and the ornament under it.
+      subtitled = st === 'Heading1' && !!bl[i + 1] && bl[i + 1][0] === 'ChapterSubtitle',
+      art = ms || subtitled ? null : ornamentFor(sep ? 'scene' : 'title');
     if (sep) t = ms ? '#' : breakText() || '\u00a0';
     const cap = opens && opens.cap && !ms ? splitDropCap(opens.line ? openingRuns(t) : t) : null,
       heading = st === 'Heading1' || (page && /^h1/.test(given)),
@@ -99,17 +102,19 @@ async function paginate(box, ms, run, info) {
           : st === 'List'
             ? 'cont'
             : st === 'Heading1'
-              ? 'h1'
-              : st === 'Heading2'
-                ? 'h2'
-                : sep
-                  ? 'sep' + (art ? ' art' : ms || breakText() ? '' : ' blank')
-                  : st === 'Synopsis'
-                    ? 'syn'
-                    : next || cap
-                      ? 'first'
-                      : '';
-    next = st === 'Heading1' || st === 'Heading2' || sep;
+              ? 'h1' + (subtitled ? ' over' : '')
+              : sub
+                ? 'subtitle'
+                : st === 'Heading2'
+                  ? 'h2'
+                  : sep
+                    ? 'sep' + (art ? ' art' : ms || breakText() ? '' : ' blank')
+                    : st === 'Synopsis'
+                      ? 'syn'
+                      : next || cap
+                        ? 'first'
+                        : '';
+    next = st === 'Heading1' || sub || st === 'Heading2' || sep;
     const tk = para ? pageTokens(t, st !== 'Synopsis', cap ? cap.rest : opens && !ms ? openingRuns(t) : null) : null;
     if (cap)
       tk[0] =
@@ -118,7 +123,7 @@ async function paginate(box, ms, run, info) {
       className: cls + (fresh && !page && st !== 'Heading1' ? ' drop' : '') + (opens && opens.line && !ms ? (o.openingLine === 'caps' ? ' opens caps' : ' opens') : '')
     });
     el.innerHTML = para ? tk.join(' ') : entry ? contentsEntryHtml(t) : sep && art ? ornamentHtml(art) : escapeHtml(t);
-    if (art && heading && !page) el.insertAdjacentHTML('beforeend', '<span class="under">' + ornamentHtml(art) + '</span>');
+    if (art && (heading || sub) && !page) el.insertAdjacentHTML('beforeend', '<span class="under">' + ornamentHtml(art) + '</span>');
     if (heading && !(page && page.kind === 'contents')) headings.push(el);
     if (al) el.style.textAlign = al;
     p.tx.append(el);

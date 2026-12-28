@@ -30,6 +30,7 @@ Each header line is `key: value`, where the value is written as JSON. JSON value
 | `name` | The title shown in Skaldry |
 | `order` | Sorting position; only the relative order matters |
 | `parent` | For scenes, the chapter's `id`; for locations, the parent location's `id` |
+| `subtitle` | A chapter's subtitle, shown in italics under its title and in exports. Absent or empty when there is none |
 | `synopsis` | The summary shown on cards |
 | `purpose` | What a scene is there to do, in the author's words. The "Purpose:" in front of it on screen is not saved |
 | `accomplishes` | The items ticked on a scene's Accomplishments checklist, as ids from the project's list (see Books, acts and project settings) |

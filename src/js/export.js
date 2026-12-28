@@ -42,7 +42,7 @@ async function readDocx(file) {
     // A scene break can be a picture or an empty line, which only its style tells apart.
     if (st === 'scenebreak') out.push(['p', '* * *']);
     if (!t || st === 'title' || st === 'scenebreak') continue;
-    out.push([st === 'heading1' ? 'h1' : st === 'heading2' ? 'h2' : 'p', t]);
+    out.push([st === 'heading1' ? 'h1' : st === 'chaptersubtitle' ? 'sub' : st === 'heading2' ? 'h2' : 'p', t]);
   }
   return out;
 }
@@ -81,6 +81,7 @@ function importLines(lines) {
     };
   for (const [k, t] of lines) {
     if (k === 'h1') newCh(plainText(t));
+    else if (k === 'sub' && ch) records[ch].subtitle = plainText(t);
     else if (k === 'h2') newSc(plainText(t));
     else if (isSep(t)) scene = null;
     else {
@@ -189,7 +190,10 @@ function blocks(wholeBook, notesSoFar = []) {
       brk = true;
       capDue = !!o.dropCaps;
       lineDue = !!o.openingLine;
-      if (o.chapters) put('Heading1', chapterHeading(c, chapterNumber(c)));
+      if (o.chapters) {
+        put('Heading1', chapterHeading(c, chapterNumber(c)));
+        put('ChapterSubtitle', c.subtitle);
+      }
       recordsOf('scene')
         .filter(s => s.parent === c.id)
         .forEach((s, i) => {
@@ -219,7 +223,9 @@ function markdown() {
       ...blocks(false, exportNotes).map(([s, t, pb, al]) =>
         s === 'Break'
           ? breakText() || '* * *'
-          : line((s === 'Heading1' ? '# ' : s === 'Heading2' ? '## ' : s === 'Sub' ? '### ' : '') + t, al)
+          : s === 'ChapterSubtitle'
+            ? formatLine([{ t, i: true }])
+            : line((s === 'Heading1' ? '# ' : s === 'Heading2' ? '## ' : s === 'Sub' ? '### ' : '') + t, al)
       ),
       ...pages('back')
     ].join('\n\n')
@@ -519,6 +525,12 @@ function docxPackage(preset, art = {}) {
       '<w:keepNext/><w:spacing w:before="240" w:after="240"/>' + C + '<w:outlineLvl w:val="1"/>',
       ms ? '' : '<w:smallCaps/>'
     ) +
+    st(
+      'ChapterSubtitle',
+      'Chapter Subtitle',
+      '<w:keepNext/><w:spacing w:after="' + (ms ? 480 : 600) + '"/>' + titled,
+      '<w:i/>' + (ms ? '' : '<w:sz w:val="' + subtitleSize() * 2 + '"/>')
+    ) +
     (ms
       ? ''
       : st('HalfTitle', 'Half Title', '<w:spacing w:before="2880"/>' + C, '<w:sz w:val="32"/>') +
@@ -623,9 +635,17 @@ function docxPackage(preset, art = {}) {
   for (const [i, [s, t, starts, al, opens]] of story.entries()) {
     if (starts || !(ms || sections.some(x => x.start))) chapterStarts(s === 'Heading1');
     const pb = ms && starts;
-    if (s === 'Heading1') {
-      body.push(heading(t, { nopb: !ms || firstHead, after: art.title && !ms ? 160 : null }));
-      if (art.title && !ms) body.push(P('TitleOrnament', '', { raw: wordPicture(art.title, 'rId10', ++pictures) }));
+    if (s === 'Heading1' || s === 'ChapterSubtitle') {
+      // The subtitle goes between the title and the ornament.
+      const over = s === 'Heading1' && !!story[i + 1] && story[i + 1][0] === 'ChapterSubtitle',
+        ornate = art.title && !ms && !over,
+        after = over ? (ms ? 0 : 120) : ornate ? 160 : null;
+      body.push(
+        s === 'Heading1'
+          ? heading(t, { nopb: !ms || firstHead, after })
+          : P(s, t, { plain: 1, pb: pb && !firstHead, after })
+      );
+      if (ornate) body.push(P('TitleOrnament', '', { raw: wordPicture(art.title, 'rId10', ++pictures) }));
       firstHead = false;
       first = true;
       continue;
@@ -940,8 +960,9 @@ async function epubPackage() {
       get() {
         return (
           '<section epub:type="chapter" class="chapter">' +
-          (d.h ? '<h2' + (art.title ? ' class="over"' : '') + '>' + X(d.h) + '</h2>' : '') +
-          (d.h && art.title ? '<p class="under">' + picture('title', '') + '</p>' : '') +
+          (d.h ? '<h2' + (d.sub || art.title ? ' class="over"' : '') + '>' + X(d.h) + '</h2>' : '') +
+          (d.sub ? '<p class="chapter-subtitle' + (art.title ? ' over' : '') + '">' + X(d.sub) + '</p>' : '') +
+          ((d.h || d.sub) && art.title ? '<p class="under">' + picture('title', '') + '</p>' : '') +
           d.parts.join('') +
           '</section>'
         );
@@ -959,6 +980,10 @@ async function epubPackage() {
       continue;
     }
     if (!curDoc || pb) start('');
+    if (s === 'ChapterSubtitle') {
+      curDoc.sub = t;
+      continue;
+    }
     const st = al ? ' style="text-align:' + al + '"' : '';
     if (s === 'Heading2') {
       curDoc.parts.push('<h3>' + X(t) + '</h3>');
@@ -1010,7 +1035,12 @@ async function epubPackage() {
     'p.first,p.sep,p.under,p.list,p.syn,p.line,p.note,.al-center p,.al-left p,.al-right p{text-indent:0}',
     'p.sep{text-align:center;margin:1em 0}h1,h2{font-weight:normal;text-align:center}h1{font-size:2em;margin:0 0 .4em}h2{' + heading + '}h3{text-align:center;font-variant:small-caps;font-weight:normal;margin:1.5em 0 1em}',
     '.cap{float:left;font-size:3.2em;line-height:.8;margin:.08em .06em -.1em 0}p.sep,h3{clear:left}.opens::first-line,.opens .cap{' + look[0] + '}.opens .text{' + look[1] + '}',
-    ...(media.length ? ['p img{max-width:100%;height:auto}h2.over{margin-bottom:.5em}p.under{text-align:' + titleAlign() + ';margin:0 0 2em}'] : []),
+    'h2.over{margin-bottom:.5em}p.chapter-subtitle{text-indent:0;text-align:' +
+      titleAlign() +
+      ';font-style:italic;font-size:' +
+      em(Math.max(1, titleSize() / TITLE_SIZE)) +
+      ';margin:0 0 2em}p.chapter-subtitle.over{margin-bottom:.8em}',
+    ...(media.length ? ['p img{max-width:100%;height:auto}p.under{text-align:' + titleAlign() + ';margin:0 0 2em}'] : []),
     '.syn{font-style:italic}.list{margin-left:1.5em}p.note{margin-bottom:.6em}sup{line-height:0}',
     // Pages before and after the story.
     '.page.at-third{margin-top:30%}.page.at-middle{margin-top:40%}.page.at-foot{margin-top:50%}.headed.at-top h2{margin-top:0}.headed.at-middle h2{margin-top:6em}.headed.at-foot h2{margin-top:9em}',

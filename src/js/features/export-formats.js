@@ -159,6 +159,8 @@ function bookPageSetup() {
 
 // --- chapters, headers and scene breaks ---
 const titleSize = () => exportOptions().titleSize || TITLE_SIZE;
+// A chapter's subtitle is two thirds the size of its title, and never smaller than the text.
+const subtitleSize = () => Math.max(exportOptions().bookSize || 11.5, Math.round((titleSize() * 4) / 3) / 2);
 const titleAlign = () => exportOptions().titleAlign || 'center';
 // How far chapter titles are below the top margin, in Word's twentieths of a point. A third is two inches on every
 // page size, as it always was.
@@ -226,6 +228,7 @@ function dressAsBook(sheet) {
     'cap-line': (3 * line + reach * (1 - cap)) / cap,
     'cap-height': (2 * line) / cap + 'em',
     'title-size': titleSize() + 'pt',
+    'subtitle-size': subtitleSize() + 'pt',
     'title-align': titleAlign(),
     'title-style': o.titleStyle === 'italic' ? 'italic' : 'normal',
     'title-caps': o.titleStyle === 'caps' ? 'small-caps' : 'normal',

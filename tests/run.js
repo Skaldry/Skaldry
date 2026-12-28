@@ -1625,6 +1625,34 @@ test('the look of the finished book: headers, chapter titles, scene breaks and o
   assert.deepEqual(t.errors, []);
 });
 
+test('a chapter subtitle: added from the menu, saved, and in italics under the title in every export', async () => {
+  const t = boot({ files: project(), project: '/home/u/Book' }); await t.ready();
+  t.ev("Object.values(records).forEach(x=>{if(x.type==='chapter')x.trashed=1});window.C=['One','Two'].map((n,i)=>{const c=createRecord('chapter',{name:n,order:i}),s=createRecord('scene',{parent:c,name:n,cast:[]});records[s].text='Rain fell.';return c});records.build={...exportOptions(),preset:'book',title:'The Lamp',author:'Penny Name'};openRecord(C[0])");
+  t.ev("window.__cap={};const _f=JSZip.prototype.file;JSZip.prototype.file=function(n,d){if(typeof d==='string')__cap[n]=d;return _f.apply(this,arguments)};ornamentPng=async x=>btoa(x.id)");
+  const box = () => t.q('.chapter-subtitle')[0], add = () => t.q('.page-head .more button').find(b => b.textContent === 'Add subtitle');
+  // Out of sight until it is asked for, and again when it is left empty.
+  assert.ok(box().hidden); assert.ok(!add().hidden); add().click(); assert.ok(!box().hidden); assert.equal(t.w.document.activeElement, box());
+  box().blur(); assert.ok(box().hidden); assert.equal(t.ev('records[C[0]].subtitle'), undefined, 'looking saves nothing');
+  add().click(); t.type(box(), 'Salt & *tar*'); box().blur(); assert.ok(!box().hidden); assert.ok(add().hidden);
+  t.ev('render()'); assert.equal(box().value, 'Salt & *tar*'); assert.ok(!box().hidden); await t.wait(900);
+  assert.ok(Object.entries(t.files).some(([f, x]) => /_chapter\.md$/.test(f) && /subtitle: "Salt & \*tar\*"/.test(x)));
+  assert.match(t.ev('searchableText(records[C[0]])'), /Salt/);
+  // Word: after the title in both files, under it and above the ornament in the book, and not a heading for the contents.
+  const files = async p => { t.ev('__cap={}'); await t.ev(`(async()=>docxPackage('${p}',await exportOrnaments('print')))()`); return { ...t.ev('__cap') }; };
+  const styles = x => [...x.slice(x.indexOf('>One<') - 400).matchAll(/<w:pStyle w:val="(\w+)"/g)].map(m => m[1]).join();
+  for (const p of ['ms', 'book']) { const f = await files(p); assert.match(f['word/document.xml'], /ChapterSubtitle"\/>(?:(?!<w:p>).)*>Salt &amp; \*tar\*</); assert.equal((f['word/document.xml'].match(/ChapterSubtitle/g) || []).length, 1); assert.match(f['word/styles.xml'], /w:styleId="ChapterSubtitle".*?<w:jc w:val="center"\/><\/w:pPr><w:rPr><w:i\/>/); }
+  t.ev("setExportOption('titleOrnament','scroll')"); let f = await files('book'); assert.match(styles(f['word/document.xml']), /Heading1,ChapterSubtitle,TitleOrnament,First,Heading1,TitleOrnament,First/);
+  // The file comes back with the subtitle where it was.
+  t.ev("const _l=JSZip.loadAsync;JSZip.loadAsync=async()=>({file:n=>({async:async()=>__cap[n]})})"); await t.ev('(async()=>importLines(await readDocx({arrayBuffer:async()=>0})))()');
+  assert.equal(t.ev("Object.values(records).filter(x=>x.type==='chapter'&&x.name==='One'&&x.subtitle==='Salt & *tar*').length"), 2); t.ev("Object.values(records).forEach(x=>{if(x.type==='chapter'&&!C.includes(x.id))x.trashed=1})");
+  t.ev('__cap={}'); await t.ev('epubPackage()'); const e = t.ev('__cap'); assert.match(e['OEBPS/ch1.xhtml'], /<h2 class="over">One<\/h2><p class="chapter-subtitle over">Salt &amp; \*tar\*<\/p><p class="under">/); assert.doesNotMatch(e['OEBPS/ch2.xhtml'], /subtitle/); assert.doesNotMatch(e['OEBPS/nav.xhtml'], /Salt/); assert.match(e['OEBPS/style.css'], /p\.chapter-subtitle\{[^}]*font-style:italic/);
+  assert.match(t.ev('markdown()'), /# One\n\n\*Salt & \\\*tar\\\*\*\n\nRain/);
+  t.ev("pvMode='book';view='Pages';render()"); await t.wait(300); assert.equal(t.q('.pg .h1.over + .subtitle .under svg').length, 1); assert.equal(t.q('.pg .h1 .under svg').length, 1); assert.equal(t.q('.pg .subtitle + .first').length, 1);
+  // Without chapter titles there are no subtitles.
+  t.ev("setExportOption('chapters',false)"); assert.doesNotMatch(t.ev('markdown()'), /Salt/);
+  assert.deepEqual(t.errors, []);
+});
+
 test('ornaments of your own: made black, trimmed, kept in the project, and removed with Undo', async () => {
   const t = boot({ files: project(), project: '/home/u/Book' }); await t.ready();
   // Turning a picture black. Each dot is red, green, blue and how solid it is.

@@ -100,7 +100,7 @@ Type `@` while writing, or in a comment, task or event's notes, to link a name t
 - **Front and back matter:** type your title, author, publisher and ISBNs once, and Skaldry makes the half title, title and copyright pages. Write the dedication, acknowledgments and other pages where you can see how they print. Each page can go in the print book, the ebook or both, in the order you like, and there is an optional table of contents.
 - **Outline:** a chapter-by-chapter synopsis in Word or Markdown, useful for planning or a query package.
 - **Page view:** preview the book as printed pages, and change its formatting beside them.
-- **Formatting:** set the book's font, page size, chapter titles, drop caps and opening lines, and put ornaments between scenes and under chapter titles. Pick one that comes with Skaldry or add your own SVG or PNG. Save the look as a preset.
+- **Formatting:** set the book's font, page size, chapter titles and subtitles, drop caps and opening lines, and put ornaments between scenes and under chapter titles. Pick one that comes with Skaldry or add your own SVG or PNG. Save the look as a preset.
 
 ### Look and feel
 

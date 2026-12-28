@@ -5,6 +5,7 @@
 const HISTORY_FIELD_NAMES = {
   name: 'Name',
   title: 'Name',
+  subtitle: 'Subtitle',
   synopsis: 'Summary',
   text: 'Text',
   aliases: 'Other names',
@@ -114,6 +115,7 @@ function previewRecordVersion(x, v) {
     d = h('div', { className: 'refdoc vprev' }),
     diff = versionDifferences(x, v);
   const kids = [h('h3', {}, r.name || 'Untitled')];
+  if (r.subtitle) kids.push(h('p', {}, h('em', {}, r.subtitle)));
   if (r.synopsis) kids.push(h('p', {}, r.synopsis));
   if (r.aliases && r.aliases.length) kids.push(h('p', {}, 'Other names: ' + [].concat(r.aliases).join(', ')));
   if (diff.length) kids.push(h('p', {}, h('small', {}, 'Differs from now in: ' + diff.join(', '))));

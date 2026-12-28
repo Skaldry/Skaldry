@@ -1300,6 +1300,18 @@ div.prose:empty:before {
   font-variant-caps: var(--title-caps);
   margin: var(--title-drop) 0 30pt;
 }
+.pv .subtitle {
+  font-style: italic;
+  text-indent: 0;
+}
+.bk .h1.over {
+  margin-bottom: 6pt;
+}
+.bk .subtitle {
+  text-align: var(--title-align);
+  font-size: var(--subtitle-size);
+  margin-bottom: 30pt;
+}
 /* Ornaments sit on the line as a letter does, so the space under them matches Word's. */
 /* A small one can lose a hair at its edge to rounding, so nothing is cut off there. */
 .ornament {
@@ -1308,13 +1320,13 @@ div.prose:empty:before {
   fill: currentColor;
 }
 .bk .sep.art,
-.bk .h1 .under {
+.bk :is(.h1, .subtitle) .under {
   line-height: var(--book-natural);
 }
 .bk .sep.blank {
   margin: 0;
 }
-.bk .h1 .under {
+.bk :is(.h1, .subtitle) .under {
   display: block;
   margin-top: 8pt;
   font-size: var(--book-size);
@@ -1403,6 +1415,13 @@ div.prose:empty:before {
   font-weight: 400;
   font-size: 12pt;
   margin: 2.5in 0 24pt;
+}
+.ms .h1.over {
+  margin-bottom: 0;
+}
+.ms .subtitle {
+  text-align: center;
+  margin-bottom: 24pt;
 }
 .ms .h2 {
   text-align: center;
@@ -6377,6 +6396,30 @@ aside .panel-body textarea.sum {
   position: absolute;
   top: -6px;
   right: -40px;
+}
+/* A chapter's subtitle, closer to its title than to the divider. */
+textarea.chapter-subtitle {
+  display: block;
+  width: 100%;
+  margin: calc(-1 * var(--space-7)) 0 18px;
+  padding: 0;
+  border-color: transparent;
+  background: none;
+  resize: none;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  text-align: center;
+  font: italic 400 var(--text-xl)/1.3 var(--font-display);
+}
+textarea.chapter-subtitle:hover {
+  box-shadow: inset 0 -1px 0 var(--ln);
+}
+textarea.chapter-subtitle:focus-visible {
+  box-shadow: none;
+}
+textarea.chapter-subtitle[hidden],
+.page-head .more button[hidden] {
+  display: none;
 }
 /* The quiet divider: two short hairlines and a small open diamond. */
 .sheet-ornament {

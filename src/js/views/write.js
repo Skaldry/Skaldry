@@ -258,6 +258,31 @@ function manuscriptNav(full) {
   if (full) wireSceneRowDrag(nav, '[data-id]');
   return nav;
 }
+// A chapter's subtitle, in italics under its title. An empty one stays out of sight, and the chapter's ⋯ menu offers
+// to add it.
+function chapterSubtitle(c, menu) {
+  const box = titleField({
+      className: 'chapter-subtitle',
+      value: c.subtitle || '',
+      placeholder: 'Subtitle',
+      ariaLabel: 'Subtitle',
+      oninput: e => setField(c.id, 'subtitle', e.target.value),
+      onblur: () => settle()
+    }),
+    add = makeButton('Add subtitle', () => {
+      menu.open = false;
+      box.hidden = false;
+      autoGrow(box);
+      box.focus();
+    }),
+    settle = () => {
+      box.hidden = !box.value.trim();
+      add.hidden = !box.hidden;
+    };
+  menu.lastElementChild.prepend(add);
+  settle();
+  return box;
+}
 function writeView(main) {
   main.className = 'w';
   const s0 = records[uiState.Write],
@@ -324,20 +349,22 @@ function writeView(main) {
       ['Move down', () => move(records[scene.id], 1)]
     ];
   if (!isScene) {
-    const ss = recordsOf('scene').filter(s => s.parent === scene.id);
+    const ss = recordsOf('scene').filter(s => s.parent === scene.id),
+      menu = moreMenu([
+        ...order,
+        ['Word target\u2026', () => wordTargetDialog(scene)],
+        revisitMenuItem(scene),
+        ['Delete chapter\u2026', () => confirmDelete(scene)]
+      ]);
     // One sheet for the whole chapter: its number (or Prologue, Epilogue) and title, then every scene with
     // its name in small caps between hairlines. The chapter's settings and scene list sit in the side panel.
     const head = h(
       'div',
       { className: 'record-header compact page-head' },
-      moreMenu([
-        ...order,
-        ['Word target\u2026', () => wordTargetDialog(scene)],
-        revisitMenuItem(scene),
-        ['Delete chapter\u2026', () => confirmDelete(scene)]
-      ]),
+      menu,
       h('p', { className: 'breadcrumb chapter-number' }, chapterTitleLine(scene)),
       name,
+      chapterSubtitle(scene, menu),
       writtenOrnament('title', 'title-ornament') || sheetOrnament()
     );
     chapterFlow(scene, page, [
