@@ -38,7 +38,7 @@ function versionDifferences(x, v) {
 }
 // The record open on screen, for Edit > Version history. Research items count here too.
 function historyTarget() {
-  const x = currentRecord();
+  const x = currentRecord() || (view === CONCEPT_VIEW && storyConcept());
   if (x) return x;
   // On the idea board, the selected note. A card has nothing of its own to go back to.
   const note = view === IDEA_VIEW && ideaState().sel.length === 1 && records[ideaState().sel[0]],

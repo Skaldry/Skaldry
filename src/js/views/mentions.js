@@ -70,7 +70,7 @@ const mentionEntries = () => MENTION_KINDS.flatMap(recordsOf);
 function mentionedBy(record) {
   const find = nameFinder(record);
   if (!find) return [];
-  return mentionEntries()
+  return [...mentionEntries(), ...recordsOf('concept')]
     .filter(x => x.id !== record.id)
     .map(x => ({ x, ...namedIn(entryTexts(x), record, find) }))
     .filter(r => r.m);

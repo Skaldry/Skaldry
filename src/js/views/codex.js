@@ -130,6 +130,23 @@ const entryTitle = record =>
       followName(record.id);
     }
   });
+// The formatting toolbar of a page that takes pictures.
+function documentToolbar(ed) {
+  const bar = formatToolbar();
+  bar.append(
+    h(
+      'button',
+      {
+        className: 'format-button',
+        title: 'Insert an image',
+        onmousedown: e => e.preventDefault(),
+        onclick: () => pickFile(f => placeImage(f, ed))
+      },
+      'Image'
+    )
+  );
+  return bar;
+}
 function recordView(main) {
   // The record type this view shows, from the one list of Codex views in core.js.
   const type = Object.keys(VIEWS).find(t => VIEWS[t] === view),
@@ -358,23 +375,10 @@ function recordView(main) {
   page.append(head);
   if (file) page.append(researchPreview(record));
   {
-    const fb = formatToolbar(),
-      d = editor(record.id, record.text, 'Start writing', null);
+    const d = editor(record.id, record.text, 'Start writing', null);
     d.classList.add('doc');
     d.dataset.images = '1';
-    fb.append(
-      h(
-        'button',
-        {
-          className: 'format-button',
-          title: 'Insert an image',
-          onmousedown: e => e.preventDefault(),
-          onclick: () => pickFile(f => placeImage(f, d))
-        },
-        'Image'
-      )
-    );
-    page.append(writingSheet(fb, d));
+    page.append(writingSheet(documentToolbar(d), d));
   }
   // After the writing, which is where the details go when the window has no room for a second column.
   page.append(

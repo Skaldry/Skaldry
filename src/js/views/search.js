@@ -34,6 +34,7 @@ const SEARCH_TYPES = [
   ['fact', 'Facts'],
   ['event', 'Events'],
   ['research', 'Research'],
+  ['concept', 'Story concept'],
   ['idea', 'Idea notes'],
   ['ideaboard', 'Idea boards']
 ];

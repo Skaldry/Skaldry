@@ -21,6 +21,7 @@ const FOLDER = {
   act: 'acts',
   research: 'research',
   freewrite: 'freewrite',
+  concept: 'concept',
   task: 'tasks',
   idea: 'ideas',
   ideaboard: 'idea-boards'

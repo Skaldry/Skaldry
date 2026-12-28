@@ -15,6 +15,7 @@ function goToRecord(x) {
     return render();
   }
   if (x.type === 'task') return openTask(x.id);
+  if (x.type === 'concept') return goToScreen(CONCEPT_VIEW);
   if (x.type === 'idea') return openIdea(x.id);
   if (x.type === 'ideaboard') {
     view = IDEA_VIEW;
@@ -200,6 +201,7 @@ function render() {
     Help: helpView,
     Stats: statsView,
     'Free write': freeWriteView,
+    [CONCEPT_VIEW]: storyConceptView,
     Tasks: tasksView,
     Revisit: revisitView,
     Polish: polishView
@@ -303,12 +305,16 @@ function refToggle() {
     uiState.ref = '';
     render();
   } else
-    pickEntry('Show in the reference panel', x => {
-      uiState.ref = x.id;
-      // Free write keeps its page; anywhere else the panel opens beside the scene in Write.
-      if (view !== 'Free write') view = 'Write';
-      render();
-    });
+    pickEntry(
+      'Show in the reference panel',
+      x => {
+        uiState.ref = x.id;
+        // Free write keeps its page; anywhere else the panel opens beside the scene in Write.
+        if (view !== 'Free write') view = 'Write';
+        render();
+      },
+      [...recordsOf('concept'), ...entries()]
+    );
 }
 function openPageView() {
   view = 'Pages';

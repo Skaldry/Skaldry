@@ -10,6 +10,7 @@ const RAIL_ICONS = {
   'Free write': '<path d="M3 8.5c1.6-2.4 3-2.4 4.5 0s2.9 2.4 4.5 0 2.9-2.4 4.5 0"/><path d="M3 14h9"/>',
   Tasks: '<rect x="3.5" y="3.5" width="13" height="13" rx="2"/><path d="M7 10.2l2.1 2.1L13.3 8"/>',
   Revisit: '<path d="M6 16.5V3.5M6 4h8l-2 3 2 3H6"/>',
+  'Story concept': '<circle cx="10" cy="10" r="6.8"/><path d="M13 7l-1.7 4.3L7 13l1.7-4.3z"/>',
   Board:
     '<rect x="3" y="3.5" width="4" height="13" rx="1"/><rect x="8.5" y="3.5" width="4" height="9" rx="1"/><rect x="14" y="3.5" width="3" height="6" rx="1"/>',
   Outline: '<path d="M4 5h12M7 10h9M7 15h9"/>',

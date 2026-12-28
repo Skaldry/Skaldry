@@ -80,6 +80,7 @@ Each header line is `key: value`, where the value is written as JSON. JSON value
 | Scene | `manuscript/NN Chapter/NN Name.md`, numbered within its chapter |
 | Character, plot, location, note, fact, event | `characters/`, `plots/`, `locations/`, `notes/`, `facts/`, `timeline/` |
 | Free write page | `freewrite/Free write.md` |
+| Story concept | `concept/Story concept.md` |
 | Tasks | `tasks/<title>.md` |
 | Idea boards | `idea-boards/<name>.md` |
 | Notes on idea boards | `ideas/<title>.md` |
@@ -117,6 +118,10 @@ The mind map's layout is in `skaldry.json` too, as `mapPlaces`: each entry's id 
 ## Templates for new projects
 
 A project's own templates are in its `skaldry.json` (`templates`), keyed by type, or by type and category such as `char:Antagonists`. The ones chosen with Use in new projects are copied out of the project into Skaldry's settings on that computer, under the key `skaldry-templates`, beside your themes and preferences. They are not in any project folder, so they don't travel with one. A new project copies them into its own `skaldry.json` when it is made, along with any category they need, and is not linked to them afterward. Skaldry never reads them when it opens an existing project. If they are missing or can't be read, new projects start from the built-in templates.
+
+## Story concept
+
+The story concept page is one record of type `concept` with the id `concept`, saved as `concept/Story concept.md` the first time it changes. Its headings (Premise, Themes, The pitch) are part of the text, so a project whose page was never touched has no file. It keeps versions like an entry does. Versions of Skaldry before this page was added ignore the folder and leave it as it is.
 
 ## Free write
 

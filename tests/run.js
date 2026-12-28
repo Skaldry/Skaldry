@@ -654,7 +654,7 @@ test('the rail lists every view, opens them, and Ctrl+number jumps', async () =>
   // The rail is always there. Expanded, it names each view under Manuscript, Planning and Memory.
   const rail = () => t.q('.rail > :not(.rail-foot), .rail-foot > *').map(b => b.getAttribute('aria-label') || b.textContent || b.className);
   assert.ok(t.q('.rail.open').length, 'expanded to start');
-  assert.deepEqual(rail(), ['Manuscript', 'Write', 'Free write', 'Planning', 'Board', 'Outline', 'Timeline', 'Tasks', 'Idea boards', 'Memory', 'Characters', 'Plots', 'Locations', 'World notes', 'Knowledge', 'Research', 'Mind map', 'rail-spacer', 'Trash', 'Collapse']);
+  assert.deepEqual(rail(), ['Manuscript', 'Write', 'Free write', 'Planning', 'Board', 'Outline', 'Timeline', 'Tasks', 'Idea boards', 'Memory', 'Story concept', 'Characters', 'Plots', 'Locations', 'World notes', 'Knowledge', 'Research', 'Mind map', 'rail-spacer', 'Trash', 'Collapse']);
   assert.equal(t.q('.rail .rail-button[aria-label="Tasks"] .rail-label')[0].textContent, 'Tasks', 'each icon has its name');
   t.q('.rail .rail-button[aria-label="Free write"]')[0].click();
   assert.equal(t.ev('view'), 'Free write');
@@ -680,7 +680,7 @@ test('the rail lists every view, opens them, and Ctrl+number jumps', async () =>
   assert.ok(t.ev('prefs.rcol') && !t.q('.rail.open').length, 'collapsed: icons alone');
   assert.ok(!t.q('.rail .rail-label, .rail .rail-heading').length, 'no names when collapsed');
   assert.ok(t.q('main > nav.binder:not(.hide) [data-id]').length, 'the list stays beside the collapsed rail');
-  assert.deepEqual(rail(), ['Write', 'Free write', 'rail-divider', 'Board', 'Outline', 'Timeline', 'Tasks', 'Idea boards', 'rail-divider', 'Characters', 'Plots', 'Locations', 'World notes', 'Knowledge', 'Research', 'Mind map', 'rail-spacer', 'Trash', 'Expand']);
+  assert.deepEqual(rail(), ['Write', 'Free write', 'rail-divider', 'Board', 'Outline', 'Timeline', 'Tasks', 'Idea boards', 'rail-divider', 'Story concept', 'Characters', 'Plots', 'Locations', 'World notes', 'Knowledge', 'Research', 'Mind map', 'rail-spacer', 'Trash', 'Expand']);
   // Collapsed, a Memory icon opens its list and the rail stays collapsed.
   t.q('.rail .rail-button[aria-label="Plots"]')[0].click();
   assert.equal(t.ev('view'), 'Plots');
@@ -711,13 +711,13 @@ test('View > Rail items picks what the rail shows (#30)', async () => {
     before = JSON.stringify(files);
   t.ev("showMenu('View')"); assert.equal(row().firstChild.textContent, 'Rail items'); assert.equal(row().getAttribute('aria-expanded'), 'false');
   row().click();
-  assert.deepEqual([...t.q('.submenu')[0].children].map(x => (x.tagName === 'HR' ? '-' : x.firstChild.textContent)), ['Write', 'Free write', '-', 'Board', 'Outline', 'Timeline', 'Tasks', 'Idea boards', '-', 'Characters', 'Plots', 'Locations', 'World notes', 'Knowledge', 'Research', 'Mind map', '-', 'Trash']);
+  assert.deepEqual([...t.q('.submenu')[0].children].map(x => (x.tagName === 'HR' ? '-' : x.firstChild.textContent)), ['Write', 'Free write', '-', 'Board', 'Outline', 'Timeline', 'Tasks', 'Idea boards', '-', 'Story concept', 'Characters', 'Plots', 'Locations', 'World notes', 'Knowledge', 'Research', 'Mind map', '-', 'Trash']);
   assert.ok(t.q('.submenu button').every(b => b.getAttribute('aria-checked') === 'true'), 'everything shows to start');
   assert.ok(pick('Write').disabled && /always/.test(pick('Write').title));
   // Ticking changes the rail at once, and the menu stays open for the next one.
   pick('Timeline').click(); pick('World notes').click(); pick('Trash').click();
   assert.equal(pick('Timeline').getAttribute('aria-checked'), 'false'); assert.equal(pick('Timeline').querySelector('kbd').textContent, '');
-  assert.deepEqual(rail(), ['Manuscript', 'Write', 'Free write', 'Planning', 'Board', 'Outline', 'Tasks', 'Idea boards', 'Memory', 'Characters', 'Plots', 'Locations', 'Knowledge', 'Research', 'Mind map']);
+  assert.deepEqual(rail(), ['Manuscript', 'Write', 'Free write', 'Planning', 'Board', 'Outline', 'Tasks', 'Idea boards', 'Memory', 'Story concept', 'Characters', 'Plots', 'Locations', 'Knowledge', 'Research', 'Mind map']);
   pick('Trash').click(); assert.equal(rail().pop(), 'Trash');
   // The arrow keys: Right opens it, Left and Esc go back to its row, and a second Esc closes the menu.
   row().focus(); t.key('ArrowLeft'); assert.equal(t.ev('openMenu'), 'Edit', 'on the row, Left goes to the next menu along');
@@ -731,8 +731,8 @@ test('View > Rail items picks what the rail shows (#30)', async () => {
   assert.equal(t.q('.rail-button[data-view=Outline]')[0].title, 'Outline (Ctrl+3)', 'and the others keep theirs');
   // A group with nothing left has no heading, and no rule when collapsed. Write stays whatever was saved.
   t.ev("setPref('railOff', [...PLANNING_VIEWS, 'Write', 'Free write']); render()");
-  assert.deepEqual(rail(), ['Manuscript', 'Write', 'Memory', 'Characters', 'Plots', 'Locations', 'World notes', 'Knowledge', 'Research', 'Mind map', 'Trash']);
-  t.ev('toggleRail()'); assert.deepEqual(rail().slice(0, 3), ['Write', '|', 'Characters']);
+  assert.deepEqual(rail(), ['Manuscript', 'Write', 'Memory', 'Story concept', 'Characters', 'Plots', 'Locations', 'World notes', 'Knowledge', 'Research', 'Mind map', 'Trash']);
+  t.ev('toggleRail()'); assert.deepEqual(rail().slice(0, 3), ['Write', '|', 'Story concept']);
   // It is a setting of this computer: nothing in the project changes, and it is there next time.
   assert.equal(JSON.stringify(files), before);
   const again = boot({ files, project: '/home/u/Book', storage: { 'skaldry-prefs': t.w.localStorage.getItem('skaldry-prefs') } }); await again.ready();
@@ -2497,6 +2497,7 @@ test('Help covers Revisit and Tasks, and the shortcuts list has every menu short
   assert.ok(/Revisit, at the right of the tabs/.test(text) && /Ctrl\+Shift\+R/.test(text) && /Tasks, with the Planning views/.test(text), 'Features mention Revisit and Tasks');
   assert.ok(!/\u2014/.test(text), 'no long dashes in Help');
   t.ev("uiState.helpTab='Walkthroughs';render()");
+  assert.ok(t.q('.walk summary').some(x => x.textContent === 'Keep research notes with your book'), 'Research documents have a walkthrough');
   const walks = t.q('.walk summary').map(x => x.textContent);
   assert.ok(walks.includes('Flag things to revisit') && walks.includes('Keep a task list') && walks.includes('Get back an earlier version'));
   t.ev('showKeys()');
@@ -5774,6 +5775,62 @@ test('entry pages label where the entry appears, and keep the details after the 
     const kids = [...t.q('.codex-page')[0].children], at = c => kids.findIndex(e => e.classList.contains(c));
     assert.ok(at('writing-sheet') >= 0 && at('writing-sheet') < at('entry-details'), id);
   }
+});
+test('a project has one story concept page, saved the first time it changes (#21)', async () => {
+  const files = project(), t = boot({ files, project: '/home/u/Book' }); await t.ready();
+  const saved = () => Object.keys(files).filter(f => f.startsWith('/home/u/Book/concept/')), ed = () => t.q('main .prose')[0];
+  assert.deepEqual(t.q('.wtab').map(b => b.dataset.view), ['Write', 'Free write']);
+  t.q('.rail-button[data-view="Story concept"]')[0].click();
+  assert.equal(t.q('main .view-title')[0].textContent, 'Story concept');
+  assert.deepEqual([...ed().querySelectorAll('h2, h3')].map(x => x.textContent), ['Premise', 'Themes', 'The pitch']);
+  assert.ok(t.w.document.title.startsWith('Story concept'));
+  await t.wait(900); assert.equal(saved().length, 0, 'opening the page saves nothing');
+  t.ev(`{ const ed = document.querySelector('main .prose'), line = document.createElement('div');
+    line.textContent = 'Nora Bell keeps a light nobody asked for.'; ed.querySelector('h2, h3').after(line);
+    ed.dispatchEvent(new Event('input', { bubbles: true })); }`);
+  await t.wait(1200);
+  assert.deepEqual(saved(), ['/home/u/Book/concept/Story concept.md']);
+  assert.ok(/## Premise\nNora Bell keeps a light nobody asked for\.\n/.test(files[saved()[0]]), files[saved()[0]]);
+  // The page can't be deleted by the Delete key, and Edit > Version history opens its versions.
+  t.ev('document.activeElement.blur()'); t.key('Delete'); assert.ok(!t.q('.scrim').length); assert.ok(t.ev('!records.concept.trashed'));
+  assert.equal(t.ev('historyTarget().id'), 'concept');
+  // Search and the entries it names lead back to it, and a rename reaches it.
+  assert.equal(t.ev("quickSearch('nobody asked').map(r => r.x.id).join()"), 'concept');
+  t.ev("records.concept.text += '[[Gull Point]]'; saveRecord('concept'); createRecord('place', { name: 'Gull Point' })");
+  assert.ok(t.ev("mentionedBy(recordsOf('place').find(p => p.name === 'Gull Point')).some(r => r.x.id === 'concept')"));
+  t.ev("{ const p = recordsOf('place').find(p => p.name === 'Gull Point'); rename(p.id, 'Gull Head'); relink('Gull Point', 'Gull Head') }");
+  assert.ok(/\[\[Gull Head\]\]/.test(t.ev('records.concept.text')));
+  t.ev("view='Board'; render(); goToRecord(records.concept)"); assert.equal(t.ev('view'), 'Story concept');
+  // It opens beside a scene, from its own page and from the panel's list.
+  t.ev("createRecord('scene', { name: 'Harbor', parent: createRecord('chapter', { name: 'Arrival' }) }); uiState.Write = scenes()[0].id");
+  t.q('main .strip-end')[0].click();
+  assert.equal(t.ev('view'), 'Write'); assert.ok(/nobody asked for/.test(t.q('aside.ref')[0].textContent));
+  t.ev('refToggle()'); assert.equal(t.q('aside.ref').length, 0);
+  t.ev('refToggle()'); assert.equal(t.q('.plist button')[0].textContent, 'Story conceptConcept');
+  t.ev('closeDialog()');
+  // Opened again, the project shows the same page.
+  await t.wait(900);
+  const again = boot({ files, project: '/home/u/Book' }); await again.ready();
+  again.ev("goView('Story concept')");
+  assert.ok(/nobody asked for/.test(again.q('main .prose')[0].textContent));
+  assert.equal(again.ev("recordsOf('concept').length"), 1);
+  // A window opened on the page shows it too.
+  const apart = boot({ files, project: '/home/u/Book', url: 'http://tauri.localhost/index.html#view=Story%20concept' }); await apart.ready();
+  assert.equal(apart.ev('view'), 'Story concept');
+});
+test('two windows opened on a blank story concept end up with one page (#21)', async () => {
+  const files = project(), app = newApp(), a = boot({ files, project: '/home/u/Book', app, label: 'main' }); await a.ready();
+  const b = boot({ files, project: '/home/u/Book', app, label: 'w2' }); await b.ready();
+  const type = (w, words) => w.ev(`{ const ed = document.querySelector('main .prose'); ed.lastElementChild.after(Object.assign(document.createElement('div'), { textContent: '${words}' }));
+    ed.dispatchEvent(new Event('input', { bubbles: true })); }`);
+  for (const w of [a, b]) w.ev("goView('Story concept')");
+  type(a, 'From the first window.'); await a.wait(1500);
+  assert.ok(/From the first window/.test(b.q('main .prose')[0].textContent), 'the second window shows it');
+  type(b, 'From the second.'); await b.wait(1500);
+  const saved = Object.keys(files).filter(f => f.startsWith('/home/u/Book/concept/'));
+  assert.equal(saved.length, 1);
+  assert.ok(/From the first window[^]*From the second/.test(files[saved[0]]));
+  assert.ok(/From the second/.test(a.q('main .prose')[0].textContent));
 });
 test('buttons look like buttons, and only names go without a frame', async () => {
   const css = require('fs').readFileSync(require('path').join(__dirname, '../src/app.css'), 'utf8').replace(/\r/g, '');

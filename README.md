@@ -43,6 +43,7 @@ It runs on Windows, macOS and Linux, works entirely offline, and has no accounts
 
 ### Planning
 
+- **Story concept:** one page per project for the premise, the themes and the pitch, with headings you can change. Open it beside a scene while you write.
 - **Board:** scenes as cards in columns, grouped by chapter, plot, character or location. Drag cards to move them.
 - **Purpose:** a note under each scene's summary for what the scene has to do. It shows on the Board, in the Outline and, if you tick it, in an exported outline.
 - **Accomplishments:** a checklist on each scene of what it does for the book, such as advancing the plot or building the characters. Change the list to suit your project, and show it as a column in the Outline to find scenes with nothing ticked.
@@ -140,6 +141,7 @@ My Novel/
 ├── characters/  plots/  locations/  notes/  facts/  timeline/
 ├── books/  acts/          only for series and acts
 ├── research/              research items and their notes
+├── concept/               the story concept page
 ├── freewrite/             the free write page
 ├── assets/                images and research files
 ├── trash/                 deleted items

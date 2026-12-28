@@ -135,6 +135,7 @@ const LABEL = {
   act: 'Act',
   research: 'Research item',
   task: 'Task',
+  concept: 'Concept',
   idea: 'Idea note',
   ideaboard: 'Idea board'
 };

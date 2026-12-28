@@ -33,17 +33,14 @@ function revealResearchFile(record) {
   else toast('Showing files in their folder works in the desktop app');
 }
 
-// Opens a research item in the reference panel on Write.
+// Opens a record in the reference panel on Write.
+function openBeside(record) {
+  uiState.ref = record.id;
+  view = 'Write';
+  render();
+}
 const besideButton = (record, className) =>
-  makeButton(
-    'Open beside a scene',
-    () => {
-      uiState.ref = record.id;
-      view = 'Write';
-      render();
-    },
-    className
-  );
+  makeButton('Open beside a scene', () => openBeside(record), className);
 
 // The file or link at the top of a research item's page.
 function researchPreview(record) {

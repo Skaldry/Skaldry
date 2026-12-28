@@ -27,6 +27,15 @@ const HELP_FEATURES = [
     ]
   ],
   [
+    'Story concept',
+    [
+      'Story concept, first under Memory in the rail, is one page for what your book is about. Each project has one. It opens with headings for the premise, the themes and the pitch, and you can rename them, delete them or add your own.',
+      'It works like a Codex page: format the text, type @ to link to an entry, and add pictures with Edit > Insert image. An entry named on it lists Story concept under its Mentions.',
+      'Click Open beside a scene to keep it next to your writing. The book button above the page in Write and Free write offers it too, first in the list.',
+      'Search finds it, and Edit > Version history has its earlier versions. It is left out of exports and the book\u2019s word count.'
+    ]
+  ],
+  [
     'The Board',
     [
       'The Board shows scenes as cards in columns by chapter, plot, character or location. Choose which from Group on the toolbar.',
@@ -159,7 +168,7 @@ const HELP_FEATURES = [
   [
     'Look and layout',
     [
-      'The rail on the left opens every view: the Manuscript (Write and Free write), Planning (Board, Outline, Timeline, Tasks and Idea boards), and Memory (the Codex and its mind map), with Trash at the bottom. Beside it, a list shows what is on the open screen: chapters and scenes on Write, a Codex type’s entries, or your idea boards. The Timeline has none: click an event on the chart to open it, and use New event in its toolbar. The mind map has none either. Collapse at the foot of the rail, or Ctrl+[, shrinks it to icons; the same button, now an arrow pointing right, expands it again. The list stays beside the rail either way. Clicking an icon always shows that screen\u2019s list. Click the open screen\u2019s icon again to hide its list, and again to bring it back (or use View > Sidebar list). Write and Free write are tabs above the page, beside Revisit; Focus mode is in the View menu. Ctrl+1 to Ctrl+9 open Write, Board, Outline, Timeline and the first five Codex views.',
+      'The rail on the left opens every view: the Manuscript (Write and Free write), Planning (Board, Outline, Timeline, Tasks and Idea boards), and Memory (Story concept, the Codex and its mind map), with Trash at the bottom. Beside it, a list shows what is on the open screen: chapters and scenes on Write, a Codex type’s entries, or your idea boards. The Timeline has none: click an event on the chart to open it, and use New event in its toolbar. The mind map has none either. Collapse at the foot of the rail, or Ctrl+[, shrinks it to icons; the same button, now an arrow pointing right, expands it again. The list stays beside the rail either way. Clicking an icon always shows that screen\u2019s list. Click the open screen\u2019s icon again to hide its list, and again to bring it back (or use View > Sidebar list). Write and Free write are tabs above the page, beside Revisit; Focus mode is in the View menu. Ctrl+1 to Ctrl+9 open Write, Board, Outline, Timeline and the first five Codex views.',
       'Keep only the views you use on the rail. Open View > Rail items and click a view to take it off or put it back; the list stays open until you are done. Write always stays. Nothing in a view is deleted or changed when you take it off, links to its entries still open it, and so do Ctrl+1 to Ctrl+9 for the views that have one. The choice is for this computer and holds for every project.',
       'Drag the edge of either sidebar to resize it, and double-click the edge to reset it. A name too long for the list ends in \u2026; rest the pointer on it to read the whole name. Collapse the rail with Ctrl+[ or the arrow at its foot, and hide the right panel with Ctrl+], the panel button above the page in Write and Free write, or the arrow on its edge on other screens. In a window narrower than about 1,200 pixels the right panel steps aside on its own and comes back when the window is wider; showing or hiding it yourself always wins.',
       'Choose Match system, Light or Dark in Settings > Appearance. Match system switches between Light and Dark with your computer. For another look, use your own colors: pick a background and an accent, and Skaldry chooses readable text and the remaining colors.',
@@ -205,6 +214,16 @@ const HELP_WALKS = [
       'Click the scene title to name it, and start writing.',
       'Use the side panel on the right for the point of view, status and location. Synopsis is for a short summary, and Purpose for what the scene has to do.',
       'To set a word target, open the \u22ef menu above the scene and choose Word target.'
+    ]
+  ],
+  [
+    'Set down your story concept',
+    [
+      'Open Story concept, the first item under Memory in the rail.',
+      'Click under Premise and write what the book is about in a sentence or two. It saves as you go.',
+      'List the ideas you want to explore under Themes, and write what you would tell an agent or a reader under The pitch.',
+      'Type @ to link a character, plot or location. Change the headings, or add more, to suit how you work.',
+      'Click Open beside a scene and pick a scene in Write to check your draft against it. Click the book button above the page to put it away.'
     ]
   ],
   [
@@ -377,6 +396,17 @@ const HELP_WALKS = [
       'Open Knowledge and click the + button at the top of the sidebar. Give the fact a name such as \u201cThe logbook was stolen\u201d.',
       'For each character, choose the scene where they learn it, or that they knew it before the story.',
       'While writing a scene, the side panel lists what its point-of-view character knows by the end of it.'
+    ]
+  ],
+  [
+    'Keep research notes with your book',
+    [
+      'Open Research from the rail and click New document at the top of the list, or press Ctrl+N. The name is selected, so type one, such as \u201cHow lighthouse lamps worked\u201d, and press Enter.',
+      'Write or paste your notes in the page below the name. Type @ to link a character, location or other entry. It saves as you go.',
+      'To file it, choose New category in the Category field under Details and give it a name, such as Setting. Once a document has a category, a Folder field appears under it for sorting further. You can also drag documents between categories and folders in the list.',
+      'To leave yourself a note about a passage, select it and press Ctrl+Shift+M, or right-click it and choose Add comment. Type the note and click Done. Every comment on the document is listed under Details.',
+      'Click a shaded passage to read or change its comment, and choose Resolve when it is dealt with.',
+      'When you are ready to use your notes, click Open beside a scene under the document\u2019s name. They stay open next to the page in Write.'
     ]
   ],
   [

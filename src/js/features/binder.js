@@ -8,7 +8,16 @@
 'use strict';
 
 const PLANNING_VIEWS = ['Board', 'Outline', 'Timeline', 'Tasks', 'Idea board'];
-const MEMORY_VIEWS = ['Characters', 'Plots', 'Locations', 'World Notes', 'Knowledge', 'Research', 'Mind map'];
+const MEMORY_VIEWS = [
+  'Story concept',
+  'Characters',
+  'Plots',
+  'Locations',
+  'World Notes',
+  'Knowledge',
+  'Research',
+  'Mind map'
+];
 // The rail's groups, in order. Trash sits by itself at the foot.
 const RAIL_GROUPS = [
   ['Manuscript', ['Write', 'Free write']],
