@@ -1,9 +1,13 @@
-// The idea board (#74): one sheet for loose ideas. Notes go anywhere on it, lines join them, and any note can
-// become a scene, a character or another record. Each note is a record of its own (type idea, in ideas/), and so are
-// titled areas, pictures and the cards that stand for existing entries. The lines from a note are kept on it (joins).
+// Idea boards (#74): sheets for loose ideas. Notes go anywhere on one, lines join them, and any note can become a
+// scene, a character or another record. A board is a record (type ideaboard, in idea-boards/) that holds its name.
+// Each note is a record of its own (type idea, in ideas/) that says which board it is on, and so are titled areas,
+// pictures and the cards that stand for existing entries. The lines from a note are kept on it (joins).
 'use strict';
 
 const IDEA_VIEW = 'Idea board';
+// The first board has the same id in every project. Notes from before there could be several name no board, and
+// they are on this one.
+const FIRST_IDEA_BOARD = 'ideaboard-first';
 const IDEA_ICONS = { ...MAP_ICONS, scene: 'Write', chapter: 'Outline', task: 'Tasks' };
 // What a note can become, in the order of its menu.
 const IDEA_TURNS = ['scene', 'chapter', 'char', 'plot', 'place', 'note', 'fact', 'event', 'task'];
@@ -29,19 +33,94 @@ const IDEA_WIDTH = 200,
   // The longest first line that reads as a title.
   IDEA_TITLE = 80;
 
-// What the board is showing, for this session: its zoom and place (at), the selected notes (sel) or line, the note
+// The board everything below works on: the one on screen, or the one something is being sent to.
+let openIdeaBoard = '';
+// What each board is showing, for this session: its zoom and place (at), the selected notes (sel) or line, the note
 // being written in, and the changes Undo and Redo go through.
+const ideaStates = () => uiState.ideas || (uiState.ideas = {});
 const ideaState = () =>
-  uiState.ideas || (uiState.ideas = { at: null, sel: [], line: null, editing: null, undo: [], redo: [] });
+  ideaStates()[openIdeaBoard] ||
+  (ideaStates()[openIdeaBoard] = { at: null, sel: [], line: null, editing: null, undo: [], redo: [] });
 // The board on screen, and places that are only being tried out: a note on its way somewhere.
 let ideaBoard = null,
   ideaSpaceHeld = false,
   ideaDragStop = null;
 const ideaLive = new Map();
 
+// --- the boards ---
+const ideaBoards = () => recordsOf('ideaboard');
+// The board a note is on. If that board was deleted for good, the note turns up on the first one there is.
+function boardOfIdea(x) {
+  const id = x.board || FIRST_IDEA_BOARD;
+  return records[id] ? id : (ideaBoards()[0] || { id: FIRST_IDEA_BOARD }).id;
+}
+// Every note that can be seen. The notes on a board in the Trash wait there with it, unchanged.
+const allIdeas = () =>
+  recordsOf('idea').filter(x => records[boardOfIdea(x)] && !records[boardOfIdea(x)].trashed);
+const ideasOn = id => recordsOf('idea').filter(x => boardOfIdea(x) === id);
+// A project has a board from the start, and notes from before boards had names belong to it. Once boards have been
+// made and deleted, the screen offers a new one instead.
+function startIdeaBoards() {
+  if (records[FIRST_IDEA_BOARD] || ideaBoards().length) return;
+  records[FIRST_IDEA_BOARD] = {
+    id: FIRST_IDEA_BOARD,
+    type: 'ideaboard',
+    name: 'Idea board',
+    created: Date.now(),
+    order: 0,
+    text: ''
+  };
+  saveRecord(FIRST_IDEA_BOARD);
+}
+function newIdeaBoard() {
+  finishIdea();
+  uiState[IDEA_VIEW] = createRecord('ideaboard');
+  view = IDEA_VIEW;
+  render();
+}
+// Runs something on another board than the one on screen, which stays as it is.
+function onIdeaBoard(id, work) {
+  const was = openIdeaBoard;
+  if (id !== was) finishIdea();
+  openIdeaBoard = id;
+  try {
+    return work();
+  } finally {
+    openIdeaBoard = was;
+  }
+}
+// The boards to choose from, the one used last at the top.
+function ideaBoardsByUse() {
+  const list = ideaBoards(),
+    last = records[uiState[IDEA_VIEW] || lastEntryOf('ideaboard')];
+  return list.includes(last) ? [last, ...list.filter(b => b !== last)] : list;
+}
+// Asks which board, in a menu at a point in the window. With one board there is nothing to ask.
+function chooseIdeaBoard(x, y, choose, { not, ask, has } = {}) {
+  const list = ideaBoardsByUse().filter(b => b.id !== not);
+  if (!ask && list.length < 2) {
+    if (!list.length) startIdeaBoards();
+    const only = list[0] || ideaBoards()[0];
+    return choose(only ? only.id : createRecord('ideaboard', { name: 'New idea board' }));
+  }
+  openContextMenu(
+    [
+      ...list.map(b => [b.name || 'Untitled', () => choose(b.id), has && has(b.id) ? '\u2713' : '']),
+      ...(list.length ? ['-'] : []),
+      ['New idea board', () => choose(createRecord('ideaboard', { name: 'New idea board' }))]
+    ],
+    x,
+    y
+  );
+}
+
 // --- what is on the board ---
-const ideas = () => recordsOf('idea');
-const ideaAlive = id => !!records[id] && records[id].type === 'idea' && !records[id].trashed;
+const ideas = () => ideasOn(openIdeaBoard);
+const ideaAlive = id =>
+  !!records[id] &&
+  records[id].type === 'idea' &&
+  !records[id].trashed &&
+  boardOfIdea(records[id]) === openIdeaBoard;
 // The record a card stands for. If it is deleted for good, the card goes back to being the note it was.
 const ideaEntry = x => (x.ref && records[x.ref]) || null;
 const ideaKind = x => (ideaEntry(x) ? 'entry' : x.kind === 'area' || x.kind === 'picture' ? x.kind : 'note');
@@ -69,8 +148,10 @@ const titled = title => {
 };
 // A name for lists such as Search and the Trash. Only notes can be without one.
 const nameOf = x => (x.type === 'idea' ? ideaName(x) : x.name);
-// Search leaves out cards, since the entry itself is listed, and whatever has no words.
-const isSearchable = x => x.type !== 'idea' || (!ideaEntry(x) && !!(x.name || x.text));
+// Search leaves out cards, since the entry itself is listed, whatever has no words, and boards in the Trash.
+const isSearchable = x =>
+  x.type !== 'idea' ||
+  (!ideaEntry(x) && !!(x.name || x.text) && !(records[boardOfIdea(x)] || { trashed: 1 }).trashed);
 
 // --- changes, undo and redo ---
 // Every change to the board happens inside a step, which remembers how each record was before it. A step stays open
@@ -145,6 +226,8 @@ function applyIdeaStep({ changes }, back) {
       x = records[id];
     if (keys) {
       if (!x) continue;
+      // It has been moved to another board since, where this change means nothing.
+      if (x.type === 'idea' && !keys.includes('board') && boardOfIdea(x) !== openIdeaBoard) continue;
       for (const k of keys)
         if (k in to) x[k] = JSON.parse(JSON.stringify(to[k]));
         else delete x[k];
@@ -161,8 +244,7 @@ function applyIdeaStep({ changes }, back) {
 }
 // A renamed entry keeps its new name in notes that Undo or Redo brings back.
 function renameInIdeas(rename) {
-  const { undo, redo } = ideaState();
-  for (const step of [...undo, ...redo])
+  for (const step of Object.values(ideaStates()).flatMap(({ undo, redo }) => [...undo, ...redo]))
     for (const c of step.changes)
       for (const x of [c.was, c.now]) {
         if (!x || x.type !== 'idea') continue;
@@ -194,14 +276,19 @@ function stepIdeas(way) {
 }
 // Undo on a message takes back that change alone.
 function ideaToast(message, step) {
+  const board = openIdeaBoard;
   toast(message, 'Undo', () => {
-    const { undo, redo } = ideaState(),
-      i = undo.indexOf(step);
-    if (i < 0) return;
-    undo.splice(i, 1);
-    applyIdeaStep(step, true);
-    redo.push(step);
-    afterIdeaStep(step);
+    onIdeaBoard(board, () => {
+      const { undo, redo } = ideaState(),
+        i = undo.indexOf(step);
+      if (i < 0) return;
+      undo.splice(i, 1);
+      applyIdeaStep(step, true);
+      redo.push(step);
+      if (view === IDEA_VIEW && ideaBoard && ideaBoard.id === board) afterIdeaStep(step);
+    });
+    // The other board is on screen, and something may have come off it.
+    if (openIdeaBoard !== board) paintIdeas();
   });
 }
 
@@ -316,7 +403,7 @@ function placeLooseIdeas(list) {
 
 // --- making and removing ---
 function newIdea(fields) {
-  const id = createRecord('idea', { name: '', text: '', ...fields });
+  const id = createRecord('idea', { name: '', text: '', board: openIdeaBoard, ...fields });
   if (ideaStep) ideaStep.set(id, null);
   return id;
 }
@@ -396,28 +483,127 @@ function colorIdeas(ids, color) {
   paintIdeas();
 }
 
+// --- moving notes to another board ---
+// They keep their places among each other. A line to a note that stays behind isn't drawn, and it is back when they
+// are on the same board again.
+function moveIdeasTo(ids, to) {
+  finishIdea();
+  ids = withInside(ids.filter(ideaAlive));
+  if (!ids.length || !records[to]) return;
+  const b = ideaBounds(ids),
+    one = ids.length === 1 && ideaName(records[ids[0]]),
+    [x, y] = onIdeaBoard(to, () => freeIdeaSpot(b.w, b.h, ideaCenter())),
+    places = ids.map(ideaBox);
+  ideaStep = new Map();
+  ids.forEach((id, i) =>
+    setIdea(id, { board: to, x: Math.round(x + places[i].x - b.x), y: Math.round(y + places[i].y - b.y) })
+  );
+  const step = closeIdeaStep();
+  ideaState().sel = [];
+  // A board made just now has to join the list.
+  render();
+  if (ideaBoard) ideaBoard.sheet.focus({ preventScroll: true });
+  ideaToast(
+    (one ? '\u201c' + one + '\u201d' : countOf(ids.length, 'item')) + ' moved to \u201c' + records[to].name + '\u201d',
+    step
+  );
+}
+const ideaMoveItem = (ids, mx, my) => [
+  'Move to another board\u2026',
+  () => chooseIdeaBoard(mx, my, to => moveIdeasTo(ids, to), { not: openIdeaBoard, ask: true })
+];
+
 // --- existing entries as cards ---
 const BOARD_ENTRIES = [...Object.keys(VIEWS), 'event', 'scene', 'chapter', 'task'];
+const IDEA_CARD = [176, 64],
+  IDEA_CARD_GAP = [24, 20];
+const cardFor = entry => ideas().find(x => x.ref === entry.id);
+// Rows of cards, about as many across as down, as places from the corner of the first.
+function ideaCardRows(list) {
+  const [w, least] = IDEA_CARD,
+    across = Math.min(6, Math.ceil(Math.sqrt(list.length))),
+    places = [];
+  let y = 0;
+  for (let i = 0; i < list.length; i += across) {
+    const row = list.slice(i, i + across),
+      highs = row.map(({ name }) => Math.max(least, guessIdeaHeight({ name, text: 'Kind' }, w)));
+    row.forEach((_, j) => places.push({ x: j * (w + IDEA_CARD_GAP[0]), y, w, h: highs[j] }));
+    y += Math.max(...highs) + IDEA_CARD_GAP[1];
+  }
+  return { places, w: across * (w + IDEA_CARD_GAP[0]) - IDEA_CARD_GAP[0], h: y - IDEA_CARD_GAP[1] };
+}
+// Room for a block of cards near the middle, or under everything when the board is too full for that.
+function freeIdeaRoom(w, high) {
+  const [x, y] = freeIdeaSpot(w, high, ideaCenter()),
+    list = ideas();
+  if (!list.length || isFreeIdeaSpot({ x, y, w, h: high })) return [x, y];
+  const b = ideaBounds(list.map(i => i.id));
+  return [b.x, b.y + b.h + 60];
+}
+// Makes the cards, as one step for Undo, and returns their ids. Entries that have a card here already are left out.
+// A point is where the middle of the first card goes.
+function makeIdeaCards(list, point) {
+  const fresh = list.filter(entry => !cardFor(entry));
+  if (!fresh.length) return [];
+  const { places, w, h: high } = ideaCardRows(fresh),
+    [x, y] = point ? [point[0] - places[0].w / 2, point[1] - places[0].h / 2] : freeIdeaRoom(w, high);
+  return changeIdeas(() =>
+    fresh.map((entry, i) =>
+      newIdea({
+        name: entry.name,
+        ref: entry.id,
+        x: Math.round(x + places[i].x),
+        y: Math.round(y + places[i].y),
+        w: places[i].w
+      })
+    )
+  );
+}
+function addEntriesToBoard(list, point) {
+  finishIdea();
+  const ids = makeIdeaCards(list, point);
+  if (!ids.length && list.length === 1)
+    toast('\u201c' + list[0].name + '\u201d is already on the board');
+  paintIdeas();
+  selectIdeas(ids.length ? ids : list.map(cardFor).filter(Boolean).map(x => x.id), true);
+  if (ids.length > 1) revealIdeas(ids);
+}
 function addEntryToBoard(point) {
   finishIdea();
   pickEntry(
     'Add an existing entry',
-    entry => {
-      const there = ideas().find(x => x.ref === entry.id);
-      if (there) {
-        toast('\u201c' + entry.name + '\u201d is already on the board');
-        return selectIdeas([there.id], true);
-      }
-      const w = 176,
-        [x, y] = point || freeIdeaSpot(w, 64, ideaCenter()),
-        id = changeIdeas(() =>
-          newIdea({ name: entry.name, ref: entry.id, x: Math.round(x), y: Math.round(y), w })
-        );
-      paintIdeas();
-      selectIdeas([id], true);
-    },
+    entry => addEntriesToBoard([entry], point),
     BOARD_ENTRIES.flatMap(t => recordsOf(t))
   );
+}
+// From a scene's or an entry's own menu, on any screen.
+function sendEntryToBoard(entry, x, y) {
+  const on = board => ideasOn(board).find(i => i.ref === entry.id);
+  chooseIdeaBoard(
+    x,
+    y,
+    board => {
+      const there = on(board),
+        name = records[board].name || 'Untitled';
+      if (there) return goToRecord(there);
+      const [id] = onIdeaBoard(board, () => makeIdeaCards([entry]));
+      toast('\u201c' + entry.name + '\u201d is now on \u201c' + name + '\u201d', 'Show', () =>
+        records[id] && goToRecord(records[id])
+      );
+    },
+    { has: board => !!on(board) }
+  );
+}
+function boardMenuItem(entry, x, y) {
+  if (!BOARD_ENTRIES.includes(entry.type)) return [];
+  const boards = ideaBoards(),
+    there = boards.length === 1 && ideasOn(boards[0].id).some(i => i.ref === entry.id);
+  return [
+    [
+      there ? 'Show on idea board' : 'Add to idea board' + (boards.length > 1 ? '\u2026' : ''),
+      () => sendEntryToBoard(entry, x, y)
+    ]
+  ];
 }
 function openIdeaEntry(x) {
   const entry = ideaEntry(x);
@@ -542,9 +728,19 @@ function sendToIdeas() {
     text = ok ? wordsForIdea(range) : '';
   if (!text) return toast('Select some text in Write or Free write first.');
   const scene = records[ed.dataset.sid],
-    id = newIdeaFrom(text, scene && scene.type === 'scene' ? { src: scene.id } : {});
+    at = range.getBoundingClientRect ? range.getBoundingClientRect() : { left: 0, bottom: 0 };
   hideSelectionBar();
-  toast('Sent to the idea board', 'Show', () => goToRecord(records[id]));
+  chooseIdeaBoard(at.left, at.bottom + 6, board => {
+    const several = ideaBoards().length > 1,
+      id = onIdeaBoard(board, () =>
+        newIdeaFrom(text, scene && scene.type === 'scene' ? { src: scene.id } : {})
+      );
+    toast(
+      several ? 'Sent to \u201c' + records[board].name + '\u201d' : 'Sent to the idea board',
+      'Show',
+      () => goToRecord(records[id])
+    );
+  });
 }
 
 // --- lines ---
@@ -1016,7 +1212,7 @@ const measureIdea = id => {
   if (el && el.offsetHeight) ideaBoard.high.set(id, el.offsetHeight);
 };
 function paintIdeas() {
-  if (!ideaBoard || !ideaBoard.section.isConnected) return;
+  if (!ideaBoard || !ideaBoard.section.isConnected || ideaBoard.id !== openIdeaBoard) return;
   const state = ideaState(),
     list = ideas(),
     { world, svg, labels, sheet, hint } = ideaBoard,
@@ -1047,6 +1243,7 @@ function paintIdeas() {
   ideaBoard.fit.disabled = !list.length;
   paintIdeaSelection();
   drawIdeaKey();
+  ideaBoard.entries();
   if (focused) focusIdea();
 }
 
@@ -1088,6 +1285,15 @@ function panIdeas(dx, dy, from = ideaView()) {
       return Math.max(Math.min(low, now), Math.min(Math.max(top, now), now + by));
     };
   moveIdeaView({ s, x: within(from.x, dx, b.x, b.w, w), y: within(from.y, dy, b.y, b.h, high) });
+}
+// Several notes that don't fit in view together make the board zoom out.
+function revealIdeas(ids) {
+  const b = ideaBounds(ids),
+    at = ideaView(),
+    [w, high] = ideaSheetSize(),
+    s = Math.max(IDEA_ZOOM[0], Math.min(at.s, (w - 140) / b.w, (high - 120) / b.h));
+  if (s < at.s) moveIdeaView({ s, x: w / 2 - (b.x + b.w / 2) * s, y: high / 2 - (b.y + b.h / 2) * s });
+  else ids.forEach(revealIdea);
 }
 function revealIdea(id) {
   if (!ideaBoard || !ideaBoard.section.isConnected || !ideaBoard.els.has(id)) return;
@@ -1689,7 +1895,12 @@ function ideaNoteMenu(ids, mx, my) {
     kind = ideaKind(x),
     inArea = ['Put in a titled area', () => newIdeaArea(ids)];
   if (ids.length > 1)
-    return [inArea, '-', ['Delete ' + ids.length + ' items', () => removeIdeas(ids), 'Del', true]];
+    return [
+      inArea,
+      ideaMoveItem(ids, mx, my),
+      '-',
+      ['Delete ' + ids.length + ' items', () => removeIdeas(ids), 'Del', true]
+    ];
   const connect = ['New connected note', () => newConnectedIdea(x.id), keyText('Ctrl+Enter')];
   if (kind === 'entry')
     return [
@@ -1697,6 +1908,7 @@ function ideaNoteMenu(ids, mx, my) {
       ideaEntry(x) && !ideaEntry(x).trashed ? ['Open in new window', () => openInNewWindow(ideaEntry(x))] : null,
       connect,
       inArea,
+      ideaMoveItem(ids, mx, my),
       '-',
       ['Take off the board', () => removeIdeas(ids), 'Del', true]
     ].filter(Boolean);
@@ -1708,6 +1920,7 @@ function ideaNoteMenu(ids, mx, my) {
     source && !source.trashed ? ['Go to its scene', () => goToRecord(source)] : null,
     ...ideaLinks(x).map(entry => ['Open \u201c' + entry.name + '\u201d', () => openInNewWindow(entry)]),
     kind === 'area' ? null : inArea,
+    ideaMoveItem(ids, mx, my),
     '-',
     ['Version history\u2026', () => openHistoryFor(x)],
     '-',
@@ -1801,7 +2014,8 @@ document.addEventListener('keyup', e => e.key === ' ' && letGoOfIdeas());
 addEventListener('blur', letGoOfIdeas);
 // Pasting on the board, outside any text: a picture goes on it, and words make a note.
 document.addEventListener('paste', e => {
-  if (view !== IDEA_VIEW || !ideaBoard || typing() || windowOpen() || !e.clipboardData) return;
+  if (view !== IDEA_VIEW || !ideaBoard || !ideaBoard.section.isConnected) return;
+  if (typing() || windowOpen() || !e.clipboardData) return;
   const file = [...(e.clipboardData.files || [])].find(f => /^image\//.test(f.type)),
     text = e.clipboardData.getData('text/plain').trim();
   e.preventDefault();
@@ -1819,7 +2033,24 @@ document.addEventListener('keydown', e => {
 });
 
 // --- the screen ---
-function ideaToolbar() {
+// The board's name heads its page and is changed there, or in the list as any entry's is.
+const ideaBoardName = board =>
+  h(
+    'h1',
+    { className: 'view-title idea-board-name' },
+    titleField({
+      className: 'title',
+      rid: board.id,
+      value: board.name,
+      ariaLabel: 'Name of this board',
+      oninput: e => rename(board.id, e.target.value),
+      onblur: e => {
+        if (board.name.trim() || !records[board.id]) return;
+        rename(board.id, (e.target.value = 'Untitled board'));
+      }
+    })
+  );
+function ideaToolbar(board) {
   const choice = (label, fn) =>
       h(
         'button',
@@ -1842,14 +2073,39 @@ function ideaToolbar() {
   return h(
     'div',
     { className: 'view-toolbar page-strip', role: 'toolbar', 'aria-label': IDEA_VIEW },
-    h('h1', { className: 'view-title' }, IDEA_VIEW),
-    ideaColorsMenu(),
-    add,
-    makeButton('New note', () => newIdeaNote(), 'small-button toolbar-new')
+    ideaBoardName(board),
+    h(
+      'div',
+      { className: 'idea-tools' },
+      ideaColorsMenu(),
+      add,
+      makeButton('New note', () => newIdeaNote(), 'small-button toolbar-new')
+    )
   );
 }
 function ideaBoardView(main) {
   finishIdea();
+  const board = records[uiState[IDEA_VIEW]],
+    choose = id => {
+      uiState[IDEA_VIEW] = id;
+      render();
+    },
+    nav = h(
+      'nav',
+      {},
+      sidebarHeader('ideaboard', choose, !ideaBoards().length),
+      sectionNav('ideaboard', board, choose)
+    );
+  gatherHeaderButtons(nav);
+  notePlace('ideaboard', nav);
+  main.append(nav);
+  if (!board || board.trashed) {
+    openIdeaBoard = '';
+    ideaBoard = null;
+    main.append(h('section', {}, h('div', { className: 'page' }, emptyState('No idea boards', 'New idea board', newIdeaBoard))));
+    return;
+  }
+  openIdeaBoard = board.id;
   const state = ideaState(),
     zoomButton = (label, title, fn) =>
       h('button', { className: 'map-zoom-button', title, 'aria-label': title, onclick: fn }, label),
@@ -1875,9 +2131,12 @@ function ideaBoardView(main) {
         zoomButton('+', 'Zoom in on the board', () => zoomIdeas(1.25))
       )
     ),
-    section = h('section', { className: 'idea-board' }, ideaToolbar(), sheet);
+    section = h('section', { className: 'idea-board' }, ideaToolbar(board), sheet),
+    panel = ideaEntriesPanel();
   ideaBoard = {
+    id: board.id,
     section,
+    entries: panel.refresh,
     sheet,
     world,
     svg,
@@ -1891,7 +2150,7 @@ function ideaBoardView(main) {
     loose: new Map(),
     lines: []
   };
-  main.append(section);
+  main.append(section, panel.aside);
   sheet.addEventListener('pointerdown', pressOnIdeas);
   sheet.oncontextmenu = ideaMenu;
   sheet.ondblclick = e => {
@@ -1946,8 +2205,13 @@ function ideaBoardView(main) {
     zoomIdeas((pinchFrom * e.scale) / ideaView().s, e.clientX - box.left, e.clientY - box.top);
   });
   const hasFiles = e => e.dataTransfer && [...e.dataTransfer.types].includes('Files');
-  sheet.ondragover = e => hasFiles(e) && e.preventDefault();
+  sheet.ondragover = e => {
+    if (entriesInHand) dragEntriesOver(e);
+    else if (hasFiles(e)) e.preventDefault();
+  };
+  sheet.ondragleave = e => sheet.contains(e.relatedTarget) || clearEntryPlaces();
   sheet.ondrop = e => {
+    if (entriesInHand) return dropEntries(e);
     if (!hasFiles(e)) return;
     e.preventDefault();
     const point = ideaPoint(e);
@@ -1968,6 +2232,7 @@ function ideaBoardView(main) {
 // From Search, a link or a message: the board, with that note selected.
 function openIdea(id) {
   finishIdea();
+  openIdeaBoard = uiState[IDEA_VIEW] = boardOfIdea(records[id]);
   Object.assign(ideaState(), { sel: [id], line: null, reveal: id });
   view = IDEA_VIEW;
   render();

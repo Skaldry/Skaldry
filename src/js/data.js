@@ -7,8 +7,8 @@ const ORG_KEYS = new Set([
   'parent',
   'cat',
   'folder',
-  // Where a note is on the idea board, its lines, and the entry it became or stands for.
-  ...['x', 'y', 'w', 'h', 'joins', 'ref']
+  // Which idea board a note is on and where, its lines, and the entry it became or stands for.
+  ...['board', 'x', 'y', 'w', 'h', 'joins', 'ref']
 ]);
 // Saving happens on its own. The first change to a record starts a short timer, and the record is written
 // when it runs out even if the typing never stops, so the file on disk is at most this far behind.
@@ -136,7 +136,7 @@ function createRecord(type, extra = {}) {
     id,
     type,
     created: Date.now(),
-    name: 'New ' + ({ char: 'character', place: 'location', research: 'document' }[type] || type),
+    name: 'New ' + ({ char: 'character', place: 'location', research: 'document', ideaboard: 'idea board' }[type] || type),
     order: Date.now(),
     text: templateFor(type),
     fmt2: 1,
@@ -196,6 +196,12 @@ function setField(id, key, val) {
   }
 }
 function deleteForever(id) {
+  // An idea board takes the notes on it along. Notes that were deleted before it stay in the Trash.
+  if (records[id] && records[id].type === 'ideaboard')
+    for (const x of recordsOf('idea').filter(x => (x.board || FIRST_IDEA_BOARD) === id)) {
+      delete records[x.id];
+      saveRecord(x.id);
+    }
   delete records[id];
   saveRecord(id);
 }
@@ -247,6 +253,8 @@ const checklistItems = (label, t, scene) =>
     recordsOf(t).length ? null : h('p', {}, 'Add them in the ' + label + ' tab.')
   );
 function upgradeRecords() {
+  // Notes from when there was one idea board get a board to be on. The notes themselves aren't changed.
+  if (recordsOf('idea').length) startIdeaBoards();
   // Categories in use become saved categories, so they stay when their last record moves out.
   for (const type of SECTION_TYPES) {
     const used = [
@@ -474,6 +482,14 @@ function restore(x) {
   if (x.type === 'scene' && records[x.parent] && records[x.parent].trashed) {
     delete records[x.parent].trashed;
     saveRecord(x.parent);
+  }
+  // A note comes back on its board, so the board has to be there.
+  if (x.type === 'idea') {
+    const board = records[boardOfIdea(x)];
+    if (board && board.trashed) {
+      delete board.trashed;
+      saveRecord(board.id);
+    } else if (!board) startIdeaBoards();
   }
   render();
 }

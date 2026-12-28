@@ -110,6 +110,7 @@ function newHere() {
         openNewOnMap();
       }
     ];
+  if (v === IDEA_VIEW && !ideaBoards().length && records[FIRST_IDEA_BOARD]) return ['New idea board', newIdeaBoard];
   if (v === IDEA_VIEW)
     return [
       'New note on the board',

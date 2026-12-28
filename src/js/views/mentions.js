@@ -75,11 +75,11 @@ function mentionedBy(record) {
     .map(x => ({ x, ...namedIn(entryTexts(x), record, find) }))
     .filter(r => r.m);
 }
-// Notes on the idea board that name an entry. Cards are left out, since they stand for a record of their own.
+// Notes on the idea boards that name an entry. Cards are left out, since they stand for a record of their own.
 function notesNaming(record) {
   const find = nameFinder(record);
   if (!find) return [];
-  return ideas()
+  return allIdeas()
     .filter(x => !ideaEntry(x))
     .map(x => ({ x, ...namedIn([ideaTitle(x), x.text].map(plainToStored), record, find) }))
     .filter(r => r.m);

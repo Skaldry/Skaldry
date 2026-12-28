@@ -135,7 +135,8 @@ const LABEL = {
   act: 'Act',
   research: 'Research item',
   task: 'Task',
-  idea: 'Idea note'
+  idea: 'Idea note',
+  ideaboard: 'Idea board'
 };
 // What a New button for a type makes, in words. Research starts from a blank document; its files and links
 // have buttons of their own.
@@ -176,7 +177,7 @@ const NESTED = {
 // Record types that can be filed into categories (folders) in their sidebar.
 const SECTION_TYPES = new Set(['char', 'plot', 'place', 'note', 'fact', 'research']);
 // Record types that can be dragged in their sidebar: to a category, or into another record.
-const DRAG_TYPES = new Set(['char', 'plot', 'place', 'note', 'fact', 'research']);
+const DRAG_TYPES = new Set(['char', 'plot', 'place', 'note', 'fact', 'research', 'ideaboard']);
 function parentOf(x) {
   const p = records[x.parent];
   return p && !p.trashed && p.type === x.type ? p : null;

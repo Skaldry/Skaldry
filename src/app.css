@@ -1440,6 +1440,23 @@ nav button {
 .menu-list label {
   margin: var(--space-3) var(--space-4);
 }
+/* A long menu scrolls in a short window. */
+.menubar .menu-list {
+  max-height: calc(100vh - 48px);
+  overflow-y: auto;
+}
+/* A menu inside a menu (View > Rail items). Its row stays shaded while it is open. */
+.menubar .menu-list.submenu {
+  min-width: 180px;
+  max-height: calc(100vh - 16px);
+}
+.menu-list > .has-submenu[aria-expanded='true'] {
+  background: var(--sel);
+}
+.menu-list .submenu-arrow {
+  font-size: var(--text-md);
+  line-height: 1;
+}
 .prose.flow {
   flex: none;
   min-height: 3em;
@@ -7752,7 +7769,15 @@ section.idea-board .view-toolbar.page-strip {
   flex: none;
   margin: 0;
 }
-.idea-board .idea-add {
+/* In the narrowest window an open menu is wider than the board. */
+section.idea-board:has(.toolbar-menu[open]) {
+  z-index: 5;
+  overflow: visible;
+}
+.idea-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
   margin-left: auto;
 }
 .idea-board .view-toolbar .toolbar-new {
@@ -8227,6 +8252,8 @@ input.idea-label {
 .idea-sheet .map-zoom {
   right: 18px;
   bottom: 18px;
+  flex-wrap: wrap;
+  max-width: calc(100% - 36px);
 }
 
 /* ===== Nothing runs past the edge of a list or side panel, however narrow it is dragged ===== */
@@ -8869,4 +8896,138 @@ button.small-button:not(:disabled):hover {
 }
 .idea-bar button.idea-word:not(.idea-swatch) {
   border: 1px solid var(--button-ln);
+}
+
+/* ===== Idea boards: the name and the panel of entries ===== */
+/* The name is a heading that can be written in. A long one wraps, and the tools move under it. */
+.idea-board-name {
+  flex: 1 1 180px;
+  min-width: 0;
+}
+.idea-board-name textarea.title {
+  margin: 0;
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  font: inherit;
+  letter-spacing: inherit;
+  line-height: 36px;
+  text-align: left;
+  max-height: 108px;
+  overflow-y: auto;
+}
+/* The list scrolls between the search box above it and the buttons below. */
+main > aside.entries-panel:not(.hide) {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.entries-head {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: 18px var(--space-8) var(--space-6);
+}
+.entries-head h2 {
+  margin: 0;
+  font: 600 var(--text-lg) / 1.25 var(--font-label);
+  text-align: center;
+}
+.entries-head p {
+  margin: 0;
+  color: var(--mut);
+  font-size: var(--text-sm);
+  text-align: center;
+}
+.entries-head :is(input, select) {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+.entries-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 0 var(--space-4) var(--space-6);
+}
+.entries-list h3 {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  background: var(--side);
+  color: var(--ink);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+.entries-list .muted {
+  text-align: center;
+}
+.board-entry,
+button.board-entry {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  padding: var(--space-2) var(--space-4);
+  box-sizing: border-box;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  user-select: none;
+  -webkit-user-select: none;
+}
+label.board-entry {
+  cursor: grab;
+}
+.board-entry:hover {
+  background: var(--hov);
+}
+.board-entry.dragging {
+  opacity: 0.5;
+}
+.board-entry > input {
+  flex: none;
+  margin: 0;
+}
+.board-entry > .item-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.board-entry > small {
+  flex: none;
+  color: var(--mut);
+}
+.board-entry.there > .item-name {
+  color: var(--mut);
+}
+.entry-tick {
+  flex: none;
+  width: 13px;
+  text-align: center;
+}
+.entries-foot {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-4);
+  padding: var(--space-5) var(--space-8);
+  border-top: 1px solid var(--ln);
+}
+/* The pointer stays on the board while the outline moves with it, or the web view refuses the drop. */
+.idea-frame.entry-place {
+  border-radius: var(--radius-md);
+  pointer-events: none;
 }

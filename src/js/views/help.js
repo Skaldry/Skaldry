@@ -6,7 +6,7 @@ const HELP_FEATURES = [
     'Writing',
     [
       'Write one scene at a time. Chapters gather scenes, and opening a chapter shows all of its scenes as one page you can keep writing in. Settings > Writing > Scenes on chapter pages picks what marks each scene there: a divider and its name, either one, or neither. At the top or bottom edge of a scene, the Up and Down arrows move into the scene next to it.',
-      'Press Ctrl+N (or choose File > New) for a new scene in the current chapter, or Ctrl+Shift+N for a new chapter. On a Codex screen, the Timeline or Tasks, Ctrl+N makes a new entry, event or task instead, and the File menu names what it will make. On the mind map it opens the New entry menu, and on the idea board it adds a note.',
+      'Press Ctrl+N (or choose File > New) for a new scene in the current chapter, or Ctrl+Shift+N for a new chapter. On a Codex screen, the Timeline or Tasks, Ctrl+N makes a new entry, event or task instead, and the File menu names what it will make. On the mind map it opens the New entry menu, and on an idea board it adds a note.',
       'Click any title to rename it. Long titles wrap onto more lines so you can read the whole name, and Enter leaves the field. Anything new opens with its name selected, so you can type the real name straight away.',
       'Format with bold, italic, underline, strikethrough, headings, alignment and lists from the Format menu, or from the small toolbar that appears when you select text. View > Formatting toolbar keeps a full toolbar above the page.',
       'Heading 1 is the large heading and Heading 2 a smaller one for subtitles. Select text and choose H1, H2 or Body from the small toolbar, or right-click it for Heading 1, Heading 2 and Body text. Enter in a heading goes on in body text.',
@@ -65,19 +65,24 @@ const HELP_FEATURES = [
     ]
   ],
   [
-    'The idea board',
+    'Idea boards',
     [
-      'The idea board, last under Planning in the rail, is a blank page for ideas you haven\u2019t placed yet. Double-click anywhere and type. The first line is the title and Enter goes on to the text under it. Drag a note wherever you want it, and drag its corner to make it wider.',
+      'An idea board is a blank page for ideas you haven\u2019t placed yet. Idea boards, last under Planning in the rail, lists the ones you have. Click New idea board at the top of the list to start another, and click the name above a board to change it. Drag boards in the list to reorder them.',
+      'Double-click anywhere and type. The first line is the title and Enter goes on to the text under it. Drag a note wherever you want it, and drag its corner to make it wider.',
       'To connect two notes, click one and drag from a dot on its edge to the other. The line snaps on and follows both notes when they move. Let go over an empty spot instead and a new note starts there, already connected. Ctrl+Enter makes a connected note from the keyboard.',
       'Click a line to make it solid, dashed or dotted, add arrows, color it or write a label on it. Drag either end to connect it to a different note. The lines are for you to look at: they change nothing in your records.',
       'Give notes and lines one of six colors, or none. The colors mean whatever you decide. Open Colors above the board to name the ones you use, and the names show in a corner of the board.',
       'Type @ in a note to link to an entry, the same as in a scene. Click a note to select it, then click the name to open that entry, or right-click the note and choose it there. The link follows the entry when you rename it, and the note is listed under Mentions on the entry\u2019s page.',
       'Turn into, over a selected note, makes it a scene, a chapter, a Codex entry, an event or a task. The note stays on the board as a card for the new record. For a scene, a window asks which chapter it goes in. It is added at the end of that chapter, or you can leave it under Unassigned. Your note becomes the summary of the scene, so it adds nothing to the word count, and a chapter gets a summary too. Everything else gets the note as its text.',
       'Add, above the board, brings in more: a card for a scene, entry, event or task you already have, a titled area to keep notes together, or a picture. You can also drop a picture on the board, or paste one or some text (on Linux, copied pictures can\u2019t be pasted, so use Add). A card always shows the record\u2019s current name. Moving an area moves everything in it.',
-      'In a scene or in Free write, select some text and right-click, or press Ctrl+Shift+P, to send it to the idea board. The text is copied and your page stays as it was. Right-click the note to go back to its scene.',
+      'The panel on the right lists every scene, chapter, Codex entry, event and task. Drag one onto the board, or tick several and add them together; dragging a ticked one brings the rest. To go by keyboard, type part of a name and press Enter to add the first match. A \u2713 marks what the board already has, and clicking it goes to its card. Ctrl+] hides the panel.',
+      'From any other screen, right-click a scene or an entry and choose Add to idea board. With more than one board, a short menu asks which.',
+      'Right-click a note and choose Move to another board to send it there, with the lines between the notes you move.',
+      'In a scene or in Free write, select some text and right-click, or press Ctrl+Shift+P, to send it to an idea board. The text is copied and your page stays as it was. Right-click the note to go back to its scene.',
       'Drag a box around notes, or Shift+click them, to move, color or delete several at once. Ctrl+Z takes back any change to the board and Ctrl+Y puts it back.',
       'Move around with the wheel or two fingers on a trackpad, or hold Space and drag. Zoom with a pinch, Ctrl and the wheel, or the buttons in the corner. Fit shows the whole board.',
-      'Deleted notes go to the Trash with their lines, and restoring one puts it back where it was. Taking a card off the board leaves its record alone. Notes show up in Search, and Find looks through the whole board.'
+      'Deleted notes go to the Trash with their lines, and restoring one puts it back where it was. Taking a card off the board leaves its record alone. Notes show up in Search, and Find looks through the whole board.',
+      'Deleting a board from its right-click menu sends it to the Trash with its notes, and restoring it brings all of them back. Entries that had cards on it are not affected. Version history on a board keeps its earlier names. Each note keeps its own history.'
     ]
   ],
   [
@@ -112,7 +117,7 @@ const HELP_FEATURES = [
   [
     'Search and tools',
     [
-      'Find text on the open page with Ctrl+F. On the Board, Outline, Timeline, Tasks, Revisit, the idea board and the mind map it looks through everything on the screen, and in Help it opens the walkthrough a match is in. F3 and Shift+F3 step through the matches. To search the whole project, press Ctrl+K, and press Tab there to change what kinds of entries you search.',
+      'Find text on the open page with Ctrl+F. On the Board, Outline, Timeline, Tasks, Revisit, an idea board and the mind map it looks through everything on the screen, and in Help it opens the walkthrough a match is in. F3 and Shift+F3 step through the matches. To search the whole project, press Ctrl+K, and press Tab there to change what kinds of entries you search.',
       'Ctrl+H opens find and replace across every scene. Skaldry saves a version of each scene before replacing anything in it.',
       'Press F10 to use the menus with the arrow keys. On Windows and Linux you can also tap Alt to go to the menu bar, then press an underlined letter or the down arrow, or hold Alt and press the letter to open that menu at once. Esc or a second tap of Alt leaves the menu and puts the cursor back where you were writing. Closing Find puts it right after the match.',
       'While a window such as Settings or a task is open, shortcuts that make something or go somewhere wait until you close it. Press Esc or click its close button.',
@@ -144,15 +149,18 @@ const HELP_FEATURES = [
     [
       'Page view shows your book as 6 \u00d7 9 inch pages or as a standard manuscript, ready to print. Open it with Ctrl+P, then click Print.',
       'Export a standard manuscript in Word for agents and publishers, or a print interior and an EPUB ebook for self-publishing. Markdown is there too.',
+      'To send part of the book, untick the chapters to leave out under Chapters to include. The title page still gives the word count of the whole book, which is what agents ask for. Tick Count only the chapters included if you want the smaller number. THE END is left off unless the last chapter is in.',
+      'The header on each manuscript page uses the surname from your byline, so a pen name shows there. Your legal name stays with your contact details on the title page.',
       'Export an outline: every chapter with its scenes and their summaries, in Word or Markdown. Tick Purpose to add each scene\u2019s purpose.',
       'Choose chapter heading styles and, for the book interior, a font, size, line spacing and page size. Save them as presets.',
-      'Add footnotes with Edit > Insert footnote (Ctrl+Shift+F). The number goes in at the cursor, or right after the words you have selected. Click a footnote number to edit it.'
+      'Add footnotes with Edit > Insert footnote (Ctrl+Shift+F). The number goes in at the cursor, or right after the words you have selected. Click a footnote number to edit it. In Word they export as footnotes. In an EPUB they go on a Notes page at the end, and each number links to its note and back.'
     ]
   ],
   [
     'Look and layout',
     [
-      'The rail on the left opens every view: Planning (Board, Outline, Timeline, Tasks and the idea board), the Manuscript (Write and Free write), and Memory (the Codex and its mind map), with Trash at the bottom. Beside it, a list shows what is on the open screen: chapters and scenes on Write, or a Codex type’s entries. The Timeline has none: click an event on the chart to open it, and use New event in its toolbar. The mind map and the idea board have none either. Collapse at the foot of the rail, or Ctrl+[, shrinks it to icons; the same button, now an arrow pointing right, expands it again. The list stays beside the rail either way. Clicking an icon always shows that screen\u2019s list. Click the open screen\u2019s icon again to hide its list, and again to bring it back (or use View > Sidebar list). Write and Free write are tabs above the page, beside Revisit; Focus mode is in the View menu. Ctrl+1 to Ctrl+9 open Write, Board, Outline, Timeline and the first five Codex views.',
+      'The rail on the left opens every view: the Manuscript (Write and Free write), Planning (Board, Outline, Timeline, Tasks and Idea boards), and Memory (the Codex and its mind map), with Trash at the bottom. Beside it, a list shows what is on the open screen: chapters and scenes on Write, a Codex type’s entries, or your idea boards. The Timeline has none: click an event on the chart to open it, and use New event in its toolbar. The mind map has none either. Collapse at the foot of the rail, or Ctrl+[, shrinks it to icons; the same button, now an arrow pointing right, expands it again. The list stays beside the rail either way. Clicking an icon always shows that screen\u2019s list. Click the open screen\u2019s icon again to hide its list, and again to bring it back (or use View > Sidebar list). Write and Free write are tabs above the page, beside Revisit; Focus mode is in the View menu. Ctrl+1 to Ctrl+9 open Write, Board, Outline, Timeline and the first five Codex views.',
+      'Keep only the views you use on the rail. Open View > Rail items and click a view to take it off or put it back; the list stays open until you are done. Write always stays. Nothing in a view is deleted or changed when you take it off, links to its entries still open it, and so do Ctrl+1 to Ctrl+9 for the views that have one. The choice is for this computer and holds for every project.',
       'Drag the edge of either sidebar to resize it, and double-click the edge to reset it. A name too long for the list ends in \u2026; rest the pointer on it to read the whole name. Collapse the rail with Ctrl+[ or the arrow at its foot, and hide the right panel with Ctrl+], the panel button above the page in Write and Free write, or the arrow on its edge on other screens. In a window narrower than about 1,200 pixels the right panel steps aside on its own and comes back when the window is wider; showing or hiding it yourself always wins.',
       'Choose Match system, Light or Dark in Settings > Appearance. Match system switches between Light and Dark with your computer. For another look, use your own colors: pick a background and an accent, and Skaldry chooses readable text and the remaining colors.',
       'Everything you write sits on a writing sheet, a bordered page set apart from the title and fields around it. Scenes, Free write, events, Codex entries, tasks and the reference panel each have one, and a chapter is one sheet with its scene names dividing it. In Write and Free write the formatting toolbar stays pinned above the page; elsewhere it sits at the top of the sheet. Focus mode keeps the sheet.',
@@ -240,10 +248,11 @@ const HELP_WALKS = [
     ]
   ],
   [
-    'Work out ideas on the idea board',
+    'Work out ideas on an idea board',
     [
-      'Open Idea board, the last item under Planning in the rail. Double-click an empty spot, type a few words and press Esc.',
+      'Open Idea boards, the last item under Planning in the rail. A project\u2019s first board is already there; click New idea board above the list for another. Double-click an empty spot, type a few words and press Esc.',
       'Press Ctrl+Enter for a second note connected to the first, or drag from a dot on the note\u2019s edge to wherever the next idea belongs.',
+      'To bring in a character or a scene you already have, find it in the panel on the right and drag it onto the board. Tick several to add them together.',
       'Click a line to change how it looks. Choose Label to say what connects the two, such as \u201ccauses\u201d or \u201clies to\u201d.',
       'Select a few notes by dragging a box around them and pick a color. Name that color under Colors if it stands for something.',
       'Right-click the selected notes and choose Put in a titled area to keep them together.',
@@ -422,6 +431,7 @@ const HELP_WALKS = [
     [
       'Choose File > Export manuscript.',
       'For agents and publishers, pick Manuscript, fill in your contact details, and download the Word file.',
+      'To send only the opening chapters, untick the rest under Chapters to include.',
       'For self-publishing, pick Book, fill in the front and back matter, and download the print interior or the EPUB.',
       'Preview in Page view first to check how chapters break across pages.'
     ]

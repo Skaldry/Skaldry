@@ -242,6 +242,7 @@ function taskCardMenu(t, e) {
   textMenu(e, [
     ['Open', () => openTask(t.id)],
     ['Open in new window', () => openInNewWindow(t)],
+    ...boardMenuItem(t, e.clientX, e.clientY),
     '-',
     ['Move up', () => moveTaskBy(t.id, nudgeTask, -1), 'Ctrl+\u2191', i <= 0],
     ['Move down', () => moveTaskBy(t.id, nudgeTask, 1), 'Ctrl+\u2193', i >= list.length - 1],

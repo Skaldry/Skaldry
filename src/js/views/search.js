@@ -34,7 +34,8 @@ const SEARCH_TYPES = [
   ['fact', 'Facts'],
   ['event', 'Events'],
   ['research', 'Research'],
-  ['idea', 'Idea notes']
+  ['idea', 'Idea notes'],
+  ['ideaboard', 'Idea boards']
 ];
 const searchableText = x =>
   plainText(

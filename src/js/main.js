@@ -291,10 +291,10 @@ document.addEventListener(
       return;
     }
     if (onMenuBar()) return menuBarKey(e);
-    if (!openMenu) return;
+    if (!openMenu || submenuKey(e)) return;
     const names = Object.keys(menus()),
       i = names.indexOf(openMenu),
-      its = [...document.querySelectorAll('.menu-list>button:not(:disabled)')],
+      its = menuCommands(),
       k = its.indexOf(document.activeElement);
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
       e.preventDefault();
@@ -432,6 +432,10 @@ document.addEventListener('contextmenu', e => {
     f = folderFrom(e.target);
   if (e.defaultPrevented || (!link && !x && !c && !f)) return;
   e.preventDefault();
+  // The menu key on a keyboard may give no position, so the menu opens at the row instead.
+  const at = e.target.getBoundingClientRect(),
+    byKey = !e.clientX && !e.clientY,
+    [mx, my] = byKey ? [at.left + 24, at.bottom] : [e.clientX, e.clientY];
   const items = link || (c
     ? categoryMenu(c)
     : f
@@ -440,6 +444,7 @@ document.addEventListener('contextmenu', e => {
           ['Open', () => goToRecord(x)],
           ['Open in new window', () => openInNewWindow(x)],
           ...(MENTION_KINDS.includes(x.type) ? [['Open in Mind Map', () => openOnMap(x)]] : []),
+          ...boardMenuItem(x, mx, my),
           ['Version history\u2026', () => openHistoryFor(x)],
           ...(x.type === 'scene'
             ? [
@@ -451,10 +456,7 @@ document.addEventListener('contextmenu', e => {
           '-',
           ['Delete\u2026', () => confirmDelete(x), 'Del', true]
         ]);
-  // The menu key on a keyboard may give no position, so the menu opens at the row instead.
-  const at = e.target.getBoundingClientRect(),
-    byKey = !e.clientX && !e.clientY;
-  openContextMenu(items, byKey ? at.left + 24 : e.clientX, byKey ? at.bottom : e.clientY);
+  openContextMenu(items, mx, my);
 });
 // Draws a menu at a point in the window. Items are [label, action, shortcut, destructive], or '-' for a line.
 function openContextMenu(items, x, y) {
@@ -638,7 +640,7 @@ document.addEventListener(
 })();
 
 document.addEventListener('mouseover', e => {
-  const name = e.target.closest && e.target.closest('main nav .item-name, .outline-row .outline-name, .outline-row .outline-summary, .outline-row .outline-purpose, .outline-gist > div');
+  const name = e.target.closest && e.target.closest('main nav .item-name, .board-entry .item-name, .outline-row .outline-name, .outline-row .outline-summary, .outline-row .outline-purpose, .outline-gist > div');
   if (name) fullNameTip(name);
 });
 // Double-click a name in a sidebar tree or the outline to rename it.
@@ -837,7 +839,7 @@ document.addEventListener(
   true
 );
 
-// Ctrl+1 to Ctrl+9 open the views in rail order.
+// Ctrl+1 to Ctrl+9 open the views in RAIL_SHORTCUTS, whether or not the rail shows them.
 document.addEventListener(
   'keydown',
   e => {

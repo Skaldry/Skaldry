@@ -1,4 +1,4 @@
-// A Codex screen opens on the entry that was open there last. This computer remembers it for each project, in
+// A Codex screen, or the idea boards, opens on the entry that was open there last. This computer remembers it for each project, in
 // its own storage; nothing about it is written to the project's files.
 'use strict';
 
@@ -13,6 +13,7 @@ function lastEntries() {
     return {};
   }
 }
+const lastEntryOf = type => (lastEntries()[store.where()] || {})[type];
 function rememberEntry(type, id) {
   const { [store.where()]: mine = {}, ...others } = lastEntries();
   if (mine[type] === id) return;
@@ -42,12 +43,13 @@ function entryNearby(type) {
 }
 // Called before a screen is drawn. Leaves a screen without entries as it is.
 function settleEntry() {
-  const type = Object.keys(VIEWS).find(t => VIEWS[t] === view);
+  const type = view === IDEA_VIEW ? 'ideaboard' : Object.keys(VIEWS).find(t => VIEWS[t] === view);
   if (!type) return;
+  if (type === 'ideaboard') startIdeaBoards();
   const isOpen = id => records[id] && records[id].type === type && !records[id].trashed;
   if (!isOpen(uiState[view])) {
     const seen = uiState.entryPlace && type in uiState.entryPlace,
-      last = !seen && (lastEntries()[store.where()] || {})[type],
+      last = !seen && lastEntryOf(type),
       id = isOpen(last) ? last : entryNearby(type);
     if (!id) return;
     uiState[view] = id;

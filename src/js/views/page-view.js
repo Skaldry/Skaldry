@@ -45,8 +45,6 @@ async function paginate(box, ms, run, info) {
   while (i < bl.length && (bl[i][0] === 'Title' || bl[i][0] === 'Center')) i++;
   const front = bl.slice(0, i);
   if (ms) {
-    const wc = bl.filter(b => b[0] === 'Body').reduce((n, b) => n + words(b[1]), 0),
-      r = wc >= 1e4 ? 1000 : 100;
     np('title');
     p.tx.append(
       h(
@@ -55,7 +53,7 @@ async function paginate(box, ms, run, info) {
           className: 'title-top'
         },
         h('div', {}, o.author || 'Author name'),
-        h('div', {}, 'about ' + formatNumber(Math.max(r, Math.round(wc / r) * r)) + ' words')
+        h('div', {}, titlePageWords())
       ),
       h(
         'div',

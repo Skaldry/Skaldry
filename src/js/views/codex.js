@@ -558,6 +558,10 @@ function trashView(main) {
             {},
             LABEL[x.type] +
               (x.type === 'scene' && records[x.parent] ? ' in ' + records[x.parent].name : '') +
+              (x.type === 'idea' && ideaBoards().length > 1 && records[boardOfIdea(x)]
+                ? ' on ' + records[boardOfIdea(x)].name
+                : '') +
+              (x.type === 'ideaboard' && ideasOn(x.id).length ? ' with ' + countOf(ideasOn(x.id).length, 'item') : '') +
               ', deleted ' +
               new Date(x.trashed).toLocaleDateString()
           )

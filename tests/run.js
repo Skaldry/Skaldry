@@ -524,10 +524,10 @@ test('the rail lists every view, opens them, and Ctrl+number jumps', async () =>
   await t.ready();
   t.ev("createRecord('char',{name:'Nora'});render()");
   assert.ok(!t.q('header .tab').length, 'no tab row');
-  // The rail is always there. Expanded, it names each view under Planning, Manuscript and Memory.
+  // The rail is always there. Expanded, it names each view under Manuscript, Planning and Memory.
   const rail = () => t.q('.rail > :not(.rail-foot), .rail-foot > *').map(b => b.getAttribute('aria-label') || b.textContent || b.className);
   assert.ok(t.q('.rail.open').length, 'expanded to start');
-  assert.deepEqual(rail(), ['Planning', 'Board', 'Outline', 'Timeline', 'Tasks', 'Idea board', 'Manuscript', 'Write', 'Free write', 'Memory', 'Characters', 'Plots', 'Locations', 'World notes', 'Knowledge', 'Research', 'Mind map', 'rail-spacer', 'Trash', 'Collapse']);
+  assert.deepEqual(rail(), ['Manuscript', 'Write', 'Free write', 'Planning', 'Board', 'Outline', 'Timeline', 'Tasks', 'Idea boards', 'Memory', 'Characters', 'Plots', 'Locations', 'World notes', 'Knowledge', 'Research', 'Mind map', 'rail-spacer', 'Trash', 'Collapse']);
   assert.equal(t.q('.rail .rail-button[aria-label="Tasks"] .rail-label')[0].textContent, 'Tasks', 'each icon has its name');
   t.q('.rail .rail-button[aria-label="Free write"]')[0].click();
   assert.equal(t.ev('view'), 'Free write');
@@ -553,7 +553,7 @@ test('the rail lists every view, opens them, and Ctrl+number jumps', async () =>
   assert.ok(t.ev('prefs.rcol') && !t.q('.rail.open').length, 'collapsed: icons alone');
   assert.ok(!t.q('.rail .rail-label, .rail .rail-heading').length, 'no names when collapsed');
   assert.ok(t.q('main > nav.binder:not(.hide) [data-id]').length, 'the list stays beside the collapsed rail');
-  assert.deepEqual(rail(), ['Board', 'Outline', 'Timeline', 'Tasks', 'Idea board', 'rail-divider', 'Write', 'Free write', 'rail-divider', 'Characters', 'Plots', 'Locations', 'World notes', 'Knowledge', 'Research', 'Mind map', 'rail-spacer', 'Trash', 'Expand']);
+  assert.deepEqual(rail(), ['Write', 'Free write', 'rail-divider', 'Board', 'Outline', 'Timeline', 'Tasks', 'Idea boards', 'rail-divider', 'Characters', 'Plots', 'Locations', 'World notes', 'Knowledge', 'Research', 'Mind map', 'rail-spacer', 'Trash', 'Expand']);
   // Collapsed, a Memory icon opens its list and the rail stays collapsed.
   t.q('.rail .rail-button[aria-label="Plots"]')[0].click();
   assert.equal(t.ev('view'), 'Plots');
@@ -574,6 +574,43 @@ test('the rail lists every view, opens them, and Ctrl+number jumps', async () =>
   assert.ok(t.ev('prefs.rcol'), 'Ctrl+[ collapses');
   t.key('[', { ctrlKey: true });
   assert.ok(!t.ev('prefs.rcol'), 'and expands');
+});
+test('View > Rail items picks what the rail shows (#30)', async () => {
+  const files = project(), t = boot({ files, project: '/home/u/Book' }); await t.ready();
+  const rail = () => t.q('.rail-heading, .rail-divider, .rail-button:not(.rail-toggle)').map(b => b.getAttribute('aria-label') || b.textContent || '|'),
+    row = () => t.q('.menubar .has-submenu')[0],
+    pick = name => t.q('.submenu button').find(b => b.firstChild.textContent === name),
+    at = () => t.w.document.activeElement.firstChild.textContent,
+    before = JSON.stringify(files);
+  t.ev("showMenu('View')"); assert.equal(row().firstChild.textContent, 'Rail items'); assert.equal(row().getAttribute('aria-expanded'), 'false');
+  row().click();
+  assert.deepEqual([...t.q('.submenu')[0].children].map(x => (x.tagName === 'HR' ? '-' : x.firstChild.textContent)), ['Write', 'Free write', '-', 'Board', 'Outline', 'Timeline', 'Tasks', 'Idea boards', '-', 'Characters', 'Plots', 'Locations', 'World notes', 'Knowledge', 'Research', 'Mind map', '-', 'Trash']);
+  assert.ok(t.q('.submenu button').every(b => b.getAttribute('aria-checked') === 'true'), 'everything shows to start');
+  assert.ok(pick('Write').disabled && /always/.test(pick('Write').title));
+  // Ticking changes the rail at once, and the menu stays open for the next one.
+  pick('Timeline').click(); pick('World notes').click(); pick('Trash').click();
+  assert.equal(pick('Timeline').getAttribute('aria-checked'), 'false'); assert.equal(pick('Timeline').querySelector('kbd').textContent, '');
+  assert.deepEqual(rail(), ['Manuscript', 'Write', 'Free write', 'Planning', 'Board', 'Outline', 'Tasks', 'Idea boards', 'Memory', 'Characters', 'Plots', 'Locations', 'Knowledge', 'Research', 'Mind map']);
+  pick('Trash').click(); assert.equal(rail().pop(), 'Trash');
+  // The arrow keys: Right opens it, Left and Esc go back to its row, and a second Esc closes the menu.
+  row().focus(); t.key('ArrowLeft'); assert.equal(t.ev('openMenu'), 'Edit', 'on the row, Left goes to the next menu along');
+  t.ev("showMenu('View')"); row().focus(); t.key('ArrowRight'); assert.equal(at(), 'Free write', 'past Write, which cannot be changed');
+  t.key('ArrowDown'); assert.equal(at(), 'Board'); t.key('ArrowUp'); t.key('ArrowUp'); assert.equal(at(), 'Trash');
+  t.key('ArrowLeft'); assert.equal(at(), 'Rail items'); assert.ok(!t.q('.submenu').length);
+  t.key('ArrowRight'); t.key('Escape'); assert.equal(at(), 'Rail items'); assert.equal(t.ev('openMenu'), 'View');
+  t.key('ArrowRight'); t.key('ArrowLeft'); t.key('ArrowDown'); assert.equal(at(), 'Sidebar list'); t.key('Escape'); assert.equal(t.ev('openMenu'), null);
+  // A view off the rail still opens from its shortcut and from links.
+  t.key('4', { ctrlKey: true }); assert.equal(t.ev('view'), 'Timeline'); assert.equal(t.q('.rail-button.on').length, 0);
+  assert.equal(t.q('.rail-button[data-view=Outline]')[0].title, 'Outline (Ctrl+3)', 'and the others keep theirs');
+  // A group with nothing left has no heading, and no rule when collapsed. Write stays whatever was saved.
+  t.ev("setPref('railOff', [...PLANNING_VIEWS, 'Write', 'Free write']); render()");
+  assert.deepEqual(rail(), ['Manuscript', 'Write', 'Memory', 'Characters', 'Plots', 'Locations', 'World notes', 'Knowledge', 'Research', 'Mind map', 'Trash']);
+  t.ev('toggleRail()'); assert.deepEqual(rail().slice(0, 3), ['Write', '|', 'Characters']);
+  // It is a setting of this computer: nothing in the project changes, and it is there next time.
+  assert.equal(JSON.stringify(files), before);
+  const again = boot({ files, project: '/home/u/Book', storage: { 'skaldry-prefs': t.w.localStorage.getItem('skaldry-prefs') } }); await again.ready();
+  assert.ok(!again.q('.rail-button[data-view=Board]').length && again.q('.rail-button[data-view=Write]').length);
+  assert.deepEqual([...t.errors, ...again.errors], []);
 });
 test('sidebars resize, collapse to a strip, and remember both', async () => {
   const t = boot({
@@ -897,7 +934,8 @@ test('Tasks and Revisit have the same bar as the Board, and Search has one searc
   const t = boot({ files: project(), project: '/home/u/Book' }); await t.ready();
   for (const v of ['Board', 'Outline', 'Timeline', 'Tasks', 'Idea board', 'Mind map', 'Revisit']) {
     t.ev(`view='${v}';render()`);
-    assert.deepEqual(t.q('main section > .page-strip .view-title').map(x => x.textContent), [v], v);
+    // An idea board's heading is its name, which can be written in.
+    assert.deepEqual(t.q('main section > .page-strip .view-title').map(x => (x.querySelector('textarea') || {}).value || x.textContent), [v], v);
     assert.equal(t.q('main h1').length, 1, v);
   }
   t.ev("view='Search';render()");
@@ -1140,6 +1178,60 @@ test('footnotes: editor round trip, Markdown notes and real Word footnotes', asy
   assert.match(doc, /<w:footnoteReference w:id="1"\/>/); assert.match(notes, /long winter/);
   for (const x of [doc, notes, t.ev("__cap['[Content_Types].xml']"), t.ev("__cap['word/_rels/document.xml.rels']")])
     assert.ok(!parser.parseFromString(x, 'application/xml').querySelector('parsererror'), 'Word parts are well-formed');
+});
+
+test('EPUB footnotes: numbers link to a readable Notes page and back', async () => {
+  const t = boot({ files: project(), project: '/home/u/Book' }); await t.ready();
+  t.ev("['One','Two'].forEach((n,i)=>{const c=createRecord('chapter',{name:n,order:i}),s=createRecord('scene',{parent:c,name:n,cast:[]});records[s].text='The *tower*[^n1] fell.';records[s].footnotes={n1:'Winter & ice '+n}})");
+  t.ev("window.__cap={};const _f=JSZip.prototype.file;JSZip.prototype.file=function(n,d){if(typeof d==='string')__cap[n]=d;return _f.apply(this,arguments)}");
+  await t.ev('epubPackage()');
+  const cap = t.ev('__cap'), page = n => new t.w.DOMParser().parseFromString(cap['OEBPS/' + n], 'application/xml'), notes = page('notes.xhtml');
+  assert.ok(!notes.querySelector('parsererror')); assert.equal(notes.querySelector('h2').textContent, 'Notes');
+  assert.deepEqual([...notes.querySelectorAll('.note')].map(x => x.textContent), ['1. Winter & ice One', '2. Winter & ice Two']);
+  for (const [file, k] of [['ch1.xhtml', 1], ['ch2.xhtml', 2]]) {
+    const ref = page(file).querySelector('#ref-' + k);
+    assert.equal(ref.textContent, String(k)); assert.equal(ref.getAttribute('href'), 'notes.xhtml#note-' + k);
+    assert.equal(notes.querySelector('#note-' + k + ' a').getAttribute('href'), file + '#ref-' + k, 'the note links back');
+  }
+  assert.ok(!/[\ue000\ue001]/.test(Object.values(cap).join('')), 'no placeholder characters are left');
+  assert.match(cap['OEBPS/nav.xhtml'], /notes\.xhtml/, 'Notes is in the contents');
+});
+
+test('exporting part of the book: word count, THE END and the byline header', async () => {
+  const t = boot({ files: project(), project: '/home/u/Book' }); await t.ready();
+  t.ev("window.C=['One','Two','Three'].map((n,i)=>{const c=createRecord('chapter',{name:n,order:i}),s=createRecord('scene',{parent:c,name:n,cast:[]});records[s].text='word '.repeat(1000).trim()+'[^n1]';records[s].footnotes={n1:'Note '+n};return c});records.build={...exportOptions(),title:'The Book',author:'Penny Name',legal:'Nora Sample'}");
+  t.ev("window.__cap={};const _f=JSZip.prototype.file;JSZip.prototype.file=function(n,d){if(typeof d==='string')__cap[n]=d;return _f.apply(this,arguments)}");
+  const out = skip => { t.ev("setExportOption('skip'," + skip + ");docxPackage('ms')"); const d = t.ev("__cap['word/document.xml']"); return [d.match(/about ([\d,]+) words/)[1], /THE END/.test(d)]; };
+  assert.deepEqual(out('[]'), ['3,000', true]);
+  assert.match(t.ev("__cap['word/header1.xml']"), /Name \/ THE BOOK \//, 'the byline surname, not the legal one'); assert.match(t.ev("__cap['word/document.xml']"), /Nora Sample/);
+  assert.deepEqual(out('[C[2]]'), ['3,000', false], 'a sample gives the whole count and no THE END');
+  assert.equal((t.ev("__cap['word/footnotes.xml']").match(/Note /g) || []).length, 2, 'only the notes of the included chapters');
+  assert.deepEqual(out('[C[1]]'), ['3,000', true], 'the last chapter is in, so it ends');
+  t.ev("setExportOption('countIncluded',true)"); assert.deepEqual(out('[C[2]]'), ['2,000', false]);
+  // The Export screen follows the ticks without being redrawn.
+  t.ev("setExportOption('countIncluded',false);setExportOption('skip',[]);setExportOption('preset','ms');view='Build';render()");
+  const ck = name => t.q('main label.ck').find(l => l.textContent === name), only = ck('Count only the chapters included');
+  assert.equal(only.style.display, 'none');
+  const three = ck('Three').querySelector('input'); three.click();
+  assert.ok(three.isConnected); assert.equal(only.style.display, '');
+  only.querySelector('input').click(); assert.ok(t.q('main .muted').some(p => /about 2,000 words/.test(p.textContent)));
+});
+
+test('Word files list paragraph settings in the order the format requires', async () => {
+  const t = boot({ files: project(), project: '/home/u/Book' }); await t.ready();
+  t.ev("const c=createRecord('chapter',{name:'One'}),s=createRecord('scene',{parent:c,name:'A',cast:[]});records[s].text='<p align=\"center\">Middle</p>\\n\\nText.';records.build={...exportOptions(),title:'B',author:'A',subtitle:'S',rights:'R',dedication:'D',epigraph:'E',epiAttr:'X',ack:'K'}");
+  t.ev("window.__cap={};const _f=JSZip.prototype.file;JSZip.prototype.file=function(n,d){if(typeof d==='string')__cap[n]=d;return _f.apply(this,arguments)}");
+  const order = ['pStyle', 'keepNext', 'pageBreakBefore', 'tabs', 'spacing', 'ind', 'jc', 'outlineLvl', 'sectPr'];
+  for (const make of ["docxPackage('ms')", "docxPackage('book')", 'outlineDocx()']) {
+    t.ev('__cap={};' + make);
+    for (const [name, xml] of Object.entries(t.ev('__cap'))) {
+      if (!/^word\/[a-z0-9]+\.xml$/.test(name)) continue;
+      for (const pPr of new t.w.DOMParser().parseFromString(xml, 'application/xml').getElementsByTagName('w:pPr')) {
+        const at = [...pPr.children].map(x => order.indexOf(x.localName));
+        assert.ok(!at.includes(-1) && at.every((n, i) => !i || n > at[i - 1]), make + ' ' + name + ': ' + [...pPr.children].map(x => x.localName));
+      }
+    }
+  }
 });
 
 test('export formats: heading styles, page size and presets', async () => {
@@ -2380,12 +2472,12 @@ test('tasks: drag anywhere in a column, drop line, right-click Move to, Ctrl+arr
   // Right-click offers Open, Move up/down and Move to each other column.
   card(t.w.D).dispatchEvent(new t.w.MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 5, clientY: 5 }));
   const items = () => t.q('.menu-list.ctx button').map(b => [b.querySelector('span').textContent, b.disabled]);
-  assert.deepEqual(items(), [['Open', false], ['Open in new window', false], ['Move up', false], ['Move down', false], ['Move to To do', false], ['Move to In progress', true], ['Move to Done', false]]);
+  assert.deepEqual(items(), [['Open', false], ['Open in new window', false], ['Add to idea board', false], ['Move up', false], ['Move down', false], ['Move to To do', false], ['Move to In progress', true], ['Move to Done', false]]);
   t.q('.menu-list.ctx button').find(b => /Move to Done/.test(b.textContent)).click();
   assert.deepEqual(names('done'), ['Name the ferry'], 'Move to puts it in that column');
   assert.ok(!t.q('.menu-list.ctx').length, 'the menu closes');
   card(t.w.D).dispatchEvent(new t.w.MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 5, clientY: 5 }));
-  assert.deepEqual(items().slice(2, 4), [['Move up', true], ['Move down', true]], 'a lone card cannot move up or down');
+  assert.deepEqual(items().slice(3, 5), [['Move up', true], ['Move down', true]], 'a lone card cannot move up or down');
   t.ev('closeContextMenu()');
   // Order is saved: a reload shows the same columns.
   t.ev('writeAllRecords()'); await t.wait(900);
@@ -4998,6 +5090,137 @@ test('Text boxes in the side panels look like fields', async () => {
   t.ev('openRecord(S)'); framed('scene'); assert.ok(t.q('main aside .comment-text').length); t.ev('openRecord(C)'); framed('chapter');
   t.ev("view='Outline';uiState.om='tree';uiState.osel=S;render()"); framed('Outline, scene'); t.ev('uiState.osel=N;render()'); framed('Outline, character');
   assert.deepEqual(t.errors, []);
+});
+// A project from before there were several boards: notes that name no board, with lines, a card, an area and one in the Trash.
+const oldIdeas = () => {
+  const at = n => '/home/u/Book/' + n, note = (id, name, more = '', text = '') => `---\nid: "${id}"\ntype: "idea"\ncreated: 1798340000000\nfmt2: 1\nfmt3: 1\nname: ${JSON.stringify(name)}\norder: 1798340000000\n${more}---\n${text}\n`;
+  return {
+    ...Object.fromEntries(['characters', 'ideas', 'trash'].map(d => [at(d), { dir: 1 }])),
+    [at('characters/Nora Bell.md')]: '---\nid: "nora1"\ntype: "char"\nfmt2: 1\nfmt3: 1\nname: "Nora Bell"\norder: 1\n---\n\n',
+    [at('ideas/The lamp.md')]: note('i1', 'The lamp', 'joins: [{"id":"j1","to":"i2","a":"r","b":"l","style":"dashed","label":"causes"},{"id":"j2","to":"i5"}]\nw: 200\nx: 100\ny: 120\n', 'Broken?'),
+    [at('ideas/The boat.md')]: note('i2', 'The boat', 'color: "#45597e"\nw: 220\nx: 500\ny: 130\n', 'Seen by [[Nora Bell]].'),
+    [at('ideas/Nora Bell.md')]: note('i3', 'Nora Bell', 'ref: "nora1"\nw: 176\nx: 500\ny: 400\n'),
+    [at('ideas/Clues.md')]: note('i4', 'Clues', 'h: 260\nkind: "area"\nw: 700\nx: 60\ny: 60\n'),
+    [at('trash/idea - Old thought (i5).md')]: note('i5', 'Old thought', 'trashed: 1798341000000\nw: 200\nx: 900\ny: 900\n')
+  };
+};
+const ideaFiles = files => Object.fromEntries(Object.entries(files).filter(([f]) => /\/(ideas|trash)\//.test(f)));
+test('Idea boards: the board a project had carries over as the first, with no note changed', async () => {
+  const files = { ...project(), ...oldIdeas() }, was = ideaFiles(files), t = await openIdeas({ files });
+  assert.deepEqual([...t.ev('ideaBoards().map(b=>b.name)')], ['Idea board']); assert.deepEqual(t.names(), ['Clues', 'Nora Bell', 'The boat', 'The lamp']);
+  assert.deepEqual([t.box('i1').x, t.box('i1').y, t.box('i2').w, t.box('i4').h], [100, 120, 220, 260]); assert.deepEqual(t.lines(), [['The lamp', 'The boat']]); assert.equal(t.q('span.idea-label')[0].textContent, 'causes');
+  await t.wait(1700); assert.deepEqual(ideaFiles(files), was, 'every note file is as it was');
+  assert.ok(/id: "ideaboard-first"/.test(files['/home/u/Book/idea-boards/Idea board.md'])); assert.equal(Object.keys(files).filter(f => /idea-boards\/.*md$/.test(f)).length, 1);
+  // Opened again, nothing is made twice. The one in the Trash comes back on that board, with its line.
+  const again = await openIdeas({ files }); await again.wait(1700); assert.deepEqual(ideaFiles(files), was); assert.equal(again.ev('ideaBoards().length'), 1);
+  again.ev("restore(records.i5)"); assert.deepEqual(again.lines(), [['The lamp', 'The boat'], ['The lamp', 'Old thought']]);
+  // Changes to old notes, and undoing them, leave them on the board.
+  again.ev("selectIdeas(['i2'],true)"); again.tool('Red').click(); again.key('ArrowRight', { ctrlKey: true }); assert.equal(again.box('i2').x, 510); again.ev("undoRedo('undo')"); again.ev("undoRedo('undo')"); assert.deepEqual([again.box('i2').x, again.ev('records.i2.color')], [500, '#45597e']); assert.equal(again.names().length, 5);
+  // The board is made for its notes when the project opens, whichever screen that is on.
+  const third = boot({ files: { ...project(), ...oldIdeas() }, project: '/home/u/Book' }); await third.ready(); assert.equal(third.ev('ideaBoards().length'), 1); assert.equal(third.ev('quickSearch("lamp").length'), 1);
+  const none = boot({ files: project(), project: '/home/u/Book' }); await none.ready(); assert.equal(none.ev('ideaBoards().length'), 0, 'a project without notes gets one when the screen is opened');
+  assert.deepEqual([...t.errors, ...again.errors, ...third.errors], []);
+});
+test('Idea boards: several in one project, each with its own notes, place and undo', async () => {
+  const files = project(), t = await openIdeas({ files }), first = t.ev('openIdeaBoard'), nav = name => t.q('main > nav [data-id]').find(b => b.textContent === name), title = () => t.q('.idea-board-name textarea')[0], blank = () => t.q('.idea').length;
+  const a = t.add(300, 200, 'The lamp'); t.q('main > nav .new-entry-button')[0].click();
+  assert.equal(title().value, 'New idea board'); assert.equal(t.w.document.activeElement, title(), 'its name is ready to be typed'); assert.equal(blank(), 0);
+  t.type(title(), 'Act two'); assert.ok(nav('Act two').classList.contains('on')); assert.ok(t.w.document.title.startsWith('Act two')); t.ev('document.activeElement.blur()');
+  const second = t.ev('openIdeaBoard'), b = t.add(400, 300, 'The storm'); assert.notEqual(second, first); assert.equal(t.ev(`records['${b}'].board`), second); assert.deepEqual(t.names(), ['The storm']);
+  // Undo stays on its own board.
+  t.ev("undoRedo('undo')"); assert.equal(blank(), 0); t.ev("undoRedo('undo')"); nav('Idea board').click(); assert.deepEqual(t.names(), ['The lamp']); nav('Act two').click(); t.ev("undoRedo('redo')"); assert.deepEqual(t.names(), ['The storm']);
+  // Going to another board ends the writing on this one.
+  t.ev(`editIdea('${b}')`); t.write(t.q('.comment-text.idea-title')[0], 'The great storm'); nav('Idea board').click(); assert.equal(t.ev('ideaStep'), null); assert.equal(t.ev(`records['${b}'].name`), 'The great storm'); assert.equal(t.ev(`ideaStates()['${second}'].editing`), null);
+  // Search and links lead to the board a note is on, and the screen comes back to the board it showed last.
+  t.ev(`goView('Board'); goToRecord(records['${b}'])`); assert.equal(t.ev('openIdeaBoard'), second); assert.ok(t.note('The great storm')); t.ev("goView('Board'); goView('Idea board')"); assert.equal(t.ev('openIdeaBoard'), second);
+  assert.deepEqual([...t.ev("quickSearch('act two').map(r=>r.x.type)")], ['ideaboard']); assert.equal(t.ev("currentRecord()"), null, 'Delete on the board never means the board');
+  await t.wait(1700); assert.ok(/board: "/.test(files['/home/u/Book/ideas/The great storm.md'])); assert.ok(files['/home/u/Book/idea-boards/Act two.md']);
+  const again = await openIdeas({ files }); assert.deepEqual([...again.ev('ideaBoards().map(b=>b.name)')], ['Idea board', 'Act two']); again.ev(`uiState['Idea board']='${second}'; render()`); assert.deepEqual(again.names(), ['The great storm']);
+  // A name left blank gets one, and renaming a board leaves links alone.
+  again.ev("setField(createRecord('char',{name:'Nora Bell',text:'Saw [[Act two]].'}),'order',1); render()"); again.ev("startRename(document.querySelector('nav [data-id].on'))"); again.q('.rename-input')[0].value = 'Act three'; again.q('.rename-input')[0].blur(); assert.equal(again.ev(`records['${second}'].name`), 'Act three'); assert.ok(again.ev("recordsOf('char').some(c=>c.text==='Saw [[Act two]].')"));
+  const box = again.q('.idea-board-name textarea')[0]; box.focus(); again.type(box, ' '); box.blur(); assert.equal(again.ev(`records['${second}'].name`), 'Untitled board');
+  assert.ok(a); assert.deepEqual([...t.errors, ...again.errors], []);
+});
+test('Idea boards: deleting one keeps its notes with it until it is restored or gone for good', async () => {
+  const files = { ...project(), ...oldIdeas() }, t = await openIdeas({ files }), was = ideaFiles(files); t.ev("window.N=records.nora1; newIdeaBoard()"); t.ev("rename(openIdeaBoard,'Act two'); window.B2=openIdeaBoard; render()"); const b = t.add(300, 200, 'The storm');
+  const by = () => t.ev('notesNaming(N).length'); assert.equal(by(), 1);
+  // From the list, as for any entry.
+  t.press(t.q('nav [data-id="ideaboard-first"]')[0], 'contextmenu', 200, 100); t.q('.ctx button').find(x => /^Delete/.test(x.textContent)).click(); assert.ok(/with 4 items on it/.test(t.q('.dialog')[0].textContent)); t.q('.dialog .danger-btn')[0].click();
+  assert.deepEqual([...t.ev('ideaBoards().map(x=>x.name)')], ['Act two']); assert.deepEqual(t.names(), ['The storm'], 'its notes don’t turn up on another board'); assert.equal(by(), 0); assert.equal(t.ev("quickSearch('lamp').length"), 0); assert.ok(t.ev('!records.nora1.trashed'));
+  await t.wait(1700); assert.deepEqual(Object.fromEntries(Object.entries(ideaFiles(files)).filter(([f]) => f in was)), was); assert.ok(Object.keys(files).some(f => /trash\/ideaboard - Idea board/.test(f)));
+  // Undo on the message, then the Trash.
+  t.q('.toast button')[0].click(); assert.equal(t.ev('ideaBoards().length'), 2); t.ev("trashRecord('ideaboard-first'); view='Trash'; render()"); const row = name => t.q('.row').find(r => r.querySelector('strong').textContent === name);
+  assert.ok(/Idea board with 4 items/.test(row('Idea board').textContent)); row('Idea board').querySelector('button').click(); t.ev("uiState['Idea board']='ideaboard-first'; view='Idea board'; render()"); assert.deepEqual(t.names(), ['Clues', 'Nora Bell', 'The boat', 'The lamp']); assert.equal(t.lines().length, 1);
+  // Restoring one note brings back the board it was on.
+  t.ev("trashRecord('ideaboard-first'); restore(records.i5)"); assert.ok(t.ev("!records['ideaboard-first'].trashed && !records.i5.trashed")); t.ev("trashRecord('i5')");
+  // For good: its notes go, the entry a card stood for and a note deleted earlier don't.
+  t.ev("trashRecord('ideaboard-first'); view='Trash'; render()"); const gone = [...row('Idea board').querySelectorAll('button')].find(x => x.textContent === 'Delete forever'); gone.click(); assert.ok(t.ev("records['ideaboard-first']"), 'the first click only asks'); gone.click();
+  assert.equal(t.ev("['ideaboard-first','i1','i2','i3','i4'].filter(i=>records[i]).length"), 0); assert.ok(t.ev('records.nora1 && records.i5 && records[B2]')); assert.ok(t.ev(`records['${b}']`));
+  await t.wait(1700); assert.deepEqual(Object.keys(files).filter(f => /\/ideas\//.test(f)), ['/home/u/Book/ideas/The storm.md']); t.ev("restore(records.i5); uiState['Idea board']=B2; view='Idea board'; render()"); assert.deepEqual(t.names(), ['Old thought', 'The storm'], 'a note whose board is gone turns up on the first there is');
+  // With every board deleted the screen offers a new one.
+  t.ev("records['ideaboard-first']={id:'ideaboard-first',type:'ideaboard',name:'Idea board',order:0,trashed:1}; trashRecord(B2); render()"); assert.equal(t.q('main .empty button').length, 1); assert.equal(t.q('main .new-entry-button').length, 0); assert.equal(t.ev('newHere()[0]'), 'New idea board'); t.key('Delete'); t.key('a', { ctrlKey: true }); t.q('main .empty button')[0].click(); assert.equal(t.ev('ideaBoards().length'), 1); assert.equal(t.q('.idea-sheet').length, 1);
+  assert.deepEqual(t.errors, []);
+});
+test('Idea boards: notes move to another board, together with what is in an area', async () => {
+  const files = { ...project(), ...oldIdeas() }, t = await openIdeas({ files }), pick = name => { t.q('.ctx button').find(x => x.textContent.startsWith(name)).click(); };
+  t.press(t.note('Clues'), 'contextmenu', 80, 80); pick('Move to another board'); assert.deepEqual(t.q('.ctx button').map(x => x.textContent), ['New idea board']); pick('New idea board');
+  assert.deepEqual(t.names(), ['Nora Bell']); assert.equal(t.ev('ideaBoards().length'), 2); assert.equal(t.q('main > nav [data-id]').length, 2); const other = t.ev('ideaBoards()[1].id');
+  t.ev(`uiState['Idea board']='${other}'; render()`); assert.deepEqual(t.names(), ['Clues', 'The boat', 'The lamp']); assert.deepEqual(t.lines(), [['The lamp', 'The boat']]); assert.deepEqual([t.box('i2').x - t.box('i1').x, t.box('i2').y - t.box('i1').y, t.box('i1').x - t.box('i4').x], [400, 10, 40]);
+  // One note back: its line waits until both are together again.
+  t.ev("selectIdeas(['i2'],true)"); t.press(t.note('The boat'), 'contextmenu', 80, 80); pick('Move to another board'); assert.deepEqual(t.q('.ctx button').map(x => x.textContent), ['Idea board', 'New idea board']); pick('Idea board'); assert.equal(t.lines().length, 0); assert.ok(/moved to “Idea board”/.test(t.q('.toast')[0].textContent));
+  // A change made over there is not undone from here; the move itself is.
+  t.ev("uiState['Idea board']='ideaboard-first'; render()"); t.ev("selectIdeas(['i2'],true)"); t.key('ArrowRight', { ctrlKey: true }); const x = t.box('i2').x; t.ev(`uiState['Idea board']='${other}'; render()`); t.ev("undoRedo('undo')"); assert.deepEqual(t.lines(), [['The lamp', 'The boat']]); const back = t.box('i2').x; assert.notEqual(back, x);
+  t.ev("uiState['Idea board']='ideaboard-first'; render()"); t.ev("undoRedo('undo')"); assert.equal(t.ev('records.i2.x'), back, 'undo on the other board leaves a note that has moved on alone');
+  assert.deepEqual(t.errors, []);
+});
+test('Idea boards: the panel adds entries one at a time, by ticks and by dragging', async () => {
+  const files = project(), t = await openIdeas({ files }); t.ev("for(const n of ['Tomas Reed','Nora Bell'])createRecord('char',{name:n,text:'',aliases:n==='Nora Bell'?['The keeper']:[]}); window.C=createRecord('chapter',{name:'Arrival',order:1}); createRecord('scene',{name:'Harbor',parent:C,cast:[],text:''}); createRecord('scene',{name:'Loose end',parent:'',cast:[],text:''}); createRecord('task',{name:'Check tides'}); render()");
+  const rows = () => t.q('.board-entry .item-name').map(x => x.textContent), row = name => t.q('.board-entry').find(x => x.querySelector('.item-name').textContent === name), search = () => t.q('.entries-head input')[0], add = () => t.q('.entries-foot button')[0];
+  assert.ok(rows().indexOf('Nora Bell') < rows().indexOf('Tomas Reed')); assert.ok(['Arrival', 'Harbor', 'Loose end', 'Check tides'].every(n => rows().includes(n))); assert.ok(add().disabled);
+  t.type(search(), 'keeper'); assert.deepEqual(rows(), ['Nora Bell'], 'other names count'); t.type(search(), 'zzz'); assert.deepEqual(rows(), []); t.type(search(), '');
+  t.choose(t.q('.entries-head select')[0], 'scene'); assert.ok(rows().includes('Loose end') && !rows().includes('Nora Bell')); t.choose(t.q('.entries-head select')[0], '');
+  // Ticks last through a search, and go on the board as one step.
+  const tick = name => { const i = row(name).querySelector('input'); i.checked = !i.checked; i.dispatchEvent(new t.w.Event('change', { bubbles: true })); };
+  tick('Tomas Reed'); t.type(search(), 'harb'); tick('Harbor'); assert.equal(add().textContent, 'Add 2 to the board'); t.type(search(), ''); assert.ok(row('Tomas Reed').querySelector('input').checked); add().click();
+  assert.deepEqual(t.names(), ['Harbor', 'Tomas Reed']); assert.equal(t.ev('ideaState().undo.length'), 1); assert.equal(t.ev('ideaState().sel.length'), 2); assert.ok(add().disabled); const [p, q] = t.ev('JSON.parse(JSON.stringify(ideas().map(x=>[x.x,x.y])))'); assert.notDeepEqual(p, q);
+  // What is there already says so, and a click finds it.
+  assert.ok(/On this board/.test(row('Harbor').textContent)); t.ev('selectIdeas([])'); row('Harbor').click(); assert.equal(t.ev('ideaName(records[ideaState().sel[0]])'), 'Harbor');
+  t.ev("undoRedo('undo')"); assert.equal(t.names().length, 0); assert.ok(row('Harbor').querySelector('input')); t.ev("undoRedo('redo')"); assert.ok(row('Harbor').classList.contains('there'));
+  // Enter in the search box takes the first match that isn't there yet.
+  search().focus(); t.type(search(), 'nora'); t.key('Enter'); assert.ok(t.names().includes('Nora Bell')); assert.equal(t.w.document.activeElement, search()); t.key('Enter'); assert.equal(t.names().length, 3); t.key('Escape'); assert.equal(search().value, '');
+  // Dragged: a ticked one brings the others, and the card's middle is where it was let go.
+  const drag = (name, x, y) => { const ev = (el, type) => { const e = new t.w.MouseEvent(type, { bubbles: true, cancelable: true, clientX: x, clientY: y }); e.dataTransfer = { types: ['text/plain'], setData() {}, files: [] }; el.dispatchEvent(e); }, el = row(name), sheet = t.q('.idea-sheet')[0]; ev(el, 'dragstart'); ev(sheet, 'dragover'); const places = t.q('.entry-place').length; ev(sheet, 'drop'); ev(el, 'dragend'); return places; };
+  assert.equal(drag('Check tides', 700, 500), 1); assert.equal(t.q('.entry-place').length, 0); const at = t.ev("JSON.parse(JSON.stringify(ideas().find(x=>x.name==='Check tides')))"), view = t.ev('ideaView()'); assert.deepEqual([at.x, at.y], [Math.round((700 - view.x) / view.s - 88), Math.round((500 - view.y) / view.s - 32)]);
+  tick('Arrival'); tick('Loose end'); assert.equal(drag('Loose end', 300, 300), 2); assert.equal(t.names().length, 6); assert.equal(t.ev('entriesInHand'), null); assert.equal(t.ev('entriesShown().picked.length'), 0);
+  // Another board starts without them, and the entries themselves were never touched.
+  t.ev('newIdeaBoard()'); assert.equal(t.q('.board-entry.there').length, 0); assert.equal(t.ev("recordsOf('char').length"), 2); assert.equal(t.q('.idea-add .menu-choice')[0].textContent, 'Existing entry…');
+  assert.deepEqual(t.errors, []);
+});
+test('Idea boards: Add to idea board on right-click, and sending text, ask which board only when there are several', async () => {
+  const files = project(), t = boot({ files, project: '/home/u/Book' }); await t.ready(); Object.assign(t, boardTools(t)); t.ev("window.N=createRecord('char',{name:'Nora Bell',text:''}); window.S=createRecord('scene',{name:'Harbor',parent:'',cast:[],text:'The pier.'}); goToRecord(records[N])");
+  const menu = id => { t.press(t.q(`nav [data-id="${id}"]`)[0], 'contextmenu', 100, 100); return t.q('.ctx button'); }, item = (id, label) => menu(id).find(b => b.textContent.startsWith(label)), on = b => t.ev(`JSON.stringify(ideasOn('${b}').map(ideaName))`), first = 'ideaboard-first';
+  // With no board yet, the first one is made.
+  assert.equal(t.ev('ideaBoards().length'), 0); item(t.w.N, 'Add to idea board').click(); assert.equal(on(first), '["Nora Bell"]'); assert.equal(t.ev('view'), 'Characters'); assert.ok(/Nora Bell.*Idea board/.test(t.q('.toast')[0].textContent));
+  item(t.w.N, 'Show on idea board').click(); assert.equal(t.ev('view'), 'Idea board'); assert.equal(t.q('.idea.selected').length, 1); t.ev("undoRedo('undo')"); assert.equal(on(first), '[]'); t.ev("undoRedo('redo')");
+  // Several: a list, the one used last on top, with a tick by those that have it.
+  t.ev("newIdeaBoard(); rename(openIdeaBoard,'Act two'); window.B2=openIdeaBoard; openRecord(S)"); const list = () => t.q('.ctx button').map(b => b.textContent); item(t.w.S, 'Add to idea board…').click(); assert.deepEqual(list(), ['Act two', 'Idea board', 'New idea board']); t.q('.ctx button')[1].click(); assert.deepEqual([on(first), on(t.w.B2)], ['["Nora Bell","Harbor"]', '[]']); assert.equal(t.ev('view + openIdeaBoard'), 'Write' + t.w.B2);
+  item(t.w.S, 'Add to idea board…').click(); assert.deepEqual(list(), ['Act two', 'Idea board✓', 'New idea board']); t.q('.ctx button')[1].click(); assert.equal(t.ev('view + openIdeaBoard'), 'Idea board' + first, 'already there: it is shown'); assert.equal(on(first), '["Nora Bell","Harbor"]');
+  t.ev('openRecord(S)'); item(t.w.S, 'Add to idea board…').click(); t.q('.ctx button')[2].click(); assert.equal(t.ev('ideaBoards().length'), 3); assert.equal(on(t.ev('ideaBoards()[2].id')), '["Harbor"]');
+  // Text goes the same way.
+  t.ev("openRecord(S); (()=>{const r=document.createRange();r.selectNodeContents(document.querySelector('.prose[data-sid]'));getSelection().removeAllRanges();getSelection().addRange(r)})(); sendToIdeas()"); assert.equal(list().length, 4); t.q('.ctx button').find(b => b.textContent === 'Act two').click(); assert.equal(on(t.w.B2), '["The pier."]'); assert.ok(/Sent to “Act two”/.test(t.q('.toast')[0].textContent)); t.q('.toast button')[0].click(); assert.equal(t.ev('openIdeaBoard'), t.w.B2);
+  // Not for a board itself, nor for books and acts.
+  assert.ok(!menu(t.w.B2).some(b => /idea board/.test(b.textContent)));
+  assert.deepEqual(t.errors, []);
+});
+test('Idea boards: two windows on one project, each on its own board', async () => {
+  const files = { ...project(), ...oldIdeas() }, app = newApp(), a = boot({ files, project: '/home/u/Book', app, label: 'main' }); await a.ready(); Object.assign(a, boardTools(a)); a.ev("goView('Idea board')"); await a.ev('finishSaving()');
+  const b = boot({ files, project: '/home/u/Book', app, label: 'w2' }); await b.ready(); Object.assign(b, boardTools(b)); b.ev("goView('Idea board')"); assert.equal(b.ev('ideaBoards().length'), 1, 'the second window makes no board of its own');
+  b.ev("newIdeaBoard(); rename(openIdeaBoard,'Act two'); window.B2=openIdeaBoard; render()"); const n = b.add(300, 200, 'The storm'); await b.ev('finishSaving()'); await a.wait(1200);
+  assert.deepEqual([...a.ev('ideaBoards().map(x=>x.name)')], ['Idea board', 'Act two']); assert.equal(a.ev('openIdeaBoard'), 'ideaboard-first'); assert.equal(a.names().length, 4); assert.equal(a.q('main > nav [data-id]').length, 2);
+  // A note moved in one window shows up in the other, and a board deleted there gives way to the next.
+  a.ev(`moveIdeasTo(['i3'],'${b.w.B2}')`); await a.ev('finishSaving()'); await b.wait(1200); assert.deepEqual(b.names(), ['Nora Bell', 'The storm']);
+  a.ev(`deleteRecord(records['${b.w.B2}'])`); await a.ev('finishSaving()'); await b.wait(1200); assert.equal(b.ev('openIdeaBoard'), 'ideaboard-first'); assert.deepEqual(b.names(), ['Clues', 'The boat', 'The lamp']);
+  await a.wait(1000); assert.ok(files['/home/u/Book/ideas/The storm.md'], n); assert.deepEqual([...a.errors, ...b.errors], []);
 });
 test('Padding, margins and gaps use the spacing scale (#11)', () => {
   const read = (...p) => require('fs').readFileSync(require('path').join(__dirname, '..', ...p), 'utf8').replace(/\r/g, '');

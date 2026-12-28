@@ -1,7 +1,8 @@
-// The rail down the left edge, on every screen: Planning, Manuscript and Memory, with Trash at the
+// The rail down the left edge, on every screen: Manuscript, Planning and Memory, with Trash at the
 // bottom. Expanded, it names each view under its group's heading; collapsed (Ctrl+[, or the button at
 // its foot), it is icons alone with short rules between the groups. Either way, the open screen's list
 // sits beside it (binder.js). Clicking the open screen's icon again hides or shows that list.
+// View > Rail items picks which views it shows.
 'use strict';
 
 const RAIL_ICONS = {
@@ -56,6 +57,31 @@ function toggleRail() {
   setPref('rcol', !prefs.rcol);
   render();
 }
+// The views left off the rail are kept in prefs.railOff, so a view added in a later version shows until it is
+// unticked. Leaving one off only takes away its icon: its records, its shortcut and the links to it still work.
+// Write always stays, so there is a way back to the book.
+const railShows = v => v === 'Write' || !(prefs.railOff || []).includes(v);
+function setRailItem(v, on) {
+  const off = (prefs.railOff || []).filter(x => x !== v);
+  setPref('railOff', on ? off : [...off, v]);
+  const rail = $('main').querySelector('.rail'),
+    top = rail ? rail.scrollTop : 0;
+  if (!rail) return;
+  rail.remove();
+  drawRail();
+  $('main').querySelector('.rail').scrollTop = top;
+}
+// What View > Rail items lists: every view in rail order, with a line between the groups.
+const railChoices = () =>
+  [...RAIL_GROUPS.map(([, views]) => views), ['Trash']].flatMap((views, i) => [
+    ...(i ? ['-'] : []),
+    ...views.map(v => ({
+      name: binderName(v),
+      on: railShows(v),
+      fixed: v === 'Write' && 'Write always stays on the rail',
+      choose: on => setRailItem(v, on)
+    }))
+  ]);
 const railIcon = paths => {
   const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
   s.setAttribute('viewBox', '0 0 20 20');
@@ -67,8 +93,10 @@ function drawRail() {
   const main = $('main');
   if (!main || main.querySelector('.rail')) return;
   const open = !prefs.rcol;
-  const button = (v, label, on) => {
-    const k = RAIL_SHORTCUTS.indexOf(v),
+  const button = v => {
+    const label = binderName(v),
+      on = view === v,
+      k = RAIL_SHORTCUTS.indexOf(v),
       tip = k >= 0 && k < 9 ? label + ' (Ctrl+' + (k + 1) + ')' : label;
     return h(
       'button',
@@ -84,27 +112,26 @@ function drawRail() {
       open ? h('span', { className: 'rail-label' }, label) : null
     );
   };
-  // Each group opens with its name when expanded, and a short rule when collapsed.
-  const group = name =>
-    open
-      ? h('p', { className: 'rail-heading' }, name)
-      : h('span', { className: 'rail-divider', 'aria-hidden': 'true' });
+  // Each group opens with its name when expanded. Collapsed, a short rule sits between groups. A group with
+  // nothing on the rail has neither.
+  const groups = RAIL_GROUPS.map(([name, views]) => [name, views.filter(railShows)]).filter(g => g[1].length);
   const rail = h(
     'div',
     { className: 'rail' + (open ? ' open' : ''), role: 'navigation', 'aria-label': 'Views' },
-    open ? group('Planning') : null,
-    PLANNING_VIEWS.map(v => button(v, v, view === v)),
-    group('Manuscript'),
-    button('Write', 'Write', view === 'Write'),
-    button('Free write', 'Free write', view === 'Free write'),
-    group('Memory'),
-    MEMORY_VIEWS.map(v => button(v, binderName(v), view === v)),
+    groups.map(([name, views], i) => [
+      open
+        ? h('p', { className: 'rail-heading' }, name)
+        : i
+          ? h('span', { className: 'rail-divider', 'aria-hidden': 'true' })
+          : null,
+      views.map(button)
+    ]),
     h('span', { className: 'rail-spacer' }),
     // Trash and the toggle stay pinned at the foot while the views above them scroll in a short window.
     h(
       'div',
       { className: 'rail-foot' },
-      button('Trash', 'Trash', view === 'Trash'),
+      railShows('Trash') ? button('Trash') : null,
       // One button collapses and expands the rail, in the same place, its arrow pointing the way it goes.
       h(
         'button',

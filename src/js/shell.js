@@ -16,6 +16,11 @@ function goToRecord(x) {
   }
   if (x.type === 'task') return openTask(x.id);
   if (x.type === 'idea') return openIdea(x.id);
+  if (x.type === 'ideaboard') {
+    view = IDEA_VIEW;
+    uiState[view] = x.id;
+    return render();
+  }
   if (x.type === 'event') {
     view = 'Timeline';
     uiState.ev = x.id;
@@ -87,14 +92,17 @@ function menubar() {
                 role: 'menu',
                 onmousedown: e => {
                   if (e.target.closest('button')) e.preventDefault();
-                }
+                },
+                onmouseover: hoverMenu
               },
               M[n].filter(Boolean).map(record =>
                 record === '-'
                   ? h('hr')
                   : record instanceof Node
                     ? record
-                    : h(
+                    : record.choices
+                      ? submenuParent(record)
+                      : h(
                         'button',
                         {
                           role: 'menuitem',
@@ -137,7 +145,7 @@ let lastView = null,
   backTo = null;
 let renderedKey = '';
 // The parts of a screen that scroll on their own. In a narrow window the page as a whole scrolls too.
-const SCROLLERS = 'nav,section,aside,.entry-details,.task-board,.wide';
+const SCROLLERS = 'nav,section,aside,.entry-details,.task-board,.wide,.entries-list';
 // How far screens were scrolled when a menu screen such as Help took their place, for the way back.
 let placesLeft = {};
 function render() {
@@ -333,7 +341,7 @@ function showKeys() {
     [
       'Getting around',
       [
-        ['Ctrl+1 to Ctrl+9', 'Go to a view, in rail order'],
+        ['Ctrl+1 to Ctrl+9', 'Go to Write, Board, Outline, Timeline, then Characters to Knowledge'],
         ['Ctrl+[', 'Collapse or expand the rail'],
         ['Ctrl+]', 'Hide or show the right panel'],
         ['Ctrl+Shift+O', 'New window'],
@@ -349,7 +357,7 @@ function showKeys() {
         ['Enter', 'Edit the selected entry on the mind map'],
         ['Shift+\u2190 \u2191 \u2192 \u2193', 'Move the selected entry while editing the map\u2019s layout'],
         ['+, - and 0', 'Zoom the mind map in or out, or fit it all in'],
-        ['Ctrl+mouse wheel', 'Zoom the mind map or the idea board (or pinch on a trackpad)'],
+        ['Ctrl+mouse wheel', 'Zoom the mind map or an idea board (or pinch on a trackpad)'],
         ['Ctrl+= and Ctrl+-', 'Zoom in or out'],
         ['Ctrl+0', 'Actual size']
       ]
@@ -359,7 +367,7 @@ function showKeys() {
       [
         [
           'Ctrl+N',
-          'New scene, or a new entry, event or task on those screens (a note on the idea board, a menu on the mind map)'
+          'New scene, or a new entry, event or task on those screens (a note on an idea board, a menu on the mind map)'
         ],
         ['Ctrl+Shift+N', 'New chapter'],
         ['Ctrl+Shift+U', 'Unassign the scene from its chapter'],
@@ -368,11 +376,11 @@ function showKeys() {
         ['Ctrl+Shift+R', 'Flag the selected text to revisit'],
         ['Ctrl+Enter', 'Save and close a revisit note'],
         ['Ctrl+Shift+F', 'Insert a footnote'],
-        ['Ctrl+Shift+P', 'Send the selected text to the idea board']
+        ['Ctrl+Shift+P', 'Send the selected text to an idea board']
       ]
     ],
     [
-      'Idea board',
+      'Idea boards',
       [
         ['Double-click', 'Add a note, or write in one'],
         ['\u2190 \u2191 \u2192 \u2193', 'Go to the nearest note'],
@@ -384,6 +392,7 @@ function showKeys() {
         ['Ctrl+A', 'Select everything on the board'],
         ['Delete', 'Delete the selected notes or line'],
         ['Space and drag', 'Move around the board'],
+        ['Enter, in the panel\u2019s search box', 'Add the first match to the board'],
         ['+, - and 0', 'Zoom in or out, or fit it all in']
       ]
     ],
@@ -485,7 +494,7 @@ function showAbout() {
 let altArm = false,
   altHeld = false;
 function focusItem(n) {
-  const its = [...document.querySelectorAll('.menu-list>button:not(:disabled)')];
+  const its = menuCommands();
   if (its.length) its[((n % its.length) + its.length) % its.length].focus();
 }
 function openInNewWindow(x) {
@@ -498,7 +507,7 @@ function openScreenInNewWindow(v) {
 }
 // The record a screen has open as its page. The Board, the Outline and the like show many and have none.
 const pageRecord = () => {
-  const x = (view === 'Write' || Object.values(VIEWS).includes(view)) && records[uiState[view]];
+  const x = (view === 'Write' || view === IDEA_VIEW || Object.values(VIEWS).includes(view)) && records[uiState[view]];
   return x && !x.trashed ? x : null;
 };
 // File > New window: the same project, open at the same place.
@@ -657,6 +666,7 @@ function menus() {
       ['Focus mode', 'Esc exits', enterFocus],
       '-',
       [prefs.rcol ? 'Expand rail' : 'Collapse rail', 'Ctrl+[', toggleRail],
+      { name: 'Rail items', choices: railChoices },
       ['Sidebar list', prefs.lhide ? '' : '\u2713', () => togglePane('l')],
       ['Right panel', 'Ctrl+]', () => togglePane('r')],
       ['Reference panel', records[uiState.ref] ? '\u2713' : '', refToggle],
@@ -870,9 +880,13 @@ function confirmDelete(x) {
     h(
       'p',
       {},
-      'This ' +
-        (LABEL[x.type] || 'item').toLowerCase() +
-        ' moves to the Trash, where you can restore it from File > Trash.'
+      x.type === 'ideaboard' && ideasOn(x.id).length
+        ? 'This idea board moves to the Trash with ' +
+            countOf(ideasOn(x.id).length, 'item') +
+            ' on it. You can restore all of it from File > Trash. Entries that have a card on the board are not affected.'
+        : 'This ' +
+            (LABEL[x.type] || 'item').toLowerCase() +
+            ' moves to the Trash, where you can restore it from File > Trash.'
     ),
     h(
       'div',

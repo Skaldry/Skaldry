@@ -1,4 +1,4 @@
-// The header row of a Codex sidebar: the view's name, then small icon buttons for a new entry
+// The header row of a Codex sidebar, or of the list of idea boards: the view's name, then small icon buttons for a new entry
 // (the type's rail icon with a +), a new category, and sorting.
 'use strict';
 
@@ -30,7 +30,7 @@ function sidebarHeader(type, choose, empty) {
       ? null
       : plusIconButton(
           'New ' + newLabel(type),
-          type === 'research' ? RESEARCH_ICONS.document : RAIL_ICONS[VIEWS[type]],
+          type === 'research' ? RESEARCH_ICONS.document : RAIL_ICONS[type === 'ideaboard' ? IDEA_VIEW : VIEWS[type]],
           () => choose(createRecord(type)),
           'new-entry-button'
         ),
@@ -44,7 +44,7 @@ function sidebarHeader(type, choose, empty) {
   return h(
     'div',
     { className: 'nav-header' },
-    h('span', { className: 'nav-title' }, VIEWS[type]),
+    h('span', { className: 'nav-title' }, type === 'ideaboard' ? 'Idea boards' : VIEWS[type]),
     h('span', { className: 'nav-header-buttons' }, buttons)
   );
 }

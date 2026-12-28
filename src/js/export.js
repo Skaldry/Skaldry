@@ -1,6 +1,9 @@
 // Export (manuscript, book, EPUB, Markdown) and importing drafts.
 'use strict';
 
+// Exported files hold no entries for their folders, which some upload services refuse.
+JSZip.defaults.createFolders = false;
+
 async function readDocx(file) {
   const z = await JSZip.loadAsync(await file.arrayBuffer()),
     x = await z.file('word/document.xml').async('string'),
@@ -118,7 +121,7 @@ function setExportOption(k, v) {
   };
   saveRecord('build');
 }
-function blocks() {
+function blocks(wholeBook) {
   const o = exportOptions(),
     out = [];
   exportNotes = [];
@@ -161,7 +164,7 @@ function blocks() {
   brk = true;
   put('Center', o.dedication);
   bookChapters()
-    .filter(c => !(o.skip || []).includes(c.id))
+    .filter(c => wholeBook || !(o.skip || []).includes(c.id))
     .forEach(c => {
       brk = true;
       if (o.chapters) put('Heading1', chapterHeading(c, chapterNumber(c)));
@@ -196,16 +199,28 @@ const escapeXml = t =>
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;');
-function bodyBlocks() {
-  const bl = blocks();
+function bodyBlocks(wholeBook) {
+  const bl = blocks(wholeBook);
   let i = 0;
   while (i < bl.length && (bl[i][0] === 'Title' || bl[i][0] === 'Center')) i++;
   return bl.slice(i);
 }
-const bodyWords = () =>
-  bodyBlocks()
-    .filter(b => /^(Body|List|Sub)$/.test(b[0]))
-    .reduce((n, b) => n + words(plainText(b[1])), 0);
+// Some of the book's chapters are left out of the export.
+const partOfBook = () => bookChapters().some(c => (exportOptions().skip || []).includes(c.id));
+// Words for the manuscript's title page: the whole book, unless the author asked to count only what is included.
+// This builds the blocks again, which resets exportNotes, so call it before the blocks being exported.
+const titlePageWords = () => {
+  const n = bodyBlocks(exportOptions().countIncluded !== true)
+      .filter(b => /^(Body|List|Sub)$/.test(b[0]))
+      .reduce((sum, b) => sum + words(plainText(b[1])), 0),
+    nearest = n >= 1e4 ? 1000 : 100;
+  return 'about ' + formatNumber(Math.max(nearest, Math.round(n / nearest) * nearest)) + ' words';
+};
+// THE END belongs in a file only if the book's last chapter is in it.
+const endsTheBook = () => {
+  const last = bookChapters().pop();
+  return !last || !(exportOptions().skip || []).includes(last.id);
+};
 const COPYRIGHT_TEMPLATE = o =>
   'Copyright \u00a9 ' +
   new Date().getFullYear() +
@@ -234,6 +249,8 @@ function docxPackage(preset) {
     '</w:pPr><w:rPr>' +
     r +
     '</w:rPr></w:style>';
+  // Word's file format fixes the order of paragraph settings: keepNext, pageBreakBefore, tabs, spacing, ind, jc,
+  // outlineLvl. Strict readers reject any other order.
   const styles =
     '<w:styles ' +
     W +
@@ -265,32 +282,33 @@ function docxPackage(preset) {
     st(
       'Contact',
       'Contact',
-      '<w:spacing w:line="240" w:lineRule="auto"/><w:tabs><w:tab w:val="right" w:pos="9360"/></w:tabs>',
+      '<w:tabs><w:tab w:val="right" w:pos="9360"/></w:tabs><w:spacing w:line="240" w:lineRule="auto"/>',
       ''
     ) +
     st(
       'Title',
       'Title',
-      C + '<w:spacing w:before="' + (ms ? 3600 : 2880) + '" w:after="240"/>',
+      '<w:spacing w:before="' + (ms ? 3600 : 2880) + '" w:after="240"/>' + C,
       ms ? '' : '<w:sz w:val="48"/>'
     ) +
     st('Subtitle', 'Subtitle', C, '<w:i/>' + (ms ? '' : '<w:sz w:val="30"/>')) +
     st(
       'Heading1',
       'heading 1',
-      C +
-        '<w:keepNext/><w:pageBreakBefore/><w:spacing w:before="2880" w:after="' +
+      '<w:keepNext/><w:pageBreakBefore/><w:spacing w:before="2880" w:after="' +
         (ms ? 480 : 600) +
-        '"/><w:outlineLvl w:val="0"/>',
+        '"/>' +
+        C +
+        '<w:outlineLvl w:val="0"/>',
       ms ? '' : '<w:sz w:val="32"/>'
     ) +
     st(
       'Heading2',
       'heading 2',
-      C + '<w:keepNext/><w:spacing w:before="240" w:after="240"/><w:outlineLvl w:val="1"/>',
+      '<w:keepNext/><w:spacing w:before="240" w:after="240"/>' + C + '<w:outlineLvl w:val="1"/>',
       ms ? '' : '<w:smallCaps/>'
     ) +
-    st('Front', 'Front Matter', C + '<w:pageBreakBefore/><w:spacing w:before="2880"/>', '') +
+    st('Front', 'Front Matter', '<w:pageBreakBefore/><w:spacing w:before="2880"/>' + C, '') +
     st(
       'Small',
       'Small Print',
@@ -305,8 +323,8 @@ function docxPackage(preset) {
     style +
     '"/>' +
     (x.pb ? '<w:pageBreakBefore/>' : x.nopb ? '<w:pageBreakBefore w:val="0"/>' : '') +
-    (x.al ? '<w:jc w:val="' + (x.al === 'justify' ? 'both' : x.al) + '"/>' : '') +
     (x.before ? '<w:spacing w:before="' + x.before + '"/>' : '') +
+    (x.al ? '<w:jc w:val="' + (x.al === 'justify' ? 'both' : x.al) + '"/>' : '') +
     '</w:pPr>' +
     (x.raw || (x.plain ? run(t) : docxRuns(t, 'Body'))) +
     '</w:p>';
@@ -317,9 +335,7 @@ function docxPackage(preset) {
     front = [],
     body = [];
   if (ms) {
-    const n = bodyWords(),
-      r = n >= 1e4 ? 1000 : 100,
-      wc = 'about ' + formatNumber(Math.max(r, Math.round(n / r) * r)) + ' words',
+    const wc = titlePageWords(),
       name = o.legal || o.author || 'Author Name';
     front.push(
       P('Contact', '', {
@@ -435,7 +451,7 @@ function docxPackage(preset) {
     if (pb) firstHead = false;
     first = false;
   }
-  if (ms && o.theEnd !== false)
+  if (ms && o.theEnd !== false && endsTheBook())
     body.push(
       P('Center', 'THE END', {
         plain: 1,
@@ -456,17 +472,18 @@ function docxPackage(preset) {
       );
       lines(tx).forEach((l, k) => body.push(P(k ? 'Body' : 'First', l)));
     });
-  const surname = (o.legal || o.author || 'Author').trim().split(/\s+/).pop(),
+  // The byline, not the legal name: the header matches the name the book goes out under.
+  const surname = (o.author || o.legal || 'Author').trim().split(/\s+/).pop(),
     key = (o.title || 'Untitled').toUpperCase().split(/\s+/).slice(0, 3).join(' ');
   const hf = ms
     ? '<w:hdr ' +
       W +
-      '><w:p><w:pPr><w:jc w:val="right"/><w:spacing w:line="240" w:lineRule="auto"/></w:pPr>' +
+      '><w:p><w:pPr><w:spacing w:line="240" w:lineRule="auto"/><w:jc w:val="right"/></w:pPr>' +
       run(surname + ' / ' + key + ' / ') +
       '<w:fldSimple w:instr=" PAGE "><w:r><w:t>1</w:t></w:r></w:fldSimple></w:p></w:hdr>'
     : '<w:ftr ' +
       W +
-      '><w:p><w:pPr><w:jc w:val="center"/><w:spacing w:line="240" w:lineRule="auto"/></w:pPr><w:fldSimple w:instr=" PAGE "><w:r><w:t>1</w:t></w:r></w:fldSimple></w:p></w:ftr>';
+      '><w:p><w:pPr><w:spacing w:line="240" w:lineRule="auto"/><w:jc w:val="center"/></w:pPr><w:fldSimple w:instr=" PAGE "><w:r><w:t>1</w:t></w:r></w:fldSimple></w:p></w:ftr>';
   const part = ms ? 'header1.xml' : 'footer1.xml';
   z.file(
     '[Content_Types].xml',
@@ -559,7 +576,19 @@ async function epubPackage() {
           if (r.b) x = '<strong>' + x + '</strong>';
           return x;
         })
-        .join('');
+        .join('')
+        .replace(FOOTNOTE_PLACEHOLDER, (mark, k) => {
+          noteHome[k] = curDoc.id;
+          return (
+            '<a epub:type="noteref" role="doc-noteref" href="notes.xhtml#note-' +
+            k +
+            '" id="ref-' +
+            k +
+            '"><sup>' +
+            k +
+            '</sup></a>'
+          );
+        });
   const page = (title, b) =>
     '<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE html>\n<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops" lang="en" xml:lang="en"><head><meta charset="utf-8"/><title>' +
     X(title) +
@@ -567,6 +596,7 @@ async function epubPackage() {
     b +
     '</body></html>';
   const docs = [],
+    noteHome = {}, // the page each footnote number is on, by note number
     add = (id, title, b, toc, type) =>
       docs.push({
         id,
@@ -686,14 +716,24 @@ async function epubPackage() {
       );
   });
   const css =
-    'body{font-family:serif;line-height:1.5;margin:0 5%}p{margin:0;text-indent:1.4em}p.first,p.sep,p.center,p.list,p.syn,.tp p,.small p,.ded p,.epi p{text-indent:0}p.sep,p.center{text-align:center;margin:1em 0}h1,h2{font-weight:normal;text-align:center}h2{margin:3em 0 1.5em}h3{text-align:center;font-variant:small-caps;font-weight:normal;margin:1.5em 0 1em}.tp{text-align:center;margin-top:25%}.tp h1{font-size:2em}.sub{font-style:italic}.au{margin-top:3em}.small{font-size:.8em;margin-top:40%}.small p{margin-bottom:.6em}.ded,.epi{text-align:center;margin-top:30%;font-style:italic}.attr{font-style:normal;margin-top:1em}.syn{font-style:italic}.list{margin-left:1.5em}';
+    'body{font-family:serif;line-height:1.5;margin:0 5%}p{margin:0;text-indent:1.4em}p.first,p.sep,p.center,p.list,p.syn,.tp p,.small p,.ded p,.epi p{text-indent:0}p.sep,p.center{text-align:center;margin:1em 0}h1,h2{font-weight:normal;text-align:center}h2{margin:3em 0 1.5em}h3{text-align:center;font-variant:small-caps;font-weight:normal;margin:1.5em 0 1em}.tp{text-align:center;margin-top:25%}.tp h1{font-size:2em}.sub{font-style:italic}.au{margin-top:3em}.small{font-size:.8em;margin-top:40%}.small p{margin-bottom:.6em}.ded,.epi{text-align:center;margin-top:30%;font-style:italic}.attr{font-style:normal;margin-top:1em}.syn{font-style:italic}.list{margin-left:1.5em}p.note{text-indent:0;margin-bottom:.6em}sup{line-height:0}';
   z.file('OEBPS/style.css', css);
   // Footnotes become endnotes on a Notes page at the end of the ebook.
   if (exportNotes.length)
     docs.push({
       id: 'notes',
       title: 'Notes',
-      b: [['Heading1', 'Notes'], ...exportNotes.map((t, i) => ['Body', i + 1 + '. ' + t])]
+      b:
+        '<section epub:type="endnotes" role="doc-endnotes" class="chapter"><h2>Notes</h2>' +
+        exportNotes
+          .map((t, i) => {
+            const k = i + 1,
+              number = noteHome[k] ? '<a href="' + noteHome[k] + '.xhtml#ref-' + k + '">' + k + '.</a>' : k + '.';
+            return '<p class="note" id="note-' + k + '">' + number + ' ' + lines(t).map(X).join('<br/>') + '</p>';
+          })
+          .join('') +
+        '</section>',
+      toc: 1
     });
   docs.forEach(d => z.file('OEBPS/' + d.id + '.xhtml', page(d.title, d.b)));
   z.file(
@@ -793,6 +833,17 @@ function buildView(main) {
     }
   );
   drawScreen(main, screenBar(bookPicker(), tabs), page);
+  // Redrawn by themselves when a chapter is ticked, so the keyboard stays where it is.
+  const countLine = h('p', { className: 'muted' }),
+    countChoice = tick('Count only the chapters included', o.countIncluded === true, v => {
+      setExportOption('countIncluded', v);
+      drawCount();
+    }),
+    drawCount = () => {
+      countLine.textContent = 'Word count on the title page: ' + titlePageWords() + '.';
+      countChoice.style.display = partOfBook() ? '' : 'none';
+    };
+  if (ms) drawCount();
   page.append(
     h(
       'p',
@@ -825,15 +876,8 @@ function buildView(main) {
       text('address', 'Mailing address', 'textarea'),
       text('phone', 'Phone'),
       text('email', 'Email'),
-      h(
-        'p',
-        {
-          className: 'muted'
-        },
-        'Word count on the title page: about ' +
-          formatNumber(bodyWords()) +
-          ' words, rounded to the nearest thousand.'
-      )
+      countLine,
+      countChoice
     );
   else
     page.append(
@@ -919,6 +963,7 @@ function buildView(main) {
       tick(c.name, !(o.skip || []).includes(c.id), v => {
         const rest = (exportOptions().skip || []).filter(x => x !== c.id);
         setExportOption('skip', v ? rest : [...rest, c.id]);
+        if (ms) drawCount();
       })
     ),
     ...exportFormatControls(ms),

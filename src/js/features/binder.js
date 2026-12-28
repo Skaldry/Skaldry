@@ -1,4 +1,4 @@
-// The rail down the left edge (rail.js) is on every screen, in the order Planning, Manuscript, Memory,
+// The rail down the left edge (rail.js) is on every screen, in the order Manuscript, Planning, Memory,
 // with Trash at the bottom. Expanded, the open screen's own list sits beside it: the manuscript on Write,
 // a Codex type's entries, the Timeline's events. Screens without a list (Board, Outline, Tasks and the
 // rest) have the rail alone.
@@ -9,8 +9,14 @@
 
 const PLANNING_VIEWS = ['Board', 'Outline', 'Timeline', 'Tasks', 'Idea board'];
 const MEMORY_VIEWS = ['Characters', 'Plots', 'Locations', 'World Notes', 'Knowledge', 'Research', 'Mind map'];
+// The rail's groups, in order. Trash sits by itself at the foot.
+const RAIL_GROUPS = [
+  ['Manuscript', ['Write', 'Free write']],
+  ['Planning', PLANNING_VIEWS],
+  ['Memory', MEMORY_VIEWS]
+];
 // Names as the rail shows them, in sentence case.
-const BINDER_NAMES = { 'World Notes': 'World notes' };
+const BINDER_NAMES = { 'World Notes': 'World notes', 'Idea board': 'Idea boards' };
 const binderName = v => BINDER_NAMES[v] || v;
 const openRevisitCount = () =>
   Object.values(records).reduce((n, x) => n + (x && !x.trashed ? openFlags(x).length : 0), 0);

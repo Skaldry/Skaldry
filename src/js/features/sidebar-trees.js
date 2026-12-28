@@ -195,7 +195,8 @@ function startRename(el) {
     const v = inp.value.trim();
     if (save && v && v !== old) {
       rename(x.id, v);
-      relink(old, v);
+      // No link leads to a board, so a link that reads the same is about something else.
+      if (x.type !== 'ideaboard') relink(old, v);
       followName(x.id);
     }
     render();

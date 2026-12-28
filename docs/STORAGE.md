@@ -81,7 +81,8 @@ Each header line is `key: value`, where the value is written as JSON. JSON value
 | Character, plot, location, note, fact, event | `characters/`, `plots/`, `locations/`, `notes/`, `facts/`, `timeline/` |
 | Free write page | `freewrite/Free write.md` |
 | Tasks | `tasks/<title>.md` |
-| Idea board notes | `ideas/<title>.md` |
+| Idea boards | `idea-boards/<name>.md` |
+| Notes on idea boards | `ideas/<title>.md` |
 | Deleted item | `trash/` until restored or deleted for good |
 | Image | `assets/<id>.<ext>` |
 | Versions | `.skaldry/versions/<id>/<time>.md`, the 30 most recent for each scene or record |
@@ -91,7 +92,7 @@ When you rename or reorder something, Skaldry moves and renumbers the affected f
 
 ## Editing outside Skaldry
 
-Edit files in another program only while Skaldry is closed, or Skaldry may overwrite the change. A Markdown file you add to `characters/`, `plots/`, `locations/`, `notes/`, `facts/` or `ideas/` without a header block is picked up as a new entry the next time Skaldry opens the project, named after the file.
+Edit files in another program only while Skaldry is closed, or Skaldry may overwrite the change. A Markdown file you add to `characters/`, `plots/`, `locations/`, `notes/`, `facts/`, `ideas/` or `idea-boards/` without a header block is picked up as a new entry the next time Skaldry opens the project, named after the file.
 
 ## Books, acts and project settings
 
@@ -129,11 +130,17 @@ A scene or chapter can hold a `revisit` list. Each flag has an `id`, the time `t
 
 Each task is a record of type `task`, saved in `tasks/` and named after its title. Its notes are the text body, so @ links are kept as `[[Name]]` like everywhere else. Fields: `col` (the id of its column), `order` (its place in the column), `pri` (`high`, `low`, or empty for Normal), `due` (a date as `YYYY-MM-DD`, or empty). A task made from a revisit flag also keeps `src` (the scene or chapter id) and, for a passage, `flag` (the flag id). The columns are saved in `skaldry.json` under the project settings as `taskCols`, a list of `{id, name}`; without it the board uses To do, In progress and Done. A task whose column no longer exists shows in the first column. Deleting a column moves its tasks to another column first. Tasks go to the Trash like other records and keep whole-record versions.
 
-## Idea board
+## Idea boards
 
-Everything on the idea board is a record of type `idea`, saved in `ideas/` and named after its title. A note's words are the text body, in plain text with `[[Name]]` for an @ link. `name` is always plain words; when the title has links in it, `title` holds the same words with the links and is used as long as the two agree. Fields: `x`, `y` and `w` (its place and width; pictures and titled areas have a height, `h`, too), `color` (a hex code, or absent), and `kind`, which is `picture`, `area` or absent for a note. A picture's `asset` names its file in `assets/`. A note sent from a scene keeps the scene's id as `src`.
+Each board is a record of type `ideaboard`, saved in `idea-boards/` and named after the board. It holds the board's `name` and its place in the list (`order`), and none of its notes. A note says which board it is on with `board`, the board's id.
 
-`ref` makes a card for another record: the id of a scene, chapter, Codex entry, event or task. The card shows that record's name and holds no copy of it, so the file of a card added from the Add menu is called `Untitled`. A note that was turned into a record gets a `ref` and keeps its own words, so undoing the change brings them back. Deleting a card never touches the record.
+The first board has the fixed id `ideaboard-first`, and a note with no `board` belongs to it. A project made when there was a single idea board gets that one file the next time it opens, and none of its files in `ideas/` are rewritten. If a note names a board that no longer exists, it shows on the first board in the list.
+
+Deleting a board moves its own file to `trash/`. Its notes stay in `ideas/` unchanged and are hidden until the board is restored. Deleting the board for good also deletes the notes that were on it, except any that were already in the Trash by themselves. The scenes and entries that had cards on it are not touched. A version of a board holds its name; each note has versions of its own.
+
+Everything on a board is a record of type `idea`, saved in `ideas/` and named after its title. A note's words are the text body, in plain text with `[[Name]]` for an @ link. `name` is always plain words; when the title has links in it, `title` holds the same words with the links and is used as long as the two agree. Fields: `x`, `y` and `w` (its place and width; pictures and titled areas have a height, `h`, too), `color` (a hex code, or absent), and `kind`, which is `picture`, `area` or absent for a note. A picture's `asset` names its file in `assets/`. A note sent from a scene keeps the scene's id as `src`.
+
+`ref` makes a card for another record: the id of a scene, chapter, Codex entry, event or task. The card shows that record's name and holds no copy of it, though its file is named after the record at the time it was added. A note that was turned into a record gets a `ref` and keeps its own words, so undoing the change brings them back. Deleting a card never touches the record.
 
 Lines are kept in `joins` on the note they start from. Each has an `id`, `to` (the note at the other end), `a` and `b` (the sides they are fastened to: `t`, `r`, `b` or `l`), and optionally `style` (`dashed` or `dotted`), `arrow` (`end`, `start` or `both`), `color` and `label`. A line whose other end is gone or in the Trash isn't drawn.
 

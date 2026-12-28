@@ -62,6 +62,8 @@ function openRecordHistory(id) {
   if (!versionsAvailable) list.replaceChildren(h('small', {}, 'History needs your saved project and is unavailable in offline mode.'));
   openDialog(title, [list, doneBtn()], true);
   if (!versionsAvailable) return;
+  if (x.type === 'ideaboard')
+    list.before(h('p', { className: 'muted' }, 'A board\u2019s history holds its name. Every note has a history of its own: right-click the note.'));
   loadVersions(id)
     .then(all => {
       // Older versions of a record kept only text; they are listed but cannot be restored whole.
