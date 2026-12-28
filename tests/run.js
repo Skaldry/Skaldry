@@ -1373,7 +1373,7 @@ test('export formats: heading styles, page size and presets', async () => {
 
 test('name generator and writing statistics', async () => {
   const files = project(), t = boot({ files, project: '/home/u/Book' }); await t.ready();
-  for (const style of ['anglo', 'celtic', 'germanic', 'norse', 'slavic', 'mediterranean', 'eastAsian', 'invented']) {
+  for (const style of ['anglo', 'celtic', 'germanic', 'norse', 'slavic', 'mediterranean', 'middleEastern', 'hebrew', 'eastAsian', 'invented']) {
     const names = t.ev("generateNames('" + style + "','any',8)");
     assert.equal(names.length, 8, style + ' gives 8 names'); assert.ok(names.every(n => /^\S+ \S+$/.test(n)));
   }
@@ -1397,6 +1397,17 @@ test('name generator and writing statistics', async () => {
   }
   const strays = t.ev("generateNames('norse','masculine',80).filter(n=>{const [a,b]=n.split(' ');return !Object.values(NAME_STYLES.norse.groups).some(g=>g.masculine.includes(a)&&g.surnames.includes(b))})");
   assert.deepEqual(strays, [], 'Any Norse takes both names from one culture');
+  const middleEastern = t.q('.dialog optgroup').find(g => g.label === 'Middle Eastern');
+  assert.deepEqual([...middleEastern.children].map(o => o.textContent), ['Any Middle Eastern', 'Arabic', 'Persian', 'Turkish'], 'Middle Eastern is a heading with its cultures (#82)');
+  assert.ok(t.q('.dialog select > option').some(o => o.value === 'hebrew' && o.textContent === 'Hebrew'), 'Hebrew is an origin of its own (#82)');
+  for (const gender of ['feminine', 'masculine']) {
+    const crossed = t.ev("generateNames('middleEastern','" + gender + "',150).filter(n=>{const [a,b]=n.split(' ');return !Object.values(NAME_STYLES.middleEastern.groups).some(g=>g." + gender + ".includes(a)&&g.surnames.includes(b))})");
+    assert.deepEqual(crossed, [], 'Any Middle Eastern takes both names from one culture');
+  }
+  const repeats = t.ev("(()=>{const list=NAME_STYLES.hebrew.groups.hebrew,kept=list.masculine;list.masculine=['Zohar'];const names=generateNames('hebrew','masculine',list.surnames.length);list.masculine=kept;return [names.length>100,names.includes('Zohar Zohar')]})()");
+  assert.deepEqual([...repeats], [true, false], 'a first name is never repeated as the surname');
+  const twice = t.ev("Object.values(NAME_STYLES).flatMap(s=>Object.values(s.groups||{})).filter(g=>['arabic','persian','turkish','hebrew'].some(k=>g===(NAME_STYLES.middleEastern.groups[k]||NAME_STYLES.hebrew.groups[k]))).flatMap(g=>['feminine','masculine','surnames'].filter(k=>new Set(g[k]).size!==g[k].length))");
+  assert.deepEqual([...twice], [], 'no name is listed twice');
   t.ev('closeDialog()');
   t.ev("const d=new Date();d.setDate(d.getDate()-1);projectSettings().history={[d.toLocaleDateString('en-CA')]:100};const c=createRecord('chapter',{name:'One'});const s=createRecord('scene',{parent:c,name:'A',cast:[]});records[s].text='one two three four five';recordWritingHistory()");
   assert.equal(t.ev('wordsPerDay(1)[0].words'), 0, 'today: total fell below yesterday, so nothing counted as written');

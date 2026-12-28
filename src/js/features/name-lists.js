@@ -705,6 +705,202 @@ const NAME_STYLES = {
       }
     }
   },
+  middleEastern: {
+    label: 'Middle Eastern',
+    groups: {
+      arabic: {
+        label: 'Arabic',
+        feminine: nameList(`
+          Abir Abla Afaf Ahlam Aida Aisha Alia Amal Amani Amina Amira Arwa Asma Aya Aziza Badia Bahija Basima
+          Basma Batoul Bushra Dalal Dalia Dana Dareen Dima Dina Fadia Fadwa Farah Farida Faten Fatima Fawzia
+          Ghada Ghalia Ghina Habiba Hadil Hafsa Haifa Hala Halima Hanadi Hanan Hania Hiba Hind Huda Ibtisam
+          Ikram Ilham Iman Inas Intisar Jamila Jinan Jumana Karima Khadija Khulud Kinda Lama Lamia Latifa
+          Layla Lina Lubna Maha Majida Malika Manal Mariam Marwa Maysa Maysoon Mona Munira Nabila Nada Nadia
+          Nahla Naila Naima Najat Najla Najwa Nawal Nisrin Noor Noura Nuha Rabab Rana Randa Rania Rasha Rawan
+          Reem Rihab Rima Ruba Rula Sabah Safia Sahar Salma Salwa Samah Samar Samia Samira Sana Sawsan Shadia
+          Siham Suad Suha Suhair Sumaya Taghrid Wafa Widad Yasmin Yusra Zahra Zainab Zakia Zeina
+        `),
+        masculine: nameList(`
+          Abbas Abdulaziz Abdulkarim Abdullah Abdulrahman Adel Adnan Ahmad Akram Ali Amin Amir Ammar Amr Anas
+          Anwar Ashraf Atef Ayman Ayoub Aziz Badr Bakr Bashir Basil Basim Bassam Bilal Burhan Daoud Fadel Fadi
+          Fahd Faisal Faris Farouk Fathi Fawaz Fouad Ghassan Ghazi Habib Hadi Haitham Hakim Hamad Hamdi Hamid
+          Hamza Hani Haroun Hasan Hashim Hatem Haydar Hisham Husam Hussein Ibrahim Idris Imad Isam Ismail Issa
+          Iyad Jaber Jafar Jalal Jamal Jamil Jawad Kamal Karim Kassem Khaldoun Khaled Khalil Labib Laith Luay
+          Maher Mahmoud Majed Malik Mansour Marwan Masoud Mazen Mohammed Mukhtar Munir Murad Musa Mustafa
+          Nabil Nader Nadim Naim Naji Najib Nasser Nazih Nidal Nizar Omar Othman Qais Qasim Rabih Raed Rafiq
+          Rami Ramzi Rashad Rashid Riad Rida Saad Sabri Saeed Salah Saleh Salem Salim Sami Samir Shadi Shafiq
+          Shakir Sharif Subhi Suhail Suleiman Taha Tahir Talal Talib Tamer Tarek Tawfiq Taysir Wael Wajdi
+          Walid Wasim Yahya Yasin Yasser Yazid Younes Yousef Zaid Zakaria Zaki Ziad Zuhair
+        `),
+        surnames: nameList(`
+          Ababneh Abbas Abboud Abdallah Abdelaziz Abdelrahman Abu-Ghazaleh Abu-Khalil Abu-Zayd Afifi Ajami
+          Akhras Al-Ahmad Al-Alawi Al-Ali Al-Amin Al-Ansari Al-Atrash Al-Attar Al-Badawi Al-Bakri Al-Banna
+          Al-Basri Al-Bayati Al-Baz Al-Bitar Al-Dosari Al-Dulaimi Al-Faqih Al-Faraj Al-Ghamdi Al-Ghazali
+          Al-Haddad Al-Hadi Al-Hadrami Al-Halabi Al-Harbi Al-Harthi Al-Hashimi Al-Himsi Al-Husseini Al-Imam
+          Al-Kaabi Al-Kathiri Al-Kattan Al-Kayyali Al-Khafaji Al-Khalidi Al-Khalili Al-Khatib Al-Khayyat
+          Al-Kilani Al-Kindi Al-Kuwari Al-Maghribi Al-Mahdi Al-Makki Al-Mansouri Al-Masri Al-Mufti Al-Mutairi
+          Al-Najdi Al-Najjar Al-Nashashibi Al-Omari Al-Otaibi Al-Qadi Al-Qahtani Al-Qattan Al-Qurashi
+          Al-Rashid Al-Rashidi Al-Rawi Al-Said Al-Saleh Al-Saqqaf Al-Sayyid Al-Shahri Al-Shami Al-Shammari
+          Al-Shamsi Al-Sharqawi Al-Sheikh Al-Tamimi Al-Tawil Al-Yamani Al-Zahrani Asfour Ashour Ashqar Atallah
+          Atiyeh Attia Awad Awwad Ayoub Azzam Badr Badran Barakat Dabbagh Dabbas Dahdouh Daoud Darwaza Darwish
+          Deeb Diab Fahmy Farhat Ghanem Haidar Hajjar Hamadeh Hamdan Hammad Hammoud Hamouda Harb Helmi Hijazi
+          Hourani Issa Jaber Jabr Jaradat Jarrah Judeh Kahwaji Khalaf Khalifa Khalil Khattab Mahfouz Malkawi
+          Mansour Marouf Marzouq Mousa Musallam Mustafa Nasr Nassar Natour Nazzal Nofal Obeid Obeidat Odeh
+          Omran Othman Qandil Rajab Ramadan Rashwan Rifai Saad Sabbagh Salama Salameh Samara Saqr Sayegh
+          Shaaban Shaheen Shalabi Sharaf Shehadeh Shihab Suleiman Taha Tawfiq Yassin Younis Yousef Zaghloul
+          Zaidan Zaitoun Zein Ziadeh Zidan Zoghbi
+        `)
+      },
+      persian: {
+        label: 'Persian',
+        feminine: nameList(`
+          Afsaneh Anahita Asal Atousa Azadeh Azar Azin Bahar Bahareh Banafsheh Behnaz Bita Elaheh Elham Elnaz
+          Farahnaz Fariba Farideh Farnaz Farzaneh Fatemeh Fereshteh Firoozeh Forough Gelareh Giti Golnaz
+          Haideh Hamideh Homa Homeira Jaleh Katayoun Khadijeh Kimiya Ladan Laleh Leila Mahin Mahnaz Mahsa
+          Mahtab Mahvash Mandana Manijeh Mansoureh Marjan Maryam Marzieh Masoumeh Mehrnaz Mehrnoush Mina Minoo
+          Mitra Mojgan Nahid Narges Nasrin Nastaran Nazanin Neda Negar Negin Niloufar Niosha Parastoo Pardis
+          Pari Parisa Parvaneh Parvin Pegah Razieh Reyhaneh Roshanak Roxana Roya Sadaf Saeedeh Sahar Sakineh
+          Samaneh Samin Sanaz Sara Sareh Sepideh Setareh Shabnam Shadi Shaghayegh Shahla Shahnaz Shahrzad
+          Sharareh Shideh Shima Shirin Shiva Shohreh Shokouh Sholeh Simin Soheila Soraya Soudabeh Sousan
+          Tahereh Tahmineh Taraneh Vida Yasaman Yeganeh Zahra Zeinab Zohreh
+        `),
+        masculine: nameList(`
+          Abbas Abolfazl Afshin Ahmad Akbar Ali Alireza Amir Arash Ardeshir Arman Arya Asghar Babak Bahman
+          Bahram Behnam Behrad Behrouz Behzad Bijan Dariush Davood Ebrahim Ehsan Esfandiar Esmail Faramarz
+          Farhad Farrokh Farshad Farshid Farzad Farzin Fereydoun Firouz Ghasem Ghobad Gholamreza Goudarz Hamed
+          Hamid Homayoun Hooman Hossein Houshang Iraj Jafar Jahangir Jamshid Javad Kambiz Kamran Karim Kaveh
+          Kazem Keyvan Khashayar Khosrow Kourosh Mahmoud Majid Manouchehr Mansour Masoud Maziar Mehdi Mehran
+          Mehrdad Milad Mohammad Mohsen Mojtaba Morteza Mostafa Nader Naser Navid Nima Omid Parsa Parviz Payam
+          Pejman Peyman Pouria Pouya Pouyan Ramin Reza Rostam Rouzbeh Saeed Sajjad Saman Sasan Sepehr Shahin
+          Shahram Shahriar Shahrokh Shapour Shervin Siamak Siavash Sina Soheil Sohrab Soroush Taghi Vahid
+          Yousef
+        `),
+        surnames: nameList(`
+          Abbasi Abedini Afshar Afzali Ahmadi Ahmadpour Akbari Akhavan Alavi Alipour Alizadeh Amini Aminzadeh
+          Amiri Ansari Asadi Asgari Ashtiani Azimi Azizi Babaei Bagheri Bahrami Bakhtiari Barzegar Bayat
+          Behzadi Dadgar Daneshvar Darvish Davoudi Dehghan Ebadi Ebrahimi Ehsani Emami Esfahani Eskandari
+          Esmaeili Etemadi Fallah Farahani Farahmand Farhadi Fathi Fazeli Forouzandeh Ghaderi Ghaffari Ghasemi
+          Gholami Ghorbani Golestani Goudarzi Habibi Haghighi Hakimi Hamidi Hashemi Hatami Hedayati Heydari
+          Homayouni Hosseini Imani Izadi Jafari Jahangiri Jalali Jamshidi Javadi Kamali Karimi Karimzadeh
+          Kashani Kazemi Kermani Keshavarz Khalili Khorrami Khosravi Kiani Latifi Mahmoudi Majidi Maleki
+          Mansouri Masoudi Mehrabi Mirzaei Moghaddam Mohammadi Mohseni Mokhtari Montazeri Moradi Mortazavi
+          Mousavi Naderi Najafi Naseri Nazari Nikpour Norouzi Nouri Omidi Panahi Parsa Pezeshki Rahimi Rahmani
+          Rajabi Ranjbar Rashidi Rastegar Razavi Rezaei Rostami Sabouri Sadeghi Saeedi Safavi Salehi Salimi
+          Samadi Shahidi Shariati Sharifi Shirazi Soltani Tabatabaei Tabrizi Taheri Tavakoli Tehrani Vahidi
+          Yazdani Yousefi Zamani Zandi Zanjani Zare
+        `)
+      },
+      turkish: {
+        label: 'Turkish',
+        feminine: nameList(`
+          Adalet Adile Alev Aleyna Aliye Arzu Asli Asuman Asya Aybuke Ayfer Aygul Ayla Aylin Aynur Ayse
+          Aysegul Aysel Aysen Aysun Ayten Bahar Banu Basak Begum Belgin Berna Berrin Betul Beyza Birgul Burcu
+          Busra Canan Cansu Cemile Cemre Ceren Ceyda Cigdem Damla Defne Demet Didem Dilara Dilek Ebru Ece Eda
+          Elif Emel Emine Esin Esma Esra Ezgi Fatma Feride Feyza Figen Filiz Fulya Funda Fusun Gamze Gizem
+          Gonca Gonul Gozde Gul Gulay Gulcan Gulden Gulsen Gulsum Guzin Hacer Hale Hande Hatice Hulya Ilknur
+          Ipek Irem Jale Kubra Lale Leyla Melek Melike Melis Meltem Meral Merve Meryem Mine Muge Mujde Nalan
+          Nazan Nazli Nermin Nese Neslihan Nesrin Nihal Nilgun Nilufer Nuran Nuray Nurcan Nurgul Ozge Ozlem
+          Pelin Perihan Pinar Reyhan Ruya Saadet Safiye Seda Selin Selma Sema Semra Serap Serpil Sevda Sevgi
+          Sevil Sevim Sevval Sibel Simge Sinem Songul Suheyla Sukran Sule Suna Tuba Tugba Tugce Tulay Tulin
+          Umran Yasemin Yeliz Yesim Yildiz Zehra Zerrin Zeynep Zuhal
+        `),
+        masculine: nameList(`
+          Adem Adil Adnan Ahmet Akin Ali Alp Alparslan Alper Altan Anil Arda Arif Asim Atakan Atilla Aydin
+          Ayhan Aykut Aziz Baha Bahadir Baris Batuhan Bayram Bekir Berk Berkay Bilal Bora Bulent Burak Burhan
+          Cagatay Cahit Can Celal Cem Cemal Cemil Cengiz Cenk Cihan Cuneyt Davut Dogan Dogukan Ekrem Emin Emir
+          Emrah Emre Enes Engin Ercan Erdal Erdem Eren Erhan Erkan Erol Ersin Ertugrul Fahri Faruk Fatih
+          Ferhat Fikret Firat Furkan Gokhan Gurkan Hakan Halil Haluk Hamza Hasan Haydar Huseyin Ibrahim Ilhan
+          Ilker Ilyas Ismail Kaan Kadir Kemal Kenan Kerem Koray Kubilay Levent Mahmut Mehmet Melih Mert Mesut
+          Metin Murat Musa Mustafa Necati Nihat Nuri Oguz Oguzhan Okan Onur Orhan Osman Ozan Ozgur Ramazan
+          Rasim Recep Refik Riza Sabri Sahin Salih Selcuk Selim Serdar Serhat Serkan Sinan Suleyman Tamer
+          Taner Tarik Tayfun Tolga Tuncay Turgut Turhan Ufuk Ugur Umit Umut Utku Vedat Veli Volkan Yakup Yasar
+          Yasin Yavuz Yigit Yilmaz Yunus Yusuf Zafer Zeki Ziya
+        `),
+        surnames: nameList(`
+          Acar Akalin Akan Akar Akay Akbulut Akca Akdag Akdemir Akdeniz Akgul Akgun Akkaya Akkoyun Akman
+          Akpinar Aksoy Aksu Aktas Akyildiz Akyuz Alkan Altan Altun Altuntas Aras Arikan Arslan Atasoy Atay
+          Ates Avci Ayaz Aydemir Aydin Aydogdu Ayhan Bahadir Balaban Balci Baltaci Baran Basaran Bayraktar
+          Bektas Berberoglu Bilgin Bolat Boyaci Bozkurt Budak Bulut Cakir Celik Cetin Cevik Demir Demirbas
+          Demirci Dogan Durak Durmaz Durmus Ekici Ekmekci Eraslan Erbay Eroglu Ersoy Ertas Erturk Guler Gunes
+          Isik Kahveci Kaplan Kara Karabulut Karadeniz Karaduman Kartal Kaya Keskin Kilic Koc Koca Kocak
+          Korkmaz Kose Koyuncu Kucuk Kurt Kutlay Kuzucu Nalbantoglu Okumus Okur Orbay Ozbey Ozcan Ozdemir
+          Ozdogan Ozer Ozkan Ozkara Ozturk Polat Sahin Sakarya Sari Sarioglu Sen Sener Sezer Sezgin Simsek
+          Sinanoglu Solmaz Soylu Tas Tasci Tekin Terzi Tokgoz Topaloglu Toraman Turan Tutuncu Tuzun Ulusoy
+          Unal Uzun Yalcin Yaman Yavuz Yazici Yesilkaya Yildirim Yildiz Yildizoglu Yilmaz Yorulmaz Yuksel
+          Zengin Zorlu
+        `)
+      }
+    }
+  },
+  hebrew: {
+    label: 'Hebrew',
+    groups: {
+      hebrew: {
+        label: 'Hebrew',
+        feminine: nameList(`
+          Adi Adina Adva Agam Ahava Ahuva Aliza Alona Amiela Anat Arella Ariela Atara Avia Avigail Avishag
+          Avital Aviva Ayala Ayelet Batsheva Batya Bilha Bina Bosmat Bracha Carmela Carmit Chana Chava Chaya
+          Chedva Dafna Dalia Dalit Dana Daniela Devora Dganit Dikla Dina Ditsa Dorit Drora Dvira Edna Efrat
+          Einat Einav Eliana Elisheva Ella Emuna Erela Ester Galia Galit Ganit Geula Gila Hadas Hadassa Hagar
+          Hagit Hallel Hamutal Hanita Hila Idit Ifat Ilana Ilanit Inbal Inbar Irit Kalanit Karmiya Karnit
+          Keren Kinneret Leah Levana Levina Liat Libi Liel Lihi Lilach Limor Linoy Liora Liraz Lital Livnat
+          Maayan Malka Margalit Matana Maya Maytal Mazal Meira Meirav Menucha Merav Michal Milka Mira Miri
+          Miriam Moran Moriah Naama Naomi Nava Navit Nechama Neta Nili Nira Nitza Niva Noa Noga Noya Nurit
+          Odelia Ofra Ofri Ora Orit Orli Orna Ortal Oshra Oshrit Osnat Pazia Pazit Pnina Rachel Ranit Ravit
+          Reuma Reut Revital Rina Rivka Romi Rona Ronit Rotem Ruchama Ruth Ruti Sagit Sara Sarit Shalva Shani
+          Sharona Shifra Shira Shiran Shlomit Shoshana Shulamit Sigal Sigalit Sima Sivan Smadar Tali Talia
+          Talma Tamar Tami Techiya Tehila Temima Tiferet Tikva Tirtsa Tova Tziona Tzipora Tzivia Varda Vardit
+          Vered Yaara Yaarit Yael Yaffa Yafit Yahavit Yamit Yardena Yehudit Yocheved Yonit Yosefa Zahava
+          Zehava Zehorit Zila Ziva
+        `),
+        masculine: nameList(`
+          Achikam Adam Adar Adir Adoram Aharon Akiva Alon Amiel Amihai Amir Amiram Amit Amitai Amnon Amos
+          Ariel Arik Arnon Asa Asael Asaf Asher Avi Aviad Avichai Avigdor Avinoam Aviram Avishai Aviv Avner
+          Avraham Avshalom Ayal Azriel Barak Baruch Benzion Betzalel Binyamin Boaz Carmel Chaggai Chaim Chanan
+          Dan Dani Daniel David Dekel Dor Dori Doron Dov Dror Dvir Efraim Ehud Eitan Elad Elazar Elchanan
+          Eldad Eli Eliezer Elimelech Elior Eliran Elisha Eliyahu Elnatan Elon Emanuel Eran Erel Erez Evyatar
+          Eyal Ezra Gad Gadi Gal Gamliel Gavriel Gedalia Gershon Geva Gideon Gil Gilad Gili Giora Golan Gur
+          Guy Hanoch Harel Hillel Idan Ido Ilan Itai Itamar Itiel Itzik Kfir Kobi Levi Lior Liran Liron Manor
+          Maor Maoz Matan Matityahu Meir Menachem Menashe Micha Michael Mordechai Moshe Moti Naaman Nachman
+          Nachshon Nachum Nadav Nadiv Naftali Naor Natan Nati Nechemia Neri Netanel Nimrod Nir Nissan Nissim
+          Nitzan Niv Noach Noam Oded Ofer Ofir Ohad Omer Omri Oren Ori Oron Oshri Ovadia Oved Oz Peretz
+          Pinchas Raanan Rachamim Rafael Rafi Rami Ran Ravid Raviv Raz Reshef Reuven Roee Ron Ronen Roni Sagi
+          Sason Shabtai Shachar Shai Shalev Shalom Shamai Shaul Shavit Shimon Shimshon Shlomi Shlomo Shmuel
+          Stav Tal Talmon Tamir Tomer Tuvia Tzemach Tzvi Tzvika Udi Uri Uriel Uzi Yaakov Yadin Yahel Yair
+          Yakir Yaniv Yaron Yechezkel Yechiel Yehonatan Yehoshua Yehuda Yerucham Yeshayahu Yiftach Yigal Yinon
+          Yishai Yisrael Yitzhak Yoad Yoav Yochai Yochanan Yoel Yogev Yonadav Yonatan Yoram Yosef Yossi Yuval
+          Zamir Zeev Zion Ziv Zohar Zvulun
+        `),
+        surnames: nameList(`
+          Adar Adir Agam Agmon Aharon Aharoni Almagor Almog Alon Aloni Alroy Amiel Amit Amitai Amram Arad
+          Arbel Argaman Ariel Arieli Armon Armoni Arnon Asaf Asher Ashkenazi Avidan Avigdor Aviner Avinoam
+          Avishai Avital Aviv Avivi Avner Avneri Avni Avraham Avrahami Ayalon Bachar Bar Bar-Gil Bar-Ilan
+          Bar-Lev Bar-Shaul Bar-Yosef Bar-Zohar Barak Baram Barkai Baruch Barzel Barzilai Ben-Aharon Ben-Ami
+          Ben-Ari Ben-Artzi Ben-Avraham Ben-David Ben-Dor Ben-Ezra Ben-Haim Ben-Israel Ben-Meir Ben-Menachem
+          Ben-Moshe Ben-Natan Ben-Nun Ben-Or Ben-Porat Ben-Shalom Ben-Shaul Ben-Shushan Ben-Tal Ben-Tov
+          Ben-Yaakov Ben-Yair Ben-Yehuda Ben-Yishai Ben-Yosef Ben-Zion Ben-Zvi Betzalel Binyamin Biran Bracha
+          Canaani Carmel Carmeli Carmi Caspi Chen Cohen Dagan Daniel David Davidi Dayan Dekel Dor Doron Dror
+          Drori Duvdevani Dvir Dvori Efrati Eilat Eitan Elazar Eliezer Elimelech Eliyahu Eran Erez Eshel
+          Eshkol Even Ezer Ezra Faran Gabbai Gad Gal Galil Galili Gamliel Gavriel Gefen Gershon Gershuni Geva
+          Gil Gilad Giladi Gilboa Ginosar Golan Goren Gur Hacohen Hadar Hadas Haim Halevi Hanegbi Har-Even
+          Harari Harel Harpaz Hazan Hermon Hermoni Hillel Hod Idan Ilan Inbar Itamar Ivri Kadosh Kafri
+          Kahalani Kariv Katz Katzir Kedar Kedem Kedmi Keinan Keren Keshet Kfir Kidron Kimchi Kishon Kochav
+          Kochavi Koren Lahav Lamdan Lapid Lavan Lavi Lev Levana Levavi Levi Liron Livni Lotan Maayan Magen
+          Malachi Malka Manor Maor Maoz Matan Matzliach Meir Meiron Melamed Menahem Menashe Meshulam Mizrahi
+          Mor Morag Moran Mordechai Moshe Naftali Nagar Nahir Nahmani Nahum Naor Natan Navon Neeman Neria
+          Nesher Nir Nissan Nitzani Noach Noam Noy Ofek Ofer Ofir Omer Or Oren Orpaz Ovadia Oved Oz Ozeri Paz
+          Peer Peled Peleg Peles Peretz Pinhas Porat Rafael Rafaeli Rahamim Ratzon Ravid Raviv Raz Regev
+          Reshef Reuven Rokach Ron Ronen Rotem Saar Sadeh Sagi Sapir Sasson Segal Segev Sela Shabtai Shachaf
+          Shahar Shai Shaked Shalev Shalit Shalom Shamgar Shamir Shani Sharon Sharoni Shaul Shavit Shefer
+          Shemesh Shemtov Shimon Shimoni Shir Shiran Shlomo Shmuel Shmueli Shoham Shomron Shoshan Shushan
+          Simantov Sinai Sivan Sneh Sofer Stavi Tal Tamir Tomer Topaz Tzadok Tzarfati Tzemach Tzur Tzuriel
+          Tzvi Uziel Vardi Vered Vilnai Yaakov Yaakovi Yaari Yadin Yahalom Yahav Yakir Yanai Yaniv Yarden
+          Yardeni Yarkoni Yarom Yaron Yechiel Yefet Yehezkel Yekutieli Yerushalmi Yishai Yisrael Yisraeli
+          Yitzhak Yitzhaki Yogev Yona Yosef Yovel Zahavi Zaken Zamir Zeevi Zemer Zion Ziv Zohar
+        `)
+      }
+    }
+  },
   eastAsian: {
     label: 'East Asian',
     groups: {

@@ -113,10 +113,10 @@ function nameGroups(origin) {
 function realName(groups, gender) {
   const group = pickOne(groups),
     sex = gender === 'feminine' || gender === 'masculine' ? gender : pickOne(['feminine', 'masculine']),
-    surname = pickOne(group.surnames);
-  return (
-    pickOne(group[sex]) + ' ' + (sex === 'feminine' && group.womanSurname ? group.womanSurname(surname) : surname)
-  );
+    first = pickOne(group[sex]),
+    // Many Arabic and Hebrew names serve as both, and nobody wants Khalil Khalil.
+    surname = pickOne(group.surnames.filter(s => s !== first));
+  return first + ' ' + (sex === 'feminine' && group.womanSurname ? group.womanSurname(surname) : surname);
 }
 
 // `avoid` holds names shown recently, so "More names" brings new ones.
