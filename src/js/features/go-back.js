@@ -30,7 +30,7 @@ function notePlaces(scroll) {
   placeNow = placeOnScreen();
   if (from && samePlace(from, placeNow)) return;
   leftCursor = null;
-  if (!from || returning) return;
+  if (!from || (returning && !returning.onward)) return;
   placesBefore.push({ ...from, scroll, cursor });
   // Going on to a menu screen you already passed through, as between Page view and Export, is not a longer way back.
   if (MENU_SCREENS.has(view)) {
@@ -63,6 +63,18 @@ function goBack() {
     returning = null;
   }
   if (toSettings) openSettings('Organize');
+}
+
+// Goes to an earlier place as you left it, the way Back does, but as a step onward: Back then returns here.
+function returnTo(place) {
+  view = place.view;
+  if (place.id) uiState[view] = place.id;
+  returning = { ...place, onward: true };
+  try {
+    render();
+  } finally {
+    returning = null;
+  }
 }
 
 function goBackButton() {

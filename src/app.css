@@ -9456,3 +9456,90 @@ nav.binder > button.manuscript-button:hover {
 nav.binder > .manuscript-button + .newb {
   margin-top: var(--space-3);
 }
+
+/* A command and its shortcut stay on one line; the menu grows to fit. */
+.menubar .menu-list > button > span {
+  white-space: nowrap;
+}
+
+/* ===== Command palette ===== */
+/* It hangs from the same height whatever the list holds, so the box never moves while you type. */
+.scrim:has(> .palette) {
+  align-items: start;
+  padding-top: 10vh;
+}
+.palette-box {
+  width: 100%;
+}
+.palette-list {
+  display: flex;
+  flex-direction: column;
+  height: clamp(120px, calc(88vh - 220px), 400px);
+  overflow-y: auto;
+  margin-top: var(--space-5);
+}
+.palette-list > button {
+  display: flex;
+  flex: none;
+  align-items: baseline;
+  gap: var(--space-5);
+  width: 100%;
+  padding: var(--space-3) var(--space-5);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--ink);
+  text-align: left;
+  font-weight: 400;
+}
+.palette-list > button.on {
+  background: var(--sel);
+}
+.palette-list > button:disabled {
+  color: var(--mut);
+}
+.palette-name {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.palette-list small {
+  flex: 1 1 0;
+  min-width: 25%;
+  overflow: hidden;
+  color: var(--mut);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.palette-list kbd {
+  flex: none;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--mut);
+  font: inherit;
+  font-size: var(--text-xs);
+}
+.palette-group {
+  flex: none;
+  margin: var(--space-5) 0 var(--space-2);
+  padding: 0 var(--space-5);
+  font-weight: 600;
+}
+.palette-group:first-child {
+  margin-top: 0;
+}
+.palette-more {
+  flex: none;
+  margin: var(--space-3) 0;
+  padding: 0 var(--space-5);
+  color: var(--mut);
+  font-size: var(--text-sm);
+}
+.palette-hint {
+  margin-right: auto;
+  align-self: center;
+  color: var(--mut);
+}

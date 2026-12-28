@@ -1124,6 +1124,86 @@ test('Back returns to the page or screen before this one, from every screen', as
   assert.deepEqual(t.errors, []);
 });
 
+test('the command palette goes to any page and runs any menu command by name (#40)', async () => {
+  const t = boot({ files: project(), project: '/home/u/Book' }); await t.ready();
+  t.ev("window.C=createRecord('chapter',{name:'Low Tide'});window.A=createRecord('scene',{parent:C,name:'Harbor',cast:[],text:'Rain on the pier.'});window.B=createRecord('scene',{parent:C,name:'The Ring',cast:[],text:'Sun.'});window.N=createRecord('char',{name:'Zo\\u00eb Bell',aliases:['Captain']});window.X=createRecord('char',{name:'Mara'});trashRecord(X);createRecord('act',{name:'Act of Storms'});namingId=null;openRecord(A);openRecord(B);openRecord(A)");
+  const open = () => t.key('K', { ctrlKey: true, shiftKey: true }),
+    box = () => t.q('.palette .palette-box')[0],
+    type = q => { box().value = q; box().dispatchEvent(new t.w.Event('input', { bubbles: true })); },
+    press = key => { const e = new t.w.KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }); box().dispatchEvent(e); return e; },
+    names = () => t.q('.palette-list .palette-name').map(x => x.textContent),
+    marked = () => t.q('.palette-list button.on .palette-name').map(x => x.textContent).join(),
+    go = q => { open(); type(q); press('Enter'); };
+  // Before anything is typed: the pages you were on, the screens, then every command in the menus.
+  open(); assert.equal(t.w.document.activeElement, box()); assert.equal(marked(), 'The Ring');
+  const all = JSON.parse(t.ev("JSON.stringify(Object.values(menus()).flat().filter(Array.isArray).map(i => i[0]))")).filter(n => !n.startsWith('Command palette'));
+  for (const n of all) assert.ok(names().includes(n), n + ' is in the palette');
+  for (const v of ['Board', 'Tasks', 'Idea boards', 'Revisit', 'Mind map']) assert.ok(names().includes(v), v);
+  assert.ok(!names().some(n => n.startsWith('Command palette')), 'it does not list itself');
+  // Enter swaps between two pages, and is not passed on to the text.
+  assert.ok(press('Enter').defaultPrevented); assert.equal(t.q('.palette').length, 0); assert.equal(t.ev('uiState.Write'), t.w.B);
+  open(); press('Enter'); assert.equal(t.ev('uiState.Write'), t.w.A);
+  t.key('ArrowLeft', { altKey: true }); assert.equal(t.ev('uiState.Write'), t.w.B, 'Back works from there as usual');
+  // Names, without accents or capitals, aliases, and a scene with its chapter.
+  go('zoe'); assert.equal(t.ev("view+uiState.Characters"), 'Characters' + t.w.N);
+  t.ev('openRecord(B)'); go('captain'); assert.equal(t.ev('view'), 'Characters');
+  go('low harbor'); assert.equal(t.ev("view+uiState.Write"), 'Write' + t.w.A);
+  open(); type('mara'); assert.deepEqual(names(), ['Search the project for \u201cmara\u201d'], 'nothing from the Trash');
+  type('act of'); assert.equal(names().length, 1, 'no acts while the project has none');
+  // The arrows go round, a click works, and Esc closes it without a trace.
+  type('board'); assert.equal(marked(), 'Board'); press('ArrowUp'); assert.equal(marked(), names().at(-1)); press('ArrowDown'); assert.equal(marked(), 'Board');
+  t.key('Escape'); assert.equal(t.q('.palette').length, 0); assert.equal(t.ev('view'), 'Write');
+  open(); type('timeline'); t.q('.palette-list button')[0].click(); assert.equal(t.ev('view'), 'Timeline');
+  // Commands show their shortcut. One that can't be used now is gray, and Enter does nothing with it.
+  t.ev("goView('Board');lastEditor=null"); open(); type('unassign');
+  const row = t.q('.palette-list button')[0]; assert.ok(row.disabled); assert.equal(row.querySelector('kbd').textContent, 'Ctrl+Shift+U'); assert.equal(marked(), '');
+  press('Enter'); assert.equal(t.q('.palette').length, 1); type('daily'); press('Enter'); assert.equal(t.ev('goalOn()'), false, 'a View command runs');
+  go('settings'); assert.equal(t.q('.dialog')[0].getAttribute('aria-label'), 'Settings');
+  open(); assert.equal(t.q('.palette').length, 0, 'it waits while a window is open'); t.key('Escape');
+  // A command that needs the cursor gets it back first.
+  t.ev("openRecord(A);window.ed=document.querySelector('.prose[data-sid]');ed.focus();getSelection().setBaseAndExtent(ed.lastElementChild.firstChild,0,ed.lastElementChild.firstChild,4);window.ran=null;document.execCommand=(c)=>{ran=[c,getSelection().toString(),document.activeElement===ed];return true}");
+  open(); type('copy'); assert.ok(!t.q('.palette-list button')[0].disabled); press('Enter'); assert.equal(t.ev('JSON.stringify(ran)'), '["copy","Rain",true]');
+  // The last row looks inside the text.
+  go('on the pier'); assert.equal(t.ev("view+uiState.q"), 'Searchon the pier'); assert.equal(t.q('.search-hit').length, 1);
+  assert.equal(t.ev('records[A].text'), 'Rain on the pier.');
+  assert.deepEqual(t.errors, []);
+});
+
+test('F1 opens Help, and strikethrough and lists have shortcuts', async () => {
+  const t = boot({ files: project(), project: '/home/u/Book' }); await t.ready();
+  t.ev("window.C=createRecord('chapter',{name:'One'});window.A=createRecord('scene',{parent:C,name:'A',cast:[],text:'Rain.'});namingId=null;openRecord(A);Object.defineProperty(HTMLElement.prototype,'isContentEditable',{configurable:true,get(){return this.getAttribute('contenteditable')==='true'}});window.ran=[];document.execCommand=c=>(ran.push(c),true);window.ed=document.querySelector('.prose[data-sid]');ed.focus()");
+  const press = (key, code) => { const e = new t.w.KeyboardEvent('keydown', { key, code, ctrlKey: true, shiftKey: true, bubbles: true, cancelable: true }); t.w.ed.dispatchEvent(e); assert.ok(e.defaultPrevented, key); };
+  // What Shift and a number type depends on the keyboard.
+  press('X', 'KeyX'); press('*', 'Digit8'); press('/', 'Digit7');
+  assert.equal(t.ev('ran.join()'), 'strikeThrough,insertUnorderedList,insertOrderedList');
+  t.w.ed.blur(); t.key('F1'); assert.equal(t.ev("view+uiState.helpTab"), 'HelpFeatures');
+  t.key('ArrowLeft', { altKey: true }); t.ev('showAbout()'); t.key('F1'); assert.equal(t.ev('view'), 'Write', 'it waits while a window is open');
+  assert.deepEqual(t.errors, []);
+});
+
+test('every screen has a shortcut, and so do the commands used while writing', async () => {
+  const t = boot({ files: project(), project: '/home/u/Book' }); await t.ready();
+  t.ev("window.C=createRecord('chapter',{name:'One'});window.A=createRecord('scene',{parent:C,name:'A',cast:[],text:'Rain.'});window.N=createRecord('char',{name:'Nora'});namingId=null;openRecord(A)");
+  const views = JSON.parse(t.ev("JSON.stringify([...RAIL_GROUPS.flatMap(([, v]) => v), 'Revisit'])")), keys = views.map(v => t.ev(`screenKeys('${v}')`));
+  assert.ok(keys.every(Boolean), 'no screen is without one'); assert.equal(new Set(keys).size, views.length, 'and none share one');
+  // By the key itself, whatever the keyboard or Option makes of it.
+  const alt = (n, o) => t.key('\u00a1', { code: 'Digit' + n, altKey: true, ...o });
+  ['Free write', 'Tasks', 'Idea board', 'Story concept', 'Research', 'Mind map', 'Revisit'].forEach((v, i) => { alt(i + 1); assert.equal(t.ev('view'), v); });
+  alt(1, { ctrlKey: true }); alt(1, { shiftKey: true }); t.key('1', { code: 'Numpad1', altKey: true }); assert.equal(t.ev('view'), 'Revisit', 'AltGr and the number pad still type');
+  t.ev('showAbout()'); alt(2); assert.equal(t.ev('view'), 'Revisit', 'they wait while a window is open'); t.key('Escape'); t.ev('openRecord(A)');
+  t.key('F11'); assert.ok(t.ev("document.body.classList.contains('focus')")); t.key('F11'); assert.ok(!t.ev("document.body.classList.contains('focus')"));
+  t.key('/', { ctrlKey: true }); assert.equal(t.q('.dialog')[0].getAttribute('aria-label'), 'Keyboard shortcuts'); t.key('Escape');
+  t.key('Y', { ctrlKey: true, shiftKey: true }); assert.equal(t.ev('uiState.hist'), t.w.A); t.ev('uiState.hist=null;goToRecord(records[N])'); t.key('Y', { ctrlKey: true, shiftKey: true }); assert.match(t.q('.dialog h3')[0].textContent, /Version history: Nora/); t.key('Escape'); t.ev('openRecord(A)');
+  t.ev('uiState.ref=N;render()'); t.key('D', { ctrlKey: true, shiftKey: true }); assert.equal(t.ev('uiState.ref'), ''); assert.equal(t.ev("menus().View.find(x=>x[0]==='Reference panel')[1]"), 'Ctrl+Shift+D');
+  // Zoom out is on the key a German keyboard has where others have the slash.
+  t.key('-', { code: 'Slash', ctrlKey: true }); assert.equal(t.q('.dialog').length, 0);
+  Object.defineProperty(t.w.navigator, 'platform', { value: 'MacIntel', configurable: true });
+  assert.equal(t.ev("keyText('Alt+1 to Alt+7')"), '\u2325\u23181 to \u2325\u23187'); assert.equal(t.ev("keyText('F11')"), '\u21e7\u2318Enter');
+  alt(2); assert.equal(t.ev('view'), 'Write', 'Option and a number types'); alt(2, { metaKey: true }); assert.equal(t.ev('view'), 'Tasks');
+  t.ev('openRecord(A)'); t.key('Enter', { metaKey: true, shiftKey: true }); assert.ok(t.ev("document.body.classList.contains('focus')"));
+  assert.deepEqual(t.errors, []);
+});
+
 test('Tasks and Revisit have the same bar as the Board, and Search has one search box (#55)', async () => {
   const t = boot({ files: project(), project: '/home/u/Book' }); await t.ready();
   for (const v of ['Board', 'Outline', 'Timeline', 'Tasks', 'Idea board', 'Mind map', 'Revisit']) {
@@ -1143,7 +1223,7 @@ test('every window has a button that closes it (#55)', async () => {
   const t = boot({ files: project(), project: '/home/u/Book' }); await t.ready();
   t.ev("window.C=createRecord('chapter',{name:'One'});window.S=createRecord('scene',{parent:C,name:'A',cast:[],text:'Rain.[^a]',footnotes:{a:'Old.'}});openRecord(S)");
   const windows = ['openSettings()', 'openGoal()', 'showKeys()', 'showAbout()', 'newProject()', 'switchProject()', "pickEntry('Link to an entry',()=>{})", "editFootnote(records[S],'a')",
-    'confirmDelete(records[S])', 'confirmDelete(records[C])', 'openNameGenerator()', 'openRecordHistory(S)', 'openAddToChapter(S)', 'openTimelinesDialog()', 'openListEditor(ACCOMPLISHMENT_LIST)', 'openListEditor(STATUS_LIST)', 'openManuscriptDetails()'];
+    'confirmDelete(records[S])', 'confirmDelete(records[C])', 'openNameGenerator()', 'openRecordHistory(S)', 'openAddToChapter(S)', 'openTimelinesDialog()', 'openListEditor(ACCOMPLISHMENT_LIST)', 'openListEditor(STATUS_LIST)', 'openManuscriptDetails()', 'openCommandPalette()'];
   for (const open of windows) {
     t.ev(open); await t.wait(5);
     const close = t.q('.dialog .dact button').filter(b => /^(Done|Cancel|Close)$/.test(b.textContent));

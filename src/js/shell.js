@@ -321,6 +321,10 @@ function openPageView() {
   view = 'Pages';
   render();
 }
+function openHelp() {
+  uiState.helpTab = 'Features';
+  goToScreen('Help');
+}
 function showKeys() {
   const K = [
     [
@@ -334,6 +338,9 @@ function showKeys() {
         ['Ctrl+P', 'Page view, for printing'],
         ['Ctrl+O', 'Switch project'],
         ['Ctrl+,', 'Settings'],
+        ['F1', 'Help'],
+        ['Ctrl+/', 'This list of shortcuts'],
+        ['F11', 'Focus mode, and back'],
         ['F10', 'Open the File menu, then use the arrow keys'],
         ...(isMac()
           ? []
@@ -348,10 +355,13 @@ function showKeys() {
     [
       'Getting around',
       [
+        ['Ctrl+Shift+K', 'Command palette: go to any page or run any command by name'],
         ['Alt+\u2190', 'Back to the page or screen you were on before'],
         ['Ctrl+1 to Ctrl+9', 'Go to Write, Board, Outline, Timeline, then Characters to Knowledge'],
+        ['Alt+1 to Alt+7', 'Go to Free write, Tasks, Idea boards, Story concept, Research, Mind map, Revisit'],
         ['Ctrl+[', 'Collapse or expand the rail'],
         ['Ctrl+]', 'Hide or show the right panel'],
+        ['Ctrl+Shift+D', 'Open or close the reference panel'],
         ['Ctrl+Shift+O', 'New window'],
         ['\u2191 \u2193, Home, End', 'Move through sidebars and the Outline'],
         ['Shift+\u2190 \u2192', 'Narrow or widen a column from its heading in the Outline table'],
@@ -385,6 +395,7 @@ function showKeys() {
         ['Ctrl+Shift+R', 'Flag the selected text to revisit'],
         ['Ctrl+Enter', 'Save and close a comment or a revisit note'],
         ['Ctrl+Shift+F', 'Insert a footnote'],
+        ['Ctrl+Shift+Y', 'Version history of the open page'],
         ['Ctrl+Shift+P', 'Send the selected text to an idea board']
       ]
     ],
@@ -409,8 +420,11 @@ function showKeys() {
       'Formatting',
       [
         ['Ctrl+B, Ctrl+I, Ctrl+U', 'Bold, italic, underline'],
+        ['Ctrl+Shift+X', 'Strikethrough'],
         ['Ctrl+L, Ctrl+E, Ctrl+R', 'Align left, center, right'],
         ['Ctrl+J', 'Justify'],
+        ['Ctrl+Shift+8, Ctrl+Shift+7', 'Bulleted list, numbered list'],
+        ['Ctrl+\\', 'Clear formatting'],
         ['# or ## and a space', 'Heading 1 or Heading 2, at the start of a line'],
         ['- or 1. and a space', 'Bulleted or numbered list, at the start of a line'],
         ['*words*, **words**, ~~words~~', 'Italic, bold, strikethrough']
@@ -629,7 +643,7 @@ function menus() {
       '-',
       ['Name generator\u2026', '', openNameGenerator],
       ['Templates\u2026', '', () => ((view = 'Templates'), render())],
-      ['Version history\u2026', '', () => openHistoryFor(historyTarget()), !historyTarget()],
+      ['Version history\u2026', 'Ctrl+Shift+Y', () => openHistoryFor(historyTarget()), !historyTarget()],
       '-',
       ['Link to entry\u2026', '@', insertLink, off],
       ['Insert image\u2026', '', insertImageMenu, !canInsertImage()],
@@ -669,6 +683,7 @@ function menus() {
     ],
     View: [
       ['Back', 'Alt+\u2190', goBack, !canGoBack()],
+      ['Command palette\u2026', 'Ctrl+Shift+K', openCommandPalette, !ready && 'Open a project first'],
       '-',
       ['Writing statistics', '', () => ((view = 'Stats'), render())],
       ['Formatting toolbar', prefs.tb ? '\u2713' : '', () => (setPref('tb', !prefs.tb), render())],
@@ -676,13 +691,13 @@ function menus() {
       ['Daily goal', goalOn() ? '\u2713' : '', () => showDailyGoal(!goalOn()), !countsOn()],
       '-',
       ['Page view', 'Ctrl+P', openPageView],
-      ['Focus mode', 'Esc exits', enterFocus],
+      ['Focus mode', 'F11', enterFocus],
       '-',
       [prefs.rcol ? 'Expand rail' : 'Collapse rail', 'Ctrl+[', toggleRail],
       { name: 'Rail items', choices: railChoices },
       ['Sidebar list', prefs.lhide ? '' : '\u2713', () => togglePane('l')],
       ['Right panel', 'Ctrl+]', () => togglePane('r')],
-      ['Reference panel', records[uiState.ref] ? '\u2713' : '', refToggle],
+      ['Reference panel', (records[uiState.ref] ? '\u2713 ' : '') + 'Ctrl+Shift+D', refToggle],
       ['Drop caps', dropCapsOn() ? '\u2713' : '', () => setPref('cap', !dropCapsOn()), !HIGHLIGHTS_SUPPORTED],
       '-',
       ['Zoom in', 'Ctrl+=', () => uiZoom(1)],
@@ -693,31 +708,28 @@ function menus() {
       ['Bold', 'Ctrl+B', () => applyFormat('bold'), off],
       ['Italic', 'Ctrl+I', () => applyFormat('italic'), off],
       ['Underline', 'Ctrl+U', () => applyFormat('underline'), off],
-      ['Strikethrough', '', () => applyFormat('strikeThrough'), off],
+      ['Strikethrough', 'Ctrl+Shift+X', () => applyFormat('strikeThrough'), off],
       '-',
-      ...LINE_STYLES.map(([name, , fn]) => [name, '', fn, off]),
+      // Headings can be typed: # or ## and a space at the start of a line.
+      ...LINE_STYLES.map(([name, , fn], i) => [name, ['#', '##'][i] || '', fn, off]),
       '-',
       ['Align left', 'Ctrl+L', () => applyFormat('justifyLeft'), off],
       ['Align center', 'Ctrl+E', () => applyFormat('justifyCenter'), off],
       ['Align right', 'Ctrl+R', () => applyFormat('justifyRight'), off],
       ['Justify', 'Ctrl+J', () => applyFormat('justifyFull'), off],
       '-',
-      ['Bulleted list', '', () => applyFormat('insertUnorderedList'), off],
-      ['Numbered list', '', () => applyFormat('insertOrderedList'), off],
+      ['Bulleted list', 'Ctrl+Shift+8', () => applyFormat('insertUnorderedList'), off],
+      ['Numbered list', 'Ctrl+Shift+7', () => applyFormat('insertOrderedList'), off],
       '-',
       ['First line indent', indentOn() ? '\u2713' : '', () => setPref('ind', !indentOn())],
       '-',
-      ['Clear formatting', '', clearFormatting, off]
+      ['Clear formatting', 'Ctrl+\\', clearFormatting, off]
     ],
     Help: [
       [
         'Features',
-        '',
-        () => {
-          uiState.helpTab = 'Features';
-          view = 'Help';
-          render();
-        }
+        'F1',
+        openHelp
       ],
       [
         'Walkthroughs',
@@ -728,7 +740,7 @@ function menus() {
           render();
         }
       ],
-      ['Keyboard shortcuts', '', showKeys],
+      ['Keyboard shortcuts', 'Ctrl+/', showKeys],
       '-',
       ...(store.kind === 'folder' ? [['Show project folder', '', () => store.reveal()]] : []),
       ['About Skaldry', '', showAbout]

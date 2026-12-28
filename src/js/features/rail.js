@@ -42,9 +42,15 @@ const RAIL_SHORTCUTS = [
   'Plots',
   'Locations',
   'World Notes',
-  'Knowledge',
-  'Research'
+  'Knowledge'
 ];
+// Alt+1 to Alt+7 open the screens those leave out, in rail order.
+const ALT_SHORTCUTS = ['Free write', 'Tasks', 'Idea board', 'Story concept', 'Research', 'Mind map', 'Revisit'];
+function screenKeys(v) {
+  const i = RAIL_SHORTCUTS.indexOf(v),
+    k = ALT_SHORTCUTS.indexOf(v);
+  return i >= 0 ? 'Ctrl+' + (i + 1) : k >= 0 ? 'Alt+' + (k + 1) : '';
+}
 // Opening a screen (from the rail, or Ctrl+1 to Ctrl+9) shows its list, with the rail as it was.
 // Opening the screen already open hides or shows its list instead.
 function goView(v) {
@@ -97,8 +103,8 @@ function drawRail() {
   const button = v => {
     const label = binderName(v),
       on = view === v,
-      k = RAIL_SHORTCUTS.indexOf(v),
-      tip = k >= 0 && k < 9 ? label + ' (Ctrl+' + (k + 1) + ')' : label;
+      keys = screenKeys(v),
+      tip = keys ? label + ' (' + keys + ')' : label;
     return h(
       'button',
       {

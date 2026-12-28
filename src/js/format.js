@@ -491,6 +491,8 @@ const ALIGN_SHORTCUTS = {
   r: 'justifyRight',
   j: 'justifyFull'
 };
+// The number keys that make lists with Ctrl+Shift, as in Google Docs.
+const LIST_KEYS = { Digit7: 'insertOrderedList', Digit8: 'insertUnorderedList' };
 function formatToolbar() {
   const keep = e => e.preventDefault(),
     fb = (label, title, fn, html) => {
@@ -567,9 +569,9 @@ function formatToolbar() {
   const b = fb('', 'Bold (Ctrl+B)', () => applyFormat('bold'), '<strong>B</strong>'),
     i = fb('', 'Italic (Ctrl+I)', () => applyFormat('italic'), '<em>I</em>'),
     u = fb('', 'Underline (Ctrl+U)', () => applyFormat('underline'), '<u>U</u>'),
-    s = fb('', 'Strikethrough', () => applyFormat('strikeThrough'), '<s>S</s>');
-  const ul = fb('\u2022', 'Bulleted list', () => applyFormat('insertUnorderedList')),
-    ol = fb('1.', 'Numbered list', () => applyFormat('insertOrderedList'));
+    s = fb('', 'Strikethrough (Ctrl+Shift+X)', () => applyFormat('strikeThrough'), '<s>S</s>');
+  const ul = fb('\u2022', 'Bulleted list (Ctrl+Shift+8)', () => applyFormat('insertUnorderedList')),
+    ol = fb('1.', 'Numbered list (Ctrl+Shift+7)', () => applyFormat('insertOrderedList'));
   const bar = h(
     'div',
     {
@@ -596,7 +598,7 @@ function formatToolbar() {
     h('span', {
       className: 'toolbar-separator'
     }),
-    fb('Clear', 'Clear formatting', clearFormatting)
+    fb('Clear', 'Clear formatting (Ctrl+\\)', clearFormatting)
   );
   bar._u = {
     sel,

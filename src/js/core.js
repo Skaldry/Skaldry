@@ -80,10 +80,11 @@ const MAC_MODS = { Alt: '\u2325', Shift: '\u21e7', Ctrl: '\u2318' };
 // (Ctrl+Alt+E is the euro sign on a German keyboard).
 const appKey = (e, k) => modKey(e) && e.shiftKey && !e.altKey && e.key.toLowerCase() === k;
 function keyText(s) {
-  if (typeof s !== 'string' || !isMac() || !/(Ctrl|Alt|Shift)\+/.test(s)) return s;
+  if (typeof s !== 'string' || !isMac() || !/(Ctrl|Alt|Shift)\+|\bF11\b/.test(s)) return s;
   // Redo is Shift+Command+Z on a Mac. Command+Y works too. Command+H hides the app there, so find and
   // replace is Option+Command+F. Option+Left moves by a word, so Back is Control+Command+Left.
-  return s.replace(/\bAlt\+\u2190/g, '\u2303\u2318\u2190').replace(/\bCtrl\+Y\b/g, 'Ctrl+Shift+Z').replace(/\bCtrl\+H\b/g, 'Ctrl+Alt+F').replace(/\b((?:(?:Ctrl|Alt|Shift)\+)+)([A-Za-z0-9]+|[^\sA-Za-z0-9])/g, (m, mods, key) => {
+  // Option with a number types a character, so those screens take Command as well. F11 belongs to the desktop.
+  return s.replace(/\bAlt\+\u2190/g, '\u2303\u2318\u2190').replace(/\bAlt\+(\d)/g, 'Ctrl+Alt+$1').replace(/\bF11\b/g, 'Ctrl+Shift+Enter').replace(/\bCtrl\+Y\b/g, 'Ctrl+Shift+Z').replace(/\bCtrl\+H\b/g, 'Ctrl+Alt+F').replace(/\b((?:(?:Ctrl|Alt|Shift)\+)+)([A-Za-z0-9]+|[^\sA-Za-z0-9])/g, (m, mods, key) => {
     const has = mods.split('+');
     return ['Alt', 'Shift', 'Ctrl'].filter(k => has.includes(k)).map(k => MAC_MODS[k]).join('') + key;
   });

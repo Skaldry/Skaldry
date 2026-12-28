@@ -40,7 +40,7 @@ function showSelectionBar() {
     tool('<strong>B</strong>', 'Bold (Ctrl+B)', () => applyFormat('bold')),
     tool('<em>I</em>', 'Italic (Ctrl+I)', () => applyFormat('italic')),
     tool('<u>U</u>', 'Underline (Ctrl+U)', () => applyFormat('underline')),
-    tool('<s>S</s>', 'Strikethrough', () => applyFormat('strikeThrough')),
+    tool('<s>S</s>', 'Strikethrough (Ctrl+Shift+X)', () => applyFormat('strikeThrough')),
     h('span', {
       className: 'toolbar-separator'
     }),

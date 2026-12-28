@@ -102,7 +102,7 @@ Type `@` while writing, or in a comment, task or event's notes, to link a name t
 
 ### Look and feel
 
-A light and a dark theme (Vellum and Nightwatch) that follow your system, plus your own colors from a background and an accent. Sidebars resize and collapse, View > Rail items picks which views the rail on the left shows, and most actions have a keyboard shortcut. Back, on every screen, returns to where you were, with the cursor where you left it.
+A light and a dark theme (Vellum and Nightwatch) that follow your system, plus your own colors from a background and an accent. Sidebars resize and collapse, View > Rail items picks which views the rail on the left shows, and most actions have a keyboard shortcut. The command palette (Ctrl+Shift+K) opens any page or runs any menu command by name. Back, on every screen, returns to where you were, with the cursor where you left it.
 
 ## Install
 
@@ -162,14 +162,18 @@ On macOS, use Cmd in place of Ctrl.
 | :-- | :-- |
 | Ctrl+N | New scene in the current chapter; on a Codex screen, the Timeline, Tasks or an idea board, a new entry, event, task or note |
 | Ctrl+Shift+N | New chapter |
-| Ctrl+1 to Ctrl+9 | Go to a view |
+| Ctrl+1 to Ctrl+9 | Go to Write, Board, Outline, Timeline, then Characters to Knowledge |
+| Alt+1 to Alt+7 (Option+Cmd on a Mac) | Go to Free write, Tasks, Idea boards, Story concept, Research, Mind map or Revisit |
 | Ctrl+F | Find on this page |
 | F3 or Ctrl+G, Shift+F3 | Next match, previous match |
 | Ctrl+H | Find and replace (Option+Cmd+F on a Mac) |
 | F7 | Polish: repeated words, overused phrases, dialogue tags, consistency and loose ends; F3 and Shift+F3 step through what it found |
 | Ctrl+Shift+L | Read aloud from the cursor, or pause |
 | Ctrl+K | Search the whole project |
+| Ctrl+Shift+K | Command palette: go to any page or run any command by name |
 | Ctrl+B, Ctrl+I, Ctrl+U | Bold, italic, underline |
+| Ctrl+Shift+X | Strikethrough |
+| Ctrl+Shift+8, Ctrl+Shift+7 | Bulleted list, numbered list |
 | Ctrl+Z, Ctrl+Y | Undo, redo |
 | Ctrl+X, Ctrl+C, Ctrl+V | Cut, copy, paste, with formatting, links and footnotes |
 | Ctrl+Shift+V | Paste only the words |
@@ -184,6 +188,12 @@ On macOS, use Cmd in place of Ctrl.
 | Ctrl+Shift+R | Flag the selected text to revisit |
 | Ctrl+Enter | Save and close a revisit note |
 | Ctrl+, | Settings |
+| F1 | Help |
+| Ctrl+/ | List of shortcuts |
+| F11 (Shift+Cmd+Enter on a Mac) | Focus mode |
+| Ctrl+Shift+D | Open or close the reference panel |
+| Ctrl+Shift+Y | Version history of the open page |
+| Ctrl+\ | Clear formatting |
 | @ | Link to a Codex entry while writing; in a title, fill in a name |
 | ↑ ↓, Home, End | Move through sidebars and the Outline |
 | Ctrl+Shift+P | Send the selected text to an idea board |

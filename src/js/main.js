@@ -22,7 +22,7 @@ function goToSearchBox() {
   box.select();
 }
 document.addEventListener('keydown', e => {
-  if (modKey(e) && e.key === 'k') {
+  if (modKey(e) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'k') {
     e.preventDefault();
     goToSearchBox();
   }
@@ -421,6 +421,12 @@ document.addEventListener(
     if (ALIGN_SHORTCUTS[k] && !e.shiftKey && isEditing()) {
       e.preventDefault();
       applyFormat(ALIGN_SHORTCUTS[k]);
+    }
+    // Shift changes what a number key types, and differently on each keyboard, so the lists go by the key itself.
+    const format = e.shiftKey && (k === 'x' ? 'strikeThrough' : LIST_KEYS[e.code]);
+    if (format && isEditing()) {
+      e.preventDefault();
+      applyFormat(format);
     }
   },
   true
@@ -867,6 +873,10 @@ document.addEventListener(
       reloadWindow();
     // Word checks a document with F7 too.
     if (k === 'f7' && ready && !e.repeat && !e.ctrlKey && !e.shiftKey && !e.altKey && !e.metaKey) openPolish();
+    if (k === 'f1') {
+      e.preventDefault();
+      if (ready && !e.repeat && !e.ctrlKey && !e.shiftKey && !e.altKey && !e.metaKey) openHelp();
+    }
     if (k === 'f3' || (cmd && k === 'g')) {
       e.preventDefault();
       if (ready) findNext(e.shiftKey ? -1 : 1);
@@ -888,6 +898,43 @@ document.addEventListener(
     if (i < 0) return;
     e.preventDefault();
     goView(RAIL_SHORTCUTS[i]);
+  },
+  true
+);
+// Alt+1 to Alt+7 open the rest, by the key itself, since Option changes what a number types on a Mac.
+document.addEventListener(
+  'keydown',
+  e => {
+    const held = isMac() ? modKey(e) && e.altKey : e.altKey && !e.ctrlKey && !e.metaKey,
+      screen = ALT_SHORTCUTS[(/^Digit([1-9])$/.exec(e.code) || [])[1] - 1];
+    if (!held || e.shiftKey || !screen || !ready || windowOpen()) return;
+    e.preventDefault();
+    if (openMenu) hideMenu();
+    if (!e.repeat) goView(screen);
+  },
+  true
+);
+// Focus mode, the reference panel, version history, clear formatting and the list of shortcuts.
+document.addEventListener(
+  'keydown',
+  e => {
+    if (!ready || e.repeat || windowOpen()) return;
+    const plain = modKey(e) && !e.shiftKey && !e.altKey,
+      run = (isMac() ? modKey(e) && e.shiftKey && !e.altKey && e.key === 'Enter' : e.key === 'F11')
+        ? () => (menusHidden() ? document.body.classList.remove('focus') : enterFocus())
+        : appKey(e, 'd')
+          ? refToggle
+          : appKey(e, 'y')
+            ? () => historyTarget() && openHistoryFor(historyTarget())
+            : plain && e.key === '/'
+              ? showKeys
+              : plain && e.key === '\\'
+                ? clearFormatting
+                : null;
+    if (!run) return;
+    e.preventDefault();
+    e.stopPropagation();
+    run();
   },
   true
 );

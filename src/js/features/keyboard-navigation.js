@@ -73,8 +73,10 @@ addEventListener(
     const k = e.key.toLowerCase(),
       // Ctrl+Alt is how many keyboards type @ and brackets on Windows.
       command = modKey(e) && k.length === 1 && (isMac() || !e.altKey),
-      stays = !e.altKey && (e.shiftKey ? 'zv=+-_' : 'zyxcvasbiulerj=+-_0').includes(k);
-    if (!(command && !stays) && !['alt', 'f3', 'f7', 'f10'].includes(k)) return;
+      stays =
+        !e.altKey &&
+        ((e.shiftKey ? 'zvx=+-_' : 'zyxcvasbiulerj=+-_0').includes(k) || (e.shiftKey && !!LIST_KEYS[e.code]));
+    if (!(command && !stays) && !['alt', 'f1', 'f3', 'f7', 'f10', 'f11'].includes(k)) return;
     e.stopImmediatePropagation();
     // Hide, minimize, quit and close belong to the Mac.
     if (k !== 'alt' && !(isMac() && (e.altKey || 'hmqw`'.includes(k)))) e.preventDefault();
