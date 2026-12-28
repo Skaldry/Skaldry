@@ -4891,6 +4891,39 @@ test('Plain names count as mentions with no @, and stop counting when they are t
   t.ev("linkRecords(L,'char',N,true); render()"); assert.deepEqual(rows(), ['Unassigned', 'LooseLinkedNot named in the text.']);
   assert.deepEqual(t.errors, []);
 });
+test('An entry with no scenes says so in place of its counts', async () => {
+  const t = boot({ files: project(), project: '/home/u/Book' }); await t.ready();
+  t.ev(`Object.values(records).forEach(x => { x.trashed = 1; }); window.C=createRecord('chapter',{name:'Arrival'});
+    window.N=createRecord('char',{name:'Nora Bell'}); window.K=createRecord('plot',{name:'The missing keeper'}); window.G=createRecord('place',{name:'Gull Point'});`);
+  const line = id => { t.ev(`goToRecord(records[${id}])`); return [...t.q('.record-header .stats')[0].children].map(x => x.textContent); };
+  for (const id of ['N', 'K', 'G']) assert.deepEqual(line(id), ['Not in any scene yet'], id);
+  t.ev("window.S=createRecord('scene',{parent:'',name:'Loose',cast:[N],plots:[K],loc:G,text:'One two three.'})");
+  assert.deepEqual(line('N'), ['1 scene', 'First seen Unassigned', '0 mentions']);
+  assert.deepEqual(line('K'), ['1 scene', 'First seen Unassigned', '3 words']);
+  assert.deepEqual(line('G'), ['1 scene set here', 'First seen Unassigned']);
+  t.ev("setField(S,'parent',C)");
+  assert.deepEqual(line('N'), ['1 scene', 'First seen Arrival', '0 mentions']);
+  assert.deepEqual(line('K'), ['1 scene', 'First seen Arrival', '3 words']);
+  assert.deepEqual(line('G'), ['1 scene set here', 'First seen Arrival']);
+  assert.deepEqual(t.errors, []);
+});
+test('Selected lines of a title or heading never shade over each other', () => {
+  const css = require('fs').readFileSync(require('path').join(__dirname, '../src/app.css'), 'utf8').replace(/\r/g, '');
+  const height = family => {
+    const faces = css.match(/@font-face \{[^}]*\}/g).filter(f => f.includes(`'${family}'`));
+    assert.ok(faces.length, family);
+    return Math.max(...faces.map(f => ['ascent', 'descent'].reduce((n, k) => n + Number((f.match(new RegExp(k + '-override: (\\d+)%')) || [0, 100])[1]) / 100, 0)));
+  };
+  assert.match(css, /--font-display: 'Alegreya Titles',/); assert.match(css, /--font-label: 'Spectral SC',/);
+  let seen = 0;
+  for (const [, name, body] of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+    const spacing = Number((body.match(/line-height: ([\d.]+);/) || body.match(/font: [^;]*\/([\d.]+) /) || [])[1]);
+    const font = body.includes('var(--font-display)') ? 'Alegreya Titles' : body.includes('var(--font-label)') ? 'Spectral SC' : '';
+    if (!font || !spacing || name.includes('data-cap')) continue;
+    seen++; assert.ok(spacing >= height(font), name.trim() + ' sets its lines ' + spacing + ' apart');
+  }
+  assert.ok(seen >= 4, seen + ' rules checked');
+});
 test('An alias is saved when you leave its box, and commas make several', async () => {
   const t = boot({ files: project(), project: '/home/u/Book' }); await t.ready();
   t.ev("window.N=createRecord('char',{name:'Nora Bell'}); window.W=createRecord('note',{name:'Lamp oil'})");

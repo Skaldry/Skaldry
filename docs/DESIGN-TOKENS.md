@@ -56,12 +56,14 @@ The idea board uses the same six pigments for notes and lines, softened over `--
 
 | Token | Font | Use |
 | --- | --- | --- |
-| `--font-display` | Alegreya 700 | Record titles; italic for scene titles |
+| `--font-display` | Alegreya 700 (as Alegreya Titles) | Record titles; italic for scene titles |
 | `--font-label` | Spectral SC 600 | Section labels, page titles, running heads, inspector headings, dialog titles |
 | `--font-ui` | The system face: Segoe UI on Windows, SF on macOS, Cantarell on Linux | Controls and everything else, so they feel native |
 | `--pf` | Chosen in Settings > Writing (Literata by default in the designs) | The manuscript |
 
 Alegreya, Spectral SC and Literata are under the SIL Open Font License and ship in `src/fonts`, so the app works offline. Spectral SC has real small caps: write labels in normal case and the face draws them. Never use `text-transform: uppercase` with letter spacing for a label.
+
+Titles are set in `'Alegreya Titles'`, the same files as Alegreya with a shorter ascent and descent, and Spectral SC is trimmed the same way. Selected lines are shaded to the font's full height, so a line spacing smaller than that makes the shading overlap. The trimmed heights are 1.11 for Alegreya Titles and 1 for Spectral SC. The system face needs 1.35 where text can wrap and be selected.
 
 Every number in the interface uses the UI face with lining, even-width figures (`font-feature-settings: 'lnum' 1, 'tnum' 1` on `body`), even beside a small-caps heading: counts inside a label or title are set back in `--font-ui` (the `.num` and `.item-count` classes). The writing sheet and Page view switch back to `normal`, so your writing keeps its font's own figures.
 

@@ -34,6 +34,15 @@ function appearsIn(bars) {
   );
 }
 
+// The line under an entry's name. With no scenes there is nothing to count, so it only says that.
+function sceneStats(found, one, many, last) {
+  if (!found.length) return [h('span', {}, 'Not in any scene yet')];
+  return [
+    statItem(formatNumber(found.length), found.length === 1 ? one : many),
+    h('span', {}, 'First seen ', h('strong', {}, chapterNameOf(found[0]))),
+    last
+  ].filter(Boolean);
+}
 function characterHeader(record, name) {
   const ap = mentionsByScene(record),
     on = ap.filter(a => a.on),
@@ -66,9 +75,12 @@ function characterHeader(record, name) {
       {
         className: 'stats'
       },
-      h('span', {}, h('strong', {}, formatNumber(on.length)), on.length === 1 ? ' scene' : ' scenes'),
-      h('span', {}, 'First seen ', h('strong', {}, on[0] ? chapterNameOf(on[0].s) : 'not yet')),
-      h('span', {}, h('strong', {}, formatNumber(tot)), tot === 1 ? ' mention' : ' mentions')
+      sceneStats(
+        on.map(a => a.s),
+        'scene',
+        'scenes',
+        statItem(formatNumber(tot), tot === 1 ? 'mention' : 'mentions')
+      )
     ),
     appearsIn(
       ap.map(a => ({
@@ -230,7 +242,7 @@ function recordView(main) {
       // A plot's graph and counts include its sub-plots' scenes.
       const ids = [record.id, ...descOf(record.id)],
         on = s => ids.some(id => sceneHas(s, 'plot', id)),
-        inn = scene.filter(on),
+        inn = [...scene, ...unassignedScenes()].filter(on),
         par = parentOf(record);
       o.sub = subtitleSummary(record);
       o.chips = h(
@@ -274,17 +286,18 @@ function recordView(main) {
           '+ Sub-plot'
         )
       );
-      o.stats = [
-        statItem(formatNumber(inn.length), inn.length === 1 ? 'scene' : 'scenes'),
-        h('span', {}, 'First seen ', h('strong', {}, inn[0] ? records[inn[0].parent].name : 'not yet')),
+      o.stats = sceneStats(
+        inn,
+        'scene',
+        'scenes',
         countsOn() ? statItem(formatNumber(inn.reduce((n, s) => n + words(s.text), 0)), 'words') : null
-      ].filter(Boolean);
+      );
       o.bars = sceneBars(on);
     }
     if (type === 'place') {
       const ids = [record.id, ...childLocations(record.id)],
         on = s => ids.includes(s.loc),
-        inn = scene.filter(on),
+        inn = [...scene, ...unassignedScenes()].filter(on),
         par = records[record.parent];
       o.chips = h(
         'div',
@@ -327,10 +340,7 @@ function recordView(main) {
           '+ Child location'
         )
       );
-      o.stats = [
-        statItem(formatNumber(inn.length), inn.length === 1 ? 'scene set here' : 'scenes set here'),
-        h('span', {}, 'First seen ', h('strong', {}, inn[0] ? records[inn[0].parent].name : 'not yet'))
-      ];
+      o.stats = sceneStats(inn, 'scene set here', 'scenes set here');
       o.bars = sceneBars(on);
     }
     if (type === 'note') {
