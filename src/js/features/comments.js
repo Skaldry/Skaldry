@@ -28,7 +28,8 @@ function addComment(sid) {
     q,
     text: '',
     t: Date.now(),
-    done: false
+    done: false,
+    ...(q ? whereaboutsOf(ed, chosen, q) : {})
   };
   setField(scene.id, 'comments', [...(scene.comments || []), c]);
   if (q) {
@@ -80,20 +81,73 @@ function refreshComments() {
   if (list && takesComments(page)) list.replaceWith(commentsPanel(page));
   paintCommentHL();
 }
-// Where a comment's words are in an open editor. They can run over several paragraphs or through italics and
-// links, and in a longer passage the middle can have been edited since.
-function commentRange(ed, q, map) {
-  if (!q) return null;
-  const whole = findRanges([ed], q)[0];
-  if (whole) return whole;
-  const { flat, nodes, offs } = map || freeWriteChars(ed),
-    letters = squash(q),
-    gaps = [];
-  for (const word of q.split(/\s+/)) gaps.push((gaps[gaps.length - 1] || 0) + word.length);
+// --- finding a comment's words again ---
+// The same words can come up many times in a scene, so a comment also keeps the letters on either side of them and
+// how far in they were. Spaces are left out, since paragraph breaks don't read the same way in every browser.
+const AROUND = 40,
+  // This many letters beside the words still have to match, or the words are taken to be gone.
+  SURE = 12;
+const whereabouts = (flat, at, n) => ({
+  before: flat.slice(Math.max(0, at - AROUND), at),
+  after: flat.slice(at + n, at + n + AROUND),
+  at
+});
+const lowered = s => (s.toLowerCase().length === s.length ? s.toLowerCase() : s);
+function whereaboutsOf(ed, range, q) {
+  const start = document.createRange();
+  start.selectNodeContents(ed);
+  start.setEnd(range.startContainer, range.startOffset);
+  return whereabouts(freeWriteChars(ed).flat, squash(start.toString()).length, squash(q).length);
+}
+// Every place the words stand, as numbers of letters from the start.
+function placesOf(q, { flat, nodes, offs }) {
+  const letters = lowered(squash(q)),
+    text = lowered(flat),
+    gaps = [],
+    out = [];
+  if (!letters) return out;
+  for (const word of q.trim().split(/\s+/)) gaps.push((gaps[gaps.length - 1] || 0) + word.length);
   // Letters that sit together on the page can't stand for two words.
   const apart = i => nodes[i] !== nodes[i - 1] || offs[i] - offs[i - 1] > 1;
-  for (let at = flat.indexOf(letters); at >= 0; at = flat.indexOf(letters, at + 1)) {
-    if (!gaps.slice(0, -1).every(n => apart(at + n))) continue;
+  for (let at = text.indexOf(letters); at >= 0; at = text.indexOf(letters, at + 1))
+    if (gaps.slice(0, -1).every(n => apart(at + n))) out.push(at);
+  return out;
+}
+// How many letters on both sides match. Being at the very start or end of the text again counts in full.
+function likeness(comment, flat, at, n) {
+  const now = whereabouts(flat, at, n),
+    { before, after } = comment;
+  let a = 0,
+    z = 0;
+  while (a < before.length && before.at(-1 - a) === now.before.at(-1 - a)) a++;
+  while (z < after.length && after[z] === now.after[z]) z++;
+  if (a === before.length && a === now.before.length) a = AROUND;
+  if (z === after.length && z === now.after.length) z = AROUND;
+  return a + z;
+}
+// Where a comment's words are in an open editor. They can run over several paragraphs or through italics and
+// links, and in a longer passage the middle can have been edited since. Comments made before the letters around
+// them were kept are on the first place their words come up.
+function commentRange(ed, comment, map = freeWriteChars(ed)) {
+  const { q } = comment;
+  if (!q) return null;
+  const known = comment.before !== undefined,
+    whole = !known && findRanges([ed], q)[0];
+  if (whole) return whole;
+  const letters = squash(q),
+    { flat, nodes, offs } = map,
+    places = placesOf(q, map);
+  let at = places[0];
+  if (known && places.length) {
+    const far = place => Math.abs(place - comment.at),
+      [best] = places
+        .map(place => ({ place, like: likeness(comment, flat, place, letters.length) }))
+        .sort((a, b) => b.like - a.like || far(a.place) - far(b.place));
+    // A longer passage that stands in one place only is that passage, whatever is around it now.
+    if (best.like < SURE && !(places.length === 1 && letters.length >= REVISIT_SNIP)) return null;
+    at = best.place;
+  }
+  if (at !== undefined) {
     const end = at + letters.length - 1,
       r = document.createRange();
     r.setStart(nodes[at], offs[at]);
@@ -102,16 +156,42 @@ function commentRange(ed, q, map) {
   }
   return letters.length < REVISIT_SNIP * 2
     ? null
-    : movedRange(
-        ed,
-        { a: letters.slice(0, REVISIT_SNIP), z: letters.slice(-REVISIT_SNIP), n: letters.length },
-        { flat, nodes, offs }
-      );
+    : movedRange(ed, { a: letters.slice(0, REVISIT_SNIP), z: letters.slice(-REVISIT_SNIP), n: letters.length }, map);
 }
-function jumpTo(sid, q) {
+// Editing the text around a comment's words changes what is beside them, so that is noted again as you write.
+function followComments(ed) {
+  const x = records[ed.dataset.sid];
+  if (!ed.isConnected || !takesComments(x) || !(x.comments || []).some(c => c.before !== undefined)) return;
+  const map = freeWriteChars(ed);
+  let changed = false;
+  const list = x.comments.map(c => {
+    const range = c.before !== undefined && placesOf(c.q, map).length && commentRange(ed, c, map);
+    if (!range) return c;
+    const at = map.nodes.findIndex((n, i) => n === range.startContainer && map.offs[i] === range.startOffset),
+      now = whereabouts(map.flat, at, squash(c.q).length);
+    if (now.before === c.before && now.after === c.after && now.at === c.at) return c;
+    changed = true;
+    return { ...c, ...now };
+  });
+  if (changed) setField(x.id, 'comments', list);
+}
+const followSoon = new Map();
+document.addEventListener('input', e => {
+  const ed = e.target.closest && e.target.closest('.prose[data-sid]');
+  if (!ed) return;
+  clearTimeout(followSoon.get(ed));
+  followSoon.set(
+    ed,
+    setTimeout(() => {
+      followSoon.delete(ed);
+      followComments(ed);
+    }, 300)
+  );
+});
+function jumpTo(sid, comment) {
   const ed = document.querySelector('.prose[data-sid="' + sid + '"]');
-  if (!ed || !q) return;
-  const r = commentRange(ed, q);
+  if (!ed || !comment.q) return;
+  const r = commentRange(ed, comment);
   if (!r) {
     toast('That passage is no longer in the text');
     return;
@@ -205,7 +285,7 @@ function commentsPanel(scene) {
             {
               className: 'comment-quote',
               title: 'Show this passage',
-              onclick: () => jumpTo(scene.id, c.q)
+              onclick: () => jumpTo(scene.id, (records[scene.id].comments || []).find(x => x.id === c.id) || c)
             },
             '\u201c' + (c.q.length > 90 ? c.q.slice(0, 90) + '\u2026' : c.q) + '\u201d'
           )
@@ -306,7 +386,7 @@ function paintCommentHL() {
     if (!open.length) continue;
     const map = freeWriteChars(ed);
     for (const comment of open) {
-      const range = commentRange(ed, comment.q, map);
+      const range = commentRange(ed, comment, map);
       if (range) commentPassages.push({ range, comment, sid: x.id, ed });
     }
   }
@@ -330,12 +410,14 @@ function showCommentCard(e) {
     return;
   }
   if (commentCard && commentCard.dataset.id === hit.comment.id) return;
+  // The record has what was written since the shading was drawn.
+  const comment = (records[hit.sid].comments || []).find(c => c.id === hit.comment.id) || hit.comment;
   if (commentCard) commentCard.remove();
   commentCard = h(
     'div',
-    { className: 'comment-card', role: 'tooltip', 'data-id': hit.comment.id },
-    h('p', {}, commentPlain(hit.comment.text) || 'No comment text yet.'),
-    h('small', { className: 'muted' }, new Date(hit.comment.t).toLocaleDateString())
+    { className: 'comment-card', role: 'tooltip', 'data-id': comment.id },
+    h('p', {}, commentPlain(comment.text) || 'No comment text yet.'),
+    h('small', { className: 'muted' }, new Date(comment.t).toLocaleDateString())
   );
   document.body.append(commentCard);
   const r = hit.range.getBoundingClientRect(),

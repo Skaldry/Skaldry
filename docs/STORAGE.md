@@ -39,7 +39,7 @@ Each header line is `key: value`, where the value is written as JSON. JSON value
 | `fmt2`, `fmt3` | Mark text written in the current formatting style |
 | `status` | A scene's status: `draft`, `revised` (shown as In revision) or `final` |
 | `target` | A word target for a scene or chapter |
-| `comments` | Comments on a scene or a research document: quote, text, date, and whether resolved. Never exported |
+| `comments` | Comments on a scene or a research document: quote (`q`), text, date, and whether resolved. `before` and `after` hold up to 40 letters on either side of the quote, without spaces, and `at` the number of letters ahead of it, so a comment stays on its own words when they come up more than once. Comments without them, made in older versions, are on the first place the quote appears. Never exported |
 | `revisit` | Scenes and chapters: flags to come back to (see Revisit flags below). Never exported |
 | `povOwn` | `true` when a scene chose its own point of view instead of following its chapter |
 | `povCast` | The character in `cast` who was linked only by being the scene's point of view. The link goes when the point of view changes |

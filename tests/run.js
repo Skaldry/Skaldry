@@ -527,6 +527,9 @@ test('comments open on the words (#37)', async () => {
   add(); assert.equal(texts().length, 1, 'the shortcut adds nothing while a comment is being written');
   press('Done');
   assert.ok(!card()); assert.deepEqual(texts(), ['Which pier?']);
+  t.ev('commentPassages[0].range.getClientRects=()=>[{left:0,right:9,top:0,bottom:9}];commentPassages[0].range.getBoundingClientRect=()=>({left:0,bottom:9});showCommentCard({clientX:5,clientY:5})');
+  assert.match(t.q('.comment-card')[0].textContent, /Which pier\?/, 'pointing at the words shows what was just written');
+  t.ev('showCommentCard({clientX:-1,clientY:-1})');
   // Over two lines.
   pick('pier.', 'The light'); add(); write('Join these'); card().dispatchEvent(new t.w.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
   assert.ok(!card(), 'Esc closes and keeps the words'); assert.deepEqual(texts(), ['Which pier?', 'Join these']);
@@ -566,7 +569,58 @@ test('comments open on the words (#37)', async () => {
   assert.equal(texts().length, 4);
   assert.equal(t.ev('records[S].text'), 'Nora walked to the *end* of the pier.\nThe light was out again. The end.', 'the scene never changes');
   // Words run together on the page are not taken for two.
-  assert.equal(t.ev("commentRange(document.querySelector('main .prose[data-sid]'),'li ght')"), null);
+  assert.equal(t.ev("commentRange(document.querySelector('main .prose[data-sid]'),{q:'li ght'})"), null);
+  assert.ok(!t.errors.length, t.errors.join('\n'));
+});
+test('a comment stays on the words picked when they come up more than once (#37)', async () => {
+  const text = 'Nora lit the lamp. The lamp smoked.\\nShe turned the *lamp* down. Tomas watched the lamp from the pier.';
+  const t = boot({ files: project(), project: '/home/u/Book' }); await t.ready();
+  t.ev(`window.C=createRecord('chapter',{name:'Arrival'});
+    window.S=createRecord('scene',{name:'Harbor',parent:C,cast:[],text:'${text}',comments:[{id:'old',q:'lamp',text:'From an older version',t:1,done:false}]});
+    window.D=createRecord('research',{name:'Routine',text:'${text}'}); openRecord(S)`);
+  // Puts the selection on the nth time a word stands in the open text.
+  t.ev(`window.nth=(word,n)=>{const r=findRanges([document.querySelector('main .prose[data-sid]')],word)[n];const s=getSelection();s.removeAllRanges();s.addRange(r);return r}`);
+  const comment = (n, words) => {
+      t.ev(`nth('lamp',${n});commentHere()`);
+      const box = t.q('.comment-edit .comment-text')[0];
+      box.textContent = words; box.dispatchEvent(new t.w.Event('input', { bubbles: true }));
+      t.q('.comment-edit button').at(-1).click();
+    },
+    // Which "lamp" on the page a comment is shaded at, or -1.
+    placeOf = words => t.ev(`(()=>{paintCommentHL();const p=commentPassages.find(p=>p.comment.text===${JSON.stringify(words)});if(!p)return -1;
+      const len=r=>{const x=document.createRange();x.selectNodeContents(p.ed);x.setEnd(r.startContainer,r.startOffset);return x.toString().length};
+      return findRanges([p.ed],'lamp').findIndex(r=>len(r)===len(p.range))})()`),
+    edit = async (from, to) => {
+      t.ev(`(()=>{const ed=document.querySelector('main .prose[data-sid]'),r=findRanges([ed],${JSON.stringify(from)})[0];r.deleteContents();r.insertNode(document.createTextNode(${JSON.stringify(to)}));ed.normalize();ed.dispatchEvent(new Event('input',{bubbles:true}))})()`);
+      await t.wait(350);
+    };
+  for (const [name, id] of [['scene', 'S'], ['research document', 'D']]) {
+    t.ev(`${id === 'D' ? "view='Research';uiState.Research=D;render()" : 'openRecord(S)'}`);
+    comment(3, 'fourth'); comment(1, 'second'); comment(2, 'third');
+    assert.deepEqual([placeOf('second'), placeOf('third'), placeOf('fourth')], [1, 2, 3], name);
+    // Words put in and taken out around them, a little at a time, until nothing beside them is as it was.
+    await edit('Nora lit the', 'Mira found the lamp, then a second lamp, and lit the');
+    assert.deepEqual([placeOf('second'), placeOf('third'), placeOf('fourth')], [3, 4, 5], name + ', with more of them earlier on');
+    for (const [from, to] of [['Tomas watched the', 'Nobody saw the'], [' from the pier.', ' go out.'], ['down. ', 'up and set it by the door. ']]) await edit(from, to);
+    assert.equal(placeOf('fourth'), 5, name + ', rewritten on both sides');
+    // The words themselves gone: the comment is kept in the list and moves to no other place.
+    await edit('smoked', 'glowed');
+    const before = t.ev(`records[${id}].text`);
+    t.ev(`(()=>{const ed=document.querySelector('main .prose[data-sid]'),r=nth('lamp',5);r.deleteContents();ed.dispatchEvent(new Event('input',{bubbles:true}))})()`);
+    await t.wait(350);
+    assert.equal(placeOf('fourth'), -1, name + ', words deleted');
+    assert.ok(t.q('main .comments .comment-text').some(b => b.textContent === 'fourth'));
+    t.ev(`setField(${id},'text',${JSON.stringify(before)});render()`);
+    assert.equal(placeOf('fourth'), 5, name + ', words back');
+  }
+  // One from an older version has nothing added to it, and is where it always was.
+  t.ev('openRecord(S)');
+  assert.deepEqual(t.ev("Object.keys(records[S].comments.find(c=>c.id==='old')).join()"), 'id,q,text,t,done');
+  assert.equal(placeOf('From an older version'), 0);
+  // Kept in the file.
+  await t.ev('writeAllRecords()');
+  const t2 = boot({ files: t.files, project: '/home/u/Book' }); await t2.ready();
+  assert.equal(t2.ev("recordsOf('scene').find(s=>s.name==='Harbor').comments.find(c=>c.text==='fourth').at"), t.ev("records[S].comments.find(c=>c.text==='fourth').at"));
   assert.ok(!t.errors.length, t.errors.join('\n'));
 });
 test('no stray "null" text, Help opens, and About does not mention Claude', async () => {
