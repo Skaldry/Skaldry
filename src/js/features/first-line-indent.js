@@ -43,6 +43,23 @@ function flushLines(ed) {
   }
   return flush;
 }
+// A tab in front of a paragraph beside the letter would set it in a second time, so it takes no room there. This
+// goes for Tab on its own as well, with the first line indent off.
+function markBesideCap(ed) {
+  const cap = ed.querySelector(':scope > [data-cap]'),
+    next = cap && cap.nextElementSibling,
+    beside = next && /^(DIV|P)$/.test(next.tagName) && /^\s*\t/.test(next.textContent) && besideCap(next) ? next : null;
+  for (const x of ed.querySelectorAll('[data-beside]')) if (x !== beside) x.removeAttribute('data-beside');
+  if (beside && !beside.hasAttribute('data-beside')) beside.setAttribute('data-beside', '');
+}
+// When paragraphs are joined or split, the browser can write the indent a line had into the line itself. New
+// paragraphs then copy it, whatever their own should be.
+function dropWrittenIndents(ed) {
+  for (const x of ed.querySelectorAll('[style*="text-indent"]')) {
+    x.style.textIndent = '';
+    if (!x.getAttribute('style')) x.removeAttribute('style');
+  }
+}
 // The opening paragraph can also change height when the window, the panels or the text size do.
 const capSize =
   typeof ResizeObserver === 'undefined'
@@ -52,13 +69,15 @@ const capSize =
       });
 let capWatched = null;
 function watchCap() {
-  const cap = indentOn() ? document.querySelector('.prose > [data-cap]') : null;
+  const cap = document.querySelector('.prose > [data-cap]');
   if (!capSize || cap === capWatched) return;
   capSize.disconnect();
   if (cap) capSize.observe(cap);
   capWatched = cap;
 }
 function markFlushLines(ed) {
+  dropWrittenIndents(ed);
+  markBesideCap(ed);
   const flush = indentOn() ? flushLines(ed) : new Set();
   for (const x of ed.querySelectorAll('[data-flush]')) if (!flush.has(x)) x.removeAttribute('data-flush');
   for (const x of flush) if (!x.hasAttribute('data-flush')) x.setAttribute('data-flush', '');
@@ -69,8 +88,7 @@ function drawIndents() {
   document.querySelectorAll(INDENT_EDITORS).forEach(markFlushLines);
 }
 const freshenIndents = e => {
-  if (indentOn() && !e.isComposing && e.target.matches && e.target.matches(INDENT_EDITORS))
-    markFlushLines(e.target);
+  if (!e.isComposing && e.target.matches && e.target.matches(INDENT_EDITORS)) markFlushLines(e.target);
 };
 document.addEventListener('input', freshenIndents);
 document.addEventListener('compositionend', freshenIndents);

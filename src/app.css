@@ -200,6 +200,8 @@
   --hl-revisit-line: rgba(84, 112, 140, 0.75);
   /* Selected text: a neutral gray, so a selection never looks like a comment, a flag or moved text */
   --hl-select: rgba(64, 64, 64, 0.2);
+  /* The line under a misspelled word */
+  --hl-spelling: #b3443c;
   /* Type scale, for the system UI face */
   --text-2xs: 11px;
   --text-xs: 12px;
@@ -694,7 +696,7 @@ textarea {
   max-height: 60vh;
   overflow: auto;
 }
-.rhist .row > div {
+.rhist .row > div:first-child {
   flex: 1;
 }
 .hist p,
@@ -5826,10 +5828,12 @@ div.prose.doc.event-notes {
 /* ===== Text selection (#53) ===== */
 :root[data-theme='dark'] {
   --hl-select: rgba(255, 255, 255, 0.17);
+  --hl-spelling: #e08a80;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) {
     --hl-select: rgba(255, 255, 255, 0.17);
+  --hl-spelling: #e08a80;
   }
 }
 
@@ -6446,6 +6450,10 @@ textarea.chapter-subtitle[hidden],
   text-indent: var(--cap-tuck);
   /* Pasted paragraphs often start with a tab. */
   tab-size: var(--cap-tab, 2.5em);
+}
+/* A paragraph beside the letter is set in by it already (features/first-line-indent.js). */
+.prose > [data-beside] {
+  tab-size: 0;
 }
 .prose > [data-cap]::before {
   content: attr(data-cap);
@@ -10146,4 +10154,82 @@ div.prose.bp-text:empty:before {
     grid-row: auto;
     grid-column: 1;
   }
+}
+
+/* ===== Version history: the date, then the first change beside the version before ===== */
+.rhist .row {
+  gap: var(--space-8);
+}
+.version-date {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-4);
+}
+.rhist .version-date {
+  color: var(--ink);
+  font-weight: 600;
+}
+.version-date small {
+  margin: 0;
+  font-weight: 400;
+}
+.variation {
+  overflow-wrap: anywhere;
+}
+.variation del {
+  text-decoration: line-through;
+}
+.variation ins {
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-xs);
+  background: var(--accbg);
+  color: var(--ink);
+  text-decoration: none;
+}
+.version-buttons {
+  display: flex;
+  flex: none;
+  gap: var(--space-3);
+}
+
+/* ===== Spelling: the line under a misspelled word, and the lists of your own words ===== */
+::highlight(spelling) {
+  text-decoration: underline wavy var(--hl-spelling);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+.dictionary h4 {
+  margin: var(--space-8) 0 var(--space-3);
+}
+.dictionary h4:first-child {
+  margin-top: 0;
+}
+.word-list {
+  max-height: 30vh;
+  margin: 0 0 var(--space-3);
+  padding: 0;
+  overflow: auto;
+  list-style: none;
+}
+.word-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-6);
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--ln);
+}
+.word-list span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* ===== The button that folds the whole list, beside the manuscript's word count ===== */
+.binder-label:has(.fold-all) {
+  justify-content: flex-start;
+}
+nav.binder .binder-label .fold-all {
+  align-self: center;
+  margin: calc(-1 * var(--space-3)) calc(-1 * var(--space-3)) calc(-1 * var(--space-3)) auto;
 }

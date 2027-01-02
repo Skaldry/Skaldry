@@ -91,6 +91,7 @@ Type `@` while writing, or in a comment, task or event's notes, to link a name t
 ### Polishing
 
 - **Polish** (Edit > Polish, or F7) checks the whole book or one chapter for words repeated close together, phrases and filler words you lean on, filter words such as saw and felt, and dialogue tags that need a look: punctuation, actions used as tags, adverbs, and verbs other than said and asked. Consistency finds names and words spelled two ways, and Loose ends finds quotes that never close, mixed quotation marks, extra spaces, notes to yourself, empty scenes and open comments and flags. The Polish button above the page in Write opens it on the chapter you are in. Click a find to open its scene there and step on to the next. Ignore the ones you meant, and Skaldry remembers. The checks are for English.
+- **Spell check** underlines misspelled words as you write. Right-click one for suggestions, Ignore, Ignore all and Add to dictionary. It knows English; for another language, switch to your computer's own check in Settings.
 - **Read aloud** (Edit > Read aloud, or Ctrl+Shift+L) reads from the cursor and marks its place in the text, with a choice of speed and voice. It uses only the voices installed on your computer, so your text stays there. On Linux it depends on the system's web view and may not be available.
 
 ### Finishing
@@ -184,6 +185,7 @@ On macOS, use Cmd in place of Ctrl.
 | Ctrl+S | Save now |
 | Alt+← (Control+Command+← on a Mac) | Back to the page or screen you were on before |
 | Ctrl+[ and Ctrl+] | Hide or show the sidebars |
+| Ctrl+Shift+A | Collapse or expand everything in the list on Write and the Codex screens |
 | Ctrl+Shift+O | New window |
 | Ctrl+Shift+F | Insert a footnote |
 | Ctrl+Shift+M | Comment on the selected text, or open the comment at the cursor |
@@ -305,6 +307,7 @@ Skaldry is released under the [MIT License](LICENSE).
 It is built with [Tauri](https://tauri.app) and includes:
 
 - [JSZip](https://stuk.github.io/jszip/), for Word and EPUB files (MIT)
+- English word lists from [SCOWL](http://wordlist.aspell.net), by way of [dictionary-en](https://github.com/wooorm/dictionaries) and [wordlist-english](https://github.com/jacksonrayhamilton/wordlist-english), for the spell check (permissive licenses)
 - [Alegreya](https://github.com/huertatipografica/Alegreya), [Alegreya Sans](https://github.com/huertatipografica/Alegreya-Sans), [Spectral SC](https://github.com/productiontype/Spectral), [Literata](https://github.com/googlefonts/literata), [EB Garamond](https://github.com/octaviopardo/EBGaramond12), [Courier Prime](https://quoteunquoteapps.com/courierprime/) and [Ubuntu](https://design.ubuntu.com/font) fonts (SIL Open Font License and Ubuntu Font Licence)
 
 Their licenses are in the [third_party](third_party) folder.

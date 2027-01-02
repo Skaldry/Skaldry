@@ -363,6 +363,7 @@ function showKeys() {
         ['Alt+1 to Alt+8', 'Go to Free write, Tasks, Idea boards, Story concept, Research, Mind map, Revisit, Front and back matter'],
         ['Ctrl+[', 'Collapse or expand the rail'],
         ['Ctrl+]', 'Hide or show the right panel'],
+        ['Ctrl+Shift+A', 'Collapse or expand everything in the list, on Write and the Codex screens'],
         ['Ctrl+Shift+D', 'Open or close the reference panel'],
         ['Ctrl+Shift+O', 'New window'],
         ['\u2191 \u2193, Home, End', 'Move through sidebars and the Outline'],
@@ -649,6 +650,7 @@ function menus() {
       '-',
       ['Name generator\u2026', '', openNameGenerator],
       ['Templates\u2026', '', () => ((view = 'Templates'), render())],
+      ['Dictionary\u2026', '', () => openDictionary(), !ready && 'Open a project first'],
       ['Version history\u2026', 'Ctrl+Shift+Y', () => openHistoryFor(historyTarget()), !historyTarget()],
       '-',
       ['Link to entry\u2026', '@', insertLink, off],
@@ -702,6 +704,7 @@ function menus() {
       [prefs.rcol ? 'Expand rail' : 'Collapse rail', 'Ctrl+[', toggleRail],
       { name: 'Rail items', choices: railChoices },
       ['Sidebar list', prefs.lhide ? '' : '\u2713', () => togglePane('l')],
+      [foldsInList().length && !anyOpenIn(foldsInList()) ? 'Expand all in list' : 'Collapse all in list', 'Ctrl+Shift+A', foldAll, !foldsInList().length && 'Nothing in this list to collapse'],
       ['Right panel', 'Ctrl+]', () => togglePane('r')],
       ['Reference panel', (records[uiState.ref] ? '\u2713 ' : '') + 'Ctrl+Shift+D', refToggle],
       ['Drop caps', dropCapsOn() ? '\u2713' : '', () => setPref('cap', !dropCapsOn()), !HIGHLIGHTS_SUPPORTED],
@@ -985,5 +988,6 @@ function decorateView() {
   decorateRevisit();
   drawPolishBar();
   drawReadBar();
+  drawSpelling();
   if (uiState.find) drawFind();
 }

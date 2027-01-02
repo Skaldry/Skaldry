@@ -67,7 +67,8 @@ function sidebarHeader(type, choose, empty) {
   );
 }
 
-// Moves the sidebar's New category and sort buttons into the header row, after the new-entry icon.
+// Moves the sidebar's New category and sort buttons into the header row, after the new-entry icon. The button that
+// folds the whole list comes last.
 function gatherHeaderButtons(nav) {
   const row = nav.querySelector('.nav-header-buttons');
   if (!row) return;
@@ -76,4 +77,6 @@ function gatherHeaderButtons(nav) {
     const el = nav.querySelector(selector);
     if (el) row.append(el);
   }
+  const fold = foldAllButton();
+  if (fold) row.append(fold);
 }

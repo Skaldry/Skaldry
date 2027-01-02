@@ -241,7 +241,7 @@ function commentBox(id, text, save) {
   const el = h('div', {
     className: 'comment-text',
     contentEditable: 'true',
-    spellcheck: true,
+    spellcheck: systemSpelling(),
     role: 'textbox',
     'aria-multiline': 'true',
     'aria-label': 'Comment',

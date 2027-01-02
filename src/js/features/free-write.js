@@ -360,8 +360,9 @@ function chapterLabel(c) {
 
 // --- right-click menu ---
 // Shared by every text menu Skaldry draws (Write, Free write, Revisit flags). An item is
-// [label, action, keys, disabled]; '-' is a separator.
+// [label, action, keys, disabled]; '-' is a separator. On a misspelled word its spelling comes first.
 function textMenu(e, items) {
+  items = [...spellingMenu(e), ...items];
   closeContextMenu();
   contextMenu = h(
     'div',
@@ -530,20 +531,13 @@ function freeWriteView(main) {
             'div',
             { className: 'record-header compact page-head' },
             moreMenu([
-              [
-                'Version history',
-                () => {
-                  uiState.hist = uiState.hist === fw.id ? null : fw.id;
-                  render();
-                }
-              ]
+              ['Version history', () => openRecordHistory(fw.id)]
             ])
           )
         : null,
       ed
     )
   );
-  if (fw && uiState.hist === fw.id) page.append(historyPanel(fw));
   const moved = ((fw && fw.moved) || []).slice().sort((a, b) => b.t - a.t);
   side.append(
     panelSection('fw-how', 'Make a scene', [

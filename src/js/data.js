@@ -364,8 +364,8 @@ const saveFile = (filename, data) =>
     .catch(() => setStatus('Download cancelled or unavailable'));
 let versionsAvailable = null;
 function saveVersion(id, text, label) {
-  if (!text) return;
-  store
+  if (!text) return Promise.resolve();
+  return store
     .addVersion(id, {
       t: Date.now(),
       text,

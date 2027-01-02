@@ -1,70 +1,6 @@
 // The Write view: scenes, chapter pages, status, targets and point of view.
 'use strict';
 
-function historyPanel(scene) {
-  const box = h(
-    'div',
-    {
-      className: 'hist'
-    },
-    h('h3', {}, 'Version history'),
-    h(
-      'small',
-      {},
-      versionsAvailable ? 'Loading' : 'History needs your saved project and is unavailable in offline mode.'
-    )
-  );
-  if (versionsAvailable)
-    loadVersions(scene.id)
-      .then(l =>
-        box.replaceChildren(
-          h('h3', {}, 'Version history'),
-          ...l.map(v =>
-            h(
-              'div',
-              {
-                className: 'row'
-              },
-              h(
-                'div',
-                {},
-                h(
-                  'small',
-                  {},
-                  new Date(v.t).toLocaleString() + ', ' + v.w + ' words' + (v.label ? ', ' + v.label : '')
-                ),
-                h('p', {}, plainText(v.text).slice(0, 140))
-              ),
-              makeButton('Preview', () => {
-                const d = h('div', {
-                  className: 'refdoc vprev'
-                });
-                d.innerHTML = markdownToHtml(v.fmt3 ? v.text : escape3(v.fmt2 ? v.text : legacyText(v.text)));
-                openDialog('Version from ' + new Date(v.t).toLocaleString(), [d, doneBtn()], true);
-              }),
-              ' ',
-              danger('Restore', () => {
-                saveVersion(scene.id, records[scene.id].text, 'Before restore');
-                setField(scene.id, 'text', v.fmt3 ? v.text : escape3(v.fmt2 ? v.text : legacyText(v.text)));
-                uiState.hist = null;
-                render();
-              })
-            )
-          ),
-          ...(l.length ? [] : [h('small', {}, 'No earlier versions yet. They are saved as you write.')]),
-          h(
-            'div',
-            {},
-            makeButton('Close', () => {
-              uiState.hist = null;
-              render();
-            })
-          )
-        )
-      )
-      .catch(() => box.replaceChildren(h('small', {}, 'Could not load history.')));
-  return box;
-}
 function newScene() {
   const c = records[uiState.Write],
     cs = bookChapters(),
@@ -445,13 +381,12 @@ function writeView(main) {
             )
           : null,
         name,
-        sheetOrnament()
+        writtenOrnament('title', 'title-ornament') || sheetOrnament()
       ),
       ed
     )
   );
   page.querySelector('.writing-sheet').classList.add('scene-sheet');
-  if (uiState.hist === scene.id) page.append(historyPanel(scene));
   const ref = refPanel(scene.id);
   if (ref) main.insertBefore(ref, side);
   const chipList = (t, label) => {
@@ -562,10 +497,7 @@ function writeView(main) {
       panelSection(
         'history',
         'History',
-        makeButton('Version history', () => {
-          uiState.hist = scene.id;
-          render();
-        }),
+        makeButton('Version history', () => openRecordHistory(scene.id)),
         false
       )
     ].filter(Boolean)

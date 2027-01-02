@@ -110,6 +110,8 @@ The manuscript's version number is `version` in the project settings, or on each
 
 What you choose to ignore in Polish is there as `polishIgnored`, a list that is absent until something is ignored. An item with `all` (a word, a phrase, or `verb` and a verb) is ignored everywhere, and one with `sid` and `key` is a single place in that scene. `kind` is the tab it belongs to and `name` is how the list shows it. The scenes themselves are never marked or changed. Speed and voice for Read aloud are settings of the computer, like the theme.
 
+Words the spell check leaves alone are there as `spelling`, absent until something is ignored. `words` are ignored all through the project. `once` lists single places, each with the record or comment it is `in`, the `word`, and up to two words `before` and `after` it. The text is never marked. Words added to the dictionary belong to the computer: they are in Skaldry's own settings under the key `skaldry-dictionary`, and don't travel with a project.
+
 ## Research, keywords, footnotes and statistics
 
 Research items are records in `research/`. A document is one with no file and no address: only a name and its text. A file you add is copied into `assets/` and the record keeps its `asset`, `mime` and `fileName`; a web link keeps its `url`. Any record may have `tags` (its keywords) and `footnotes` (each footnote's wording by id, matching `[^id]` markers in the text).

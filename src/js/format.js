@@ -343,7 +343,7 @@ function editor(id, text, ph, after) {
   const el = h('div', {
     className: 'prose',
     contentEditable: 'true',
-    spellcheck: true,
+    spellcheck: systemSpelling(),
     'data-sid': id,
     'data-ph': ph,
     role: 'textbox',

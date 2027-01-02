@@ -164,12 +164,13 @@ const repaintHighlights = () =>
     paintCommentHL();
     paintRevisitHL();
     paintMovedHL();
+    drawSpelling();
   });
 // Swaps the editor's lines for new ones, leaving those that stay the same in place.
 function replaceLines(ed, html) {
   const box = document.createElement('div');
   box.innerHTML = html;
-  for (const mark of ['data-cap', 'data-flush'])
+  for (const mark of ['data-cap', 'data-flush', 'data-beside'])
     ed.querySelectorAll('[' + mark + ']').forEach(x => x.removeAttribute(mark));
   const old = [...ed.childNodes],
     fresh = [...box.childNodes];

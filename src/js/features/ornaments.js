@@ -349,7 +349,7 @@ function ornamentHtml(shape, wide = shape.wide, high = shape.high) {
     : '<svg class="ornament" ' + size + ' viewBox="0 0 ' + shape.w + ' ' + shape.h + '" aria-hidden="true"><path d="' + shape.path + '"/></svg>';
 }
 // On a chapter's page in Write, the ornament that parts the scenes takes the place of the hairline there, and the one
-// under chapter titles that of the small diamond. Null where none is chosen.
+// under chapter titles that of the small diamond, on a scene's page too. Null where none is chosen.
 function writtenOrnament(place, className) {
   const shape = ornamentFor(place);
   if (!shape) return null;
@@ -671,6 +671,6 @@ function ornamentSettings(repaint) {
     h('h3', { className: 'sec' }, 'Ornaments'),
     pair('Between scenes', 'scene', 'sceneBreak', BREAK_CHOICES),
     pair('Under chapter titles', 'title', 'titleOrnament', [['', 'None']]),
-    h('small', {}, 'These show in Write when you open a chapter, and in your finished book. They belong to this project and are the same ones as under Formatting in Export. With text or a blank line between scenes, Write keeps its plain divider.')
+    h('small', {}, 'These show in Write and in your finished book. Scenes opened on their own have the one for chapter titles under their titles too. They belong to this project and are the same ones as under Formatting in Export. With text or a blank line between scenes, Write keeps its plain divider.')
   ].flat();
 }

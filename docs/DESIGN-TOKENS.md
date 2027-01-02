@@ -7,7 +7,7 @@ Skaldry's look is set by a small set of CSS custom properties at the top of `src
 | Layer | Tokens | Who sets them |
 | --- | --- | --- |
 | Brand | `--font-ui`, `--font-display`, `--font-label`, `--font-mono`, `--brand-parchment`, `--brand-espresso`, `--brand-rust` | `app.css`. Replace these to rebrand. |
-| Fixed marks | `--status-draft`, `--status-revised`, `--status-final`, `--hl-find`, `--hl-find-current`, `--hl-select`, `--hl-moved`, `--hl-revisit` | `app.css`. The same in every theme, except that Nightwatch gets lighter versions of `--hl-select`, `--hl-moved` and `--hl-revisit`. `--hl-select` (selected text) is a neutral gray so it never looks like a comment, flag or moved text. |
+| Fixed marks | `--status-draft`, `--status-revised`, `--status-final`, `--hl-find`, `--hl-find-current`, `--hl-select`, `--hl-moved`, `--hl-revisit`, `--hl-spelling` | `app.css`. The same in every theme, except that Nightwatch gets lighter versions of `--hl-select`, `--hl-moved`, `--hl-revisit` and `--hl-spelling`. `--hl-select` (selected text) is a neutral gray so it never looks like a comment, flag or moved text. |
 | Theme colors | `--pg`, `--bar`, `--side`, `--ctl`, `--ink`, `--mut`, `--ln`, `--hov`, `--sel`, `--acc`, `--accbg`, `--trk`, `--hl-comment` | Vellum and Nightwatch in `app.css`. A theme of your own sets the first twelve from a background and an accent (`features/custom-themes.js`). |
 | Scale | `--text-*`, `--space-*`, `--radius-*`, `--button-ln`, `--shadow-dialog`, `--dur` | `app.css`. Shared by every theme. |
 

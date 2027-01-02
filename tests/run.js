@@ -1193,7 +1193,7 @@ test('every screen has a shortcut, and so do the commands used while writing', a
   t.ev('showAbout()'); alt(2); assert.equal(t.ev('view'), 'Revisit', 'they wait while a window is open'); t.key('Escape'); t.ev('openRecord(A)');
   t.key('F11'); assert.ok(t.ev("document.body.classList.contains('focus')")); t.key('F11'); assert.ok(!t.ev("document.body.classList.contains('focus')"));
   t.key('/', { ctrlKey: true }); assert.equal(t.q('.dialog')[0].getAttribute('aria-label'), 'Keyboard shortcuts'); t.key('Escape');
-  t.key('Y', { ctrlKey: true, shiftKey: true }); assert.equal(t.ev('uiState.hist'), t.w.A); t.ev('uiState.hist=null;goToRecord(records[N])'); t.key('Y', { ctrlKey: true, shiftKey: true }); assert.match(t.q('.dialog h3')[0].textContent, /Version history: Nora/); t.key('Escape'); t.ev('openRecord(A)');
+  t.key('Y', { ctrlKey: true, shiftKey: true }); assert.match(t.q('.dialog h3')[0].textContent, /Version history: A/); t.key('Escape'); t.ev('goToRecord(records[N])'); t.key('Y', { ctrlKey: true, shiftKey: true }); assert.match(t.q('.dialog h3')[0].textContent, /Version history: Nora/); t.key('Escape'); t.ev('openRecord(A)');
   t.ev('uiState.ref=N;render()'); t.key('D', { ctrlKey: true, shiftKey: true }); assert.equal(t.ev('uiState.ref'), ''); assert.equal(t.ev("menus().View.find(x=>x[0]==='Reference panel')[1]"), 'Ctrl+Shift+D');
   // Zoom out is on the key a German keyboard has where others have the slash.
   t.key('-', { code: 'Slash', ctrlKey: true }); assert.equal(t.q('.dialog').length, 0);
@@ -2176,7 +2176,10 @@ test('version history opens from the right-click menu and the Edit menu, and res
   item.click();
   await t.wait(100);
   assert.match(t.q('.dialog h3')[0].textContent, /Version history: The job/);
-  assert.ok(t.q('.dialog .row p').some(p => /Named .The storm.*Differs in: Name/.test(p.textContent)));
+  assert.match(t.q('.dialog .row')[0].textContent, /^Now/);
+  const change = t.q('.dialog .row .variation')[0];
+  assert.equal(change.textContent, 'Name: The storm job');
+  assert.deepEqual([change.querySelector('del').textContent, change.querySelector('ins').textContent], ['storm', 'job']);
   t.q('.dialog .row button').find(b => b.textContent === 'Preview').click();
   assert.match(t.q('.dialog .vprev h3')[0].textContent, /The storm/);
   t.q('.dialog .dact button').find(b => b.textContent === 'Back').click();
@@ -2217,7 +2220,9 @@ test('a project with only older scene versions still opens and lists them', asyn
   assert.equal(l[0].text, 'Then.');
   t.ev("openHistoryFor(records.s1)");
   await t.wait(100);
-  assert.ok(t.q('.hist .row').length === 1, 'scene history panel lists the old version');
+  assert.equal(t.q('.dialog .hist .row').length, 2, 'the text as it is now, and the old version');
+  assert.match(t.q('.hist .row')[0].textContent, /^Now.*Then\. Now\./);
+  assert.match(t.q('.hist .row')[1].textContent, /2023.*The earliest version kept\. It begins: Then\./);
   assert.equal(t.ev("records.c1.name"), 'One');
   assert.deepEqual(t.errors, []);
 });
@@ -2235,7 +2240,7 @@ test('books open their version history from the book list in Settings', async ()
   b.click();
   await t.wait(100);
   assert.match(t.q('.dialog h3')[0].textContent, /Version history: Book 1/);
-  assert.ok(t.q('.dialog .row p').some(p => /Named .Book One./.test(p.textContent)));
+  assert.equal(t.q('.dialog .row .variation')[0].textContent, 'Name: Book One 1');
 });
 test('scenes reorder by drag on the Board, Outline and sidebar without loss or duplicates', async () => {
   const t = boot({
@@ -2665,7 +2670,7 @@ test('Settings chooses how scenes are marked on a chapter page: dividers, names,
   t.ev("prefs.sb='nonsense';applyPrefs()");
   assert.equal(t.w.document.documentElement.dataset.sceneBreaks, 'both', 'an unknown value falls back to the default');
 });
-test('the ornaments chosen for the book show on a chapter page in Write, and only there', async () => {
+test('the ornaments chosen for the book show in Write, on chapter pages and under scene titles', async () => {
   const t = boot({ files: project(), project: '/home/u/Book' });
   await t.ready();
   t.ev(`window.CH=createRecord('chapter',{name:'Low Tide'});window.S1=createRecord('scene',{parent:CH,name:'Boat',cast:[]});createRecord('scene',{parent:CH,name:'Market',cast:[]});createRecord('scene',{parent:CH,name:'Quay',cast:[]});openRecord(CH);render()`);
@@ -2681,7 +2686,11 @@ test('the ornaments chosen for the book show on a chapter page in Write, and onl
   t.ev("setExportOption('sceneBreak','blank');setExportOption('titleOrnament','');render()");
   assert.equal(t.q('main .ornament').length, 0);
   t.ev("setExportOption('sceneBreak','leaves');setExportOption('titleOrnament','diamond');openRecord(S1);render()");
-  assert.equal(t.q('main .ornament').length, 0, 'a scene on its own page has none');
+  assert.equal(t.q('main .page-head .title-ornament .ornament').length, 1, 'a scene on its own page has the one for titles');
+  assert.equal(t.q('main .ornament').length, 1, 'and no other');
+  assert.equal(t.q('main .sheet-ornament').length, 0, 'in place of the small diamond');
+  t.ev("setExportOption('titleOrnament','');render()");
+  assert.equal(t.q('main .sheet-ornament').length, 1, 'which is back when none is chosen');
 });
 test('every built-in ornament has a narrow and a wide version, and the picker switches between them', async () => {
   const t = boot({ files: project(), project: '/home/u/Book' });
@@ -6790,6 +6799,45 @@ test('Tab leaves the drop cap line, titles and comments alone, and F6 leaves the
   press('F6', ed, { shiftKey: true });
   assert.ok(ed.compareDocumentPosition(t.w.document.activeElement) & 2, 'and Shift+F6 to what comes before');
 });
+test('a new paragraph beside the drop cap is not indented twice, and indents written by the browser go', async () => {
+  const { t } = await twoScenes('Rain.\n\tWind.\n\tSun.');
+  const ed = () => t.q('.prose')[0],
+    beside = () => [...ed().children].map(l => +l.hasAttribute('data-beside')).join(''),
+    edited = () => ed().dispatchEvent(new t.w.Event('input', { bubbles: true }));
+  // jsdom has no sizes, so the letter and the height of its line are given.
+  const cap = height => {
+    const line = ed().firstChild;
+    line.dataset.cap = 'R';
+    line.style.lineHeight = '20px';
+    Object.defineProperty(line, 'offsetHeight', { value: height, configurable: true });
+    t.ev("markFlushLines($('.prose'))");
+  };
+  for (const on of [false, true]) {
+    t.ev("setPref('ind'," + on + ');render()');
+    cap(20);
+    assert.equal(beside(), '010', 'the tab beside the letter takes no room, first line indent ' + on);
+    cap(40);
+    assert.equal(beside(), '000', 'an opening of two lines leaves the next paragraph its tab');
+  }
+  cap(20);
+  assert.equal(t.ev('records[S].text'), 'Rain.\n\tWind.\n\tSun.', 'the tab itself stays in the text');
+  t.ev("replaceLines($('.prose'),markdownToHtml(records[S].text))");
+  assert.equal(beside(), '000', 'the mark goes when lines are redrawn');
+  // Chromium writes the indent a line had into the line when paragraphs are joined or split.
+  t.ev("setField(S,'text','Rain.\\nWind.\\n<p align=\"center\">Sun.</p>');setPref('ind',false);render()");
+  const [, wind, sun] = ed().children;
+  wind.style.textIndent = '24px';
+  wind.innerHTML = '<span style="text-indent: 1.5em; background-color: transparent;">Wind.</span>';
+  sun.style.textIndent = '-10px';
+  edited();
+  assert.doesNotMatch(ed().innerHTML, /text-indent/);
+  assert.equal(wind.hasAttribute('style'), false);
+  assert.equal(sun.style.textAlign, 'center', 'alignment is left alone');
+  assert.equal(t.ev('records[S].text'), 'Rain.\nWind.\n<p align="center">Sun.</p>');
+  const css = require('fs').readFileSync(require('path').join(__dirname, '../src/app.css'), 'utf8');
+  assert.match(css, /\.prose > \[data-beside\] \{\s*tab-size: 0;/);
+  assert.deepEqual(t.errors, []);
+});
 test('a tab inside a line survives a Word export and import', async () => {
   const { t } = await twoScenes('\tRain\tfell.\nWind.');
   t.ev("window.__cap={};const _f=JSZip.prototype.file;JSZip.prototype.file=function(n,d){if(typeof d==='string')__cap[n]=d;return _f.apply(this,arguments)};docxPackage('ms')");
@@ -6799,6 +6847,106 @@ test('a tab inside a line survives a Word export and import', async () => {
   const back = await t.ev("JSZip.loadAsync=async()=>({file:()=>({async:async()=>__xml})});readDocx({arrayBuffer:async()=>0})");
   assert.ok([...back].some(l => l[1] === 'Rain\tfell.'));
 });
+test('each version shows the first words that changed since the one before it, with its date', async () => {
+  const files = project(), dir = '/home/u/Book/.skaldry/versions/s1';
+  ['manuscript', 'manuscript/01 One', '.skaldry', '.skaldry/versions', '.skaldry/versions/s1'].forEach(d => (files['/home/u/Book/' + d] = { dir: 1 }));
+  files['/home/u/Book/manuscript/01 One/_chapter.md'] = '---\nid: "c1"\ntype: "chapter"\nname: "One"\norder: 1\n---\n';
+  files['/home/u/Book/manuscript/01 One/01 S.md'] = '---\nid: "s1"\ntype: "scene"\nfmt2: 1\nfmt3: 1\nname: "The lamp"\norder: 1\nparent: "c1"\n---\nNora climbed the stairs and lit the old lamp before dark.\n';
+  const version = (time, text) => (files[dir + '/' + time + '.md'] = `---\nfmt2: 1\nfmt3: 1\nlabel: ""\nt: ${time}\nw: 5\n---\n${text}\n`);
+  version(1700000000000, 'Nora climbed the stairs and lit the lamp.');
+  version(1710000000000, 'Nora climbed the stairs and lit the lamp before dark.');
+  version(1720000000000, 'Nora climbed the *stairs* and lit the lamp before dark.');
+  const t = boot({ files, project: '/home/u/Book' }); await t.ready();
+  t.ev("openRecord('s1')");
+  t.key('Y', { ctrlKey: true, shiftKey: true }); await t.wait(100);
+  assert.equal(t.q('main .hist').length, 0, 'nothing is listed under the page');
+  const rows = t.q('.dialog .hist .row');
+  assert.deepEqual(rows.map(r => [...r.querySelectorAll('p:not(.version-date)')].map(p => p.textContent).join('|')), [
+    '\u2026climbed the stairs and lit the old lamp before dark.',
+    'The same words, with different formatting, paragraphs, footnotes or pictures.',
+    '\u2026climbed the stairs and lit the lamp. lamp before dark.',
+    'The earliest version kept. It begins: Nora climbed the stairs and lit the lamp.'
+  ]);
+  assert.equal(rows[0].querySelector('ins').textContent, 'old');
+  [1720000000000, 1710000000000, 1700000000000].forEach((time, i) =>
+    assert.ok(rows[i + 1].querySelector('.version-date').textContent.startsWith(new Date(time).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }))));
+  // Restoring the first one keeps the text it replaces.
+  const restore = [...rows[3].querySelectorAll('button')].find(b => b.textContent === 'Restore');
+  restore.click(); assert.match(t.ev('records.s1.text'), /old lamp/, 'the first click only asks'); restore.click(); await t.wait(300);
+  assert.equal(t.ev('records.s1.text'), 'Nora climbed the stairs and lit the lamp.');
+  assert.ok((await t.ev("loadVersions('s1')")).some(v => /old lamp/.test(v.text) && v.label === 'Before restore'));
+  assert.equal(t.q('.dialog').length, 0); assert.deepEqual(t.errors, []);
+});
+
+test('Free write has its history in the same window', async () => {
+  const t = boot({ files: project(), project: '/home/u/Book' }); await t.ready();
+  t.ev("view='Free write';render();window.F=freeWriteRecord()||createRecord('freewrite',{name:'Free write'});setField(typeof F==='string'?F:F.id,'text','Gull Point at dusk.')");
+  t.key('Y', { ctrlKey: true, shiftKey: true }); await t.wait(100);
+  assert.match(t.q('.dialog h3')[0].textContent, /Version history/); assert.equal(t.q('.dialog .hist').length, 1); assert.deepEqual(t.errors, []);
+});
+
+test('one button folds and opens every chapter on Write and every category on a Codex screen', async () => {
+  const t = boot({ files: project(), project: '/home/u/Book' }); await t.ready();
+  t.ev("window.C=['One','Two'].map(n=>createRecord('chapter',{name:n}));C.forEach((c,i)=>createRecord('scene',{parent:c,name:'Scene '+i,cast:[]}));createRecord('scene',{name:'Loose',cast:[]});view='Write';namingId=null;render()");
+  const button = () => t.q('main .fold-all'), shown = () => t.q('nav [data-id]').filter(x => !x.closest('[hidden]') && x.style.display !== 'none' && t.ev('!!records["' + x.dataset.id + '"]')).map(x => t.ev('records["' + x.dataset.id + '"].name'));
+  assert.equal(button().length, 1); assert.equal(button()[0].getAttribute('aria-label') || button()[0].title, 'Collapse all');
+  const before = shown(); assert.ok(before.includes('Scene 0') && before.includes('Scene 1') && before.includes('Loose'));
+  button()[0].click();
+  assert.deepEqual(shown(), ['One', 'Two']); assert.equal(button()[0].getAttribute('aria-label') || button()[0].title, 'Expand all');
+  t.key('A', { ctrlKey: true, shiftKey: true }); assert.deepEqual(shown(), before, 'the shortcut opens them again');
+  // With one open and one closed, everything closes first.
+  t.ev('uiState.ncl={[C[0]]:true};render()'); button()[0].click(); assert.deepEqual(shown(), ['One', 'Two']);
+  t.ev("view='Characters';render()"); assert.equal(button().length, 0, 'an empty list has nothing to fold');
+  t.ev("createRecord('char',{name:'Nora Bell',cat:'Keepers'});createRecord('char',{name:'Tomas Reed',cat:'Village'});namingId=null;render()");
+  assert.deepEqual(shown().sort(), ['Nora Bell', 'Tomas Reed']);
+  button()[0].click(); assert.deepEqual(shown(), []); assert.equal(t.ev("recordsOf('char').length"), 2);
+  t.ev("menus().View.find(m=>m[0]==='Expand all in list')[2]()"); assert.equal(shown().length, 2); assert.deepEqual(t.errors, []);
+});
+
+// Boots with the word list read straight in. The red lines themselves need a real browser.
+const withSpelling = (o = {}) => boot({ project: '/home/u/Book', files: project(), ...o, before: w => {
+  w.CSS = { ...(w.CSS || {}), highlights: new Map(), escape: x => x }; w.Highlight = class { constructor(...r) { this.ranges = r; } };
+  w.Range.prototype.getBoundingClientRect = () => ({ left: 0, right: 0, top: 0, bottom: 0, width: 0, height: 0 }); w.Range.prototype.getClientRects = () => [];
+} });
+const readWords = t => {
+  t.w.eval(require('fs').readFileSync(require('path').join(__dirname, '../src/vendor/spelling-words.js'), 'utf8'));
+  t.ev("spellWords=unpackWords(SPELLING_WORDS,'en-US');spellState='ready'");
+};
+test('misspelled words are found, and Ignore, Ignore all and the dictionary clear them', async () => {
+  const files = project(), t = withSpelling({ files }); await t.ready(); readWords(t);
+  t.ev("window.C=createRecord('chapter',{name:'One'});window.A=createRecord('scene',{parent:C,name:'A',cast:[],text:'She recieved the lettre from Quennby.\\nShe couldn\\u2019t re-enter; he was goin\\u2019 to www.exampel.com. Quennby\\u2019s lettre was gone.'});namingId=null;openRecord(A)");
+  const ed = "document.querySelector('.prose[contenteditable=true]')", wrong = () => JSON.parse(t.ev(`JSON.stringify(misspellings(${ed}).map(f=>f.word))`));
+  assert.deepEqual(wrong(), ['recieved', 'lettre', 'Quennby', "Quennby's", 'lettre']);
+  assert.equal(t.ev(`${ed}.spellcheck`), false, 'the web view leaves it to Skaldry');
+  assert.equal(t.ev("spellingSuggestions('recieved')[0]"), 'received'); assert.equal(t.ev("spellingSuggestions('dont')[0]"), "don't"); assert.ok(t.ev("spellingSuggestions('lettre').includes('letter')"));
+  const text = t.ev('records[A].text');
+  t.ev(`ignoreOnce(${ed},misspellings(${ed})[1])`); assert.deepEqual(wrong(), ['recieved', 'Quennby', "Quennby's", 'lettre'], 'Ignore is for one place');
+  t.ev("ignoreAll('lettre')"); assert.deepEqual(wrong(), ['recieved', 'Quennby', "Quennby's"]);
+  t.q('.toast button').slice(-1)[0].click(); assert.deepEqual(wrong(), ['recieved', 'Quennby', "Quennby's", 'lettre'], 'and can be undone');
+  t.ev("ignoreAll('lettre');addToDictionary('Quennby')"); assert.deepEqual(wrong(), ['recieved']);
+  assert.equal(t.ev('records[A].text'), text, 'the writing is never touched');
+  await t.wait(900);
+  assert.deepEqual(JSON.parse(files['/home/u/Book/skaldry.json']).items.project.spelling.words, ['lettre']);
+  assert.deepEqual(JSON.parse(t.w.localStorage.getItem('skaldry-dictionary')), ['Quennby']);
+  // Both lists can be read and emptied again.
+  t.ev("menus().Edit.find(m=>m[0]==='Dictionary\\u2026')[2]()"); assert.deepEqual(t.q('.word-list li span').map(x => x.textContent), ['Quennby', 'lettre']);
+  t.q('.word-list button')[0].click(); t.q('.word-list button')[0].click(); t.q('.dictionary p button')[0].click(); t.key('Escape');
+  assert.deepEqual(wrong(), ['recieved', 'lettre', 'Quennby', "Quennby's", 'lettre']); assert.equal(t.ev("'spelling' in projectSettings()"), false);
+  assert.deepEqual(t.errors, []);
+});
+
+test('the right-click menu on a misspelled word starts with suggestions, Ignore, Ignore all and Add to dictionary', async () => {
+  const t = withSpelling(); await t.ready(); readWords(t);
+  t.ev("window.C=createRecord('chapter',{name:'One'});window.A=createRecord('scene',{parent:C,name:'A',cast:[],text:'She recieved it.'});namingId=null;openRecord(A);Range.prototype.getClientRects=()=>[{left:10,right:60,top:10,bottom:30}]");
+  const open = (x, y) => { t.q('.prose[contenteditable="true"]')[0].dispatchEvent(new t.w.MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: x, clientY: y })); return t.q('.ctx button').map(b => b.textContent.trim()); };
+  const on = open(20, 20), at = on.indexOf('Ignore');
+  assert.equal(on[0], 'received'); assert.deepEqual(on.slice(at, at + 3), ['Ignore', 'Ignore all', 'Add to dictionary']); assert.ok(on.some(x => /^Cut/.test(x)));
+  t.key('Escape'); assert.ok(!open(400, 300).includes('Ignore all'), 'other words have the usual menu'); t.key('Escape');
+  // With the computer's own check, its menu and its lines are left alone.
+  t.ev("setPref('spell','system');render()"); assert.equal(t.ev("document.querySelector('.prose[contenteditable=true]').spellcheck"), true); assert.ok(!open(20, 20).includes('Ignore all'));
+  t.ev("setPref('spell','off');render()"); assert.equal(t.ev("document.querySelector('.prose[contenteditable=true]').spellcheck"), false); assert.equal(t.ev('spellFlags.size'), 0); assert.deepEqual(t.errors, []);
+});
+
 (async () => {
   let failed = 0;
   for (const {

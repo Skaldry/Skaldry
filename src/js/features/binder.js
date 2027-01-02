@@ -46,9 +46,12 @@ function drawBinder() {
   own.classList.add('binder');
   if (view !== 'Write') return;
   own.classList.add('binder-manuscript');
+  const label = binderLabel('Manuscript', countsOn() ? (seriesOn() ? bookWords() : total()) : null),
+    fold = foldAllButton();
+  if (fold) label.append(fold);
   own.prepend(
     ...[
-      binderLabel('Manuscript', countsOn() ? (seriesOn() ? bookWords() : total()) : null),
+      label,
       bookChapters().length ? manuscriptButton() : null
     ].filter(Boolean)
   );

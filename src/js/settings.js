@@ -379,6 +379,7 @@ function openSettings(tab) {
         'She paused at the threshold and listened for the house to settle.'
       ),
       h('small', {}, 'These change how writing looks on this device. Export and Page view are not affected.'),
+      ...spellingSettings(paint),
       ...ornamentSettings(paint)
     ],
     // Story structure (acts, series) and how knowledge and mentions are worked out.

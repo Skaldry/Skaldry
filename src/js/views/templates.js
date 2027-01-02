@@ -159,7 +159,7 @@ function templatesView(main) {
   const ed = h('div', {
     className: 'prose doc',
     contentEditable: 'true',
-    spellcheck: true,
+    spellcheck: systemSpelling(),
     'data-ph': 'Blank document',
     'data-images': '1'
   });

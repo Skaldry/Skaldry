@@ -824,15 +824,18 @@ function boxMenuKey(e) {
   choices[i < 0 && step < 0 ? choices.length - 1 : (i + step + choices.length) % choices.length].classList.add('marked');
 }
 
-// Whatever nothing above has answered would get the web view's own menu, with Refresh, Print and Save as.
-// Only the places for longer writing keep it, for its spelling suggestions. Leave that menu whole: on Windows,
-// trimming it can cost the suggestions (WebView2Feedback #3142). Selected text elsewhere can be copied.
+// Whatever nothing above has answered would get the web view's own menu, with Refresh, Print and Save as. Longer
+// writing that Skaldry checks for spelling gets Skaldry's. Where the web view does the checking, its menu stays, for
+// the suggestions in it. Leave that menu whole: on Windows, trimming it can cost them (WebView2Feedback #3142).
+// Selected text elsewhere can be copied.
 addEventListener('contextmenu', e => {
   if (e.defaultPrevented) return;
   const el = e.target.closest ? e.target : document.body;
   const box = el.closest(SHORT_BOXES);
-  if (!box && el.closest(TEXT_BOXES)) return void (wordFromMenu = true);
+  const text = ownSpelling() && el.closest(SPELLED_TEXT);
+  if (!box && !text && el.closest(TEXT_BOXES)) return void (wordFromMenu = true);
   e.preventDefault();
+  if (text) return textMenu(e, editMenuItems(text));
   if (box) return openBoxMenu(e, box);
   const sl = getSelection();
   if (sl.rangeCount && !sl.isCollapsed && sl.getRangeAt(0).intersectsNode(el))
